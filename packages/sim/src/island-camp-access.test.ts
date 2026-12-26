@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   besideLoan, bootstrapContentRegistry, campAccess, outdoorSeats, pitchOnPlayer, pitchPieces, placedObjectObstacles,
-  placeableWorkedAt, planOutdoorSeating, positionCollides, PUBLIC_TOOLS, publicToolId, runtimeObjectFootprintTiles,
+  placeableWorkedAt, planOutdoorSeating, positionCollides, PUBLIC_TOOLS, publicToolId, roomPlanCollisionForSpace, runtimeObjectFootprintTiles,
   FIXED_UNITS_PER_PIXEL as pixel, movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED as T, type CollisionMap, type Direction,
 } from './index.js';
 import type { FarmGround } from './farm-land-chunks.js';
@@ -65,6 +65,33 @@ describe('working around solid loans', () => {
       }
       expect(sides, row.kind).toBeGreaterThan(0);
       expect(besideLoan(registry, row, stand(1, 1))).toBe(false);
+    }
+  });
+  it('can walk from each public entrance to the tools and face them', () => {
+    for (const name of new Set(PUBLIC_TOOLS.map(tool => tool[1]))) {
+      const room = registry.spaces.get(`space:${name}`)!;
+      const rows = PUBLIC_TOOLS.filter(tool => tool[1] === name && tool[5] !== 'outside')
+        .map(([slot, , kind, tileX, tileY]) => ({ tileX, tileY, kind, definitionId: 'object:' + kind, id: publicToolId(slot), open: false }));
+      const base = roomPlanCollisionForSpace(registry, room.spaceId)!;
+      const floor = { ...base, obstacles: [...base.obstacles ?? [], ...placedObjectObstacles(registry, rows).flat()] };
+      // Same two-pixel walk as the room tests, carrying the whole player hitbox.
+      const [x, y] = room.roomPlan!.arrival, stride = floor.width * 8;
+      const offset = (x: number, y: number) => (y * 8 + 7) * stride + x * 8 + 4;
+      const queue = [offset(x, y)], visited = new Set(queue);
+      for (let at = queue.pop(); at !== undefined; at = queue.pop()) {
+        for (const next of [at - 1, at + 1, at - stride, at + stride]) {
+          if (visited.has(next) || positionCollides({ x: next % stride * T / 8, y: Math.floor(next / stride) * T / 8 }, floor)) continue;
+          visited.add(next);
+          queue.push(next);
+        }
+      }
+      for (const row of rows) {
+        const approaches = runtimeObjectFootprintTiles(registry, row).some(tile => directions.some(([dx, dy, facing]) => {
+          const x = tile.tileX + dx, y = tile.tileY + dy, actor = { ...stand(x, y), facing };
+          return visited.has(offset(x, y)) && besideLoan(registry, row, actor) && placeableWorkedAt(registry, rows, actor)?.id === row.id;
+        }));
+        expect(approaches, row.kind).toBe(true);
+      }
     }
   });
   it('leaves the visitor a real place to stand even with another player at the fire', () => {

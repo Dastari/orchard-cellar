@@ -1,5 +1,5 @@
 import { campBedrollFrame } from './island-camp.js';
-import { isCampPiece } from '@orchard/sim';
+import { isCampPiece, publicToolFitting } from '@orchard/sim';
 import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
 import {columnFrame,connectedObjectPicture,drawConnectedObject,slantColumns,type PictureColumn} from '@orchard/engine/connected-objects';
@@ -208,6 +208,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     }
     for (const placeable of snapshot.placeables) {
       if (placeable.carriedBy !== undefined || occupiedSeats?.has(placeable.id) === true) continue;
+      // The room painter already draws the craftsman's own fitting.
+      if (publicToolFitting(placeable.id)) continue;
       const x = placeable.tileX * 16 + 8;
       const y = (placeable.tileY + 1) * 16;
       if (x < nearLeft || x > nearRight || y < nearTop || y > nearBottom) continue;

@@ -1,4 +1,5 @@
-import { isCampPiece } from './island-camp.js';
+import type { RoomPlan, RoomBox } from './room-plan.js';
+import { isCampPiece, publicToolFitting } from './island-camp.js';
 /** Where drawn objects stand on the ground.
  *
  * `packages/assets/content/object-bounds.json` states, for each drawing, the
@@ -220,8 +221,19 @@ function landmarkFenceMask(landmarks: readonly MapLandmarkInstance[], landmark: 
   return fenceJoinMask(landmark.tileX, landmark.tileY, (x, y) => fences.has(`${x}:${y}`));
 }
 
+/** Foot boxes of the things of a plan, in pixels of the space. `object-bounds.json` states them, as for everything else that stands. */
+export function roomThingBoxes(registry: ContentRegistry, plan: RoomPlan): readonly RoomBox[] {
+  return (plan.things ?? []).flatMap(({ object, at: [x, y] }) => {
+    const components = registry.objects.get(object)?.components, asset = components?.sprite?.asset;
+    if (components?.collision?.blocksMovement !== true || asset === undefined) return [];
+    // Older furniture states its base in its own row.
+    const [half, depth] = components?.furniture ?? [], base: readonly RoomBox[] = typeof half === 'number' && typeof depth === 'number' ? [[-half, -depth, half, 0]] : [];
+    return (objectBounds(asset)?.feet ?? base).map(([left, top, right, bottom]): RoomBox => [x + left, y + top, x + right, y + bottom]);
+  });
+}
+
 export interface PlacedObjectRow {
-  /** Only a wheel that moves water is asked for it. */
+  /** Identifies an authored fitting or a wheel that moves water. */
   readonly id?: bigint;
   readonly kind: string; readonly definitionId?: string;
   readonly tileX: number; readonly tileY: number;
@@ -285,6 +297,16 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
   const mask = (cell: ConnectedObjectCell) => (index ??= connectedObjectIndex([...cells.values(), ...[...posts.values()].flat()], catalogue))(cell);
   const body = (row: PlacedObjectRow, at: number): readonly CollisionObstacle[] => {
     if (!runtimePlaceableBlocksMovement(registry, row)) return [];
+    // Use the actual feet of the room fitting, not a second, differently sized base.
+    const fitting = row.id === undefined ? undefined : publicToolFitting(row.id);
+    if (fitting && row.tileX === fitting[3] && row.tileY === fitting[4]) {
+      const plan = registry.spaces.get(`space:${fitting[1]}`)?.roomPlan;
+      if (plan) {
+        const unit = FIXED_UNITS_PER_PIXEL;
+        return roomThingBoxes(registry, { ...plan, things: plan.things?.filter(t => t.object === fitting[5]) ?? [] })
+          .map(([l, t, r, b]) => ({ left: l * unit, top: t * unit, right: r * unit - 1, bottom: b * unit - 1 }));
+      }
+    }
     const cell = cells.get(row);
     if (cell !== undefined) {
       // A gate is drawn across its whole tile whatever stands beside it.

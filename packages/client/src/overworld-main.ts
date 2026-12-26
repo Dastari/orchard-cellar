@@ -817,7 +817,7 @@ let campHintSeen = false;
 async function submitChatInput(body: string): Promise<void> {
   const line = body.trim().toLowerCase();
   if (line === '/camp help') {
-    setToast(fillNames('Borrow tools outside the village workshops, a press at {first:npc:farmer_bob}’s farm gate and a cask at {first:npc:marlow}’s tent.', latestSnapshot.content.registry.definitions), 'info', 480);
+    setToast(fillNames('Find a bench, oven, anvil and furnace outside. Borrow other tools inside during opening hours. The press is in the barn and the cask in {first:npc:marlow}’s tent.', latestSnapshot.content.registry.definitions), 'info', 480);
     return;
   }
   const onlineProfiles = [...latestSnapshot.profiles].filter((profile) => profile.online);
@@ -10822,10 +10822,10 @@ function performWorldPointerAction(
     if (isSpyglass(liveItemContentDefinition(latestSnapshot, tool))) { raiseSpyglass(); event.preventDefault(); return; }
   }
   if ((event.button === 0 || event.button === 2) && worldPointerAvailable && predicted && hoveredInteractionTile
-    && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && !homesteadBuildMode && localMount(latestSnapshot) === null
+    && !homesteadBuildMode && localMount(latestSnapshot) === null
     && selectedAimedUseAction(latestSnapshot) === null) {
     const tile = hoveredInteractionTile, registry = latestSnapshot.content.registry;
-    const placeable = [...latestSnapshot.placeables].find(row => isLoan(row.id) && row.spaceId === TOPSIDE_SPACE_ID
+    const placeable = [...latestSnapshot.placeables].find(row => isLoan(row.id) && row.spaceId === activeSpaceDefinition.spaceId
       && row.kind !== 'camp_tent' && (row.kind !== 'camp_bedroll' || row.placedBy.toHexString() === latestSnapshot.identityHex)
       && runtimeObjectFootprintTiles(registry, row).some(at => at.tileX === tile.tileX && at.tileY === tile.tileY));
     if (placeable && besideLoan(registry, placeable, predicted.position)) {

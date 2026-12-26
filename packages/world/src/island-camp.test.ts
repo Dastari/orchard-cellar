@@ -5,9 +5,9 @@ vi.mock('spacetimedb/server', () => {
 });
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
-import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
+import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeLandmarkPlaceablePlans, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
 import { memoryTable } from './memory-table.fixture.js';
-import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, type CampServices } from './island-camp.js';
+import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, shopToolOpen, type CampServices } from './island-camp.js';
 
 const person = (name: string) => ({ toHexString: () => name, isEqual: (other: unknown) => other === name || String(other) === name, toString: () => name });
 const owner = person('owner'), friend = person('friend'), visitor = person('visitor');
@@ -52,14 +52,14 @@ function standing(identity: typeof visitor, x: number, y: number) {
 describe('island loans', () => {
   it('opens the chosen tool site as soon as its visitor logs out without moving', () => {
     const { db, as, services } = world();
-    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
-    db.player_position.insert(standing(visitor, 300, 302));
+    db.space_portal.insert({ kind: 'willow_bakery_enter', fromSpace: 0, toSpace: 65496, fromTileX: 148, fromTileY: 386 });
+    db.player_position.insert(standing(visitor, 146, 388));
     db.player_public.insert({ identity: visitor, online: true });
     lendTools(as(), services);
-    expect(db.world_placeable.id.find(publicToolId(27))).toBeNull();
+    expect(db.world_placeable.id.find(publicToolId(6))).toBeNull();
     db.player_public.id.update({ identity: visitor, online: false });
     lendTools(as(), services);
-    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ tileX: 300, tileY: 302 });
+    expect(db.world_placeable.id.find(publicToolId(6))).toMatchObject({ tileX: 146, tileY: 388 });
     expect(db.blocked_tool.all()).toHaveLength(0);
   });
 
@@ -80,21 +80,34 @@ describe('island loans', () => {
     expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
   });
 
-  it('fits the full catalogue outside the real doors and reserved farmyard, and never replaces existing tools', () => {
+  it('lends four tools outside and 23 indoors, reusing the rope wheel and leaving existing work alone', () => {
     const { db, as, services } = world();
     for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
-      db.space_portal.insert({ kind: portal.portalKind, fromSpace: 0, fromTileX: portal.fromTileX, fromTileY: portal.fromTileY });
+      db.space_portal.insert({ kind: portal.portalKind, fromSpace: 0, toSpace: portal.toSpaceId, fromTileX: portal.fromTileX, fromTileY: portal.fromTileY });
     }
+    const wheel = runtimeLandmarkPlaceablePlans(registry).find(plan => plan.runtimeId === publicToolId(19))!;
+    db.world_placeable.insert({ ...wheel, id: wheel.runtimeId, kind: 'furniture_ropewalk_wheel' });
     lendTools(as(), services);
     const before = db.world_placeable.all();
-    for (const [slot, , kind] of PUBLIC_TOOLS) expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind });
+    for (const [slot, name, kind, tileX, tileY, where] of PUBLIC_TOOLS) {
+      const spaceId = where === 'outside' ? 0 : registry.spaces.get(`space:${name}`)!.spaceId;
+      expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind, spaceId, tileX, tileY });
+      if (spaceId !== 0) expect(shopToolOpen(registry, { spaceId, tileX, tileY }, 12), kind).toBe(true);
+    }
+    const saw = db.world_placeable.id.find(publicToolId(2))! as never;
+    const open = (hour: number) => () => shopToolOpen(registry, saw, hour);
+    reserveBatch(as(), saw, false);
+    expect(() => requireLoanAccess(as(), saw, open(2))).toThrow('station_closed');
+    expect(mayWorkHere(as(), saw, open(2))).toBe(false);
+    expect(mayWorkHere(as(), saw, open(12))).toBe(true);
+    expect(mayWorkHere(as(visitor), saw, open(12))).toBe(false);
     lendTools(as(), services);
     expect(db.world_placeable.all()).toEqual(before);
   });
 
   it('does not reopen a blocked site until its neighbours or the map change', () => {
     const { db, as, services } = world();
-    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
+    db.space_portal.insert({ kind: 'willow_bakery_enter', fromSpace: 0, toSpace: 65496, fromTileX: 148, fromTileY: 386 });
     const ground = vi.fn(services.ground), reserved = vi.fn(() => true);
     const sweep = () => lendTools(as(), { ...services, ground, reserved });
     sweep();
@@ -106,10 +119,10 @@ describe('island loans', () => {
     db.world_chunk_shadow.id.update({ spaceId: 0, revision: 2 });
     sweep();
     expect(ground).toHaveBeenCalledTimes(2);
-    db.homestead.insert({ spaceId: 99, overworldTileX: 301, overworldTileY: 303 });
+    db.homestead.insert({ spaceId: 99, overworldTileX: 149, overworldTileY: 389 });
     reserved.mockReturnValue(false);
     sweep();
-    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ kind: 'fermentation_cask' });
+    expect(db.world_placeable.id.find(publicToolId(6))).toMatchObject({ kind: 'bread_oven' });
     expect(db.blocked_tool.all()).toHaveLength(0);
   });
 

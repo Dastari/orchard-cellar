@@ -1,7 +1,7 @@
-import { besideLoan, isCampPiece, isLoan, runtimeLandRules } from '@orchard/sim';
+import { besideLoan, isCampPiece, isLoan, isPublicTool, runtimeLandRules } from '@orchard/sim';
 import {
   blocked_tool, borrowed_station, camp_history, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
-  mayWorkHere, requireLoanAccess, reserveBatch, type CampServices,
+  mayWorkHere, requireLoanAccess, reserveBatch, shopToolOpen, type CampServices,
 } from './island-camp.js';
 import { catchUpPatterns, defeatedPattern, firstFind, sheetFor, teachPatterns } from './recipe-finds.js';
 import { drawingNearby, SKILL_PATTERNS } from '@orchard/sim';
@@ -8217,7 +8217,7 @@ function loadOpenMenuInventory(
     }
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const capacity = placeable === null ? 0 : genericPlaceableCapacity(ctx, placeable);
-    if (placeable !== null) requireLoanAccess(ctx, placeable);
+    if (placeable !== null) requireLoanAccess(ctx, placeable, publicWorkshopOpen);
     if (placeable !== null && position !== null && placeable.spaceId === position.spaceId
       && chestWithinReach(position.x, position.y, placeable) && capacity > 0) {
       const restrictions = placeableFrameRestrictions(contentRegistry(ctx), placeable);
@@ -8378,7 +8378,9 @@ function writeOpenMenuInventory(
     if (writes.upserts.length > 0 || writes.deletes.length > 0) {
       const position = ctx.db.player_position.identity.find(ctx.sender);
       if (position === null) throw new SenderError('player_not_ready');
-      requireWorldModificationAuthorized(ctx, position);
+      // The room belongs to the village. loadOpenMenuInventory checked hours and batch custody.
+      if (isPublicTool(menu.placeable.placeable.id)) requireWorldModificationReady(ctx, position);
+      else requireWorldModificationAuthorized(ctx, position);
       reserveBatch(ctx, menu.placeable.placeable, after.slots.every(stack => stack == null));
       applyPlaceableContainerWrites(ctx.db, menu.placeable.placeable.id, writes);
     }
@@ -13710,8 +13712,9 @@ function worldBehaviourEffectWriter(
     if (!actorIsSender) return;
     if (target?.kind === 'world_item') return;
     const position = actorPosition();
-    if (target?.kind === 'placeable') requireLoanAccess(ctx, targetPlaceable());
-    if (everybodys) requireWorldModificationReady(ctx, position);
+    const place = target?.kind === 'placeable' ? targetPlaceable() : undefined;
+    if (place) requireLoanAccess(ctx, place, publicWorkshopOpen);
+    if (everybodys || (place && isPublicTool(place.id))) requireWorldModificationReady(ctx, position);
     else if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
       requireWorldModificationAuthorized(ctx, position, visitorGate);
       if (visitorGate !== undefined) authorizedVisitorGates.add(visitorGate.id);
@@ -13833,7 +13836,7 @@ function worldBehaviourEffectWriter(
       else if (target?.kind === 'chest') targetChest();
       else {
         const placeable = targetPlaceable();
-        requireLoanAccess(ctx, placeable);
+        requireLoanAccess(ctx, placeable, publicWorkshopOpen);
         if (placeableFrameDefinition(contentRegistry(ctx), placeable)?.id !== effect.openFrame) {
           throw new SenderError('behaviour_frame_unavailable');
         }
@@ -22693,7 +22696,7 @@ function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistr
   const playerTileY = Math.floor(position.y / TILE_SIZE_FIXED);
   const stationInReach = [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => {
     if (row.carriedBy !== undefined
-      || runtimePlaceableDefinition(registry, row)?.station !== recipe.station || !mayWorkHere(ctx, row)) return false;
+      || runtimePlaceableDefinition(registry, row)?.station !== recipe.station || !mayWorkHere(ctx, row, publicWorkshopOpen)) return false;
     return recipe.station === 'campfire'
       ? campfireWithinReach(position.x, position.y, row)
       : craftingStationWithinReach(
@@ -22715,7 +22718,7 @@ function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry
   if (position === null) return false;
   const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
   return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined
-    && runtimePlaceableDefinition(registry, row)?.station === station && mayWorkHere(ctx, row) && craftingStationWithinReach(player, row, reachTiles));
+    && runtimePlaceableDefinition(registry, row)?.station === station && mayWorkHere(ctx, row, publicWorkshopOpen) && craftingStationWithinReach(player, row, reachTiles));
 }
 
 /** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
@@ -23509,6 +23512,10 @@ function placeCarriedChest(
 
 /** How far away the place may be that a player points at with a deed. A plot is five tiles wide, so this is a little further than for a chest. */
 const FARM_DEED_REACH = 8 * TILE_SIZE_FIXED;
+function publicWorkshopOpen(ctx: WorldReducerContext, row: WorldPlaceableRow): boolean {
+  return shopToolOpen(contentRegistry(ctx), row, gameHour(cropCalendarTick(ctx)));
+}
+
 const campServices: CampServices = {
   words: ctx => questServices.words(ctx),
   registry: contentRegistry,

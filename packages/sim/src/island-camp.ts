@@ -15,8 +15,10 @@ export const CAMP_PIECES = [
 export const CAMP_BEDS = [-1, 0, 1] as const;
 export const campPieceId = (pitch: bigint, index: number): bigint => CAMP_BASE + pitch * 8n + BigInt(index);
 export const isCampPiece = (id: bigint): boolean => id >= CAMP_BASE && id < 1_000_000_000_000n;
-export const isPublicTool = (id: bigint): boolean => id >= PUBLIC_BASE && id < PUBLIC_BASE + 1_000n;
-export const publicToolId = (slot: number): bigint => PUBLIC_BASE + BigInt(slot);
+// The rope walk already has its working wheel. Keep its authored number and contents.
+const ROPE_WHEEL = 3_500_000_000n;
+export const isPublicTool = (id: bigint): boolean => id === ROPE_WHEEL || (id >= PUBLIC_BASE && id < PUBLIC_BASE + 1_000n);
+export const publicToolId = (slot: number): bigint => slot === 19 ? ROPE_WHEEL : PUBLIC_BASE + BigInt(slot);
 export const isLoan = (id: bigint): boolean => isCampPiece(id) || isPublicTool(id);
 
 export const inPitch = (centre: IslandTile, x: number, y: number): boolean =>
@@ -82,22 +84,40 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
   return null;
 }
 
-/** Stable numbers, independent of the order of the list. Stands are outside the named
- * doors so opening hours and permission to enter a house do not gate the first tools.
- * Last two numbers are the east and south offsets from the door (or the farm gate). */
+/**
+ * Stable number, host, tool, tile and placement. Outside tiles are island coordinates.
+ * Inside, a named fitting already supplies both the picture and the feet in the room plan.
+ * The rope walk supplies the working station itself.
+ */
 export const PUBLIC_TOOLS = [
-  [1, 'willow_carpenter', 'workbench', 1, 2], [2, 'willow_carpenter', 'sawbench', 1, 4],
-  [3, 'willow_carpenter', 'joiners_bench', 6, 1], [4, 'willow_carpenter', 'treadle_lathe', -4, 3],
-  [5, 'willow_carpenter', 'steam_box', -6, 2], [6, 'willow_bakery', 'bread_oven', 0, 4],
-  [7, 'willow_bakery', 'quern', -2, 1], [8, 'willow_bakery', 'mixing_tub', -4, 1],
-  [9, 'willow_smith', 'anvil', -3, 1], [10, 'willow_smith', 'furnace', -2, 1],
-  [11, 'willow_smith', 'forge_hearth', -1, 6], [12, 'willow_smith', 'quench_trough', 2, 6],
-  [13, 'willow_smith', 'crucible', -9, 1], [14, 'willow_smith', 'ore_mortar', -8, 6],
-  [15, 'willow_smith', 'sieve', 8, 7], [16, 'willow_furnisher', 'tailors_table', 0, 6],
-  [17, 'willow_furnisher', 'spinning_wheel', 4, 4], [18, 'willow_furnisher', 'hand_loom', 2, 6],
-  [19, 'willow_rope_walk', 'furniture_ropewalk_wheel', 0, 2], [20, 'willow_barn', 'fleshing_beam', 5, 1],
-  [21, 'willow_barn', 'tanning_vat', 0, 5], [22, 'willow_barn', 'saddlers_bench', 7, 1],
-  [23, 'willow_guild', 'bookbinders_bench', 0, 2], [24, 'willow_guild', 'jewellers_bench', 2, 1],
-  [25, 'willow_inn', 'cauldron', 4, 1], [26, 'bob_farmhouse', 'fruit_press', -2, 1],
-  [27, 'marlow_tent', 'fermentation_cask', 0, 2],
+  [1, 'willow_carpenter', 'workbench', 145, 399, 'outside'],
+  [2, 'willow_carpenter', 'sawbench', 12, 21, 'inside'],
+  [3, 'willow_carpenter', 'joiners_bench', 4, 20, 'object:furniture_joiner_bench'],
+  [4, 'willow_carpenter', 'treadle_lathe', 3, 22, 'inside'],
+  [5, 'willow_carpenter', 'steam_box', 22, 23, 'inside'],
+  [6, 'willow_bakery', 'bread_oven', 146, 388, 'outside'],
+  [7, 'willow_bakery', 'quern', 22, 24, 'inside'],
+  [8, 'willow_bakery', 'mixing_tub', 19, 23, 'inside'],
+  [9, 'willow_smith', 'anvil', 185, 426, 'outside'],
+  [10, 'willow_smith', 'furnace', 184, 426, 'outside'],
+  [11, 'willow_smith', 'forge_hearth', 15, 19, 'object:furniture_smithy_forge'],
+  [12, 'willow_smith', 'quench_trough', 19, 20, 'object:furniture_smithy_tub'],
+  [13, 'willow_smith', 'crucible', 14, 20, 'inside'],
+  [14, 'willow_smith', 'ore_mortar', 24, 23, 'inside'],
+  [15, 'willow_smith', 'sieve', 18, 22, 'inside'],
+  [16, 'willow_furnisher', 'tailors_table', 21, 26, 'object:furniture_loom_upholstery'],
+  [17, 'willow_furnisher', 'spinning_wheel', 15, 21, 'inside'],
+  [18, 'willow_furnisher', 'hand_loom', 20, 19, 'object:furniture_loom_great'],
+  [19, 'willow_rope_walk', 'furniture_ropewalk_wheel', 23, 22, 'existing'],
+  [20, 'willow_barn', 'fleshing_beam', 15, 17, 'inside'],
+  [21, 'willow_barn', 'tanning_vat', 13, 26, 'object:furniture_old_house_wash_tub'],
+  [22, 'willow_barn', 'saddlers_bench', 18, 17, 'inside'],
+  [23, 'willow_guild', 'bookbinders_bench', 4, 25, 'object:furniture_old_house_writing_desk'],
+  [24, 'willow_guild', 'jewellers_bench', 21, 25, 'object:furniture_old_house_map_table'],
+  [25, 'willow_inn', 'cauldron', 17, 19, 'inside'],
+  [26, 'willow_barn', 'fruit_press', 19, 23, 'inside'],
+  [27, 'marlow_tent', 'fermentation_cask', 3, 11, 'object:furniture_camp_barrel'],
 ] as const;
+
+const fittings = new Map(PUBLIC_TOOLS.filter(tool => tool[5].startsWith('object:')).map(tool => [publicToolId(tool[0]), tool]));
+export const publicToolFitting = (id: bigint) => fittings.get(id);

@@ -214,6 +214,7 @@ export const KNOWN_FAILURES = [
   ['camp_pack_needed', 'Select your Camp Pack first'],
   ['camp_not_pitched', 'You have no camp to pack'],
   ['camp_private', 'Only the camper and their party can use this'],
+  ['station_closed', 'Come back when the workshop opens'],
   ['station_in_use', 'Someone still has a batch here'],
   ['boats_afloat', 'Bring one of your three boats ashore first'],
   ['island_crops_camp_only', landRuleReason(null, 'island_crops_camp_only')],

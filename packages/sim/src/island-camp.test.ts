@@ -11,9 +11,11 @@ const pitches = CAMP_PIECES.map(([kind], i) => ({ id: campPieceId(1n, i), kind }
 const stands = PUBLIC_TOOLS.map(([slot, , kind]) => ({ id: publicToolId(slot), kind }));
 
 describe('working before the first deed', () => {
-  it('uses real, solid working tools outside actual doors', () => {
+  it('keeps just the four all-hours tools outside and lends the others inside', () => {
     const doors = runtimeSpacePortalPlans(registry);
     for (const [, name] of PUBLIC_TOOLS) expect(doors.some(d => d.portalKind === name + '_enter'), name).toBe(true);
+    expect(PUBLIC_TOOLS.filter(tool => tool[5] === 'outside').map(tool => tool[2])).toEqual(['workbench', 'bread_oven', 'anvil', 'furnace']);
+    expect(stands).toHaveLength(27);
     const loans = [...pitches, ...stands];
     expect(new Set(loans.map(row => row.id)).size).toBe(loans.length);
     for (const row of loans) {
@@ -41,8 +43,9 @@ describe('working before the first deed', () => {
     expect(CAMP_PIECES.length).toBeLessThanOrEqual(8);
   });
 
-  it('can reach every opening pattern without buying a station, owning a farm or borrowing another player’s goods', () => {
-    const stations = new Set([...pitches, ...stands].flatMap(({ kind }) => registry.objects.get(`object:${kind}`)!.components.identity?.tags ?? []));
+  it.each([true, false])('can reach every opening pattern without a purchase or a farm, shops open: %s', open => {
+    const tools = stands.filter((_, i) => open || PUBLIC_TOOLS[i]![5] === 'outside');
+    const stations = new Set([...pitches, ...tools].flatMap(({ kind }) => registry.objects.get(`object:${kind}`)!.components.identity?.tags ?? []));
     const graph = supplyGraph(registry);
     const early = [...registry.recipes.values()].filter(recipe => !recipe.retired && recipe.unlockHint?.book === 'item:marlow_book');
     const firstBook = new Set<string>(early.map(recipe => recipe.id));
@@ -62,6 +65,7 @@ describe('working before the first deed', () => {
     }
     expect(early.length).toBeGreaterThanOrEqual(52);
     expect(early.filter(recipe => !done.has(recipe.id)).map(recipe => recipe.id)).toEqual([]);
+    if (!open) return;
     // Beyond the first book, no active recipe loses access to its station.
     for (const recipe of registry.recipes.values()) if (!recipe.retired && recipe.stationRequirement) {
       expect(stations.has(recipe.stationRequirement.objectTag), recipe.id).toBe(true);
