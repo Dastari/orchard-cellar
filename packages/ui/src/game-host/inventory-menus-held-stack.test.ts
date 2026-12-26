@@ -5,7 +5,8 @@ import { bootstrapContentRegistry, itemDefinition, type ContainerSnapshot, type 
 import { frameRestrictions } from '@orchard/sim/content/frame-runtime';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOT_COUNT, EQUIPMENT_SLOT_RESTRICTIONS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { clickContainerSlot, itemPolicyResolver } from '@orchard/sim/item-containers';
-import { uiSlotDropTarget } from '../kit/components/inventory.js';
+import { UI_SLOT_REFUSED_WASH, uiSlotDropTarget } from '../kit/components/inventory.js';
+import { paintLookRing, paintLookWash } from '../kit/components/slot-look.js';
 import { scrollUiElement } from '../kit/layout/scroll.js';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiInventorySlot, type OverworldUiItemArt, type OverworldUiModel, type OverworldWindow } from '../overworld-ui.js';
 import type { UiSkin } from '../skin.js';
@@ -15,8 +16,6 @@ import type { UiElement } from '../kit/runtime/element.js';
 import type { UiRoot } from '../kit/runtime/root.js';
 import type { InventoryMenus } from './inventory-menus.js';
 import { uiTestArt, uiTestAsset } from '../kit/lab/testing/art.js';
-import { paintUiSelector } from '../kit/components/window.js';
-import type { UiKitArt } from '../kit/components/art.js';
 
 // Item slot S3: the host no longer paints the held stack or the spread corners; the kit does, over every inventory
 // window (wiki Roadmap/Item Slot Component).
@@ -255,15 +254,14 @@ describe('every kit drop verdict is the authority\'s click outcome (S3 review)',
 // (slot-evidence/flash/zz-flash-render.test.ts.txt, renders 03-MOCK-flash-above-held-centred-t000/t150): the window,
 // the held stack, the flash painter (render 02) over the refusing slot, then the pointer arrow.
 describe('the refused-drop flash above the held stack (owner decision 2026-09-28)', () => {
-  const mockFlash = (context: CanvasRenderingContext2D, art: UiKitArt, r: { x: number; y: number; width: number; height: number }, frame: 1 | 2) => {
-    if (frame === 1) { context.save(); context.fillStyle = 'rgba(169, 54, 62, 0.45)'; context.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6); context.restore(); }
-    paintUiSelector(context, art.skin.selector, 'deny', r, frame === 1 ? 1 : 0);
+  const mockFlash = (context: CanvasRenderingContext2D, r: { x: number; y: number; width: number; height: number }, frame: 1 | 2) => {
+    if (frame === 1) paintLookWash(context, r, UI_SLOT_REFUSED_WASH);
+    paintLookRing(context, r, 'refuse', 'cross');
   };
   it.each([['centred', 0], ['centred', 150], ['corner', 0], ['corner', 150], ['centred', 320]] as const)('matches the approved mock with the pointer %s at t=%dms', async (where, t) => {
     let clock = 10_000; vi.spyOn(performance, 'now').mockImplementation(() => clock);
     const f = await fixture('inventory', { cursorStack: { itemKind: 'arrow', quantity: 12 } });
     try {
-      const art = await uiTestArt();
       const helm = f.slot('equipment', 1), r = helm.rect;
       const point = where === 'centred' ? f.centre(helm) : { x: r.x + 25, y: r.y + 28 };
       f.move(point);
@@ -278,7 +276,7 @@ describe('the refused-drop flash above the held stack (owner decision 2026-09-28
       // flash of its own: drawn after the flash has ended), the flash painter above it, then the pointer arrow.
       f.ui.draw(oracle.x, false); f.ui.draw(plain.x, false);
       clock = release + 1_000; f.menus.drawHeldStack(oracle.x, point, 480, 270); f.menus.drawHeldStack(plain.x, point, 480, 270); clock = release + t;
-      if (t < 300) mockFlash(oracle.x, art, r, t < 150 ? 1 : 2);
+      if (t < 300) mockFlash(oracle.x, r, t < 150 ? 1 : 2);
       drawCursor(oracle.x); drawCursor(plain.x);
       expect(built.c.toBuffer('image/png').equals(oracle.c.toBuffer('image/png'))).toBe(true);
       // While it plays, the flash shows above the held stack: without it the picture differs.

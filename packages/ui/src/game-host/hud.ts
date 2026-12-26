@@ -2,7 +2,7 @@ import { sentenceCase } from '../wording.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot } from '@orchard/sim/container-addressing';
 import { containsPoint, type UiPoint, type UiRect } from '../geometry.js';
-import type { UiKitArt } from '../kit/components/art.js';
+import { paintUiSkin, type UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
@@ -11,7 +11,6 @@ import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark
 import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { forecastLabel } from '../kit/components/forecast-line.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
-import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
 import { UI_STATUS_EFFECTS_EDGE, UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
 import { uiTooltip } from '../kit/components/tooltip.js';
@@ -25,6 +24,7 @@ import { uiFixed } from '../kit/layout/box.js';
 import { scrollUiElement } from '../kit/layout/scroll.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
+import { UI_LOOK_BUTTON_SPILL, lookDiscCentre, paintLookDisc, type LookPicture } from '../kit/components/look-buttons.js';
 
 export type GameHudSurface = 'zoneMinimap' | 'hotbarVitals' | 'targetEffects';
 export interface GameHudEffect extends UiStatusEffect { readonly effectKind: string }
@@ -106,6 +106,8 @@ const compactTab: NonNullable<Parameters<typeof uiButton>[0]['face']> = (element
   const width = measurePixelText(text);
   drawOutlinedPixelText(context, art.pixel, text, r.x + Math.floor((r.width - width) / 2), r.y + Math.floor((r.height - 7) / 2) + (pressed ? 1 : 0), { color: active ? UI_HUD_INK.gold : UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
 };
+/** Shortcuts whose picture is drawn in the brass of the bar. */
+const SHORTCUT_PICTURES: Readonly<Record<string, LookPicture>> = { 'hud.gear': 'gear', 'hud.hammer': 'hammer', 'hud.wrench': 'wrench' };
 /** The approved desktop row: three shortcuts, the ten-slot hotbar and the main hand. */
 const HUD_ROW_WIDTH = 3 * 30 + 298 + 34;
 /** Widest purse plate: every coin of a five-digit gold balance; beyond that the plate shortens its coins. */
@@ -278,16 +280,15 @@ export class GameHud {
       onKey: event => { if (!['Enter', ' '].includes(event.key)) return false; if (!event.repeat) this.callbacks.openCharacter?.(); return true; },
     })); mount('hotbarVitals', this.player);
     this.purse = scoped(uiPurse({ id: 'game.hud.purse', balance: 0n, get activateOn() { return activation(); }, onOpen: () => this.callbacks.toggleInventory() })); mount('hotbarVitals', this.purse);
-    // Shortcuts are small round buttons in the thumb-control style: a symbol and no key letter (the hotkeys
+    // Shortcuts are small round buttons of the slot family: a symbol and no key letter (the hotkeys
     // stay in their tooltips). The main hand shows its equipped item, lit while it is selected.
     const roundShortcut = (id: string, tooltip: string | (() => string), press: () => void, icon: string | undefined,
       content?: { readonly shown: () => boolean; readonly draw: (context: CanvasRenderingContext2D, bounds: UiRect) => void }, lit?: () => boolean) => scoped(uiTooltip(tooltip,
-      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : id === 'game.hud.weapon' ? 'Main Hand' : id === 'game.hud.railway' ? 'Railway' : id === 'game.hud.work' ? 'Work' : 'Workshop', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
+      uiButton({ id, label: '', spill: UI_LOOK_BUTTON_SPILL, ariaLabel: typeof tooltip === 'string' ? tooltip : id === 'game.hud.weapon' ? 'Main Hand' : id === 'game.hud.railway' ? 'Railway' : id === 'game.hud.work' ? 'Work' : 'Workshop', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
         face: (element, { context, art, hovered, focused, pressed }) => {
-          const r = element.rect, centre = uiTouchDiscCentre(r, pressed), bounds = { x: centre.x - 8, y: centre.y - 8, width: 16, height: 16 };
-          const shown = content?.shown() ?? false;
-          paintUiTouchDisc(context, art, r, { tone: lit?.() ? 'success' : 'primary', icon: shown ? undefined : icon, pressed, lit: hovered || focused });
-          if (shown) content!.draw(context, bounds);
+          const r = element.rect, shown = content?.shown() ?? false, picture = shown || !icon ? undefined : SHORTCUT_PICTURES[icon], at = lookDiscCentre(r, pressed), well = { x: at.x - 8, y: at.y - 8, width: 16, height: 16 };
+          paintLookDisc(context, r, { ...(picture ? { picture } : {}), pressed, hover: hovered || focused, lit: lit?.() ?? false });
+          if (shown) content!.draw(context, well); else if (!picture && icon) paintUiSkin(context, art.skin.icon, icon, well);
         } })));
     this.weapon = roundShortcut('game.hud.weapon', () => { const item = this.model?.inventory.mainHand; return item ? `Main Hand · ${this.painters.itemLabel(item)} · V` : 'Main Hand · V'; },
       () => { if (this.model) this.callbacks.selectHotbar(MAIN_HAND_SELECTED_SLOT); }, 'touch.tool',
