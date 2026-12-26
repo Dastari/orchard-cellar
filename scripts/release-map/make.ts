@@ -13,7 +13,7 @@ import { existsSync, readFileSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapArrivals, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { islandDoorTiles, wayBackFrom } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { CHANGES } from '../willowharbour-village/publish.js';
@@ -57,7 +57,7 @@ const lanes = await Promise.allSettled(LANES.map(async ({ island, steps }) => {
   return { name: island, made, delta: createMapDocumentDelta(base, parse(documentJson)) };
 }));
 const failed = lanes.flatMap(lane => lane.status === 'rejected' ? [lane.reason instanceof Error ? lane.reason.message : String(lane.reason)] : []); if (failed.length > 0) throw new Error(failed.join('; '));
-const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = hiddenTreesStay(base, mergeLanes(base, done, parse)), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces), json<{ tables: RowTables }>(rows).tables);
+const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = hiddenTreesStay(base, mergeLanes(base, done, parse)), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces), json<{ tables: RowTables }>(rows).tables, mapArrivals(registry, TOPSIDE_SPACE_ID));
 
 for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta))) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
