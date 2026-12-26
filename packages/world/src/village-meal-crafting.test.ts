@@ -46,7 +46,7 @@ function fixture(recipeId: string) {
     player_position: { identity: { find: () => ({ spaceId: 1, x: 5 * sim.TILE_SIZE_FIXED, y: 5 * sim.TILE_SIZE_FIXED }) } },
     world_placeable: { by_chunk: { filter: () => station ? [{ spaceId: 1, tileX: 5, tileY: 5, kind: 'workbench' }] : [] } },
   } };
-  const dependencies = { ...sim, ...playerCellDependencies, SenderError: Error, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, requireAuthorizedSender: () => {}, requirePersistentInventoryAvailable: () => {},
+  const dependencies = { ...sim, ...playerCellDependencies, mayWorkHere: () => true, SenderError: Error, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, requireAuthorizedSender: () => {}, requirePersistentInventoryAvailable: () => {},
     makerRegistry: () => registry, contentRegistry: () => registry, activeWorldPolicyBalance: () => sim.runtimeWorldPolicyBalance(registry), equippedInventoryCapacity: () => 2,
     accessibleInventoryContainerCapacity: (id: string) => id === 'crafting' ? 9 : 2,
     playerDebugBackpackSlots: () => 0, playerSkillRanks: () => ({}),

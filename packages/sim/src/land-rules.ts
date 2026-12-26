@@ -31,6 +31,8 @@ export interface LandActionQuery {
   readonly role: LandRole;
   readonly action: LandAction;
   readonly outsideIsland?: boolean;
+  /** Launches keep the normal build permission and have their own limit afloat. */
+  readonly boatLaunch?: boolean | undefined;
   /** Admin space flag (`space_admin_flag.buildAllowed`). When false, modification is refused. */
   readonly buildAllowed?: boolean | undefined;
   /** True when the tile lies inside the player's own camp (prepared for Step 3 / 6 / 7). */
@@ -348,7 +350,8 @@ export function checkLandAction(source: LandRulesSource, query: LandActionQuery)
   if (buildAllowed === false) return deny(rules, 'space_build_disabled');
 
 
-  if (action === 'place' && (land === 'village' || land === 'open_island' && !inCamp) && !query.outsideIsland && rules.switches.islandPlacementCampOnly) {
+  if (action === 'place' && rules.switches.islandPlacementCampOnly && !query.outsideIsland && !query.boatLaunch
+    && (land === 'village' || land === 'open_island' && !inCamp)) {
     return deny(rules, 'island_placement_camp_only');
   }
   if ((action === 'till' || action === 'plant') && land === 'open_island'
@@ -375,6 +378,7 @@ export function checkLandAction(source: LandRulesSource, query: LandActionQuery)
 export interface SpaceLandActionInput extends LandClassificationInput {
   readonly role: HomesteadEffectiveRole | LandRole | null | undefined;
   readonly action: LandAction;
+  readonly boatLaunch?: boolean | undefined;
   readonly buildAllowed?: boolean | undefined;
   readonly inCamp?: boolean | undefined;
   readonly inRentedBed?: boolean | undefined;
@@ -399,6 +403,7 @@ export function checkSpaceLandAction(
     role: input.role === 'visitor' ? 'visitor' : landRoleFromHomestead(input.role),
     action: input.action,
     outsideIsland: input.spaceId !== TOPSIDE_SPACE_ID,
+    boatLaunch: input.boatLaunch,
     buildAllowed: input.buildAllowed,
     inCamp: input.inCamp,
     inRentedBed: input.inRentedBed,

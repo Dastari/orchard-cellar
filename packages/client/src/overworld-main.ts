@@ -5337,7 +5337,7 @@ function targetFacedChest(snapshot: OverworldView): WorldChest | null {
   if (predicted.facing.includes('Right') || predicted.facing === 'right') tileX += 1;
   if (predicted.facing.includes('up') || predicted.facing === 'up') tileY -= 1;
   if (predicted.facing.includes('down') || predicted.facing === 'down') tileY += 1;
-  return snapshot.chests.find((chest) => chest.carriedBy === undefined && chest.tileX === tileX && chest.tileY === tileY) ?? null;
+  return snapshot.chests.find((chest) => !isLoan(chest.id) && chest.carriedBy === undefined && chest.tileX === tileX && chest.tileY === tileY) ?? null;
 }
 
 function targetPlaceable(snapshot: OverworldView): WorldPlaceable | null {
@@ -6234,7 +6234,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
         && carriedPlaceable(snapshot) === null;
       return carriable ? `${usePrompt}  [F] Carry` : usePrompt;
     }
-    case 'chest': return woodcuttingAction !== null
+    case 'chest': return isCampPiece(target.chest.id) ? '[E] Open camp chest' : woodcuttingAction !== null
       ? '[E] Open chest  [F] Break with axe'
       : targetFacedChest(snapshot)?.id === target.chest.id
         ? '[E] Open chest  [F] Pick up'
@@ -10043,7 +10043,7 @@ window.addEventListener('keydown', (event) => {
       return;
     }
     const selectedPlaceable = targetPlaceable(snapshot);
-    const facedPlaceable = selectedPlaceable !== null
+    const facedPlaceable = selectedPlaceable !== null && !isLoan(selectedPlaceable.id)
       && runtimeObjectCarry(snapshot.content.registry, selectedPlaceable) !== null
       ? selectedPlaceable : null;
     const handsPlaceable = carriedCarriablePlaceable(snapshot);

@@ -409,6 +409,21 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
     expect(h.writes).toEqual([]);
   });
 
+  it('counts only the caller’s boats afloat on this island and refuses a fourth before writing', () => {
+    const registry = sim.bootstrapContentRegistry();
+    const deps = { ...sim, SenderError: Error, contentRegistry: () => registry, requireBoatPlacementTile: () => {}, nextBoatNpcId: () => 9n };
+    const code = ts.transpileModule(fnSource('validateBoatLaunch'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const launch = new Function(...Object.keys(deps), code + '\nreturn validateBoatLaunch;')(...Object.values(deps));
+    const holds = [{ boatId: 1n }, { boatId: 2n }, { boatId: 3n }];
+    const ctx = { sender: 'me', db: {
+      ship_hold: { by_owner: { filter: (who: string) => who === 'me' ? holds : [] } },
+      world_npc: { id: { find: (id: bigint) => ({ spaceId: id === 3n ? 8 : 0 }) } },
+    } };
+    expect(launch(ctx, { spaceId: 0 })).toBe(9n);
+    holds.push({ boatId: 4n });
+    expect(() => launch(ctx, { spaceId: 0 })).toThrow('boats_afloat');
+  });
+
   it('refuses spawnNpc (boat launch) in the exact legacy cases with zero writes', () => {
     const registry = sim.bootstrapContentRegistry();
     const boatNpc = [...registry.npcs.values()].find((npc) => (

@@ -13760,8 +13760,8 @@ function worldBehaviourEffectWriter(
         home: buildHome,
         isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
         role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
-        // A boat launches on water. It is not a station.
-        action: position.spaceId === TOPSIDE_SPACE_ID ? 'use' : 'place',
+        action: 'place',
+        boatLaunch: true,
       });
       if (!placeDecision.allowed) {
         throw new SenderError(placeDecision.code);

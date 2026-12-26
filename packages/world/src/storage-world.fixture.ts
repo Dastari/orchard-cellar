@@ -121,6 +121,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     parseDirection: () => 'down', itemDropPosition: () => ({ x: 0, y: 0 }), horseAllowedInSpace: () => true, isMountWithinReach: () => true, deckBetween: () => false,
     applyMountLifecycle: (_ctx: unknown, id: bigint) => db.world_npc.id.update({ ...db.world_npc.id.find(id)!, rider: undefined }),
     requireActiveTrade: () => ({ id: 'trade' }), PLAYER_TRADE_OFFER_SLOTS: 8, firstIndexRow: first, processorAdapterForPlaceableBehaviour: none, processorRuntimeForPlaceableBehaviour: none,
+    requireLoanAccess: nothing, reserveBatch: nothing,
     placeableFrameRestrictions: () => ({}), chestWithinReach: () => true, requireWorldModificationAuthorized: nothing, cellarInterfaceForPlaceable: none,
     raisePlaceableSlotChangedEvent: nothing, syncGenericChestLegacyMirror: nothing, deleteGenericChestLegacyMirror: nothing,
   });

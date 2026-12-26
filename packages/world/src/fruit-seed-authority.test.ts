@@ -47,7 +47,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
     homesteadRoleFor: () => switches.authorized ? 'worker' : null,
     instanceForSpace: () => null,
     activeSpaceDefinition: () => ({ sizeTiles: 128 }),
-    requireFarmLand: () => {}, farmPlotAt: () => false, requireWorldModificationAuthorized: () => { if (!switches.authorized) throw new Error('unauthorized'); },
+    requireFarmLand: () => {}, farmPlotAt: () => false, campSoil: () => undefined, campSoilAllowed: () => true, requireWorldModificationAuthorized: () => { if (!switches.authorized) throw new Error('unauthorized'); },
     collisionForSpace: () => collision, tileOverlapsAnyPlayer: () => switches.occupied,
     mountedNpcFor: () => switches.mounted ? {} : null, handsOccupiedFor: () => switches.hands,
     grantSkillExperience: () => writes.push('xp'), updateEquippedForIdentity: () => {},
