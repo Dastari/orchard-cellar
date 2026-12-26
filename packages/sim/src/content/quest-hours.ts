@@ -20,5 +20,7 @@ function withGoals(quest: QuestContentDefinition, change: (goal: QuestGoalConten
  * A scene travels sealed, so no screen can read what hour it waits for. When a quest is sealed, the goal that leads to such a scene
  * says the hours in the open, for the Pocket Compass. Nobody writes them by hand, and a whole quest does not carry them.
  */
-export const tellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, ({ id, label, ...rest }, hours) => ({ id, label, ...rest, hours }) as QuestGoalContent);
+export const tellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, (goal, hours) =>
+  // Where the parser puts them, so a sealed quest is written as the content is exported.
+  Object.fromEntries(Object.entries(goal).flatMap(([key, value]) => key === 'kind' ? [['hours', hours], [key, value]] : [[key, value]])) as unknown as QuestGoalContent);
 export const untellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, (goal) => { const whole = { ...goal } as { hours?: QuestGoalHours }; delete whole.hours; return whole as QuestGoalContent; });

@@ -38,7 +38,7 @@ describe('letters nobody can read ahead', () => {
     const goals = [{ id: 'there', kind: 'location', label: 'Go there', spaceId: 0, x: 1, y: 2, radiusFixed: 3 }, { id: 'word', kind: 'talk', label: 'Say so', npcs: ['npc:marlow'], count: 1 }];
     const asks = (when?: object[]) => quest({ stages: [{ id: 'a', goals, scene: scene(when), lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' } }] }] });
     const night = asks([{ season: 'winter' }, { timeOfDay: { fromMinute: 1260, toMinute: 290 } }]), { quest: sealed, letters } = sealQuest(night)!;
-    expect(sealed.stages[0]!.goals.map(({ hours }) => hours)).toEqual([{ from: 21, to: 5 }, undefined]); expect(parseQuestDefinition(JSON.stringify(sealed))).toEqual(sealed);
+    expect(sealed.stages[0]!.goals.map(({ hours }) => hours)).toEqual([{ from: 21, to: 5 }, undefined]); expect(JSON.stringify(parseQuestDefinition(JSON.stringify(sealed)))).toBe(JSON.stringify(sealed));
     expect(openQuest(sealed, () => letters.words)).toEqual(night); expect(sealQuest(openQuest(sealed, () => letters.words))!.quest).toEqual(sealed);
     // While nobody knows the words, the hours stay where they are.
     expect(openQuest(sealed, () => undefined)).toEqual(sealed);
