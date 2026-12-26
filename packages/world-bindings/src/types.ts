@@ -169,6 +169,13 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const AreaWelcome = __t.object("AreaWelcome", {
+  identity: __t.identity(),
+  everywhere: __t.bool(),
+  areas: __t.array(__t.string()),
+});
+export type AreaWelcome = __Infer<typeof AreaWelcome>;
+
 export const BenchWork = __t.object("BenchWork", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -1757,6 +1764,9 @@ export type OwnPlayerStatistics = __Infer<typeof OwnPlayerStatistics>;
 export const OwnPlayerThought = __t.object("OwnPlayerThought", {});
 export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 
+export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
+export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
+
 export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
 export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 
@@ -2528,6 +2538,17 @@ export const PlayerWallet = __t.object("PlayerWallet", {
   balanceBronze: __t.u64(),
 });
 export type PlayerWallet = __Infer<typeof PlayerWallet>;
+
+export const PrivateAreasView = __t.object("PrivateAreasView", {
+  everywhere: __t.bool(),
+  welcome: __t.array(__t.string()),
+  area: __t.string(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  seenBy: __t.u64(),
+});
+export type PrivateAreasView = __Infer<typeof PrivateAreasView>;
 
 export const PrivateInventory = __t.object("PrivateInventory", {
   identity: __t.identity(),
@@ -3338,6 +3359,17 @@ export const TreasureSpot = __t.object("TreasureSpot", {
 });
 export type TreasureSpot = __Infer<typeof TreasureSpot>;
 
+export const Trespass = __t.object("Trespass", {
+  identity: __t.identity(),
+  area: __t.string(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  asked: __t.u8(),
+  seenBy: __t.u64(),
+});
+export type Trespass = __Infer<typeof Trespass>;
+
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),
   totalBronze: __t.u64(),
@@ -3604,6 +3636,7 @@ export const WorldCrop = __t.object("WorldCrop", {
   growthUpdatedAtTick: __t.u64(),
   spaceId: __t.u16(),
   composted: __t.bool(),
+  strawAtTick: __t.u64(),
 });
 export type WorldCrop = __Infer<typeof WorldCrop>;
 

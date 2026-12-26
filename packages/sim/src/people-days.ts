@@ -2,11 +2,12 @@ import { statelessRoll } from './checks.js';
 import type { PersonAct, PersonRemark, PersonRound, PersonStop, RemarkWeather } from './content/people-life-definition.js';
 import type { Season } from './time.js';
 
-const within = (hour: number, { from, to }: { readonly from: number; readonly to: number }) => from < to ? hour >= from && hour < to : hour >= from || hour < to;
+/** Whether an hour lies in a span, also in one over midnight. */
+export const withinHours = (hour: number, { from, to }: { readonly from: number; readonly to: number }) => from < to ? hour >= from && hour < to : hour >= from || hour < to;
 
 /** What somebody is about at an hour of the day. Hours that no round covers are spent at home, standing. */
 export function roundAt(rounds: readonly PersonRound[], home: PersonStop, hour: number): PersonRound {
-  return rounds.find(round => within(hour, round)) ?? { from: 0, to: 0, act: 'stand', stops: [home], stayTicks: 400 };
+  return rounds.find(round => withinHours(hour, round)) ?? { from: 0, to: 0, act: 'stand', stops: [home], stayTicks: 400 };
 }
 
 /** What a player may be told, and by whom. */
@@ -26,7 +27,7 @@ export interface RemarkScene {
 export const REMARK_TICKS = 800;
 
 function fits(remark: PersonRemark, scene: RemarkScene): boolean {
-  return (remark.hours === undefined || within(scene.hour, remark.hours)) && (remark.weather === undefined || remark.weather === scene.weather)
+  return (remark.hours === undefined || withinHours(scene.hour, remark.hours)) && (remark.weather === undefined || remark.weather === scene.weather)
     && (remark.season === undefined || remark.season === scene.season) && (remark.act === undefined || remark.act === scene.act)
     && (remark.statistic === undefined || scene.count(remark.statistic.kind, remark.statistic.subject) >= remark.statistic.atLeast)
     && (remark.quest === undefined || scene.finished(remark.quest));

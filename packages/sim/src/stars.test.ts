@@ -78,6 +78,10 @@ describe('a crop earns its stars by choices', () => {
   });
 
   it('gives a careless beginner nothing or one star, and never a random one', () => {
+    // Straw that came late in winter: the time before it is nobody's fault, and the bed was never dry.
+    const winter = SEASON * 3n, day = BigInt(AUTHORITY_TICKS_PER_DAY), laid = winter + day, half = wheat.growthTicks;
+    const covered = best({ composted: false, plantedAtTick: winter + 1n, growthTicks: 0n, growthUpdatedAtTick: laid, strawAtTick: laid, authorityTick: laid + half * 2n });
+    expect(cropRipeTick(covered)).toBe(laid + half * 2n); expect(part(covered, 'water').points).toBe(part(best(), 'water').points);
     const careless = best({ land: 'desert', composted: false, farmingLevel: 1 });
     expect(cropStars(registry, careless).stars).toBeLessThanOrEqual(1);
     expect(cropStars(registry, careless)).toEqual(cropStars(registry, careless));

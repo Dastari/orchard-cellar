@@ -141,11 +141,14 @@ export interface RoomPlan {
   readonly doors: readonly RoomPlanDoor[];
   readonly things?: readonly RoomThing[];
   readonly lamps?: readonly RoomLamp[];
+  /** Parts of a room with a rule of their own, as behind a counter: rows of tiles `[y, from, to, ...]`. Who may be there says `private-areas.ts`. */
+  readonly areas?: readonly RoomArea[];
   readonly waters?: readonly RoomWater[];
   /** Planks one walks on over water. */
   readonly bridges?: readonly Rectangle[];
   readonly sluices?: readonly RoomSluice[];
 }
+export interface RoomArea { readonly id: string; readonly rows: readonly (readonly number[])[]; /** On the deck over these tiles. */ readonly deck?: true }
 
 export type RoomBox = Rectangle;
 type Box = RoomBox;
