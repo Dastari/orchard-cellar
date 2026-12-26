@@ -1238,8 +1238,8 @@
     "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
-      "tileX": 25,
-      "tileY": 23
+      "tileX": 21,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {

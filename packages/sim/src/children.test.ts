@@ -4,6 +4,10 @@ import { bootstrapContentRows } from './content/bootstrap-registry.js';
 import { CHILDREN_OUT } from './content/people-life-definition.js';
 import { parseNpcDefinition } from './content/npc-definition.js';
 import { buildContentRegistry } from './content/registry.js';
+import { PLAYER_HITBOX_FOOT_OFFSET, positionCollides } from './movement.js';
+import { roomAt } from './room-plan.js';
+import { roomPlanCollisionForSpace, roomPlanForSpace } from './room-plan-space.js';
+import { TILE_SIZE_FIXED } from './state.js';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
 
 const { registry } = buildContentRegistry(bootstrapContentRows()), children = [...childrenOf(registry).values()];
@@ -73,12 +77,12 @@ describe('children can be spoken to', () => {
       expect(endings.map(({ reward }) => reward), id).toEqual([{ bronze: 0, experience: [{ skill: 'explorer', amount: 25 }], items: [{ item: 'item:button', count: 1 }] }]);
     }
   });
-  it('whoever has a dare is at home in a room that is open to visitors', () => {
+  it('whoever has a dare stands at home on a free tile of a room that is open to visitors', () => {
     const givers = new Set([...registry.quests.values()].map(({ giver }) => giver)), daring = children.filter(({ id }) => givers.has(id)); expect(daring).toHaveLength(7);
     for (const { id, home } of daring) {
-      const { rooms } = [...registry.spaces.values()].find(({ spaceId }) => spaceId === home.spaceId)!.roomPlan!, x = home.tileX * 16 + 8, y = home.tileY * 16 + 8;
-      const room = rooms.find(({ shapes }) => shapes.some(([left, top, right, bottom]) => x >= left! && x < right! && y >= top! && y < bottom!));
-      expect(['shop', 'hut', 'forge', 'guest'], id).toContain(room?.id);
+      const { plan } = roomPlanForSpace(registry, home.spaceId)!, room = roomAt(plan, home.tileX * 16 + 8, home.tileY * 16 + 8);
+      expect(positionCollides({ x: (home.tileX + .5) * TILE_SIZE_FIXED, y: (home.tileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET }, roomPlanCollisionForSpace(registry, home.spaceId)!), id).toBe(false);
+      expect(['shop', 'hut', 'forge', 'guest'], id).toContain(room && 'id' in room ? room.id : undefined);
     }
   });
 });
