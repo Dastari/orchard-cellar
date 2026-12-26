@@ -69,10 +69,47 @@ function delve(names: readonly string[], chart = '', ground = '', draw = 1) {
 }
 
 describe('a run of several through the Delve', () => {
+  it('keeps one charted floor plan while the party enters separately drawn rooms', () => {
+    const f = delve(['ada', 'ben'], 'ice'), ada = f.people[0]!;
+    const plan = sim.delveThemePlan(77, 'ice');
+    const seen = new Set<number>();
+    for (let floor = 0; floor < sim.DELVE_FLOORS; floor++) {
+      const room = floor * sim.DELVE_FLOOR_ROOMS;
+      expect(f.run()).toMatchObject({ roomNumber: room, theme: plan[floor] });
+      expect(f.db.delve_run_state.rows.get(1n)).toMatchObject({ planSeed: 77 });
+      const seed = f.run()['seed'] as number;
+      expect(seed).not.toBe(77);
+      seen.add(seed);
+      const { playerSpawn } = f.room().layout;
+      for (const person of f.people) {
+        expect(f.own(person)).not.toHaveProperty('planSeed');
+        expect(f.db.player_position.rows.get(person.name)).toMatchObject({
+          x: (playerSpawn.tileX + .5) * TILE, y: (playerSpawn.tileY + .5) * TILE,
+        });
+      }
+      if (floor + 1 === sim.DELVE_FLOORS) break;
+      f.set({ roomNumber: room + sim.DELVE_FLOOR_ROOMS - 1, roomKind: 'boss', phase: 'combat' });
+      f.win();
+      f.door(ada, 'stair');
+    }
+    expect(seen.size).toBe(sim.DELVE_FLOORS);
+  });
+
+  it('continues a saved run with its original layout and floor sequence', () => {
+    const f = delve(['ada']), ada = f.people[0]!;
+    f.db.delve_run_state.rows.get(1n)!['planSeed'] = undefined;
+    f.set({ seed: 77, roomNumber: 3, roomKind: 'boss', phase: 'combat' });
+    f.win();
+    f.door(ada, 'stair');
+    const theme = sim.delveThemeFor(77, 4);
+    expect(f.run()).toMatchObject({ seed: 77, roomNumber: 4, theme });
+    expect(f.room().layout).toEqual(sim.generateDelveRoom(77, 4, 'combat', theme));
+  });
+
   it('draws the wave separately while keeping the same room, spawn and group size', () => {
     const fight = (draw: number) => {
       const f = delve(['ada', 'ben'], '', '', draw);
-      f.set({ roomKind: 'combat', roomNumber: 8, theme: 'cave', phase: 'combat' });
+      f.set({ seed: 77, roomKind: 'combat', roomNumber: 8, theme: 'cave', phase: 'combat' });
       spawnDelveWave(f.ctxOf(f.people[0]!), f.services, f.run() as never, 0, f.tick);
       expect(f.spawned[0]).toEqual(f.room().layout.enemySpawns[0]);
       return { enemies: f.enemies, spawned: f.spawned };
@@ -112,7 +149,7 @@ describe('a run of several through the Delve', () => {
   it('brings the label of a secured drawing home from a guardian', () => {
     const f = delve(['ada']), ada = f.people[0]!, ctx = f.ctxOf(ada);
     f.set({ roomNumber: 7, roomKind: 'boss', theme: 'ice', phase: 'combat' });
-    const roll = () => rollSheet(ctx, registry, ada as never, 'delve_ice', [77, 7, 'guardian', f.tick]);
+    const roll = () => rollSheet(ctx, registry, ada as never, 'delve_ice', [f.run()['seed'] as number, 7, 'guardian', f.tick]);
     for (let n = 0; !roll() && n < 500; n++) f.pass(1);
     const sheet = roll()!;
     expect(sheet.label).toMatch(/^recipe:/u);
