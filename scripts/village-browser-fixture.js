@@ -7,10 +7,11 @@ import {
   drawWorldResident,
   drawResidentPortrait,
   warmResidentSheets,
-  playerLook,
   npcLook,
   residentActivity,
 } from '../packages/client/src/gameplay-residents';
+import { dressedAppearance } from '../packages/client/src/gameplay-wardrobe';
+import { lookSheets, wardrobeArt } from '@orchard/ui/wardrobe';
 import { WorkDesk } from '../packages/client/src/inn-orders';
 import {
   contractMarker,
@@ -61,7 +62,8 @@ for (const [i, label] of ['working', 'walking', 'sleep', 'peer', 'me'].entries()
     wanderDirection: label,
     moving: label === 'walking',
   });
-  const look = i < 3 ? npcLook(inn, activity) : playerLook(snapshot, label);
+  const look = i < 3 ? npcLook(inn, activity) : { figure: dressedAppearance(snapshot, label, appearance).wardrobe };
+  if (i >= 3) await Promise.all([...lookSheets(look.figure, wardrobeArt.wardrobe)].map(sheet => wardrobeArt.request(sheet, 1)));
   const x = i * 190;
   if (!drawWorldResident(gallery, look, x / 2 + 45, 52, 'down', i === 1, 2, 0, 0, 2)) throw Error(label);
   if (
@@ -134,6 +136,7 @@ function project() {
 }
 const network = {
   innBoard: null,
+  shipment: null,
   view: () => ({
     content: { registry },
     activeDialogue: { npcId: BigInt(registry.npcs.get(issuer).runtimeId) },

@@ -33,7 +33,6 @@ import {
 } from '../packages/sim/src/survival-rules.js';
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { runtimeSuppressesGeneratedResource } from '../packages/world/src/content/live-island-composition.js';
-import { delveTrail } from '../packages/world/src/resident-housing.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { compileTownRoster } from '../packages/world/src/town-authority.js';
 import { site, route } from '../packages/world/src/resident-route.js';
@@ -190,19 +189,20 @@ it.skipIf(!fixture)(
     for (const id of [295825, 298323, 301642, 304975, 304982, 302498]) {
       expect(activeResources.some((r) => r.id === id), `tree ${id}`).toBe(true);
     }
-    const activeDecor = generateSurvivalProceduralDecorations(doc.provenance.generatorSeed!, registry).filter(
-      (o) => ![String(o.id), 'decoration-' + o.id, 'decoration:' + o.id].some((id) => suppressed.has(id)),
-    );
-    const fresh: CollisionMap = {
-      ...island.ground,
-      obstacles: [
-        ...(island.ground.obstacles ?? []),
-        ...activeResources
-          .filter((r) => survivalResourceBlocksMovement(r.kind, registry))
-          .map((r) => survivalResourceObstacle(r.kind, r.tileX, r.tileY, registry)),
-        ...activeDecor.map((o) => survivalDecorationObstacle(o, 'ground', registry)).filter((o) => o !== null),
-      ],
-    };
+    const decorations = generateSurvivalProceduralDecorations(doc.provenance.generatorSeed!, registry);
+    function freshGround(world: typeof island, hidden: Set<string>): CollisionMap {
+      return {
+        ...world.ground,
+        obstacles: [
+          ...(world.ground.obstacles ?? []),
+          ...trees.filter(r => !runtimeSuppressesGeneratedResource(world, BigInt(r.id)) && survivalResourceBlocksMovement(r.kind, registry))
+            .map(r => survivalResourceObstacle(r.kind, r.tileX, r.tileY, registry)),
+          ...decorations.filter(o => ![String(o.id), 'decoration-' + o.id, 'decoration:' + o.id].some(id => hidden.has(id)))
+            .map(o => survivalDecorationObstacle(o, 'ground', registry)).filter(o => o !== null),
+        ],
+      };
+    }
+    const fresh = freshGround(island, suppressed);
 
     // 4. Exterior routes, Delve approach, doorway clearances, and migration walk spots.
     const trail = site(0, 464, 365);
@@ -212,14 +212,22 @@ it.skipIf(!fixture)(
     const delveThreshold = site(0, HEARTH_DELVE_APPROACH.threshold.tileX, HEARTH_DELVE_APPROACH.threshold.tileY);
     const checkpoints = [
       site(0, orchard.arrival.tileX, orchard.arrival.tileY),
-      ...delveTrail,
+      // This fixture pins the December 18 island by hash. Keep its reviewed route
+      // through the town with it. Later islands use a different Delve trail (BUG-274).
+      site(0, 406, 305),
+      site(0, 429, 305),
+      site(0, 429, 351),
+      trail,
+      site(0, 485, 365),
+      site(0, 511, 375),
+      site(0, 511, 418),
       delveReturn,
       delveThreshold,
     ];
     const checkRoutes = (world: CollisionMap) => {
       for (let i = 1; i < checkpoints.length; i++) {
-        expect(route(world, checkpoints[i - 1]!, checkpoints[i]!).length).toBeGreaterThan(0);
-        expect(route(world, checkpoints[i]!, checkpoints[i - 1]!).length).toBeGreaterThan(0);
+        expect(route(world, checkpoints[i - 1]!, checkpoints[i]!).length, `outward leg ${i}`).toBeGreaterThan(0);
+        expect(route(world, checkpoints[i]!, checkpoints[i - 1]!).length, `return leg ${i}`).toBeGreaterThan(0);
       }
       for (const { plan } of compiled!.roster(0, () => true)) {
         const { enter, exit } = plan.home!;
@@ -242,7 +250,13 @@ it.skipIf(!fixture)(
     checkRoutes(island.ground);
     checkRoutes(fresh);
 
-    // 5. Legacy homes: every non-Yarrow exterior door & landing stays unobstructed.
+    // 5. No legacy doorway or landing can become blocked. Some buildings in
+    // today's catalogue did not even exist on the archived island. Compare the
+    // two compiled maps with exactly the same generation and doorway rules.
+    const before = compiledLiveIslandRuntime(
+      { revision: original.revision, contentHash: 'before-yarrow', documentJson: raw }, registry,
+    )!;
+    const prior = freshGround(before, new Set(original.generatedSuppressions));
     let legacyDoorCount = 0;
     for (const space of registry.spaces.values()) {
       if (space.id.startsWith('space:yarrow_') || space.id === 'space:island') continue;
@@ -250,8 +264,9 @@ it.skipIf(!fixture)(
       const exit = space.portals?.find((p) => p.toSpace === 'space:island');
       if (!enter || !exit) continue;
       legacyDoorCount++;
-      expect(positionCollides(site(0, enter.fromTileX, enter.fromTileY), fresh), space.id).toBe(false);
-      expect(positionCollides(site(0, exit.toTileX, exit.toTileY), fresh), space.id).toBe(false);
+      for (const point of [site(0, enter.fromTileX, enter.fromTileY), site(0, exit.toTileX, exit.toTileY)]) {
+        expect(positionCollides(point, fresh), space.id).toBe(positionCollides(point, prior));
+      }
     }
     expect(legacyDoorCount).toBeGreaterThanOrEqual(10);
 

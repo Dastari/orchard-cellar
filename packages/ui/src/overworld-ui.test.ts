@@ -63,6 +63,21 @@ describe('homestead member role controls', () => {
 });
 
 describe('authored effect presentation', () => {
+  it('shows the spell above the portrait for every authored spell effect (BUG-268)', () => {
+    const registry = bootstrapContentRegistry();
+    const spells = new Map([...registry.spells.values()].map(spell => [spell.effect, spell.icon]));
+    const skillIcons = Object.fromEntries([...spells.values()].map(id => [id, { id }]));
+    const skin = { skillIcons, selectorNeutral: {} } as unknown as UiSkin;
+    const checked: string[] = [];
+    for (const effect of registry.effects.values()) {
+      const kind = effect.id.slice('effect:'.length), icon = spells.get(kind);
+      if (icon === undefined) continue;
+      checked.push(kind);
+      expect.soft(effectStatusAsset(skin, kind), kind).toBe(skillIcons[icon]);
+    }
+    expect(checked).toEqual(expect.arrayContaining(['warm_breeze', 'fair_wind']));
+  });
+
   it('uses a neutral icon for unknown effect slugs', () => {
     const skin = {
       effectWinded: { id: 'winded' }, effectOrchardTea: { id: 'tea' },

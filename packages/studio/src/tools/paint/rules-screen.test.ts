@@ -22,7 +22,7 @@ function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write
   const screen = new RulesScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'rules', 'get').mockReturnValue(rules);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); if (!found) throw new Error(`no ${id}`); expect(found.disabled, id).not.toBe(true); root.focus.set(found); expect(root.key({ key: 'Enter' }), id).toBe(true); };
-  return { screen, items, people, rules, publish, restore, show, press, back, tryContent, nameOf };
+  return { screen, items, people, rules, publish, restore, show, press, back, tryContent, nameOf, root };
 }
 afterEach(() => { vi.useRealTimers(); });
 
@@ -43,14 +43,24 @@ describe('the page of rules', () => {
     const { screen, items, press } = table(), shop = of('shop')[0]! as Extract<(typeof DEFINITIONS)[number], { kind: 'shop' }>, id = shop.offers[0]!.item, was = items.definitions.get(id)!; screen.show(shop.id); press(`rules.price.${id}.more`); press(`rules.offer.${shop.offers[1]!.item}.away`);
     expect(items.changes.map(diff => diff.id).sort()).toEqual([id, shop.id].sort()); expect(was.kind).toBe('item');
   });
-  it('goes to everybody and back to the game with one press, and one press takes it back', async () => {
-    const { screen, people, press, publish, restore, back, show, nameOf } = table(), fact = RULE_FACTS.enemy![0]!, enemy = of('enemy')[0]! as Extract<(typeof DEFINITIONS)[number], { kind: 'enemy' }>; screen.show(enemy.id); press(`rules.fact.${fact.path}.more`); const made = people.definitions.get(enemy.id)!; screen.toggle('publish'); press('rules.publish.return');
+  it.each([false, true])('undo after returning to the game, history missing at press = %s (BUG-252)', async missing => {
+    const { screen, people, press, publish, restore, back, show, root, nameOf } = table(), fact = RULE_FACTS.enemy![0]!, enemy = of('enemy')[0]! as Extract<(typeof DEFINITIONS)[number], { kind: 'enemy' }>; screen.show(enemy.id); press(`rules.fact.${fact.path}.more`); const made = people.definitions.get(enemy.id)!; screen.toggle('publish'); press('rules.publish.return');
     await vi.waitFor(() => expect(publish).toHaveBeenCalledOnce()); expect(back).not.toHaveBeenCalled(); expect(screen.goLive.undoable).toBeNull();
     const live = (health: number, revision: bigint) => createItemsContentHeadSnapshot(DEFINITIONS.map(entry => entry.id === enemy.id ? { ...enemy, health } : entry), revision), set = (health: number) => JSON.stringify({ upserts: [{ id: enemy.id, kind: 'enemy', json: JSON.stringify(contentDefinitionTransportValue({ ...enemy, health })) }], deletes: [] });
     people.model.receiveHead(live(enemy.health + 5, 5n)); screen.goLive.arrived(); expect(back).toHaveBeenCalledOnce(); expect(made).toMatchObject({ health: enemy.health + 5 });
     // Before the list of changes has come there is nothing to press.
     expect(show().some(({ id }) => id === 'rules.news.undo')).toBe(false);
     people.model.receiveHistory([{ revision: 5n, parentRevision: 4n, contentHash: '', changeSetJson: set(enemy.health + 5), inverseChangeSetJson: set(enemy.health), actor: 'a1', occurredAt: '2026-12-25T03:00:00.000Z', note: 'Stronger' }]);
+    if (missing) {
+      const undo = show().find(element => element.id === 'rules.news.undo')!;
+      root.focus.set(undo);
+      people.model.receiveHistory([]);
+      expect(root.key({ key: 'Enter' })).toBe(true);
+      expect(restore).not.toHaveBeenCalled();
+      expect(screen.news).toMatchObject({ state: 'needs', title: 'It was not taken back' });
+      expect(screen.news?.words).toContain('history');
+      return;
+    }
     press('rules.news.undo'); await vi.waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ revision: 5n, expectedRevision: 5n, note: 'Stronger taken back' }))); people.model.receiveHead(live(enemy.health, 6n)); screen.goLive.arrived(); expect(back).toHaveBeenCalledOnce(); expect(screen.news?.words).toContain('as it was before');
     expect(nameOf).not.toHaveBeenCalled(); screen.toggle('before'); expect(show().some(({ id }) => id?.startsWith('rules.before.'))).toBe(true); expect(nameOf).toHaveBeenCalledWith('a1');
   });
