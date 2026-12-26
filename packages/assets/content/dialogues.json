@@ -1745,6 +1745,50 @@
     ]
   },
   {
+    "id": "dialogue:furnisher_father",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:furnisher_father}",
+        "body": "Stay on that side, please. The saw does not look up, and neither do I.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "What are you sawing?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:furnisher_father}",
+        "body": "Boards for {first:npc:willow_furnisher}, my daughter. I made chairs until my hands had enough. Now she makes them, and I see to it that the wood is straight. The river does the hard part. I only show the log where to go.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:guard_captain",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -1884,7 +1928,7 @@
       {
         "id": "advice",
         "speaker": "{name:npc:hut_son}",
-        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat at home. I bring the planks, and I hold the glue.",
+        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat inside. I hold the glue.",
         "mode": "dialogue",
         "choices": [
           {

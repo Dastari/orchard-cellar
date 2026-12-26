@@ -12,7 +12,7 @@ describe('the sawmill of the village (BUG-263)', () => {
   it('is the place of work of one resident, who has a bed and hours by the clock of the game', () => {
     expect(ids).toHaveLength(1);
     const { day, shop, questGiver } = [...registry.npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === id)!;
-    expect(day).toMatchObject({ hours: { from: 9, to: 19 }, bed: expect.anything() });
+    expect(day).toMatchObject({ hours: { from: 9, to: 17 }, bed: expect.anything() });
     // Nobody waits at a counter for them, or for a quest.
     expect(shop).toBeUndefined(); expect(questGiver).toEqual([]);
   });
