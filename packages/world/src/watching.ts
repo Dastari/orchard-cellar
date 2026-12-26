@@ -61,6 +61,8 @@ export interface Watch {
   readonly settleCovers: () => void;
   /** One look and one listen of a shy animal. With `behindLow` it goes over counters and tables too, which then hide somebody by that much and no more. `sure` names whom it is sure of. */
   readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Place; /** Something thrown clacked beside it: an animal runs from that. */ readonly lure?: StandingNoise } | { readonly mood: 'sure'; readonly towards: Player };
+  /** Where something thrown has just landed. */
+  readonly clacks: readonly StandingNoise[];
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
   readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Place };
 }
@@ -153,8 +155,8 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
         () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
     }
-    // Whoever is sure of somebody already does not care for a pebble. A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it.
-    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && !(alarmed && noise.lure > 0) && among.some(({ identity }) => identity.isEqual(noise.maker))
+    // Whoever is sure of somebody already does not care for a pebble. A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it. A pebble is thrown from outside, so there only counts where it lands.
+    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && !(alarmed && noise.lure > 0) && (noise.lure > 0 || among.some(({ identity }) => identity.isEqual(noise.maker)))
       && hearsPlaced(noise, npc, { raining: at(npc.spaceId)?.place.raining === true, hearing: () => common.hearingPermille,
         walled: () => at(npc.spaceId)?.lines.blocked(watcher, noise) === true })) {
         placed = noise; heard = noise.lure === 0 ? noise : lureDraws(npc, { ...noise, turn: noise.lure as LureTurn }); break;
@@ -162,6 +164,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     return { share, seen, heard, placed };
   };
   return {
+    clacks: (loud.noises ?? []).filter(({ lure }) => lure > 0),
     settleCovers: () => {
       for (const [index, player] of players.entries()) {
         const before = ctx.db.player_cover.identity.find(player.identity);
