@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TRAVEL } from '@orchard/sim/travel';
 import { QUEST_SCENE_BEGIN, questSceneAnswered, questSceneCalled, questSceneNext, questSceneShown, testScene, type QuestScene, type QuestScenePath } from '@orchard/sim/quest-engine';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
-import { dimmedLight, SAY_NOTHING, SceneStage, type SceneHost } from './scene-stage.js';
+import { dimmedLight, escortScreen, SAY_NOTHING, SceneStage, type SceneHost } from './scene-stage.js';
 
 const scene = testScene(0, 20, 30), QUESTION = 1250;
 /** The rows that the world would send, one for each step, when the question is answered at once. */
@@ -145,4 +145,14 @@ describe('a scene only this player sees', () => {
     stage.update(row(0), { tick: 2030, spaceId: 0, calm: false }); expect([stage.words()?.level, stage.hidesHud]).toEqual([1, true]);
     stage.update(row(1), { tick: 2100, spaceId: 0, calm: false }); expect([stage.words(), stage.hidesHud]).toEqual([null, false]);
   });
+});
+
+it('uses the same four seconds after a reconnect, and never takes over a later scene', () => {
+  const start = 5_000_000n;
+  const show = (ms: number, cell = true) => stage.update(null, { tick: 1, spaceId: 1, calm: false, escort: escortScreen(start, cell, start + BigInt(ms) * 1_000n) });
+  show(500); expect(stage.screen().cover?.level).toBe(.5); expect(stage.words()).toBeNull(); expect(stage.held).toBe(true);
+  show(1_000); expect(stage.words()?.body).toBe('You are led to the watch house.');
+  stage = new SceneStage(host); show(2_500, false); expect(stage.words()?.body).toBe('You are led outside.');
+  show(3_500); expect(stage.screen().cover).toMatchObject({ level: .5, leaves: true }); expect(stage.words()).toBeNull();
+  show(4_000); expect(stage.hidesHud).toBe(false); expect(stage.held).toBe(false);
 });

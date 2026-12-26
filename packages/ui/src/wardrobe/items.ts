@@ -12,7 +12,7 @@ const RANKS = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 /** The working end of a tool. The wooden ones have no tier in their name. */
 const TIERS: Readonly<Record<string, string>> = { '': 'wood.ash', stone_: 'gem.pebble', copper_: 'metal.copper', iron_: 'metal.iron', silver_: 'metal.silver', gold_: 'metal.gold' };
 const HELD: Record<string, HeldChoice> = {
-  watering_can: { design: 'can_tin' }, fishing_rod: { design: 'rod_cane' }, hammer: { design: 'hammer_forge' },
+  watering_can: { design: 'can_tin' }, fishing_rod: { design: 'rod_cane' }, hammer: { design: 'hammer_forge' }, pry_bar: { design: 'pry_bar' },
   torch: { design: 'torch_rag' }, lantern: { design: 'lantern_barn' }, ash_staff: { design: 'staff_root' }, ash_wand: { design: 'wand_twig' },
   sword: { design: 'sword_iron' }, bow: { design: 'bow_wooden' },
 };

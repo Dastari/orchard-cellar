@@ -21,7 +21,7 @@ import type { UiRect } from './geometry.js';
 import { boundedStepperValue } from './bounded-stepper.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiDialogue, type UiDialogueChoice, type UiDialogueElement, type UiDialogueTime } from './kit/components/dialogue.js';
-import { uiMerchant, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
+import { uiMerchant, type UiMerchantModel, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
@@ -84,6 +84,7 @@ export interface NpcQuestTalk {
         readonly speaker: string;
         readonly body: string;
         readonly book?: WatchBook;
+        readonly shop?: Required<Pick<UiMerchantModel, 'tab' | 'rows' | 'offers' | 'notice'>>;
         readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly note?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
     } | undefined;
     /** What this person says to this player first, in place of their usual words. */
@@ -231,7 +232,7 @@ export class NpcInteractionUi {
         return node === null || definition === null || (greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk?.standIn ?? node.speaker, body: greeting !== undefined && node.id === definition.initialNodeId ? greeting : node.body }; }
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
-    get shopOpen(): boolean { return this.node?.mode === 'shop'; }
+    get shopOpen(): boolean { return !!this.questPage?.shop || this.node?.mode === 'shop'; }
     /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
     get windowTop(): number | null { const open = this.book?.frame ?? this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
@@ -319,7 +320,8 @@ export class NpcInteractionUi {
                 this.host.append(this.panel);
             }
             else if (this.shopOpen) {
-                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => { this.tab = tab; this.inspectingItemKind = null; this.refresh(); }, onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
+                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => this.selectTab(tab),
+                    onOffer: id => this.callbacks.chooseDialogueOption(id), onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
                         this.inspectingItemKind = id;
                         this.refresh();
                     } } });
@@ -380,7 +382,17 @@ export class NpcInteractionUi {
         const lines = this.starredLines(registry, [{ itemKind: row.itemKind, quantity }]);
         return lines.length === 0 ? row.unitPrice : Math.floor(lines.reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0) / lines.reduce((sum, line) => sum + line.quantity, 0));
     }
-    private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
+    private selectTab(tab: 'buy' | 'sell'): void {
+        if (this.questPage?.shop) { this.callbacks.chooseDialogueOption(`shop:${tab}`); return; }
+        this.tab = tab;
+        this.inspectingItemKind = null;
+        this.refresh();
+    }
+    private merchantModel() {
+        const shop = this.questPage?.shop;
+        if (shop) return { ...shop, speaker: this.questPage!.speaker, title: this.questPage!.speaker,
+            balanceBronze: this.model!.balanceBronze, totalBronze: 0n, canCommit: false, pending: false, filter: '', touch: !!this.model?.touchControls };
+        const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
         ...(selling ? { sell: this.sellInventory(), ...(plan ? { wishes: shopWishRows(this.model!.contentRegistry!, this.saleState()!) } : {}) } : {}),
         rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0).map(row => ({ ...row, unitPrice: this.pickedPrice(row) })) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, width: this.model?.width, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
@@ -573,8 +585,7 @@ export class NpcInteractionUi {
         }
         if (this.shopOpen) {
             if (event.key === '1' || event.key === '2') {
-                this.tab = event.key === '1' ? 'buy' : 'sell';
-                this.refresh();
+                this.selectTab(event.key === '1' ? 'buy' : 'sell');
                 return true;
             }
             if (event.key.toLowerCase() === 'l' && this.sealExchangeAvailable()) {

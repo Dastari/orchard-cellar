@@ -10,7 +10,7 @@ const EVEN: Lean = { along: [0, -1, 1, 2, 1, 0], down: [0, 0, 0, 1, 1, 0], step:
 const HARD: Lean = { along: [0, -1, 2, 3, 2, 0], down: [0, -1, 0, 2, 2, 1], step: [-1, -1, 1, 1, 1, -1] };
 const FAR: Lean = { along: [-1, -2, 3, 4, 2, 0], down: [0, 1, 1, 1, 1, 0], step: [-1, 4, 1, 1, 1, -1] };
 const STILL: Lean = { along: [0, 0, 0, -1, 0, 0], down: [0, 1, 1, 1, 0, 0], step: [-1, -1, -1, -1, -1, -1] };
-const LEANS: Readonly<Record<string, Lean>> = { slash: EVEN, twin: EVEN, sweep: EVEN, chop: HARD, smash: HARD, stab: FAR, lance: FAR, bash: FAR, guard: STILL };
+const LEANS: Readonly<Record<string, Lean>> = { slash: EVEN, twin: EVEN, sweep: EVEN, chop: HARD, smash: HARD, stab: FAR, lance: FAR, bash: FAR, guard: STILL, pry: STILL };
 /** In the walk the upper body stands one or two pixels higher than in somebody who stands. */
 const WALK_LIFT = [-2, -1, 0, -2, -1, 0] as const;
 

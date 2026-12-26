@@ -111,7 +111,7 @@ export function tickResidentEconomy(
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
-    taken: (id) => ctx.db.area_pursuit.npcId.find(id) !== null,
+    taken: (id) => ctx.db.area_pursuit.npcId.find(id) !== null || ctx.db.town_heard.npcId.find(id)?.stage === 'woken',
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
     ...(awaited && { awaited }),

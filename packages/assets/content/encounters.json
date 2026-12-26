@@ -488,6 +488,13 @@
           "minimum": 1,
           "maximum": 1,
           "chanceBasisPoints": 700
+        },
+        {
+          "item": "item:drawing_uncommon",
+          "recipe": "recipe:pry_bar",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 500
         }
       ]
     },

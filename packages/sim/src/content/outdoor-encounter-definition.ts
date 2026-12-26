@@ -85,6 +85,8 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
 
 export interface EncounterRewardDrop {
   readonly item: `item:${string}`;
+  /** The recipe a drawing teaches. */
+  readonly recipe?: `recipe:${string}`;
   readonly minimum: number;
   readonly maximum: number;
   readonly chanceBasisPoints: number;
@@ -141,7 +143,7 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   };
 }
 
-const ID = /^(?:enemy|encounter|item):[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+const ID = /^(?:enemy|encounter|item|recipe):[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const ATTACK_PATTERNS = new Set<EnemyAttackPattern>(['charge', 'bolt', 'dive', 'pulse', 'burst']);
 const BEHAVIOR_ENGINES = new Set<EnemyBehaviorEngine>(['pursue', 'kite', 'orbit', 'warden']);
 
@@ -182,7 +184,7 @@ function array(value: unknown, path: string): readonly unknown[] {
   if (!Array.isArray(value)) throw new ContentParseError('invalid_type', path, 'expected array');
   return value;
 }
-function reference<P extends 'enemy' | 'encounter' | 'item'>(value: unknown, prefix: P, path: string): `${P}:${string}` {
+function reference<P extends 'enemy' | 'encounter' | 'item' | 'recipe'>(value: unknown, prefix: P, path: string): `${P}:${string}` {
   const result = string(value, path);
   if (!ID.test(result) || !result.startsWith(`${prefix}:`)) {
     throw new ContentParseError('invalid_id', path, `expected ${prefix}: slug`);
@@ -315,7 +317,7 @@ function rewardDrops(value: unknown, at: string): readonly EncounterRewardDrop[]
     const maximum = integer(drop.maximum, `${path}.maximum`);
     if (maximum < minimum) throw new ContentParseError('invalid_type', `${path}.maximum`, 'maximum must be at least minimum');
     return {
-      item: reference(drop.item, 'item', `${path}.item`), minimum, maximum,
+      item: reference(drop.item, 'item', `${path}.item`), ...(drop.recipe === undefined ? {} : { recipe: reference(drop.recipe, 'recipe', `${path}.recipe`) }), minimum, maximum,
       chanceBasisPoints: integer(drop.chanceBasisPoints, `${path}.chanceBasisPoints`),
     };
   });

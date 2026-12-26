@@ -1,6 +1,6 @@
 import { wayWithDyes } from './dyes.js';
 import { UNLIT } from './colours.js';
-import { BLOW_GROUP, QUIET_GROUP, type CarryClass, type HairMode, type Wardrobe, type WornPiece, type WornSlot } from './catalogue.js';
+import { BLOW_GROUP, PRY_GROUP, QUIET_GROUP, type CarryClass, type HairMode, type Wardrobe, type WornPiece, type WornSlot } from './catalogue.js';
 import type { WardrobeLook } from './look.js';
 
 export type FigurePart = 'quiver' | 'quiver front' | 'cloak' | 'cloak front' | 'base' | 'pants' | 'legs' | 'shoes' | 'feet' | 'shirt'
@@ -61,9 +61,9 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand.
    * The same while the last weapon is still shown, which has no picture of this blow. */
   const drawn = (sheet: string): boolean => wardrobe.sheets.get(sheet)?.groups.has(group) === true && has(sheet);
-  const waits = blow && design !== undefined && !drawn(`${design.sheet}_blow`) && !drawn(design.sheet);
+  const own = quiet ? '_quiet' : PRY_GROUP.test(group) ? '_pry' : '_blow', waits = blow && design !== undefined && !drawn(`${design.sheet}${own}`) && !drawn(design.sheet);
   /** Until the pictures of the blow are here the sleeve hangs still. */
-  const posed = (sheet: string): string => { const own = `${sheet}_${quiet ? 'quiet' : 'blow'}`; return (blow || quiet) && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
+  const posed = (sheet: string): string => { const moved = `${sheet}${own}`; return (blow || quiet) && !waits && wardrobe.sheets.get(moved)?.groups.has(group) && has(moved) ? moved : sheet; };
   const add = (part: FigurePart, sheet: string, tint = '', needed = false): void => {
     if (has(sheet)) layers.push({ part, sheet: posed(sheet), tint }); else if (needed) whole = false;
   };
@@ -121,10 +121,10 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   if (quiet) add('held', 'quiet_sparks');
   return whole ? layers : null;
 }
-/** The sheets with the blows of what somebody wears and holds. None for whoever holds no weapon. */
+/** The sheets with the blows of what somebody wears and holds, or with the lever of a pry bar. None for whoever holds neither. */
 export function blowSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
-  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; if (design === undefined || !wardrobe.sheets.has(`${design.sheet}_blow`)) return [];
-  return lookSheets(look, wardrobe).map(sheet => `${sheet}_blow`).filter(sheet => wardrobe.sheets.has(sheet));
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; const own = design && ['_blow', '_pry'].find(move => wardrobe.sheets.has(`${design.sheet}${move}`)); if (own === undefined) return [];
+  return lookSheets(look, wardrobe).map(sheet => `${sheet}${own}`).filter(sheet => wardrobe.sheets.has(sheet));
 }
 /** The sheets of quiet work for what somebody wears. */
 export function quietSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {

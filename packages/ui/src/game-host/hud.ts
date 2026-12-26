@@ -11,7 +11,7 @@ import { uiPrivateSign, uiPrivateSignSize, type UiPrivateSignModel } from '../ki
 import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark, type UiRoundMapModel, type UiRoundMapSize } from '../kit/components/round-map.js';
 import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { forecastLabel } from '../kit/components/forecast-line.js';
-import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
+import { uiHotbar, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
 import { UI_STATUS_EFFECTS_EDGE, UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
 import { uiTooltip } from '../kit/components/tooltip.js';
@@ -93,6 +93,8 @@ export interface GameHudPainters {
   readonly drawItem: (context: CanvasRenderingContext2D, bounds: UiRect, stack: ItemStack) => void;
   /** The live content registry, so hotbar wear bars read authored (published or Studio) durability. */
   readonly contentRegistry?: () => ContentRegistry | undefined;
+  /** The art of the items, for the piece that stands on a drawing. */
+  readonly artwork?: UiSlotOptions['artwork'];
   /** The cooldown of a spell in a slot, and what is missing to use it. */
   readonly slotStatus?: (index: number, bar: number) => UiSlotStatus | null;
   readonly drawPlayerHead: (context: CanvasRenderingContext2D, playerId: string, bounds: UiRect) => void;
@@ -248,7 +250,7 @@ export class GameHud {
       selected: () => this.markedOn(of()), stack: index => this.stack(index, of()),
       onSelect: index => { if (!this.model) return; if (of() === 0) this.callbacks.selectHotbar(index); else this.callbacks.pressSpellSlot?.(barSlot(of(), index)); },
       renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
-      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index, of()) ?? null,
+      ...(painters.artwork ? { artwork: painters.artwork } : {}), contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index, of()) ?? null,
     })); };
     this.hotbar = bar(false); this.upperBar = bar(true);
     // The hovered (or keyboard-focused) slot's item, named in caps like the inventory windows, centred above that slot.

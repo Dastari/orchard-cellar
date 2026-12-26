@@ -472,6 +472,10 @@ export function recordReciprocatedVisit(
   );
   a.memories = memoryResult.memories;
   if (!memoryResult.recorded) return false;
+  // The stationary listener shared the same visit, even at a stall. A
+  // repeated notification cannot award company twice.
+  const levels = peerState.person.levels;
+  levels.belonging = Math.min(1000, levels.belonging + event.recovery);
   const friction = event.outcome === 'friction';
   const warm = event.outcome === 'warm';
   const reconcile = event.outcome === 'reconcile';
@@ -519,7 +523,9 @@ export function createBoundedSocialHooks(
     const info = lookup.getPeer(id);
     if (!info || !info.healthy || info.moving) return undefined;
     if (!lookup.allowedSpaces.includes(info.position.spaceId)) return undefined;
-    if (!['break', 'home'].includes(info.wanderDirection)) return undefined;
+    const stall = info.position.spaceId === 0 && info.wanderDirection === 'working' &&
+      lookup.actorRoutine?.person.urgent.includes('belonging');
+    if (!stall && !['break', 'home'].includes(info.wanderDirection)) return undefined;
     const activity = info.routine?.person.current?.offer.activity;
     const isPrivate = isPrivateActivity(activity);
     if (info.inDialogue || isPrivate) return undefined;

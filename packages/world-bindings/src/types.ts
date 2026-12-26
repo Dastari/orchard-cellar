@@ -645,6 +645,16 @@ export const DelveWins = __t.object("DelveWins", {
 });
 export type DelveWins = __Infer<typeof DelveWins>;
 
+export const DoorThread = __t.object("DoorThread", {
+  identity: __t.identity(),
+  area: __t.string(),
+  sinceTick: __t.u64(),
+  seen: __t.bool(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type DoorThread = __Infer<typeof DoorThread>;
+
 export const EarnedSpellHint = __t.object("EarnedSpellHint", {
   key: __t.string(),
   hint: __t.string(),
@@ -1122,6 +1132,7 @@ export const KnownCrime = __t.object("KnownCrime", {
   untilMicros: __t.u64(),
   waived: __t.bool(),
   when: __t.u64(),
+  serving: __t.bool(),
 });
 export type KnownCrime = __Infer<typeof KnownCrime>;
 
@@ -2039,6 +2050,9 @@ export type OwnTravel = __Infer<typeof OwnTravel>;
 export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
 export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
 
+export const OwnUntoldRecipes = __t.object("OwnUntoldRecipes", {});
+export type OwnUntoldRecipes = __Infer<typeof OwnUntoldRecipes>;
+
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
@@ -2709,6 +2723,7 @@ export const PrivateAreasView = __t.object("PrivateAreasView", {
   sinceTick: __t.u64(),
   dueTick: __t.u64(),
   seenBy: __t.u64(),
+  thread: __t.string(),
 });
 export type PrivateAreasView = __Infer<typeof PrivateAreasView>;
 
@@ -3395,6 +3410,16 @@ export const TownHand = __t.object("TownHand", {
 });
 export type TownHand = __Infer<typeof TownHand>;
 
+export const TownHeard = __t.object("TownHeard", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type TownHeard = __Infer<typeof TownHeard>;
+
 export const TownLawView = __t.object("TownLawView", {
   takenGoods: __t.array(__t.string()),
   takenDays: __t.array(__t.u32()),
@@ -3406,6 +3431,11 @@ export const TownLawView = __t.object("TownLawView", {
   soughtStage: __t.string(),
   soughtDueTick: __t.u64(),
   guard: __t.u64(),
+  releaseMicros: __t.u64(),
+  cellOpen: __t.bool(),
+  ledAtMicros: __t.u64(),
+  ledToCell: __t.bool(),
+  ledBy: __t.u64(),
   warnedUntil: __t.u64(),
   dearerUntil: __t.u64(),
   day: __t.u32(),
@@ -3457,6 +3487,9 @@ export const TownName = __t.object("TownName", {
   day: __t.u32(),
   timesToday: __t.u16(),
   clearedToday: __t.u16(),
+  ledAtMicros: __t.u64(),
+  ledToCell: __t.bool(),
+  ledBy: __t.u64(),
 });
 export type TownName = __Infer<typeof TownName>;
 
@@ -3496,6 +3529,8 @@ export const TownSought = __t.object("TownSought", {
   seenTick: __t.u64(),
   besideTick: __t.u64(),
   guard: __t.u64(),
+  releaseMicros: __t.u64(),
+  leaveTick: __t.u64(),
 });
 export type TownSought = __Infer<typeof TownSought>;
 
@@ -3603,6 +3638,18 @@ export const Trespass = __t.object("Trespass", {
   seenBy: __t.u64(),
 });
 export type Trespass = __Infer<typeof Trespass>;
+
+export const UntoldRecipe = __t.object("UntoldRecipe", {
+  id: __t.string(),
+  json: __t.string(),
+});
+export type UntoldRecipe = __Infer<typeof UntoldRecipe>;
+
+export const UntoldTry = __t.object("UntoldTry", {
+  identity: __t.identity(),
+  nextTick: __t.u64(),
+});
+export type UntoldTry = __Infer<typeof UntoldTry>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

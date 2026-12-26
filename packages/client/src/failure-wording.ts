@@ -16,9 +16,12 @@ export const BENCH_FAILURES: FailureWording = [
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
-  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'], ['recipe_already_known', 'You know this one already'], ['drawing_unreadable', 'Nobody can read this drawing any more'],
   ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
+
+/** Trying goods that fit nothing one knows. */
+export const TRY_FAILURES: FailureWording = [['try_too_soon', 'Give it a moment before you try again'], ['try_hand_full', 'Put down what you hold first']];
 
 /** The Alchemy Bench. It never says whether there is something to find in a pair. */
 export const ALCHEMY_FAILURES: FailureWording = [

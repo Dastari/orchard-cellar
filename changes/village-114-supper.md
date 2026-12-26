@@ -1,1 +1,1 @@
-After supper, the inn household shares the last one or two portions if nobody has bought any since the previous closing. The kitchen can then order more fish.
+After supper, the inn household shares fish that nobody has bought: the last one or two portions if none sold since the previous closing, a whole batch after a full day. The kitchen can then order more fish.

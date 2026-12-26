@@ -87,7 +87,7 @@ function world(initial?: InnState) {
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       town_routine: { key: { find: (id: string) => saves.get(id) ?? null, update: save }, insert: save },
       resident_routine: { role: { find: () => null } },
-      area_pursuit: { npcId: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: (id: bigint) => (held.has(id) ? [{}] : []) } },
       space_portal: { id: { find: lookup } },
       inn_supply: { town: { find: () => (snapshot ? { snapshot } : null), update: store }, insert: store },

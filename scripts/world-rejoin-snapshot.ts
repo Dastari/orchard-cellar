@@ -138,15 +138,20 @@ export const PRE_THROWING_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownNightShop', reason: 'the shopkeeper somebody has just called out of bed; leaving the game ends it, and one knocks again' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_THROWING_REJOIN_EXCLUSIONS,
   { accessor: 'nearDarts', reason: 'nearby darts in flight disappear on landing and carry no character information' },
   { accessor: 'nearLures', reason: 'pebbles that fly or lie near by; each is forgotten a minute after it landed' },
   { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
+  { accessor: 'ownUntoldRecipes', reason: 'the goods of recipes in ownKnownRecipes, which is covered exactly; a release can change them' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

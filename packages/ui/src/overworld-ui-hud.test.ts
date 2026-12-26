@@ -4,7 +4,8 @@ import { bootstrapContentRegistry } from '@orchard/sim';
 import { OverworldUi, overworldUiLayout, type OverworldUiCallbacks, type OverworldUiModel } from './overworld-ui.js';
 import type { UiSkin } from './skin.js';
 import type { PixelUi } from './pixel-ui.js';
-import { uiTestArt } from './kit/lab/testing/art.js';
+import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
+import type { LoadedAsset } from './assets.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { UiRoot } from './kit/runtime/root.js';
 import { uiButton } from './kit/components/button.js';
@@ -16,10 +17,10 @@ beforeAll(async () => { art = await uiTestArt(); vi.stubGlobal('document', { cre
 afterAll(() => vi.unstubAllGlobals());
 const cleanup: (() => void)[] = [];
 afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
-function fixture() {
+function fixture(items: Readonly<Record<string, LoadedAsset>> = {}) {
   const select = vi.fn(), roster = vi.fn(), clear = vi.fn(), head = vi.fn(), target = vi.fn(), map = vi.fn();
   const callbacks = new Proxy({ selectHotbar: select, toggleOnlinePlayers: roster, clearTarget: clear }, { get(source, key) { return source[key as keyof typeof source] ?? (() => {}); } }) as unknown as OverworldUiCallbacks;
-  const ui = new OverworldUi({} as UiSkin, {} as PixelUi, { avatar: art.pixel.panel, missing: art.pixel.panel }, callbacks, head, target, undefined, map);
+  const ui = new OverworldUi({} as UiSkin, {} as PixelUi, { avatar: art.pixel.panel, missing: art.pixel.panel, ...items }, callbacks, head, target, undefined, map);
   let model: OverworldUiModel = { width: 320, height: 180, connected: true, interactionSessionKey: 'player:1', playerCount: 3, selectedSlot: 0,
     inventory: [], hasBackpack: true, audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
     dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
@@ -62,6 +63,19 @@ it('uses current painter projections and preserves character/roster/target comma
   f.runtime.pointer({ type:'down', point:online, pointerId:2, button:0 }); f.runtime.pointer({ type:'up', point:online, pointerId:2, button:0 }); expect(f.roster).toHaveBeenCalledOnce();
   const player = point(f.roots.hotbarVitals, 'game.hud.character');
   f.runtime.pointer({ type:'down', point:player, pointerId:3, button:0 }); expect(f.ui.openWindow).toBe('character');
+});
+it('shows on the bar which piece a drawing teaches, in its picture and in its words', () => {
+  const f = fixture({ drawing_uncommon: uiTestAsset('icon_recipe_sheet'), travellers_pack: uiTestAsset(bootstrapContentRegistry().items.get('item:travellers_pack')!.icon.asset, 'props') });
+  const bar = (label: string) => {
+    f.update({ inventory: [{ container: 'hotbar', index: 2, itemKind: 'drawing_uncommon', quantity: 1, label }] as unknown as OverworldUiModel['inventory'] });
+    const root = f.roots.hotbarVitals, context = createCanvas(320, 180).getContext('2d'); root.arrange(); root.drawInContext(context as unknown as CanvasRenderingContext2D);
+    const { element } = root.entries().find(entry => entry.element.label.startsWith('3 · '))!, { x, y, width, height } = element.rect;
+    return { words: element.label, picture: Buffer.from(context.getImageData(x, y, width, height).data) };
+  };
+  bar('recipe:no_such_thing');
+  const gone = bar('recipe:no_such_thing'), drawn = bar('recipe:travellers_pack');
+  expect(gone.words).toBe('3 · Good Drawing'); expect(drawn.words).toBe("3 · Good Drawing\nTeaches: Traveller's Pack");
+  expect(drawn.picture.equals(gone.picture)).toBe(false); expect(bar('recipe:no_such_thing').picture.equals(gone.picture)).toBe(true);
 });
 it('puts the name of the region under the round map, and no name where the land has none', () => {
   const f = fixture(), name = () => { f.roots.zoneMinimap.arrange(); return f.roots.zoneMinimap.entries().find(({ element }) => element.id === 'hud.zone')?.element.label; };

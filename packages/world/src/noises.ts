@@ -11,7 +11,7 @@ export const world_noise = table({ name: 'world_noise', indexes: [{ accessor: 'b
   lure: t.u8().default(0), fromX: t.i32().default(0), fromY: t.i32().default(0),
   /** Heard at the chest even when the one striking is outside the camp. */ wildLock: t.bool().default(false),
 });
-export interface StandingNoise extends PlacedNoise { readonly wildLock: boolean; readonly maker: Context['sender']; readonly lure: number; readonly fromX: number; readonly fromY: number }
+export interface StandingNoise extends PlacedNoise { readonly madeTick: bigint; readonly wildLock: boolean; readonly maker: Context['sender']; readonly lure: number; readonly fromX: number; readonly fromY: number }
 type Db = Pick<Context['db'], 'world_noise'>;
 
 /** Somebody makes a noise at a place. The same one again only lasts longer, so nobody can fill the list with one door. */

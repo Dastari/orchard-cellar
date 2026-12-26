@@ -1,0 +1,58 @@
+{
+  "name": "icon_recipe_sheet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".1111..1111.111.",
+        ".10001100001061.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000021.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000041.",
+        ".10000000000551.",
+        ".1033333333351..",
+        ".122222222221...",
+        ".11111111111...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#f5e7c8",
+    "1": "#34222c",
+    "2": "#c4a582",
+    "3": "#7a3f2c",
+    "4": "#e2cba4",
+    "5": "#634a48",
+    "6": "#fffaea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_recipe_sheet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_recipe_sheet.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

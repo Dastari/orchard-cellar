@@ -46,11 +46,11 @@ export interface ShieldGuard {
   /** The blow with the shield, out of the guard. */
   readonly push: SpecialBlow & { readonly baseDamageCenti: number };
 }
-/** What it takes to break one sort of lock open with such a weapon. */
+/** What it takes to break one sort of lock open with such a weapon, or with a tool made for it. */
 export interface LockForce {
   /** The Strength one needs, with all that one wears. */
   readonly strength: number;
-  /** One a second. */
+  /** One a second, or as fast as the tool goes. */
   readonly blows: number;
   /** How far each blow is heard, in tiles. */
   readonly noiseTiles: number;
@@ -103,7 +103,7 @@ export function parseBlow(value: unknown, path: string): WeaponBlow {
 function special(value: unknown, path: string): SpecialBlow {
   const source = record(value, path); return { name: stringValue(source.name, `${path}.name`), description: stringValue(source.description, `${path}.description`), ...parseBlow(source, path) };
 }
-function lockForces(value: unknown): NonNullable<WeaponKindContentDefinition['force']> {
+export function lockForces(value: unknown): NonNullable<WeaponKindContentDefinition['force']> {
   const source = record(value, '$.force');
   return Object.fromEntries(Object.entries(source).map(([lock, entry]) => {
     const path = `$.force.${lock}`, one = record(entry, path);

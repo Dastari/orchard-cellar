@@ -81,7 +81,9 @@ function selectedEntry(
   seedParts: LootRollRequest['seedParts'],
   rollTag: string,
 ): LootEntryDefinition | null {
-  const matching = entries.filter((entry) => conditionsMatch(entry.conditions, context, seedParts));
+  const open = entries.filter((entry) => conditionsMatch(entry.conditions, context, seedParts));
+  const fresh = open.filter(({ target }) => !('recipe' in target && target.recipe !== undefined && context.knownRecipes?.has(target.recipe)));
+  const matching = fresh.length > 0 ? fresh : open;
   if (matching.length === 0) return null;
   const priority = Math.max(...matching.map((entry) => entry.priority ?? 0));
   const candidates = matching.filter((entry) => (entry.priority ?? 0) === priority);
@@ -139,7 +141,7 @@ function resolveDefinition(
       const quantity = span === 1
         ? chosen.target.min
         : chosen.target.min + statelessRoll([...rollSeed, 'loot.quantity', chosen.id], span);
-      drops.push({ itemKind: itemKind(chosen.target.item), quantity });
+      drops.push({ itemKind: itemKind(chosen.target.item), quantity, ...(chosen.target.recipe === undefined ? {} : { label: chosen.target.recipe }) });
     }
   }
   return Object.freeze({ drops: Object.freeze(drops), flags: Object.freeze([...flags].sort()) });

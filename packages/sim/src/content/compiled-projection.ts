@@ -103,7 +103,7 @@ function legacyItem(definition: ItemContentDefinition): CompiledItemDefinition {
   };
 }
 
-function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefinition {
+export function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefinition {
   const station = definition.stationRequirement?.objectTag.replace(/^station\./, '');
   const shared = {
     id: slug(definition.id),

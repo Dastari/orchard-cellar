@@ -117,8 +117,8 @@ function cover(context: CanvasRenderingContext2D, width: number, height: number,
 }
 
 /** Words in the middle of the dark, such as how much time has passed. In the measures of the interface, over everything that covers the picture. */
-export function drawSceneWords(context: CanvasRenderingContext2D, ui: PixelUi, width: number, height: number, words: string, level: number, on: 'black' | 'white' = 'black'): void {
-  const part = clamp(level); if (part === 0 || words === '') return; const scale = width > 460 ? 3 : 2, lines = wrapPixelText(words, Math.min(width * .8, 420), scale, 'title').slice(0, 3), tall = 13 * scale, top = Math.round((height - lines.length * tall) / 2), ink = on === 'black' ? '#f6e7c4' : '#3a2416';
+export function drawSceneWords(context: CanvasRenderingContext2D, ui: PixelUi, width: number, height: number, words: string, level: number, on: 'black' | 'white' = 'black', lineWidth = 420): void {
+  const part = clamp(level); if (part === 0 || words === '') return; const scale = width > 460 ? 3 : 2, lines = wrapPixelText(words, Math.min(width * .8, lineWidth), scale, 'title').slice(0, 3), tall = 13 * scale, top = Math.round((height - lines.length * tall) / 2), ink = on === 'black' ? '#f6e7c4' : '#3a2416';
   context.save(); context.globalAlpha = sceneEase(part);
   lines.forEach((line, index) => { drawPixelText(context, ui, line, Math.round((width - measurePixelText(line, scale, 'title')) / 2), top + index * tall, { font: 'title', scale, color: ink }); });
   // A short line under the words with a small leaf of light in its middle, as on the title page.

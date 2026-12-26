@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 50,
-  "bundleSha256": "44d971d12c804b622db1e2a76ef63ddbcb688aba59840fbd3944c370c3309be8",
+  "revision": 51,
+  "bundleSha256": "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af",
   "handlers": [
     {
       "itemId": "item:alchemy_bench",
@@ -2266,6 +2266,15 @@
       "event": "onUse",
       "id": "item:pruning_shears.on_use",
       "prompt": "REPAIR PRUNING SHEARS",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:pry_bar",
+      "event": "onUse",
+      "id": "item:pry_bar.on_use",
+      "prompt": "REPAIR PRY BAR",
       "triggers": [
         "useWith"
       ]

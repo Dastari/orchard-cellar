@@ -20,6 +20,15 @@ function world(beside = IRON) {
     strike: (id = beside.id) => strikeLock(ctx, town, services, id), blows(count: number) { for (let n = 0; n < count; n += 1) { state.tick += 20n; this.strike(); } }, cracks: () => ownLockCrackRows(ctx)[0]?.cracks ?? 0 };
 }
 describe('breaking a chest in the wild open', () => {
+  it('allows a beginner four pulls at an iron lock, each costing fifteen Vigour and lasting forty ticks', () => {
+    const it = world(); Object.assign(it.state, { strength: 10, held: 'pry_bar' });
+    it.strike(); expect(it.at()).toMatchObject({ actionKind: 'blow_pry', facing: 'right' });
+    expect(it.noises.all()).toMatchObject([{ wildLock: true, reach: 6 * TILE }]);
+    it.state.tick += 39n; expect(() => it.strike()).toThrow('force_too_soon');
+    expect(it.state.vigour).toBe(8_500);
+    for (const tick of [1_040n, 1_080n, 1_120n]) { it.state.tick = tick; it.strike(); }
+    expect(it.found).toEqual([IRON.loot]); expect([it.state.vigour, it.state.wear]).toEqual([4_000, 10]);
+  });
   it('takes three blows for an iron lock, and then holds the same as for a pick', () => {
     const it = world(); it.blows(2);
     expect([it.cracks(), it.found]).toEqual([2, []]); it.blows(1);

@@ -100,6 +100,7 @@ export function rejectingBehaviourEffectAdapters(
     grantExperience: () => reject('grantExperience'),
     applyEffect: () => reject('applyEffect'),
     learnRecipes: () => reject('learnRecipes'),
+    learnDrawing: () => reject('learnDrawing'),
     statistic: () => reject('statistic'),
     questAction: () => reject('questAction'),
     say: () => reject('say'),
@@ -203,6 +204,7 @@ export function applyBehaviourEffects(
     else if ('grantExperience' in effect) writer.apply('grantExperience', effect.grantExperience, effect, index);
     else if ('applyEffect' in effect) writer.apply('applyEffect', effect.applyEffect, effect, index);
     else if ('learnRecipes' in effect) writer.apply('learnRecipes', effect.learnRecipes, effect, index);
+    else if ('learnDrawing' in effect) writer.apply('learnDrawing', effect.learnDrawing, effect, index);
     else if ('statistic' in effect) writer.apply('statistic', effect.statistic, effect, index);
     else if ('questAction' in effect) writer.apply('questAction', effect.questAction, effect, index);
     else if ('say' in effect) writer.apply('say', effect.say, effect, index);

@@ -1,22 +1,40 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, TILE_SIZE_FIXED as TILE, type CollisionMap } from '@orchard/sim';
+import { bootstrapContentRegistry, FIRST_HOMESTEAD_SPACE_ID, TILE_SIZE_FIXED as TILE, type CollisionMap } from '@orchard/sim';
 import { landLures, LURE_SEEN_TILES, nearLureRows, throwLure, type LureServices } from './lures.js';
 import { memoryTable, textOf, type Row } from './memory-table.fixture.js';
 
 const person = (name: string) => ({ toHexString: () => name }), hazel = person('hazel'), rowan = person('rowan'), registry = bootstrapContentRegistry(), SIZE = 40;
 function world() {
   const thrown = memoryTable('id', { by_owner: row => row['owner'], by_landing: row => row['landsTick'], by_space: row => row['spaceId'] }), noises = memoryTable('id', { by_maker: row => row['maker'] });
-  const places = new Map<string, Row>(), state = { held: 'pebble', left: 5, busy: false, ready: true, tick: 100n, map: { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) } as CollisionMap };
+  const places = new Map<string, Row>(), state = { held: 'pebble', left: 5, busy: false, ready: true, mayUse: true, tick: 100n, map: { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) } as CollisionMap };
   const db = { thrown_lure: thrown, world_noise: noises, player_position: { identity: { find: (who: unknown) => places.get(textOf(who)) ?? null, update: (row: Row) => { places.set(textOf(row['identity']), row); } } }, world_clock: { id: { find: () => ({ authorityTick: state.tick }) } } };
-  const services: LureServices = { registry: () => registry, requireReady: () => { if (!state.ready) throw new Error('combat_recovery'); }, busyHands: () => state.busy, collision: () => state.map, held: () => state.held,
+  const services: LureServices = { registry: () => registry, requireRoomReady: () => { if (!state.ready) throw new Error('combat_recovery'); }, requireReady: () => { if (!state.mayUse) throw new Error('homestead_owner_required'); if (!state.ready) throw new Error('combat_recovery'); }, busyHands: () => state.busy, collision: () => state.map, held: () => state.held,
     take: () => { if (state.left === 0) throw new Error('build_item_missing'); state.left -= 1; } };
   for (const [who, x] of [[hazel, 10], [rowan, 30]] as const) places.set(textOf(who), { identity: who, spaceId: 0, x: x * TILE, y: 10 * TILE, deck: false, facing: 'up', actionKind: 'none', actionStartedTick: 0n });
   return { thrown, noises, state, places, throws: (who: object, x: number, y = 10) => throwLure({ sender: who, db } as never, services, { x: x * TILE, y: y * TILE }), sees: (who: object) => nearLureRows({ sender: who, db } as never), lands: (tick: bigint) => landLures(db as never, registry, tick) };
 }
 
 describe('throwing a pebble', () => {
+  it('lets a visitor throw in the smithy, but still checks readiness and farm permissions', () => {
+    const w = world(), smith = registry.spaces.get('space:willow_smith')!.spaceId;
+    w.state.mayUse = false;
+    const enter = (spaceId: number) => w.places.set('hazel', { ...w.places.get('hazel'), spaceId });
+    enter(smith);
+    w.state.ready = false;
+    expect(() => w.throws(hazel, 15)).toThrow('combat_recovery');
+    w.state.ready = true;
+    w.throws(hazel, 15);
+    expect(w.thrown.all()).toMatchObject([{ spaceId: smith, item: 'pebble' }]);
+    w.state.tick += 100n;
+    enter(FIRST_HOMESTEAD_SPACE_ID);
+    expect(() => w.throws(hazel, 15)).toThrow('homestead_owner_required');
+    expect(w.state.left).toBe(4);
+    w.state.mayUse = true;
+    w.throws(hazel, 15);
+    expect(w.state.left).toBe(3);
+  });
   it('takes it out of the bag, and it flies from the hand to where one aims', () => {
     const w = world(); w.throws(hazel, 15);
     expect([w.state.left, w.thrown.all()]).toEqual([4, [{ id: 1n, owner: hazel, item: 'pebble', spaceId: 0, chunkX: 0, chunkY: 0, fromX: 10 * TILE, fromY: 10 * TILE, x: 15 * TILE, y: 10 * TILE, deck: false, thrownTick: 100n, landsTick: 110n }]]);

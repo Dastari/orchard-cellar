@@ -38,6 +38,7 @@ const ALL_EFFECTS = [
   { grantExperience: { skillId: 'farming', amount: 2 } },
   { applyEffect: { effectId: 'fruitful_energy' } },
   { learnRecipes: ['recipe:wooden_pickaxe'] },
+  { learnDrawing: true },
   { statistic: { kind: 'food_eaten', delta: 1 } },
   { questAction: { questId: 'quest:test', action: 'progress' } },
   { say: 'Hello' },

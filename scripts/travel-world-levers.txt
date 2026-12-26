@@ -3,6 +3,8 @@
 export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
   const identity = Identity.fromString(who);
   if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: storedDurability(ctx, kind), lit: true });
+  else if (what === 'crafting') putPlayerCell(ctx.db, identity, 'crafting', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
+  else if (what === 'drawing') putPlayerCell(ctx.db, identity, 'hotbar', slot, { itemKind: 'drawing_uncommon', label: kind, quantity: 1, durability: 0, lit: false });
   // Stage a camp mate or a guard on an outdoor tile. The watch and the camp still do all noticing and waking.
   else if (what === 'quiet-place') {
     const [word, role] = kind.split(','), npcId = BigInt(word!), npc = ctx.db.world_npc.id.find(npcId)!;

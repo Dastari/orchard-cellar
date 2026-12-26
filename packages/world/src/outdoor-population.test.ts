@@ -462,7 +462,7 @@ describe('a camp that looks and listens',()=>{
     const {f,enemy}=basaltCamp(),home=Number(npc(f,enemy).y),{radiusTiles}=sim.activeHearthEncounterDefinitions(sim.bootstrapContentRegistry()).find(({id})=>id===basalt)!;
     // Whoever throws stands where the camp sleeps, and nobody else is near.
     const player=at(f,715.5,205.5-radiusTiles-7,{low:true});run(f,100,140,player);expect(f.db.npc_doubt.rows.size).toBe(0);
-    f.noises.push({maker:player.identity,spaceId:0,x:715.5*f.unit,y:202.5*f.unit,reach:6*f.unit,lure,fromX:player.x,fromY:player.y});
+    f.noises.push({maker:player.identity,spaceId:0,x:715.5*f.unit,y:202.5*f.unit,reach:6*f.unit,madeTick:0n,lure,fromX:player.x,fromY:player.y});
     run(f,141,145,player);f.noises.length=0;run(f,146,190,player);
     expect(f.db.npc_doubt.rows.size).toBe(drawn?1:0);expect(Number(npc(f,enemy).y)<home).toBe(drawn);
     // Nobody is sure of anybody through it, and it comes home again.
@@ -474,7 +474,7 @@ describe('a camp that looks and listens',()=>{
     run(f,100,140,player);
     expect(f.db.npc_doubt.rows.size).toBe(0);
     const x=726.5*f.unit,y=208.875*f.unit;
-    f.noises.push({maker:player.identity,spaceId:0,x,y,reach:reach*f.unit,wildLock:true,lure:0,fromX:x,fromY:y});
+    f.noises.push({maker:player.identity,spaceId:0,x,y,reach:reach*f.unit,wildLock:true,madeTick:0n,lure:0,fromX:x,fromY:y});
     run(f,141,145,player);
     expect(f.db.npc_doubt.rows.size).toBe(heard?1:0);
     if(heard)expect(f.db.npc_doubt.npcId.find(enemy)).toMatchObject({x,y,seen:false});
