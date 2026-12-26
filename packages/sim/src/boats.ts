@@ -173,3 +173,21 @@ export function vesselCollision(ground: CollisionMap, kind: string | undefined):
   const map = belowDecks(waterForMasts(ground.overhead === undefined && ground.decks !== undefined ? { ...ground, overhead: ground.decks } : ground));
   return { ...map, clearance: (to, from) => shipStep(shipReach(ship), to, from, map) };
 }
+
+/**
+ * Where a boat comes to lie when somebody at `person` puts it in the water at `tile`. A rowing boat lies right there. A ship needs room to turn, more than an arm reaches from a quay, so
+ * it goes to the nearest tile where it can lie: over open water from the tile that was pointed at, free of other boats, and near enough to step aboard. Null when there is none.
+ */
+export function launchBerth(person: Vec2Fixed, tile: { readonly tileX: number; readonly tileY: number }, water: CollisionMap, kind: string, taken: (tileX: number, tileY: number) => boolean = () => false): Vec2Fixed | null {
+  const centre = (tileX: number, tileY: number): Vec2Fixed => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED }), from = centre(tile.tileX, tile.tileY), ship = sailingShip(kind);
+  if (positionCollides(from, water)) return null;
+  if (ship === null) return taken(tile.tileX, tile.tileY) ? null : from;
+  const far = boardingTiles(ship), near: { readonly at: Vec2Fixed; readonly way: number }[] = [];
+  for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) {
+    const at = centre(tile.tileX + dx, tile.tileY + dy);
+    if (Math.hypot(at.x - person.x, at.y - person.y) <= far * TILE_SIZE_FIXED) near.push({ at, way: Math.hypot(dx, dy) });
+  }
+  near.sort((one, two) => one.way - two.way);
+  return near.find(({ at, way }) => !taken(Math.floor(at.x / TILE_SIZE_FIXED), Math.floor(at.y / TILE_SIZE_FIXED)) && boatPlacementClear(at, water, kind)
+    && Array.from({ length: Math.ceil(way * 2) }, (_, step) => step / Math.ceil(way * 2)).every(part => !positionCollides({ x: Math.round(from.x + (at.x - from.x) * part), y: Math.round(from.y + (at.y - from.y) * part) }, water)))?.at ?? null;
+}

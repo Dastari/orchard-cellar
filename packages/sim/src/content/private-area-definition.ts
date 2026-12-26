@@ -14,7 +14,7 @@ export type PrivateAreaDefinitionId = `private_area:${string}`;
  */
 export type PrivateAreaPlace =
   | { readonly region: string }
-  | { readonly land: readonly (readonly number[])[]; /** Up on the deck over these tiles. */ readonly deck?: true }
+  | { readonly land: readonly (readonly number[])[]; readonly landSpace?: `space:${string}`; /** Up on the deck over these tiles. */ readonly deck?: true }
   | { readonly space: `space:${string}`; readonly room?: string; readonly area?: string };
 /** Who cares that somebody is there. Guards always do. */
 export const AREA_MINDERS = ['own', 'anybody', 'guards'] as const;
@@ -113,13 +113,14 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
   });
   const block = conditions('block');
   const places = list(source['places'], 'places', 1).map((entry, at): PrivateAreaPlace => {
-    const path = `places[${at}]`, place = record(entry, path, ['region', 'land', 'deck', 'space', 'room', 'area']);
+    const path = `places[${at}]`, place = record(entry, path, ['region', 'land', 'landSpace', 'deck', 'space', 'room', 'area']);
     if (place['region'] !== undefined) return Object.keys(place).length === 1 ? { region: matching(place['region'], `${path}.region`, PLACE_ID, 'the id of a region') } : fail(path, 'a region of the land stands alone');
-    if (place['land'] !== undefined || place['deck'] !== undefined) {
-      if (Object.keys(place).some(key => key !== 'land' && key !== 'deck')) fail(path, 'tiles of the land stand alone');
+    if (place['land'] !== undefined || place['landSpace'] !== undefined || place['deck'] !== undefined) {
+      if (Object.keys(place).some(key => key !== 'land' && key !== 'landSpace' && key !== 'deck')) fail(path, 'tiles of the land stand alone');
       if (place['deck'] !== undefined && place['deck'] !== true) fail(`${path}.deck`, 'expected true');
       const fault = mapRowsError(place['land'], LAND_TILES, LAND_TILES); if (fault !== null || (place['land'] as readonly unknown[]).length === 0) fail(`${path}.land`, `expected rows of tiles [y, from, to, ...]${fault === null ? '' : `: ${fault}`}`);
-      return { land: (place['land'] as readonly (readonly number[])[]).map(row => [...row]), ...(place['deck'] === true ? { deck: true as const } : {}) };
+      return { ...(place['landSpace'] === undefined ? {} : { landSpace: reference(place['landSpace'], `${path}.landSpace`, 'space') }),
+        land: (place['land'] as readonly (readonly number[])[]).map(row => [...row]), ...(place['deck'] === true ? { deck: true as const } : {}) };
     }
     if (place['room'] !== undefined && place['area'] !== undefined) fail(path, 'expected a room or an area, not both');
     return { space: reference(place['space'], `${path}.space`, 'space'), ...(place['room'] === undefined ? {} : { room: matching<string>(place['room'], `${path}.room`, PLACE_ID, 'the id of a room') }),
@@ -164,6 +165,11 @@ export function privateAreaIssues(definitions: readonly Known[]): readonly { rea
     area.belongs.forEach((npc, at) => { if (!there.has(npc)) say(`belongs[${at}]`, `${npc} is not there`); });
     if (area.out?.space !== undefined && !there.has(area.out.space)) say('out.space', `${area.out.space} is not there`);
     area.places.forEach((place, at) => {
+      if ('land' in place && place.landSpace !== undefined) {
+        const space = there.get(place.landSpace);
+        if (!space || !('generator' in space) || space.generator !== 'land') say(`places[${at}].landSpace`, 'expected a separate land');
+        if (area.out?.space !== place.landSpace) say('out.space', 'lead visitors out on the same land');
+      }
       if ('region' in place || 'land' in place) { if (area.out === undefined) say('out', 'an area of the land has no door; say where a guard leads people'); return; }
       const space = there.get(place.space) as SpaceWithPlan | undefined, plan = space?.roomPlan;
       if (area.withoutWitness === true && space !== undefined && !doors.some(({ fromSpace, toSpace }) => toSpace === place.space && fromSpace !== place.space)) say('withoutWitness', `no door leads into ${place.space}`);

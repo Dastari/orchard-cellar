@@ -1,5 +1,5 @@
 import { chanceNumber } from './chance.js';
-import { ownStandingRows } from './place-standing.js';
+import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
@@ -551,7 +551,14 @@ function speakTo(ctx: Context, services: TownServices, law: TownLawDefinition, r
   if (word === null) return;
   // Behind a red line nobody says a word.
   if (word === 'strike' || word === 'throwOut') {
-    if (word === 'throwOut') say(ctx, law, npc, 'throwOut', tick);
+    if (word === 'throwOut') {
+      say(ctx, law, npc, 'throwOut', tick);
+      // A keeper who has to lead somebody out remembers it here. No island warrant.
+      if (stranger.area.places.some(place => 'land' in place && place.landSpace !== undefined)) {
+        const holder = law.standing?.find(rule => rule.concerns.includes(stranger.area.id))?.holder;
+        if (holder) rememberLocal(ctx, registry, stranger.one.identity, { kind: 'crime', crime: 'would_not_leave', what: stranger.area.id }, holder);
+      }
+    }
     goAfter(ctx, registry, law, env, stranger.area, word === 'strike' ? 'strike' : 'throw_out', stranger.one, npc);
     return;
   }

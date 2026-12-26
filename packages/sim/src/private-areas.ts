@@ -49,7 +49,15 @@ function indexOf(registry: ContentRegistry): Index {
     const spaces = new Map<number, Part[]>(), regions = new Map<string, PrivateAreaDefinition[]>(), land: Part[] = [];
     for (const area of registry.privateAreas.values()) for (const place of area.places) {
       if ('region' in place) { regions.set(place.region, [...regions.get(place.region) ?? [], area]); continue; }
-      if ('land' in place) { land.push({ area, holds: (x, y, deck) => deck === (place.deck === true) && rowsHold(place.land, Math.floor(x / TILE), Math.floor(y / TILE)) }); continue; }
+      if ('land' in place) {
+        const part: Part = { area, holds: (x, y, deck) => deck === (place.deck === true) && rowsHold(place.land, Math.floor(x / TILE), Math.floor(y / TILE)) };
+        if (place.landSpace === undefined) land.push(part);
+        else {
+          const space = registry.spaces.get(place.landSpace);
+          if (space?.generator === 'land') spaces.set(space.spaceId, [...spaces.get(space.spaceId) ?? [], part]);
+        }
+        continue;
+      }
       const space = registry.spaces.get(place.space), part = space === undefined ? null : partIn(area, space, place);
       if (part !== null) spaces.set(space!.spaceId, [...spaces.get(space!.spaceId) ?? [], part]);
     }

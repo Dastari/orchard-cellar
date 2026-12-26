@@ -157,7 +157,7 @@ import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from 
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import { sailPastDrift, sea_drift } from './sea-drift.js';
 import { hurtSerpent, sea_hunt, serpentOpen, SERPENT, stepSeaHunt, sweepSeaHunts } from './sea-serpent.js';
-import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
+import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, rescueHarbour, tickPassages, type CrewedShip } from './sea-passage.js';
 import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
   containerClaims, containerHoldsSpellChapter, filledCellsInSight, gatheringPouch, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
@@ -565,7 +565,7 @@ import {
   quickMoveItemStack,
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
-  boatPlacementClear, vesselCollision,
+  launchBerth, vesselCollision,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
   BOW_MAX_CHARGE_MS,
@@ -5404,7 +5404,7 @@ function requireBoatPlacementTile(
   tileX: number,
   tileY: number,
   definitionId: string,
-): void {
+): { tileX: number; tileY: number } {
   const water = waterCollisionForSpace(ctx, position.spaceId);
   const placement = tilePlacementResult(
     position.x,
@@ -5417,19 +5417,18 @@ function requireBoatPlacementTile(
   if (placement === 'invalid_tile') throw new SenderError('invalid_boat_tile');
   if (placement === 'out_of_range') throw new SenderError('boat_out_of_range');
   if (placement === 'tile_blocked') throw new SenderError('boat_requires_water');
-  const center = {
-    x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-    y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-  };
-  const kind = contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length);
-  if (!boatPlacementClear(center, water, kind)) throw new SenderError('boat_requires_water');
+  const registry = contentRegistry(ctx), kind = registry.npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length);
+  const occupied = new Set<string>();
   for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
-    if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
-      && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
+    if (runtimeNpcMount(registry, npc)?.adapter === 'boat') occupied.add(`${Math.floor(npc.x / TILE_SIZE_FIXED)},${Math.floor(npc.y / TILE_SIZE_FIXED)}`);
   }
+  const taken = (x: number, y: number) => occupied.has(`${x},${y}`) || tileOverlapsAnyOtherPlayer(ctx, position.identity, position.spaceId, x, y);
+  const center = launchBerth(position, { tileX, tileY }, water, kind, taken);
+  if (center === null) throw new SenderError(taken(tileX, tileY) ? 'boat_tile_occupied' : 'boat_requires_water');
   // Into the water as out of it: from a landing. Whoever cannot walk to one launches where they stand.
   const shore = shoreForSpace(ctx, position.spaceId, collisionForSpace(ctx, position.spaceId), water), boat = { ...center, kind };
   if (!launchesFrom(position, boat, shore) && walksToLanding(position, boat, shore)) throw new SenderError('boat_needs_landing');
+  return { tileX: Math.floor(center.x / TILE_SIZE_FIXED), tileY: Math.floor(center.y / TILE_SIZE_FIXED) };
 }
 
 /** Land and water as somebody in a boat meets them (`landing.ts`). */
@@ -5456,12 +5455,14 @@ function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick:
   return true;
 }
 
-/** Where people come ashore whose boat has sunk: the nearest landing they can walk on from, or else where the boat was launched. */
+/** Far out in a shared sea the packet harbour is a known way home. Near land use the ordinary shore search. */
 function landingAfterWreck(ctx: WorldReducerContext, boat: WorldNpcRow, rider: PlayerPositionRow, authorityTick: bigint): { readonly x: number; readonly y: number } {
   const ground = collisionForSpace(ctx, rider.spaceId), water = waterCollisionForSpace(ctx, rider.spaceId);
+  const port = rescueHarbour(contentRegistry(ctx), rider.spaceId, ground);
+  if (port && nearestBank(ground, boat) === null) return port;
   return nearestLanding(boat, shoreForSpace(ctx, rider.spaceId, ground, water), runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
     effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick, traversalSolidGeometry(ground, water)))
-    ?? { x: boat.homeX, y: boat.homeY };
+    ?? port ?? { x: boat.homeX, y: boat.homeY };
 }
 
 function sinkBoat(
@@ -5509,7 +5510,10 @@ function sailOver(ctx: WorldReducerContext, position: PlayerPositionRow, boat: W
   const there = { spaceId: over.spaceId, x: over.x, y: over.y, chunkX: chunkAt(over.x), chunkY: chunkAt(over.y) };
   ctx.db.player_position.identity.update({ ...position, ...there });
   const row = ctx.db.world_npc.id.find(boat.id), helm = ctx.db.ship_helm.boatId.find(boat.id);
-  if (row !== null) updateWorldNpc(ctx, { ...row, ...there, homeX: over.x, homeY: over.y });
+  if (row !== null) {
+    const port = rescueHarbour(contentRegistry(ctx), over.spaceId, collisionForSpace(ctx, over.spaceId));
+    updateWorldNpc(ctx, { ...row, ...there, homeX: port?.x ?? over.x, homeY: port?.y ?? over.y });
+  }
   if (helm !== null) ctx.db.ship_helm.boatId.update({ ...helm, ...there });
 }
 
@@ -13651,7 +13655,7 @@ function worldBehaviourEffectWriter(
   let plannedSelectedConsumption = 0;
   let plannedPlaceableSpawns = 0;
   let plannedItemSpawns = 0;
-  let plannedBoatId: bigint | undefined;
+  let plannedBoatId: ReturnType<typeof validateBoatLaunch> | undefined;
   let effectSelected: PlayerCellRow | undefined;
   let plannedHungerRestore: number | undefined;
   let plannedRepairEffect = false;
@@ -14579,8 +14583,9 @@ function worldBehaviourEffectWriter(
       applyMountLifecycle(ctx, BigInt(target.ref.id), 'dismount');
     },
     spawnNpc: (spawn) => {
-      const { position, tileX, tileY } = requestedTile(spawn.at!);
-      const boatId = plannedBoatId ?? nextBoatNpcId(ctx);
+      const target = requestedTile(spawn.at!);
+      const { position } = target, { tileX, tileY } = plannedBoatId ?? target;
+      const boatId = plannedBoatId?.id ?? nextBoatNpcId(ctx);
       const definition = contentRegistry(ctx).npcs.get(spawn.definitionId);
       if (definition === undefined) throw new SenderError('behaviour_npc_definition_invalid');
       launchBoatAt(ctx, position, boatId, tileX, tileY, definition);
@@ -21004,8 +21009,8 @@ function inSteps(ctx: Transactions, space: PublishedSpace, read: (tx: WorldReduc
 
 function rowsOfPublication(ctx: WorldReducerContext, { spaceId, mapId }: PublishedSpace, { manifests, history }: PublicationToRead): { readonly rows: RowsOfPublication; readonly manifests: readonly string[] } {
   const map = ctx.db.live_map_document.mapId.find(mapId), shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
-  // The island as it is now is held against the new one (`requireIslandHarmsNobody`); of a land only the new ground is read.
-  return { manifests: shadow === null || spaceId !== TOPSIDE_SPACE_ID ? manifests : [shadow.manifestJson, ...manifests], rows: { db: {
+  // Compare both versions outside the transaction. Unchanged chunks are read only once.
+  return { manifests: shadow === null ? manifests : [shadow.manifestJson, ...manifests], rows: { db: {
     live_map_document: { mapId: { find: (id: string) => id === mapId ? map : null } },
     world_chunk_shadow: { spaceId: { find: (id: bigint) => id === BigInt(spaceId) ? shadow : null } },
     ...contentRows(ctx),
@@ -23532,9 +23537,9 @@ function validateBoatLaunch(
   tileX: number,
   tileY: number,
   definitionId: string,
-): bigint {
-  requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId);
-  return nextBoatNpcId(ctx);
+) {
+  const berth = requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId);
+  return { id: nextBoatNpcId(ctx), ...berth };
 }
 
 function launchBoatAt(
@@ -26434,8 +26439,11 @@ export const takePassage = spacetimedb.reducer({}, (ctx) => {
 const crewedShip = (ctx: WorldReducerContext, boat: WorldNpcRow | null): CrewedShip | null => boat === null || boat.health === 0 ? null
   : { kind: boat.kind, spaceId: boat.spaceId, x: boat.x, y: boat.y, heading: ctx.db.ship_helm.boatId.find(boat.id)?.heading ?? facingHeading(parseDirection(boat.facing) ?? 'right') };
 function outOfTheWater(ctx: WorldReducerContext, who: Identity): void {
-  const row = ctx.db.player_position.identity.find(who), bank = row === null ? null : nearestBank(collisionForSpace(ctx, row.spaceId), row);
-  if (row !== null && bank !== null) teleportPlayer(ctx, row, row.spaceId, bank.x, bank.y);
+  const row = ctx.db.player_position.identity.find(who);
+  if (row === null) return;
+  const ground = collisionForSpace(ctx, row.spaceId);
+  const bank = nearestBank(ground, row) ?? rescueHarbour(contentRegistry(ctx), row.spaceId, ground);
+  if (bank !== null) teleportPlayer(ctx, row, row.spaceId, bank.x, bank.y);
 }
 /** Goes along on a ship that somebody else steers, while it lies still or is only poled. */
 export const joinShip = spacetimedb.reducer({ boatId: t.u64() }, (ctx, { boatId }) => {
@@ -33233,7 +33241,7 @@ export const publishLandChunks = spacetimedb.procedure({ manifestJson: t.string(
   ctx.withTx(requireLandPublisher);
   requirePublishableLand(contentAhead(ctx), manifest);
   inSteps(ctx, { spaceId: spaceId!, mapId: landMapId(spaceId!) }, tx => { requireLandPublisher(tx); return { manifests: [input.manifestJson] }; },
-    rows => workOnLand(rows, manifest, input), tx => { requireLandPublisher(tx); commitLandChunks(tx, manifest, input); });
+    (rows, work) => workOnLand(rows, manifest, input, work), (tx, work) => { requireLandPublisher(tx); commitLandChunks(tx, manifest, input, work); });
   return {};
 });
 
@@ -33254,16 +33262,31 @@ function requirePublishableLand(registry: ContentRegistry, manifest: WorldChunkM
   if (refusal !== null) throw new SenderError(refusal);
 }
 
+/** Use the old manifest, since the read-ahead snapshot has no head table. */
+function landBeforePublication(ctx: WorldReducerContext, spaceId: number, work: WorkAhead): LiveIslandCollisionRuntime | null {
+  const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId)), registry = contentRegistry(ctx);
+  if (!shadow) return null;
+  return work.once('land before', [spaceId, shadow.revision, shadow.manifestJson, registry], () => {
+    const first = (JSON.parse(shadow.manifestJson) as WorldChunkManifest).chunks.find(({ cx, cy }) => cx === 0 && cy === 0);
+    if (!first) throw new SenderError('map_change_unchecked');
+    return requireServableLand(spaceId, landRuntimes.select(landSpace(registry, spaceId)!, { revision: shadow.revision, contentHash: first.contentHash },
+      { ...chunkAuthoritySource(ctx), shadow: () => shadow }));
+  });
+}
+
 /** Every slow step of the publication of a land, on the rows as they will be: each chunk is there and is what the manifest says, and together they make its ground. */
-function workOnLand(rows: WorldReducerContext, manifest: WorldChunkManifest, input: LandPublicationInput): void {
+function workOnLand(rows: WorldReducerContext, manifest: WorldChunkManifest, input: LandPublicationInput, work: WorkAhead): void {
   const { spaceId } = manifest, registry = contentRegistry(rows), previous = rows.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
   requirePublishableLand(registry, manifest);
   withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: manifest.sourceRevision, mapHash: manifest.sourceHash,
     contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, checkedChunks(rows.db)));
   const revision = input.expectedRevision + 1, shadow = { spaceId: BigInt(spaceId), revision, mapId: landMapId(spaceId), contentHash: input.contentHash, manifestJson: input.manifestJson };
+  const old = landBeforePublication(rows, spaceId, work);
   const first = manifest.chunks.find(({ cx, cy }) => cx === 0 && cy === 0);
   const runtime = first === undefined ? null : landRuntimes.select(landSpace(registry, spaceId)!, { revision, contentHash: first.contentHash }, { ...chunkAuthoritySource(rows), shadow: () => shadow });
-  requireServableLand(spaceId, runtime).generatedResources();
+  const next = requireServableLand(spaceId, runtime);
+  next.generatedResources();
+  if (old) walkChangedGround(old, next, registry, work, spaceId);
 }
 function requireServableLand(spaceId: number, runtime: LiveIslandCollisionRuntime | null): LiveIslandCollisionRuntime {
   if (runtime === null) throw new SenderError(`chunk_publication_unservable:${landRuntimes.reason(spaceId) ?? 'unresolved'}`);
@@ -33272,14 +33295,17 @@ function requireServableLand(spaceId: number, runtime: LiveIslandCollisionRuntim
 
 /** The writing: it looks at the checks of the chunks, never at a chunk itself, and finds the ground that `workOnLand` has put together.
  * `requireSamePublicationBase` has seen that the content is still the one the land was checked against. */
-function commitLandChunks(ctx: WorldReducerContext, { spaceId, sourceRevision, sourceHash }: WorldChunkManifest, input: LandPublicationInput): void {
+function commitLandChunks(ctx: WorldReducerContext, { spaceId, sourceRevision, sourceHash }: WorldChunkManifest, input: LandPublicationInput, work: WorkAhead): void {
   const registry = contentRegistry(ctx), previous = ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId));
   const before = [...ctx.db.world_chunk_head.by_space.filter(BigInt(spaceId))], pictures = publishedTerrainPictures(ctx.db, new Set(before.map(head => head.contentHash)));
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: sourceRevision, mapHash: sourceHash,
     contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, checkedChunksOf(ctx), pictures.look));
+  const oldGround = landBeforePublication(ctx, spaceId, work);
   replaceChunkHeads(ctx, manifest, { ...input, mapId: landMapId(spaceId) }, before);
   pictures.commit();
-  const plan = planLandResources(spaceId, ctx.db.world_resource.by_chunk.filter(spaceId), requireServableLand(spaceId, landRuntime(ctx, spaceId)).generatedResources());
+  const next = requireServableLand(spaceId, landRuntime(ctx, spaceId));
+  if (oldGround) requireNobodyHarmed(oldGround, next, ctx.db, registry, message => new SenderError(message), work, spaceId);
+  const plan = planLandResources(spaceId, ctx.db.world_resource.by_chunk.filter(spaceId), next.generatedResources());
   const row = (resource: GeneratedSurvivalResource) => ({ ...generatedWorldResourceRow(resource, registry), spaceId });
   for (const { id } of plan.remove) { ctx.db.world_resource_mining_claim.resourceId.delete(id); ctx.db.world_resource.id.delete(id); }
   for (const { row: old, to } of plan.move) { const { tileX, tileY, chunkX, chunkY } = row(to); ctx.db.world_resource.id.update({ ...old, tileX, tileY, chunkX, chunkY }); }
