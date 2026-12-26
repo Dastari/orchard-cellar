@@ -43,7 +43,7 @@ function dialogueFixture(){
   const admission=vi.fn(()=>({active,seen:{gone:false}})),rememberInteraction=vi.fn();
   const dependencies={...sim,contentRegistry:()=>registry,readQuestTalkNode,runtimeQuestGraph,isQuestOwnNpcId,questRefusal,questRowId,questServices:f.w.services,refreshPlayerQuests:()=>undefined,
     recordPlayerStatistic:f.w.services.record,SenderError:Error,requireAuthorizedSender:vi.fn(),
-    rememberInteraction,cropCalendarTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestSpeaker:credit,questPersonSeen:()=>({gone:false})};
+    rememberInteraction,favourTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestSpeaker:credit,questPersonSeen:()=>({gone:false})};
   const statement=source.statements.find(node=>ts.isVariableStatement(node)&&
     node.declarationList.declarations.some(item=>item.name.getText(source)==='chooseDialogueOption')) as ts.VariableStatement;
   const initializer=statement.declarationList.declarations[0]!.initializer as ts.CallExpression;

@@ -1,3 +1,4 @@
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { fruitRipenTicks, hangingFruit, type FruitHarvest, type OrchardHarvestResource } from '@orchard/sim/orchard-harvest';
 
 /** A picked fruit does not vanish: it leaves its place, swings into the hands of whoever stands there, and a few leaves
@@ -18,7 +19,7 @@ export class FruitPicks {
   readonly #ready = new Map<bigint, bigint>();
   #picks: FruitPick[] = [];
   /** `handsAt` finds who stands nearest, or null when nobody does (rows that only now came into view, fruit shaken down). */
-  see(tree: Tree, harvest: FruitHarvest, authorityTick: bigint, calendarOffset: bigint, renderTick: number, handsAt: (tree: Tree) => FruitPick['to'] | null): boolean {
+  see(tree: Tree, harvest: FruitHarvest, authorityTick: bigint, calendarOffset: CalendarLead, renderTick: number, handsAt: (tree: Tree) => FruitPick['to'] | null): boolean {
     const before = this.#ready.get(tree.id), ready = tree.fruitReadyAtTick ?? 0n;
     this.#ready.set(tree.id, ready);
     if (before === undefined || tree.depleted) return false;

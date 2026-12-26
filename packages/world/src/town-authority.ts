@@ -8,7 +8,9 @@ import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/liv
 import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
+import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import {
+  bodySteps,
   lateEvening,
   residentRoster,
   residentCue,
@@ -480,6 +482,7 @@ export function tickTownResidents(
   compiled?: ReturnType<typeof compileTownRoster>,
   hooks: ResidentHooks = {},
   mode: 'additional' | 'rehearsal' = 'rehearsal',
+  lead: CalendarLead = calendar - authority,
 ) {
   const defaults = !compiled || mode === 'additional';
   if (compiled && defaults) checkAdditionalTowns(registry, compiled);
@@ -720,7 +723,7 @@ export function tickTownResidents(
         !npc.moving &&
         stable &&
         elapsed < 20 &&
-        old.calendarTick + BigInt(elapsed) === calendar &&
+        old.calendarTick + calendarStepsBetween(lead, old.lastTick, authority) === calendar &&
         ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, night].includes(time) &&
         (authority + member.id) % 20n !== 0n
       ) {
@@ -751,7 +754,7 @@ export function tickTownResidents(
           planned = true;
           return true;
         },
-        Math.min(20, elapsed),
+        bodySteps(lead, authority, elapsed),
         stepHooks,
       );
       const next = coordinate(plan, state, npc, step, held);

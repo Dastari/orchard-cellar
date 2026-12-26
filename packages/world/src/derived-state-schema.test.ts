@@ -25,14 +25,14 @@ describe('Architecture/World-SpacetimeDB T6 derived-state cutover', () => {
     const step = worldSource.slice(stepStart);
     expect(step).toContain('environment.calendarTick - clock.authorityTick');
     expect(step).toContain('cropCalendarOffset: calendarOffset');
-    expect(step).toContain('const calendarTick = authorityTick + calendarOffset');
+    expect(step).toContain('calendarTick = calendarAt(lead, authorityTick)');
     expect(step).not.toContain('world_environment.id.update({ ...environment, calendarTick })');
   });
 
   it('derives current calendar time from authority plus offset on the client', () => {
     const helper = readFileSync(new URL('../../client/src/content/timing-clock.ts', import.meta.url), 'utf8');
     expect(helper).toContain('snapshot.environment?.cropCalendarOffset');
-    expect(helper).toContain("(snapshot.clock?.authorityTick ?? 0n) + cropCalendarOffsetForSnapshot(snapshot)");
+    expect(helper).toContain("calendarAt(cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n)");
     expect(clientSource).toContain('snapshotTimingClocks(snapshot)');
     expect(clientSource.match(/calendarTickForSnapshot\(snapshot\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });

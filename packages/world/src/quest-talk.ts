@@ -1,3 +1,4 @@
+import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { SenderError, t } from 'spacetimedb/server';
 import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
 import {
@@ -121,11 +122,11 @@ function questClocks(registry: ContentRegistry): readonly QuestCondition[] {
  * A talk that lies open is judged at the tick it was opened or last answered, so that nothing is worked out again while
  * the clock merely runs. When an hour or a season comes that a quest asks about, the talks that are open move on.
  */
-export function keepQuestTalksOnTime(ctx: Context, registry: ContentRegistry, tick: bigint, calendarOffset: bigint): void {
+export function keepQuestTalksOnTime(ctx: Context, registry: ContentRegistry, tick: bigint, lead: CalendarLead): void {
   const asked = questClocks(registry);
   if (asked.length === 0) return;
   const said = (at: bigint): string => {
-    const { hour, minute, season } = calendarAtAuthorityTick(at + calendarOffset), facts = { minuteOfDay: hour * 60 + minute, season, statistic: () => 0n, itemCount: () => 0 };
+    const { hour, minute, season } = calendarAtAuthorityTick(calendarAt(lead, at)), facts = { minuteOfDay: hour * 60 + minute, season, statistic: () => 0n, itemCount: () => 0 };
     return asked.map((condition) => questConditionMet(condition, facts) ? 1 : 0).join('');
   };
   const now = said(tick);
