@@ -375,3 +375,12 @@ describe('chunk window reuse (static world S4f)', () => {
     expect(() => late.adopt(source({ ...manifest }, chunks), early, undefined, 0)).toThrow('chunk_window_store_mismatch');
   });
 });
+
+it('replaces a provisional square window when the sea crossing reaches a shorter land', () => {
+  const view = { minX: 670, maxX: 670, minY: 1090, maxY: 1090 };
+  const ahead = chunkWindowForView(view, 1344, 1344);
+  expect(ahead.cy + ahead.rows).toBeGreaterThan(18);
+  const landed = chunkWindowForView(view, 1344, 1152, ahead);
+  expect(landed.cy + landed.rows).toBe(18);
+  expect(chunkWindowForView(view, 1344, 1152, landed)).toBe(landed);
+});
