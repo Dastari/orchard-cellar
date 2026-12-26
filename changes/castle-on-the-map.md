@@ -1,8 +1,0 @@
-- **A castle stands on the north coast of Willowharbour**, with a great court, a training ground, a garden, a gatehouse and a wall over the sea. The road goes up to its gate on a ramp, so horses and carts come in.
-- One can walk through all its rooms: the court hall and the rooms behind it, the left wing, the gatehouse, two bedrooms of the right wing, and up the stairs to the upper floor, the guest rooms and the beds of the Ashguard. Lanterns burn at its doors by night.
-- **One walks on its walls:** up a stair beside the gate, over the gate while carts pass below, and along the wall over the sea. The battlements are too deep for a climbing rope, but for one stretch beside the gate where ivy grows.
-- What says that it stands in front on its row is now always drawn in front: gate piers, slanting walls, people on a bench.
-- The shadows of a crowded place at a low sun no longer run out of room: a level drawn earlier gives way and is prepared again when it is needed.
-- The walks on the walls, the upper floors, the treasury, the bedrooms and the rooms of the guards are private: a line shows it before one steps in, and guards mind. The court hall and the rooms around it are open from 7 to 21.
-- Two chests of the wild stood where the castle is now. One is in the wood west of the town, the other on the shore below the castle.
-- By day the moon no longer costs anything: its shadows, which nobody can see beside the light of the sky, are not made. In a wide view over the castle that is up to a third less memory for shadows.

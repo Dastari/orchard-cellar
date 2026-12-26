@@ -1,1 +1,0 @@
-- Residents who rest in a castle hall take a place on its side benches and council chairs. Nobody sits down on the throne or on the high chair beside it.

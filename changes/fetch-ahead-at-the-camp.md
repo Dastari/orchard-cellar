@@ -1,1 +1,0 @@
-- The way from the camp into the world is shorter on a first visit and after an update: the game fetches its last large file while you choose a character.

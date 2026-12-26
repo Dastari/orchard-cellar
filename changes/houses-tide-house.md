@@ -1,2 +1,0 @@
-- One more small house in Willowharbour, where the quay ends and the beach begins: the Tide House, with an old boat for a roof, a slate of the tides beside the door and the last lamp of the village to go out. Everybody may bake at its galley stove. Somebody sleeps there by day, in a dinghy.
-- Ada sells a new book of plans, The Tide House, with nine pieces: the galley stove, the dinghy bed, a goose from the bow of a ship, a wall of mugs and more.

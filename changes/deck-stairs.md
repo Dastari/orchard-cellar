@@ -1,2 +1,0 @@
-- A deck can have a stair of its own: it rises one step on each tile, people go up it at the pace of every other stair, and one enters it only at its head or its foot. No bridge of today changes.
-- `scripts/deck-walks.ts` goes over every end of every deck of a map, in and out, on foot, on a horse and with a cart.

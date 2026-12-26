@@ -6,6 +6,133 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.113.0 / Game 0.85.0 / World 0.60.0 / Sim 0.63.0 / Engine 0.54.0 / Assets 0.52.0 / UI 0.77.0 / Studio 0.39.0 — A castle, private places, rain and a new hotbar
+
+### A castle over Willowharbour
+
+- **A castle stands on the north coast of Willowharbour**, with a great court, a training ground, a garden, a gatehouse and a wall over the sea. The road goes up to its gate on a ramp, so horses and carts come in.
+- One can walk through all its rooms: the court hall and the rooms behind it, the left wing, the gatehouse, two bedrooms of the right wing, and up the stairs to the upper floor, the guest rooms and the beds of the Ashguard. Lanterns burn at its doors by night.
+- **One walks on its walls:** up a stair beside the gate, over the gate while carts pass below, and along the wall over the sea. The battlements are too deep for a climbing rope, but for one stretch beside the gate where ivy grows.
+- What says that it stands in front on its row is now always drawn in front: gate piers, slanting walls, people on a bench.
+- The shadows of a crowded place at a low sun no longer run out of room: a level drawn earlier gives way and is prepared again when it is needed.
+- The walks on the walls, the upper floors, the treasury, the bedrooms and the rooms of the guards are private: a line shows it before one steps in, and guards mind. The court hall and the rooms around it are open from 7 to 21.
+- Two chests of the wild stood where the castle is now. One is in the wood west of the town, the other on the shore below the castle.
+- By day the moon no longer costs anything: its shadows, which nobody can see beside the light of the sky, are not made. In a wide view over the castle that is up to a third less memory for shadows.
+- **The two guards of Willowharbour also walk the walls of the castle**, each at the end of their round: the Night Guard over the gate, the Lantern Guard over the gate and along the sea. Between two rounds there are minutes in which nobody is up there.
+- A guard on a wall who is called leaves it at once by the nearest stair. A guard's round may lead over a deck and may pass the same place twice.
+- **The guards of the town carry a burning lantern from dusk until dawn**, in the streets and on the walls: the lantern players can carry, with its light and its shadows. Whoever hides beside a guard stands in that light. By day it is out.
+- **The guards also go through the castle.** Each time round one of them visits either the court hall with the rooms behind it and upstairs, or the right wing, the gatehouse and the rooms of the Ashguard. So every private room there has somebody who comes past, and long minutes in which nobody does. Never both of them are inside at once: the second leaves the visit out and goes on through the town.
+- A guard finds the way through a house with several doors and floors. Whoever is led out of an upper floor comes out before the front door.
+- When every guard on duty is far away, the one who is off duty is woken and comes instead. From the far end of the castle nobody would have reached the smithy in time.
+- Residents who rest in a castle hall take a place on its side benches and council chairs. Nobody sits down on the throne or on the high chair beside it.
+
+### Private places
+
+- Some places are private now, some always and some at certain hours: the shops and workshops of Willowharbour after closing, their store rooms and bedrooms, the rooms of the inn, and the watch room. So are the rooms of the families in the bakery, the schoolhouse, Reedbank Cottage, the Fisherman's Hut, the house on the square, the house by the river and the rope walk; their shops, schoolroom and living rooms are open by day. No door is locked by it. You can always go in, and you always get out.
+- You are told before you step in. A closed house has a board with a palm on its door, and the prompt says "Closed, opens at 7". A dashed line with the same palm shows where a private part begins, round every corner of it.
+- A bridge or a walk above the ground may be private while everybody may pass below it, and the other way round. Whoever is below is never blamed for what is above, and the line is there before the stairs lead up to it.
+- While you are somewhere you should not be, a small sign at the top of the screen says so, and whether anybody has seen you. If nobody has, nothing happens.
+- Whoever sees you asks you to leave, and gives you time to go, twice. Only then they call a guard.
+- If you are inside a shop when it closes, you are told and get a minute to go. The same goes for coming back into the game inside.
+- New players, and everybody a quest sends there, are welcome at any hour.
+- Whoever has baked ten loaves of bread is welcome in the bakehouse by day, and may use the great oven there.
+- A yellow dashed line with a palm shows where a private place begins. Each player sees their own lines: whoever is allowed in sees none.
+- While you are inside a private place, the name under the round map says "Private" as well.
+- Nobody does anything as long as nobody sees you.
+- At night the yards of the smith and the furnisher, the orchard of Applewood Cottage and the garden of Foxglove Cottage are closed, from 21 to 7. The way to the door of both shops stays free, so you can always go there and knock. The last homes of Willowharbour are closed at night too, and their bedrooms are private all day.
+- When somebody in Willowharbour calls the guard because of a theft, the watch now rings the town bell. It does not ring for somebody who only stands where they should not.
+
+### The village
+
+- The town bell of Willowharbour can now call the town: eight strokes to and fro, heard in every street and house, and the bell swings with them.
+- The bell on the green of Willowharbour rings now. At seven, at noon, at six and at nine in the evening, each in its own way, and the whole town hears it, also inside the houses. You can see it swing, unless you have asked for less motion. The stroke at every full hour is gone.
+- Whoever is new in Willowharbour first hears of things to do in the town itself. Six people whose errands lead back over the water ask only after you have done one thing in the town, or have been in the world for two hours. What you have already taken on stays with you.
+- The dare "Count to Ten" is for those who have done three other dares.
+- Something can always be bought in Willowharbour, also at night. The inn never closes: ring the bell on the counter and the innkeeper comes. The inn also sells hot food and tea now.
+- The general store stays open until one in the night.
+- At every other shop you can knock at the closed door. The keeper gets up, lets you in and serves you for about ten minutes, for a quarter more than by day. The bakery, the smithy, the carpenter, the furnisher and the Archive all answer.
+- A closed door now says how long it takes until it opens, for example "Closed, opens at 7, in about 8 minutes".
+- A shopkeeper who sleeps no longer sells anything from their bed. If one has nodded off while the shop is open, call them from the counter.
+- The windows of the inn stay lit all night, and those of the general store until one.
+- The water wheel of the sawmill in Willowharbour hangs in the river now. Before, its paddles turned over grass.
+- Somebody works at that saw now: Bernhardt, the father of Ada from the furniture shop, cuts her boards there from nine in the morning until five in the afternoon. While Bernhardt saws, the shaft and the blade turn. During a meal, a talk or the night they stand still. The wheel turns with the river, day and night.
+- One more small house in Willowharbour, where the quay ends and the beach begins: the Tide House, with an old boat for a roof, a slate of the tides beside the door and the last lamp of the village to go out. Everybody may bake at its galley stove. Somebody sleeps there by day, in a dinghy.
+- Ada sells a new book of plans, The Tide House, with nine pieces: the galley stove, the dinghy bed, a goose from the bow of a ship, a wall of mugs and more.
+- Boats pass below the bridge to the field of Willowharbour as well, so that the whole river of the village is open to them. The freight cart drives over it as before: it waits for people on the bridge, and not for a boat below it.
+- The Pocket Compass waits for the hour. A place where something only happens in the evening gets its mark in the evening.
+- The Pocket Compass knows where the children of Willowharbour play, and no longer points at their front door while they are outside.
+- Speech bubbles are tidy again: the lower edge runs straight into the tail, the box fits the words, and the lines are even and no longer touch. A call from beyond the edge of the screen has its light from above like all the others.
+
+### Rain, light and bridges
+
+- Rain can be seen now: light, steady or a downpour, with bright drops, splashes on the ground, on bridges and on roofs, and rings on water.
+- The ground gets wet when it rains. Paths grow darker and shine at their edges, a few puddles fill, and everything dries again a few hours after the rain.
+- Roofs, bridges and jetties are darker while they are wet.
+- Clouds throw large, soft shadows that wander slowly over the land.
+- With the light set to Basic the ground stays dry, for computers that need it.
+- At night a stall, a well or a wall amid lamplight is no longer pitch black because its foot stands in its own shadow. It takes some of the light around it, and light now runs softly along hedges and walls. The night itself is as dark as before.
+- A stair up a hill is lit by the lamps at its foot, not only by those above it.
+- A narrow bridge or a wall walk without a railing can be stepped onto and off at its ends along the open side too (BUG-258).
+- A deck can have a stair of its own: it rises one step on each tile, people go up it at the pace of every other stair, and one enters it only at its head or its foot. No bridge of today changes.
+- `scripts/deck-walks.ts` goes over every end of every deck of a map, in and out, on foot, on a horse and with a cart.
+
+### Slots, hotbar and crafting
+
+- Slots, hotbar, the round buttons beside it, the purse and the touch controls have a new look: dark glass in a bronze rim. The key stands on a small seal above the slot, and counts are large and light with a dark edge, so they read over every item, by day and by night.
+- What rests shows it in its slot: a line sinks through the glass and the seconds left stand in the middle. Spells show it, scrolls now show it too, and the short pause after a spell or a dodge shows on every spell, scroll and the weapon in your hand.
+- Every state of a slot also has a sign or a shape, never a colour alone: a check for "fits", a cross for "does not fit", a lock, a drop for missing Mana, one to four studs for the quality of an item.
+- In light windows empty slots have a calmer glass, so a bag is easier on the eye and what lies in it stands out.
+- Your bag has a place of its own at the end of the purse.
+- The workbench and crafting by hand have a new window: the list of everything you can make stands beside the bench, with a check on what you have all goods for. Search it, narrow it to one trade, or show only what you can make now.
+- Pick a recipe and press Make: the goods come straight out of your backpack, your pouches and the nine places. Place still lays the pattern out, and laying things out yourself works as before.
+- The anvil and the other trade benches look the same way and show your backpack beside them.
+- Make one thing in a trade, and your recipe book shows its other ordinary recipes: 92 more for leather, tailoring, woodwork, smithing and jewels, clothes and boots and tools among them. Finer goods stay to be found.
+- In the recipe book, the ticks beside recipes you can make are no longer cut off, and the pictures have some room between them.
+- Starlit Regalia, a set of light cloth for whoever works with spells: a crowned hat, a robe with winged shoulders and two stars that float over them, gloves, trousers, slippers with small wings and a night mantle in which stars come and go. Worn together it gives mana, brings it back faster and sharpens the mind.
+- Raven Vestments, a dark set of light cloth full of feathers: a hood with a beak of bone, a robe with a small lamp at the belt, gloves and boots with claws, and a cape of feathers that lift in the wind. It helps against poison and gives mana.
+- Both sets are sewn at a workbench, and their cloth takes dye like all the rest.
+
+### A longer day
+
+- The live world goes over to a day of 200 real minutes, three hours and twenty minutes, soon after this release.
+- The world can have a longer day. An owner or administrator chooses it in Developer tools, page World, beside the look: 46 to 700 real minutes, with a second press to be sure. It warns of lengths that show the same hour every evening. Date, sun and weather go on from where they are. Until somebody chooses, a day lasts 46 minutes and nothing changes.
+- Crops, fruit, casks and everything that waits keep their real time. Villagers walk in real time, but eat, sleep and earn by the day.
+- On a longer day the rain comes in showers: a quarter of an hour of rain, ten grey minutes, and so on. A rain day of spring and autumn has three at 200 minutes, one of summer and winter two. Each shower may be light, steady or a downpour.
+- The ground is wet after two minutes and the puddles full after four, however long a day lasts. The sun dries them, so they stay wet between two showers.
+- The wind turns every quarter of an hour, also on a longer day. The Weather Glass then shows the wind of now and the next two, and tomorrow's showers.
+- A day of 46 minutes has the same rain and the same wind as before.
+- On a longer day farm animals, hired hands and workshops keep their real time. An egg, milk and a hand on the neck come round every three quarters of an hour, as they do now; winter is the winter of the world. While a day lasts 46 minutes nothing changes.
+- A farmhand costs the same for the same work. On a longer day the pay box says how long the work goes on, and holds the pay of three such days.
+- A worker in a workshop does several rounds of work and pay in the shift of a longer day. The list of workers says how many at most.
+- What the animals, the rack and the nest say about time is now in real time: "one egg each every three quarters of an hour".
+- Leek, cabbage and garlic grow outdoors in winter too, as rye does. All else waits for spring or stands under glass.
+- On a longer day a meal at the inn sees a boat every quarter of an hour, and its guests ask players for fish: 30 bronze each time. The fish of the village are not touched. A meal of today's length is too short for it.
+- A quest that waits for the evening says how long that still is: "after nine in the evening (in about 40 minutes)".
+- Harvest Moon shines once a night on a longer day, and once a season while a day lasts 46 minutes.
+- Bread day in Willowharbour is every fifth day, not every seventh.
+- The children tell of a dare from eight in the morning until eight in the evening. Before three in the afternoon they are at home, so one asks there; on bread day they are outside from eight. They play in the shop, the forge or the kitchen, so nobody has to walk into a bedroom to ask.
+- Bed Straw, made from two hay and a fibre, covers a bed. Jane's gardening book teaches it, also to whoever has read it already. In winter the crop under it goes on at half speed. It lies until you harvest. Under glass, in a cellar and for leek, cabbage, garlic and rye it is not needed, and the game says so.
+- A crop that sleeps through the winter says so when you point at it.
+- Developer tools, page World: "How long is a day" shows on your own screen how a day of 46, 200, 450 or any other number of minutes looks. Sun, moon, shadows, lamps and lit windows follow it. It is only a look: the world, its shops and crops and everybody else keep their time, and one press or a reload ends it.
+- The rules of a thing in the world, such as a gate that shuts at night, and the street lamps after a new map now go by the running clock. Before, they kept the hour at which somebody last turned it (BUG-259).
+
+### Faster and lighter
+
+- The way from the camp into the world is shorter on a first visit and after an update: the game fetches its last large file while you choose a character.
+- The first visit to a land loads much less: a square of the map asks only for the families of pictures that stand on it, not for every newer picture of the game.
+- Pictures of castle, garden and other walls are loaded only near the places where such a wall stands, not in every part of the map, the open sea included.
+- The sea, the rivers and the ground of your farm are painted in less time too.
+- The rock walls of your farm are painted in less time after you dig, build or arrive.
+- Rain costs less: the wet and the ground below it are now one picture, and by the sea they are no longer made anew with every wave.
+- When a list of the art does not arrive on a bad line, the game asks for it again by itself. Before, everything on that list could stay away until you loaded the page anew.
+
+### For whoever builds the world
+
+- Developer Mode: a new tool, "Private", on the map (under Regions) and in Rooms. Paint a yard, a deck, a whole room or a part of one, or take the shape of a region that is there, and say in one panel who may come in and when, who may never, whose place it is, what its people do and where one ends up.
+- In a whole house with a door one can choose that its people know of somebody without seeing them. It is off by itself.
+- "See it as" shows the yellow or red line as a stranger, a guest, a new player or somebody on the list sees it at any hour, and "Can you get out?" finds spots nobody could leave. The painted tiles and the rule go live together, and one press takes back both.
+- The world can clear away old ground of a land that has been published anew. It first says what would go, keeps the ground that is shown and the one that the way back needs, and never touches the island.
+
 ## Root 0.112.0 / Game 0.84.0 / World 0.59.0 / Sim 0.62.0 / Engine 0.53.0 / Assets 0.51.0 / UI 0.76.0 / Studio 0.38.0 — Every weapon its own way, a deeper Delve, and children in the village
 
 ### How you walk
