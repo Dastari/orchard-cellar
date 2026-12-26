@@ -1,0 +1,1 @@
+- When somebody in Willowharbour calls the guard because of a theft, the watch now rings the town bell. It does not ring for somebody who only stands where they should not.

@@ -1,0 +1,1 @@
+- Pictures of castle, garden and other walls are loaded only near the places where such a wall stands, not in every part of the map, the open sea included.

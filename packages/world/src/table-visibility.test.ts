@@ -47,7 +47,6 @@ const PUBLIC_TABLES = [
   'travel_cast', 'travel_passage', 'travel_portal',
   // Ropes on the walls, which everybody sees and may climb.
   'climbing_rope',
-  'thrown_lure',
   // Who holds a spyglass up, and which way, as anybody near sees it. The far land itself is public.
   'spyglass_look',
   // Hired hands of a farm as anybody there sees them: who, at what work, hay or a basket. Never the pay box or what is in the basket.

@@ -2,11 +2,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
 import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_SPELL_SLUG, TEST_GRIMOIRE_TRAIL_SLUG } from '@orchard/sim/grimoire-fixture';
 import type { MagicCast } from '@orchard/world-bindings/types';
-import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, slotRests, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
 const book = spellBook(bootstrapContentRegistry()), of = (spell: string) => book.spells.get(spell)!;
 const row = (spell: string, slot = 0, readyTick = 0n) => ({ spell, slot, learned: true, readyTick, cooldownTicks: 40 });
 const wand = { container: 'backpack', index: 4, itemKind: 'ash_wand', quantity: 1, durability: 9 };
+
+describe('what rests in a slot, by the clock of the world', () => {
+  const registry = bootstrapContentRegistry(), pause = (kind: string, from: bigint, to: bigint) => ({ kind, startedTick: from, readyTick: to });
+  it('gives a scroll the rest of its spell, also when the spell was never learned', () => {
+    const rest = slotRests(100n, [{ ...row('wisp', -1, 120n), learned: false }], null, registry, book);
+    expect(rest('spell:wisp', false)).toEqual({ fraction: .5, seconds: 1 });
+    expect(rest('wisp_scroll', false)).toEqual({ fraction: .5, seconds: 1 });
+    for (const kind of ['mend_scroll', 'spell:fire', 'sword', 'apple', 'aether_primer', 'toString']) expect(rest(kind, true), kind).toBeNull();
+    expect(slotRests(120n, [row('wisp', 0, 120n)], null, registry, book)('wisp_scroll', false)).toBeNull();
+  });
+  it('shows the pause after a spell on spells, scrolls and the weapon in the hand, without a number', () => {
+    const rest = slotRests(100n, [row('wisp', 0, 130n)], pause('recovery', 99n, 104n), registry, book), short = { fraction: .8 };
+    expect([rest('spell:fire', false), rest('mend_scroll', false), rest('sword', true)]).toEqual([short, short, short]);
+    // What rests longer by itself keeps its own time; what no spell or blow holds up shows nothing.
+    expect(rest('spell:wisp', false)).toEqual({ fraction: .75, seconds: 1.5 });
+    expect([rest('sword', false), rest('apple', true), rest('axe', false)]).toEqual([null, null, null]);
+    expect(slotRests(100n, [], pause('block', 99n, 104n), registry, book)('spell:fire', false)).toBeNull();
+    // A broken guard: three seconds, long enough for a number.
+    expect(slotRests(100n, [row('wisp', 0, 110n)], pause('recovery', 80n, 140n), registry, book)('spell:wisp', false)).toEqual({ fraction: 40 / 60, seconds: 2 });
+  });
+});
 
 describe('spell bar entries', () => {
   const state = { tick: 100n, manaCenti: 1000, carried: [wand], offHand: null };

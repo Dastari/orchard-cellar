@@ -7,6 +7,7 @@ import {
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_FISH_REJOIN_EXCLUSIONS,
+  PRE_THROWING_REJOIN_EXCLUSIONS,
   PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
@@ -294,7 +295,9 @@ describe('world rejoin snapshot normalization', () => {
       'fishBest',
       'ownFarmhands',
       'ownRest', 'ownDelveState',
-      'ownTownLock', 'ownLockCrack',
+      'ownTownLock',
+      'ownPrivateAreas', 'ownNightShop',
+      'nearLures', 'ownLockCrack',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -432,6 +435,10 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(having([reaching]), having([]))).toEqual([]);
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTownLaw'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_TOWN_LAW_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('still takes a snapshot of a world where nothing was thrown yet', () => {
+    const before = snapshot(); expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_THROWING_REJOIN_EXCLUSIONS }), before)).toEqual([]);
   });
 
   it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {

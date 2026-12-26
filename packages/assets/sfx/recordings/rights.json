@@ -3328,5 +3328,165 @@
     },
     "original": "tower",
     "changes": "Isolate stroke 3, fold to mono, band-limit 53–7800 Hz, tune principal from 295.44 to 293.66 Hz, soften low hum, shape early decay, balance bass and upper attack, fade edges, match attack level, 44.1 kHz mono MP3 at 112 kbit/s"
+  },
+  {
+    "file": "town_bell_ding_1.mp3",
+    "offset": 0,
+    "seconds": 4.58,
+    "gain": 1.5005881874957159,
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-26",
+    "checked": "2026-12-26",
+    "prompt": {
+      "seconds": 18,
+      "seed": 881937,
+      "caption": {
+        "description": "Field recording for a foley library. Three very widely spaced tolls of ONE massive, low-pitched medieval church bell from the stone tower across an empty village square. A stately mellow D3 sound with a soft weighty clapper knock and rich complex bronze harmonics which fall away into a deep, sonorous sustained low hum. Gentle open air reflection, unusually clear and warm, peaceful and reassuring. One bell only, identical tuning, slightly different force each time. Clean isolated strokes with a full five-second decay into dead quiet in between. No carillon, small bells, hiss, voices, footsteps, wind, birds or music."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 6,
+          "description": "A solitary low and round bell toll then long decay into silence."
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "description": "The same enormous bell struck just once again, slightly softer, dying away completely."
+        },
+        {
+          "start": 12,
+          "end": 18,
+          "description": "One more rich deep toll, gently struck, natural resonance fading into silence."
+        }
+      ]
+    },
+    "original": "tower",
+    "changes": "Isolate stroke 1, fold to mono, band-limit 53–7800 Hz, tune principal from 295.44 to 293.66 Hz, soften low hum, shape early decay, fade edges, isolate attack above 198 Hz, offset by +72.5 cents, return to common bell resonance at 510–1190 ms, brighten outer strike, shape clapper onset, level match, 44.1 kHz mono MP3 at 112 kbit/s"
+  },
+  {
+    "file": "town_bell_ding_2.mp3",
+    "offset": 6,
+    "seconds": 4.58,
+    "gain": 3.7747750705449694,
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-26",
+    "checked": "2026-12-26",
+    "prompt": {
+      "seconds": 18,
+      "seed": 881937,
+      "caption": {
+        "description": "Field recording for a foley library. Three very widely spaced tolls of ONE massive, low-pitched medieval church bell from the stone tower across an empty village square. A stately mellow D3 sound with a soft weighty clapper knock and rich complex bronze harmonics which fall away into a deep, sonorous sustained low hum. Gentle open air reflection, unusually clear and warm, peaceful and reassuring. One bell only, identical tuning, slightly different force each time. Clean isolated strokes with a full five-second decay into dead quiet in between. No carillon, small bells, hiss, voices, footsteps, wind, birds or music."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 6,
+          "description": "A solitary low and round bell toll then long decay into silence."
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "description": "The same enormous bell struck just once again, slightly softer, dying away completely."
+        },
+        {
+          "start": 12,
+          "end": 18,
+          "description": "One more rich deep toll, gently struck, natural resonance fading into silence."
+        }
+      ]
+    },
+    "original": "tower",
+    "changes": "Isolate stroke 2, fold to mono, band-limit 53–7800 Hz, tune principal from 295.44 to 293.66 Hz, soften low hum, shape early decay, support low mids, fade edges, isolate attack above 198 Hz, offset by +72.5 cents, return to common bell resonance at 510–1190 ms, brighten outer strike, shape clapper onset, level match, 44.1 kHz mono MP3 at 112 kbit/s"
+  },
+  {
+    "file": "town_bell_dong_1.mp3",
+    "offset": 12,
+    "seconds": 4.58,
+    "gain": 3.7841911013310137,
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-26",
+    "checked": "2026-12-26",
+    "prompt": {
+      "seconds": 18,
+      "seed": 881937,
+      "caption": {
+        "description": "Field recording for a foley library. Three very widely spaced tolls of ONE massive, low-pitched medieval church bell from the stone tower across an empty village square. A stately mellow D3 sound with a soft weighty clapper knock and rich complex bronze harmonics which fall away into a deep, sonorous sustained low hum. Gentle open air reflection, unusually clear and warm, peaceful and reassuring. One bell only, identical tuning, slightly different force each time. Clean isolated strokes with a full five-second decay into dead quiet in between. No carillon, small bells, hiss, voices, footsteps, wind, birds or music."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 6,
+          "description": "A solitary low and round bell toll then long decay into silence."
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "description": "The same enormous bell struck just once again, slightly softer, dying away completely."
+        },
+        {
+          "start": 12,
+          "end": 18,
+          "description": "One more rich deep toll, gently struck, natural resonance fading into silence."
+        }
+      ]
+    },
+    "original": "tower",
+    "changes": "Isolate stroke 3, fold to mono, band-limit 53–7800 Hz, tune principal from 295.44 to 293.66 Hz, soften low hum, shape early decay, balance bass and upper attack, fade edges, isolate attack above 198 Hz, offset by -72.5 cents, return to common bell resonance at 510–1190 ms, emphasise lower return, shape clapper onset, level match, 44.1 kHz mono MP3 at 112 kbit/s"
+  },
+  {
+    "file": "town_bell_dong_2.mp3",
+    "offset": 0,
+    "seconds": 4.58,
+    "gain": 1.453106311213441,
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-26",
+    "checked": "2026-12-26",
+    "prompt": {
+      "seconds": 18,
+      "seed": 881937,
+      "caption": {
+        "description": "Field recording for a foley library. Three very widely spaced tolls of ONE massive, low-pitched medieval church bell from the stone tower across an empty village square. A stately mellow D3 sound with a soft weighty clapper knock and rich complex bronze harmonics which fall away into a deep, sonorous sustained low hum. Gentle open air reflection, unusually clear and warm, peaceful and reassuring. One bell only, identical tuning, slightly different force each time. Clean isolated strokes with a full five-second decay into dead quiet in between. No carillon, small bells, hiss, voices, footsteps, wind, birds or music."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 6,
+          "description": "A solitary low and round bell toll then long decay into silence."
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "description": "The same enormous bell struck just once again, slightly softer, dying away completely."
+        },
+        {
+          "start": 12,
+          "end": 18,
+          "description": "One more rich deep toll, gently struck, natural resonance fading into silence."
+        }
+      ]
+    },
+    "original": "tower",
+    "changes": "Isolate stroke 1, fold to mono, band-limit 53–7800 Hz, tune principal from 295.44 to 293.66 Hz, soften low hum, shape early decay, fade edges, isolate attack above 198 Hz, offset by -72.5 cents, return to common bell resonance at 510–1190 ms, emphasise lower return, shape clapper onset, level match, 44.1 kHz mono MP3 at 112 kbit/s"
   }
 ]

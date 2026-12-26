@@ -9,7 +9,7 @@ import { EARS, FADES, FRESH_TICKS } from './others-heard.js';
 /** Pebbles that are thrown to draw others away: where one would land, the flight, the clack. Where it lands is said by the world.
  * The look is the picture on the wiki page `Roadmap/Stealth and Thievery/Noise and Force`, section 2. */
 export interface LureRow {
-  readonly id: bigint; readonly owner: { toHexString(): string }; readonly item: string; readonly spaceId: number;
+  readonly id: bigint; /** One threw it oneself. */ readonly own: boolean; readonly item: string; readonly spaceId: number;
   readonly fromX: number; readonly fromY: number; readonly x: number; readonly y: number; readonly deck: boolean; readonly thrownTick: bigint; readonly landsTick: bigint;
 }
 interface Host {
@@ -19,7 +19,7 @@ interface Host {
   readonly throwAt: (aim: Vec2Fixed) => void;
   readonly sound: (sound: WorldSound, place: Vec2Fixed, space: number) => void;
 }
-export interface HeardLure { readonly own: string | null; readonly space: number; readonly listener: Vec2Fixed; readonly tick: bigint; readonly walls: Parameters<typeof behindWall>[2] }
+export interface HeardLure { readonly space: number; readonly listener: Vec2Fixed; readonly tick: bigint; readonly walls: Parameters<typeof behindWall>[2] }
 export interface LureScene {
   readonly context: CanvasRenderingContext2D; readonly spaceId: number; readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   /** Fine enough for a flight: with its fraction. */ readonly tick: number;
@@ -62,7 +62,7 @@ export class LureThrows {
       this.heard.add(row.id);
       const tiles = this.host.lureOf(row.item)?.noiseTiles;
       if (tiles === undefined || row.spaceId !== from.space || from.tick > row.landsTick + FRESH_TICKS) continue;
-      if (row.owner.toHexString() === from.own || hearsNoise(from.listener, EARS, { x: row.x, y: row.y, reach: tiles * TILE_SIZE_FIXED }, () => behindWall(from.listener, row, from.walls)))
+      if (row.own || hearsNoise(from.listener, EARS, { x: row.x, y: row.y, reach: tiles * TILE_SIZE_FIXED }, () => behindWall(from.listener, row, from.walls)))
         this.host.sound({ action: 'strike', recording: 'stone', pitch: 1.5, gain: .55, reach: tiles * FADES }, row, row.spaceId);
     }
     for (const id of this.heard) if (!here.has(id)) this.heard.delete(id);
@@ -77,12 +77,12 @@ export class LureThrows {
     return found;
   }
   /** The rings of what has landed: as far as it is heard for the one who threw it, and small ones for everybody else. */
-  drawRings(scene: LureScene, own: string | null, calm: boolean): number {
+  drawRings(scene: LureScene, calm: boolean): number {
     let drawn = 0;
     for (const row of this.host.rows()) {
       if (row.spaceId !== scene.spaceId) continue;
       const tiles = this.host.lureOf(row.item)?.noiseTiles ?? 0, x = row.x / FIXED_UNITS_PER_PIXEL, y = scene.projectedY(x, row.y / FIXED_UNITS_PER_PIXEL, row.deck);
-      for (const { radius, alpha } of lureRings(scene.tick - Number(row.landsTick), (row.owner.toHexString() === own ? tiles : 1) * TILE, calm)) { ring(scene, x, y, radius, alpha); drawn += 1; }
+      for (const { radius, alpha } of lureRings(scene.tick - Number(row.landsTick), (row.own ? tiles : 1) * TILE, calm)) { ring(scene, x, y, radius, alpha); drawn += 1; }
     }
     return drawn;
   }

@@ -1,5 +1,5 @@
 import type { CalendarLead } from './calendar-pace.js';
-import { cropGrowthAt, CROP_STAGE_COUNT, realTicksUntilMoonlit, type CropDefinition } from './crops.js';
+import { cropGrowingTimeBetween, cropGrowthAt, CROP_STAGE_COUNT, realTicksUntilMoonlit, type CropDefinition, type WinterCover } from './crops.js';
 import { treeRegrowthProgressAtSweep, treeGrowthStageForProgress, TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS } from './tree-regrowth.js';
 import { fruitRipenTicks, nextFruitTick, orchardFruitStatus, type FruitHarvest, type OrchardHarvestResource } from './orchard-harvest.js';
@@ -12,7 +12,7 @@ export interface CropTimingSource {
   readonly storedGrowthTicks: bigint; readonly growthUpdatedAtTick: bigint;
   readonly wateredAtTick: bigint; readonly watered: boolean;
   readonly automaticallyWatered: boolean; readonly calendarOffsetTicks: CalendarLead;
-  readonly greenhouseProtected: boolean;
+  readonly greenhouseProtected: WinterCover;
 }
 export interface TreeTimingSource {
   readonly kind: 'tree'; readonly progress: number; readonly depleted: boolean;
@@ -37,12 +37,23 @@ function cropAt(source: CropTimingSource, tick: bigint) {
     source.calendarOffsetTicks, source.greenhouseProtected);
 }
 
+/** Real ticks until so much has grown under straw. Winter counts half, and when spring comes it goes on at full speed. */
+function realTicksUnderStraw(lead: CalendarLead, now: bigint, ticks: bigint): bigint {
+  let early = ticks, late = ticks * 2n + 8n;
+  while (early < late) {
+    const middle = (early + late) / 2n;
+    if (cropGrowingTimeBetween(lead, now, now + middle, 'straw') >= ticks) late = middle; else early = middle + 1n;
+  }
+  return late;
+}
+
 export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): TimingProjection {
   if (source.kind === 'crop') {
     const growth = cropAt(source, now);
     const paused = !growth.inSeason || !growth.watered || growth.asleep;
     // A night crop needs as much moonlight as it has growth left, so its clock runs through the days between.
-    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? realTicksUntilMoonlit(source.calendarOffsetTicks, now, ticks) : ticks);
+    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? realTicksUntilMoonlit(source.calendarOffsetTicks, now, ticks) * (growth.slowed ? 2n : 1n)
+      : growth.slowed ? realTicksUnderStraw(source.calendarOffsetTicks, now, ticks) : ticks);
     const remaining = wait(growth.remainingTicks), finish = now + remaining;
     // A remaining active-growth budget is an ETA only if existing water and
     // seasonal conditions cover it. Future rain/player watering is not assumed.

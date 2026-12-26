@@ -16,7 +16,7 @@ export const BENCH_FAILURES: FailureWording = [
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
-  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'],
   ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
 
@@ -158,6 +158,8 @@ export const KNOWN_FAILURES = [
   ['guild_trial_required', 'Finish the rank trial first'],
   ['guild_invalid_standing', 'That standing change is not valid'],
   ['guild_dues_invalid', 'Choose how long to pay for'], ['guild_dues_too_far', 'You have paid as far ahead as you can'], ['guild_dues_elsewhere', 'Dues are paid to people of the union'],
+  ['select_straw', 'Take bed straw in your hand first'], ['bed_already_covered', 'This bed already lies under straw'],
+  ['crop_needs_no_straw', 'It grows here in winter too. Keep your straw'], ['owner_only_straw', 'Somebody else planted this'],
   ['plant_care_on_farms_only', 'Wild trees look after themselves. Tend the ones on a farm'],
   ['plant_already_fed', 'Compost still feeds this tree'],
   ['plant_not_grown', 'It is too young to prune'],

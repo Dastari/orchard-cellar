@@ -6,15 +6,25 @@ import { chunkAt } from './world-rules.js';
 
 /**
  * Pebbles in the air, and those that lie where they fell. Design: wiki `Roadmap/Stealth and Thievery/Noise and Force`, section 2. Everybody near by
- * sees them fly. A row stays for a minute after it landed, because whoever hears a second one at the same spot is no longer so easily drawn.
+ * sees them fly, through `near_lures`; the table itself is for the world alone. A row stays for a minute after it landed, because whoever hears a second one at the same spot is no longer so easily drawn.
  */
 export const thrown_lure = table({
-  name: 'thrown_lure', public: true,
+  name: 'thrown_lure',
   indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }, { accessor: 'by_landing', algorithm: 'btree', columns: ['landsTick'] }, { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }],
 }, {
   id: t.u64().primaryKey().autoInc(), owner: t.identity(), item: t.string(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
   fromX: t.i32(), fromY: t.i32(), x: t.i32(), y: t.i32(), deck: t.bool(), thrownTick: t.u64(), landsTick: t.u64(),
 });
+/** A pebble as somebody near by sees it. `own`: they threw it themselves. */
+export const nearLureRow = t.object('NearLure', { id: t.u64(), own: t.bool(), item: t.string(), spaceId: t.u16(), fromX: t.i32(), fromY: t.i32(), x: t.i32(), y: t.i32(), deck: t.bool(), thrownTick: t.u64(), landsTick: t.u64() });
+/** As far as one sees on the open land, from where one stands to where it lands. */
+export const LURE_SEEN_TILES = 24;
+export function nearLureRows({ db, sender }: Pick<Context, 'db' | 'sender'>) {
+  const from = db.player_position.identity.find(sender);
+  if (from === null) return [];
+  return [...db.thrown_lure.by_space.filter(from.spaceId)].filter(({ x, y }) => (x - from.x) ** 2 + (y - from.y) ** 2 <= (LURE_SEEN_TILES * TILE_SIZE_FIXED) ** 2)
+    .map(({ id, owner, item, spaceId, fromX, fromY, x, y, deck, thrownTick, landsTick }) => ({ id, own: owner.toHexString() === sender.toHexString(), item, spaceId, fromX, fromY, x, y, deck, thrownTick, landsTick }));
+}
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 /** What the world lends to this file. */
 export interface LureServices {

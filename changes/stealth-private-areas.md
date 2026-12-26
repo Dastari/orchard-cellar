@@ -1,0 +1,8 @@
+- Some places are private now, some always and some at certain hours: the shops and workshops of Willowharbour after closing, their store rooms and bedrooms, the rooms of the inn, and the watch room. So are the rooms of the families in the bakery, the schoolhouse, Reedbank Cottage, the Fisherman's Hut, the house on the square, the house by the river and the rope walk; their shops, schoolroom and living rooms are open by day. No door is locked by it. You can always go in, and you always get out.
+- You are told before you step in. A closed house has a board with a palm on its door, and the prompt says "Closed, opens at 7". A dashed line with the same palm shows where a private part begins, round every corner of it.
+- A bridge or a walk above the ground may be private while everybody may pass below it, and the other way round. Whoever is below is never blamed for what is above, and the line is there before the stairs lead up to it.
+- While you are somewhere you should not be, a small sign at the top of the screen says so, and whether anybody has seen you. If nobody has, nothing happens.
+- Whoever sees you asks you to leave, and gives you time to go, twice. Only then they call a guard.
+- If you are inside a shop when it closes, you are told and get a minute to go. The same goes for coming back into the game inside.
+- New players, and everybody a quest sends there, are welcome at any hour.
+- Whoever has baked ten loaves of bread is welcome in the bakehouse by day, and may use the great oven there.

@@ -69,13 +69,15 @@ vi.mock('@orchard/ui', async (original) => {
       metadata: {
         variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:name.startsWith('prop_cinder_harbour_')?{base:Array.from({length:64},(_,index)=>frame(index*16,16))}:{},
         image: `${name}.png`,
-        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)], ...(name === 'prop_willow_bell' && { ring: Array.from({ length: 8 }, (_, index) => frame(200 + index * 16)) }) },
+        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)], ...(name === 'prop_willow_bell' && { ring: Array.from({ length: 8 }, (_, index) => frame(200 + index * 16)) }),
+          ...(name.startsWith('scenery_village_') && { run: [0, 16, 32, 48].map(x => frame(x)), east: [0, 16, 32, 48].map(x => frame(x)) }) },
         animationMeta: { sway: { fps: 5 } },
         states: {
           base: name === 'huge_canopy_fixture'
             ? { x: 0, y: 0, width: 160, height: 240, durationTicks: 1 }
             : frame(64, name === 'tile_native_ground_fixture' ? 16 : 32),
           on: frame(80, 40),
+          ...(name === 'scenery_village_sawmill' && { idle: frame(112) }),
         },
       },
       anchor: name === 'huge_canopy_fixture'
@@ -766,7 +768,29 @@ it('the bell of the town shows the picture of its swing, and hangs still without
   expect([undefined, 0, 2, 7, null].map(picture => drawn(picture))).toEqual([[64], [200], [232], [312], [64]]);
 });
 
-it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
+it('a moving piece of the map rests in its own picture, or in the first of its movement, and only while it is told to', async () => {
+  const run = (id: string, assetName: string, name: string) => prefab(`map-${id}`, { placements: [placement(id, assetName, { kind: 'animation', name })] });
+  const pieces = [run('saw', 'scenery_village_sawmill', 'run'), run('shaft', 'scenery_village_shaft', 'east'), run('wheel', 'scenery_village_waterwheel', 'run')];
+  const records: MapObjectRecords = { id: 'mill', layers: [{ id: 'objects', order: 0 }], prefabs: pieces, objects: pieces.map(({ id, revision }, at) => ({
+    id, prefabId: id, prefabRevision: revision, tileX: 5 + at * 4, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true })) };
+  await preloadMapObjectAssets(records);
+  /** The columns of the pictures in their sheets that are shown at four moments. */
+  const shows = (standsStill?: (assetName: string) => boolean): number[][] => {
+    const seen = pieces.map(() => new Set<number>());
+    for (const timeMs of [0, 200, 400, 600]) {
+      const context = recordingContext();
+      enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs, ...(standsStill && { standsStill }), calendarTick: tick(12), visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+      context.log.filter(call => (call as unknown[])[0] === 'drawImage').forEach((call, at) => seen[at]!.add((call as unknown[])[2] as number));
+    }
+    return seen.map(pictures => [...pictures]);
+  };
+  const turning = [0, 16, 32, 48];
+  expect(shows()).toEqual([turning, turning, turning]); expect(shows(() => false)).toEqual([turning, turning, turning]);
+  // Only the saw has a picture for its rest (112).
+  expect(shows(assetName => assetName !== 'scenery_village_waterwheel')).toEqual([[112], [0], turning]);
+});
+
+it.each([['building_willow_inn', 5.5, 6], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
   const house = prefab('map-house', { placements: [placement('house', assetName, { kind: 'state', name: 'base' })] });
   const records: MapObjectRecords = { id: 'houses', layers: [{ id: 'objects', order: 0 }], prefabs: [house], objects: [{
     id: 'house', prefabId: house.id, prefabRevision: house.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
@@ -781,7 +805,7 @@ it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5]
   };
   const lights = (hour: number, box?: { left: number; top: number; right: number; bottom: number }) => mapObjectPointLights(records, registry, tick(12), true, box, tick(hour));
   // 64 is the column of the day drawing, 80 that of the evening.
-  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, 64]] as const) {
+  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, asleep === 6 ? 80 : 64]] as const) {
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toEqual(column === 64 ? [] : litHouseLights(assetName, 88, 96, hour).map(light => ({ ...light, terrainContactX: 88 })));
   }

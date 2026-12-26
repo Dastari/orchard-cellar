@@ -25,6 +25,7 @@ import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation,
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import { readReducedMotion } from '@orchard/ui';
 import { townBellPicture } from './town-bell.js';
+import { standsStill } from './village-saw.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { belowDeckMapY, deckFloorItems, deckShadeItems, pieceHidesWhoIsUp, pieceOnDeck, type DeckView } from '@orchard/engine/deck-view';
 import type { PainterLevel } from './painter-level.js';
@@ -159,6 +160,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       calendarTick: input.skyTick ?? calendarTickForSnapshot(snapshot),
       bellPicture: readReducedMotion() || reducedMotionPreference.matches ? null : townBellPicture(performance.now(), calendarTickForSnapshot(snapshot)),
       materializedStreetlamps: true,
+      standsStill: standsStill(snapshot),
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
@@ -215,7 +217,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectTargetable: (entity, x, y) => ({ ...entity, y: entity.y - deckDepth(x, y) }),
     projectedLight: (light, sampleY, sampleX) => projectPointLightToTerrain(light, decks.terrain, deckDepth, sampleY, sampleX),
   };
-  return { upper, terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
+  return { upper, /** The most that any ground is lifted, in native pixels. */ highest: Math.max(0, maxProjection, decks?.lift ?? 0), terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
 }
 
 export const prepareGameplayPainter = profilePainterProducer('setup', buildPrepareGameplayPainter);

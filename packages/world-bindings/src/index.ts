@@ -117,6 +117,7 @@ import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMarketGoodReducer from "./buy_market_good_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
+import CallForShopkeeperReducer from "./call_for_shopkeeper_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
@@ -139,6 +140,7 @@ import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
 import CollectBookbindingJobReducer from "./collect_bookbinding_job_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
+import CoverBedReducer from "./cover_bed_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
@@ -410,6 +412,7 @@ import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import MarketGoodRow from "./market_good_table";
 import MarketStallRow from "./market_stall_table";
+import NearLuresRow from "./near_lures_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -465,6 +468,7 @@ import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
+import OwnNightShopRow from "./own_night_shop_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
@@ -488,6 +492,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnPrivateAreasRow from "./own_private_areas_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRestRow from "./own_rest_table";
@@ -540,7 +545,6 @@ import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
 import SpyglassLookRow from "./spyglass_look_table";
 import StudioSpellTrailSecretsRow from "./studio_spell_trail_secrets_table";
-import ThrownLureRow from "./thrown_lure_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
@@ -1158,26 +1162,6 @@ const tablesSchema = __schema({
       { name: 'spyglass_look_identity_key', constraint: 'unique', columns: ['identity'] },
     ],
   }, SpyglassLookRow),
-  thrownLure: __table({
-    name: 'thrown_lure',
-    indexes: [
-      { accessor: 'id', name: 'thrown_lure_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-      { accessor: 'by_landing', name: 'thrown_lure_lands_tick_idx_btree', algorithm: 'btree', columns: [
-        'landsTick',
-      ] },
-      { accessor: 'by_owner', name: 'thrown_lure_owner_idx_btree', algorithm: 'btree', columns: [
-        'owner',
-      ] },
-      { accessor: 'by_space', name: 'thrown_lure_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-      ] },
-    ],
-    constraints: [
-      { name: 'thrown_lure_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, ThrownLureRow),
   travelCast: __table({
     name: 'travel_cast',
     indexes: [
@@ -1670,6 +1654,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, LiveMapHeadRow),
+  nearLures: __table({
+    name: 'near_lures',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, NearLuresRow),
   onlinePlayerAppearances: __table({
     name: 'online_player_appearances',
     indexes: [
@@ -2048,6 +2039,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnNearbySpellPagesRow),
+  ownNightShop: __table({
+    name: 'own_night_shop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNightShopRow),
   ownOpenChestSlots: __table({
     name: 'own_open_chest_slots',
     indexes: [
@@ -2209,6 +2207,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownPrivateAreas: __table({
+    name: 'own_private_areas',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivateAreasRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [
@@ -2576,6 +2581,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_market_good", BuyMarketGoodReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
+  __reducerSchema("call_for_shopkeeper", CallForShopkeeperReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),
@@ -2598,6 +2604,7 @@ const reducersSchema = __reducers(
   __reducerSchema("close_placeable", ClosePlaceableReducer),
   __reducerSchema("collect_bookbinding_job", CollectBookbindingJobReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
+  __reducerSchema("cover_bed", CoverBedReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),
@@ -2919,8 +2926,6 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
     /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
     readonly "spyglass_look": Omit<typeof tablesSchema.schemaType.tables["spyglassLook"], "accessorName"> & { readonly accessorName: "spyglass_look" };
-    /** @deprecated Use `thrownLure` instead. This alias will be removed in the next major version. */
-    readonly "thrown_lure": Omit<typeof tablesSchema.schemaType.tables["thrownLure"], "accessorName"> & { readonly accessorName: "thrown_lure" };
     /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
@@ -3027,7 +3032,6 @@ const tableAccessorAliases = {
   "space_portal": "spacePortal",
   "spell_state": "spellState",
   "spyglass_look": "spyglassLook",
-  "thrown_lure": "thrownLure",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
@@ -3148,8 +3152,6 @@ export type Tables = __TablesBase & {
   readonly "spell_state": __TablesBase["spellState"];
   /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
   readonly "spyglass_look": __TablesBase["spyglassLook"];
-  /** @deprecated Use `thrownLure` instead. This alias will be removed in the next major version. */
-  readonly "thrown_lure": __TablesBase["thrownLure"];
   /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */

@@ -37,6 +37,7 @@ import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { standIn } from '@orchard/sim/hiding-places';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { TOWN_BELL } from './town-bell.js';
+import { VILLAGE_SAW } from './village-saw.js';
 import { litHouseLightComponents, litHousePicture, windowHour } from './window-lights.js';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
@@ -54,6 +55,7 @@ import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { MapPiece } from './deck-view.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 
@@ -150,6 +152,10 @@ function visualFrame(asset: LoadedAsset, visual: MapStampVisual, timeMs: number)
   return frames[Math.floor(timeMs * fps / 1_000) % frames.length] ?? frames[0] ?? null;
 }
 
+/** A piece at rest: its own picture for that, or else the first one of its movement. */
+const restingFrame = (asset: LoadedAsset, visual: MapStampVisual): AtlasFrame | null =>
+  selectAtlasFrame(asset.metadata, VILLAGE_SAW.resting) ?? visualFrame(asset, visual, 0);
+
 function transformedDelta(
   tileX: number,
   tileY: number,
@@ -196,6 +202,8 @@ export interface MapObjectRenderOptions {
   readonly calendarTick?: bigint;
   /** The picture of the town's bell while it swings (town-bell.ts); without one it hangs still. */
   readonly bellPicture?: number | null;
+  /** A piece that moves, but not now: the sawmill of the village while nobody works there (village-saw.ts). Asked only for moving pieces in sight. */
+  readonly standsStill?: (assetName: string, tileX: number, tileY: number) => boolean;
   readonly context: CanvasRenderingContext2D;
   readonly cameraX: number;
   readonly cameraY: number;
@@ -497,7 +505,8 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
       ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
       : placement.visual.kind === 'variant'
         ? { ...placement.visual, frameIndex: tileFrame(asset.name, placement.visual.frameIndex, object.tileX, object.tileY) } : placement.visual;
-  const frame = visualFrame(asset, visual, options.timeMs);
+  const still = visual.kind === 'animation' && options.standsStill?.(placement.assetName, object.tileX, object.tileY) === true;
+  const frame = still ? restingFrame(asset, visual) : visualFrame(asset, visual, options.timeMs);
   if (frame === null) return null;
   // Ground tile stamps cover their logical cell. Sprite feet anchors
   // otherwise shift native 16px tiles down one pixel and expose old ground.
@@ -662,6 +671,7 @@ export function enqueueMapObjects(
         frame.width * options.scale,
         frame.height * options.scale,
       );
+      if (!seaSize) wetSkinsOf(options.context)?.draw(options.context, asset, frame, (direct ? screenX : 0) - asset.anchor[0] * options.scale, (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale, options.scale, object.tileX * 911 + object.tileY * 13);
       if (!direct) options.context.restore();
     };
     const tie = stamp.tie ??= authoredMapContentPainterTie(

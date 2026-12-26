@@ -25,7 +25,7 @@ export type { WorldPlaytestAdapter, WorldPlaytestRequest } from '../../admin/wor
 export const WORLD_TABLE_KINDS = Object.freeze([
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic', 'upgrade',
   'balance_group', 'resource', 'loot', 'loadout', 'enemy', 'encounter', 'balance', 'progression',
-  'object', 'frame', 'tileset', 'world_rules', 'land_rules', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'guild', 'town_law', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
+  'object', 'frame', 'tileset', 'world_rules', 'land_rules', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'guild', 'town_law', 'private_area', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const);
 export type WorldTableKind = typeof WORLD_TABLE_KINDS[number];
 export type WorldAuthoringAccess = 'anonymous' | 'read_only' | 'write';

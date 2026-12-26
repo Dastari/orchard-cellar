@@ -1,0 +1,3 @@
+- The workbench and crafting by hand have a new window: the list of everything you can make stands beside the bench, with a check on what you have all goods for. Search it, narrow it to one trade, or show only what you can make now.
+- Pick a recipe and press Make: the goods come straight out of your backpack, your pouches and the nine places. Place still lays the pattern out, and laying things out yourself works as before.
+- The anvil and the other trade benches look the same way and show your backpack beside them.

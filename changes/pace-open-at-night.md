@@ -1,0 +1,6 @@
+- Something can always be bought in Willowharbour, also at night. The inn never closes: ring the bell on the counter and the innkeeper comes. The inn also sells hot food and tea now.
+- The general store stays open until one in the night.
+- At every other shop you can knock at the closed door. The keeper gets up, lets you in and serves you for about ten minutes, for a quarter more than by day. The bakery, the smithy, the carpenter, the furnisher and the Archive all answer.
+- A closed door now says how long it takes until it opens, for example "Closed, opens at 7, in about 8 minutes".
+- A shopkeeper who sleeps no longer sells anything from their bed. If one has nodded off while the shop is open, call them from the counter.
+- The windows of the inn stay lit all night, and those of the general store until one.

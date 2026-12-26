@@ -10,7 +10,7 @@ import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from 
 /** A draft of content: what it may change, whose right it needs, and the name it is kept under on this computer. */
 interface ContentDraft { readonly name: string; readonly tools: readonly string[]; readonly kinds: readonly SupportedContentKind[]; readonly key?: string }
 const ITEMS: ContentDraft = { name: 'Items', tools: ['items'], kinds: ITEMS_TOOL_CONTENT_KINDS };
-export const PEOPLE_DRAFT_KINDS: readonly SupportedContentKind[] = ['npc', 'dialogue', 'quest', 'place', 'space', 'enemy'];
+export const PEOPLE_DRAFT_KINDS: readonly SupportedContentKind[] = ['npc', 'dialogue', 'quest', 'place', 'space', 'enemy', 'private_area'];
 const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: PEOPLE_DRAFT_KINDS, key: 'orchard:studio:people-draft' };
 /** Kinds that no draft of the frame holds. `ELSEWHERE` in rules-groups.ts says why, for whoever looks for them. */
 export const LEFT_OUT_KINDS: readonly SupportedContentKind[] = ['tileset', 'frame', 'spell_trail', 'guild'];

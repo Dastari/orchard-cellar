@@ -134,6 +134,10 @@ describe('the bench window', () => {
     }
   });
 
+  it('offers no Place, for a bench without a pattern has nothing to lay things on', () => {
+    for (const screen of [DESKTOP, PHONE]) expect(bench(screen, facts(GOODS)).window.root.entries().some(({ element }) => element.id === 'trade-bench.place')).toBe(false);
+  });
+
   it('makes nothing without the goods', () => {
     const { make, press } = bench(DESKTOP, facts());
     press('trade-bench.make');

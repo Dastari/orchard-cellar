@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, serializeMapDocumentV3 } from '@orchard/sim';
 import { assembleChunkLiveIslandRuntime } from '../packages/world/src/content/chunk-authority-runtime.js';
 import { isLandResourceId } from '../packages/world/src/content/lands.js';
+import { drawnPictures, withPieces, type Piece } from '../packages/studio/src/world-chunks/drawn-pictures.fixture.js';
+import { decodeWorldChunk } from '@orchard/sim/world-chunk';
 import { checkDraft } from './large-lands/check.js';
 import { draftLand } from './large-lands/draft.js';
 import { landPublication, landTerrain, placedInLand } from './large-lands/land-chunks.js';
@@ -63,6 +65,14 @@ describe('the ground of a land as a publication of its own', () => {
     expect([manifest.spaceId, manifest.chunks.length, runtime.complete, runtime.issues]).toEqual([1, 9, true, []]);
     expect([60, 138, 5, 5].map((_, n, at) => n % 2 === 0 ? runtime.ground.blocked[at[n + 1]! * 192 + at[n]!] : runtime.water.blocked[at[n]! * 192 + at[n - 1]!]).map(Boolean)).toEqual([false, true, true, false]);
     expect(runtime.combatPolicy.regionAt({ spaceId: 1, tileX: 100, tileY: 100 })?.id).toBe('wilds');
+  });
+  it('names the walls of a castle, a garden and an old house in the squares they stand in, on both sides of an edge, and nowhere else', () => {
+    const walls = (['prop_fortress_wall', 'prop_palace_high_wall', 'prop_garden_wall', 'prop_old_stone_wall'] as const).flatMap((asset, row): Piece[] => [[asset, 63, 100 + row * 3], [asset, 64, 100 + row * 3]]);
+    const land = withPieces(document, [...walls, ['prop_palace_wall', 140, 100, true]]), drawn = drawnPictures(land);
+    const named = new Map(landPublication({ document: land, spaceId: 1, registry, things }).blobs.map((bytes) => decodeWorldChunk(bytes)).map(({ cx, cy, assetIds }) => [`${cx}:${cy}`, assetIds]));
+    expect(drawn.get('0:1')).toContain('prop_old_stone_wall');
+    for (const [square, pictures] of drawn) expect(named.get(square), square).toEqual(expect.arrayContaining([...pictures]));
+    expect([...named].filter(([, pictures]) => pictures.some((id) => /^prop_(?:fortress|palace|garden|old_stone)_/u.test(id))).map(([square]) => square).sort()).toEqual(['0:1', '1:1', '2:1']);
   });
   it('refuses the regions of another space', () => {
     expect(() => landPublication({ document: { ...document, combatRegions: document.combatRegions.map((region) => ({ ...region, spaceId: 0 })) }, spaceId: 1, registry })).toThrow('another space');
