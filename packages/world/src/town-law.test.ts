@@ -348,6 +348,28 @@ describe('locks', () => {
     hold(it, false); hold(it, false); expect(it.bag.filter(item => item === 'hook_pick')).toHaveLength(1); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ lock: CUPBOARD, slips: 0, pin: 0 });
     hold(it, false); hold(it, false); hold(it, false); expect(it.bag).toEqual(['tension_iron']); expect(it.hand()).toBeUndefined();
   });
+  it('open at once and without a sound with their own key, which stays', () => {
+    const chest = law.locked.find(({ key }) => key !== undefined)!, it = town(), key = chest.key!.slice('item:'.length); it.stand({ spaceId: STREET, x: chest.x * 16, y: chest.y * 16 + tiles(.6), low: false }); it.bag.push(key);
+    beginLock(it.ctx, it.services, chest.id); expect(it.found).toEqual([chest.loot]); expect(it.bag).toEqual([key]); expect(it.db.npc_doubt.held.size).toBe(0);
+    expect(() => beginLock(it.ctx, it.services, chest.id)).toThrow('town_lock_open_today');
+  });
+  it('wear a fork half as fast as a hook, and a whisper pick not by slips but by the locks it opened', () => {
+    const it = work(); it.bag.push('fork_pick', 'whisper_pick'); it.stand({ equippedKind: 'fork_pick' });
+    for (let n = 0; n < 5; n += 1) hold(it, false); expect(it.bag).toContain('fork_pick'); hold(it, false); expect(it.bag).not.toContain('fork_pick'); expect(it.hand()).toBeDefined();
+    it.stand({ equippedKind: 'whisper_pick' }); for (let n = 0; n < 7; n += 1) hold(it, false); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ slips: 0 });
+    for (let n = 0; n < law.picking.kinds.iron.pins; n += 1) hold(it, true); expect(it.bag).toEqual(['tension_iron', 'hook_pick', 'whisper_pick']); expect(it.db.town_lock.held.get('me')).toMatchObject({ slips: 6, lock: '' });
+    it.db.town_lock.held.set('me', { ...it.db.town_lock.held.get('me'), slips: 54 }); it.db.town_taken.held.clear(); beginLock(it.ctx, it.services, CUPBOARD); easeLock(it.ctx, it.services); expect(it.bag).toEqual(['tension_iron', 'hook_pick']);
+  });
+  it('are raked open in half the time, but that is heard', () => {
+    const it = work(); it.person(SMITH, SMITHY, 12, 15, 'down'); it.bag.push('lock_rake'); it.stand({ equippedKind: 'lock_rake' }); easeLock(it.ctx, it.services);
+    expect(it.hears('wonder')).toBe(true); const { sinceTick, dueTick } = it.hand() as { sinceTick: bigint; dueTick: bigint }; expect(Number(dueTick - sinceTick)).toBeLessThan(law.picking.kinds.iron.pins * law.picking.kinds.iron.riseTenths * 3);
+  });
+  it('are oiled by whoever holds the flask; then a slip is hardly heard for a while, and only at that lock', () => {
+    const it = before(); it.bag.push('tension_iron', 'hook_pick', 'oil_flask', 'oil_flask'); it.person(SMITH, SMITHY, 12, 15, 'down'); it.stand({ equippedKind: 'oil_flask' });
+    beginLock(it.ctx, it.services, CUPBOARD); expect(it.bag).toEqual(['tension_iron', 'hook_pick', 'oil_flask']); expect(it.hand()).toBeUndefined(); expect(ownTownLockRows(it.ctx)[0]).toMatchObject({ oiled: CUPBOARD, lock: '' });
+    beginLock(it.ctx, it.services, CUPBOARD); expect(it.bag).toHaveLength(3); expect(it.hand()).toMatchObject({ stage: 'picking' }); hold(it, false); expect(it.hears('wonder')).toBe(false);
+    it.db.town_lock.held.set('me', { ...it.db.town_lock.held.get('me'), oiledTick: 0n }); hold(it, false); expect(it.hears('wonder')).toBe(true);
+  });
   it('move the band after a slip', () => { const it = work(), first = pin(it); hold(it, false); expect(pin(it)).not.toEqual(first); });
   it('do not believe that a pin was held for longer than the time that passed', () => { const it = work(); expect(() => setPin(it.ctx, it.services, 1_400)).toThrow('town_too_quick'); expect(() => setPin(it.ctx, it.services, Number.NaN)).toThrow('town_too_quick'); });
   it('can be worked slowly without the game, and nothing slips', () => {

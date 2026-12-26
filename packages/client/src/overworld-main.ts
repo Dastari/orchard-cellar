@@ -1245,7 +1245,7 @@ const townLaw = new TownLawClient({ calls: { own: () => network.ownTownLaw(), as
 function townView(snapshot: OverworldView): TownView {
   return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
-    carries: kind => { let count = 0; for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) count += cell.quantity; return count; } };
+    carries: kind => itemsWithMe(snapshot).get(kind) ?? 0, inHand: (snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex))?.equippedKind ?? 'empty' };
 }
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;

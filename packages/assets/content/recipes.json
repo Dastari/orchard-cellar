@@ -5750,6 +5750,31 @@
     ]
   },
   {
+    "id": "recipe:fork_pick",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:fork_pick",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:locks_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:fruit_press",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -26675,6 +26700,27 @@
     ]
   },
   {
+    "id": "recipe:key_ring",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:key_ring",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:leather_strip"
+      ]
+    ]
+  },
+  {
     "id": "recipe:kilt",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -27480,6 +27526,35 @@
         "item:linen_cloth",
         "item:string",
         "item:linen_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:lock_rake",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:lock_rake",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:lock_rake_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        null
+      ],
+      [
+        null,
+        "item:leather"
       ]
     ]
   },
@@ -28713,6 +28788,31 @@
     ]
   },
   {
+    "id": "recipe:oil_flask",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:oil_flask",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:locks_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:sunflower_oil"
+      ],
+      [
+        "item:glass_tube"
+      ]
+    ]
+  },
+  {
     "id": "recipe:oil_gloves",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -29356,6 +29456,36 @@
         null,
         "item:plank"
       ]
+    ]
+  },
+  {
+    "id": "recipe:pick_roll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 8,
+    "workSeconds": 14,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:pick_roll",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.tailor"
+    },
+    "unlockHint": {
+      "book": "item:locks_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 3
+      },
+      {
+        "item": "item:linen_thread",
+        "count": 2
+      }
     ]
   },
   {
@@ -36385,6 +36515,36 @@
         "item": "item:yarn",
         "count": 4
       }
+    ]
+  },
+  {
+    "id": "recipe:whisper_pick",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 30,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:whisper_pick",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:whisper_pick_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_bar"
+      ],
+      [
+        "item:moonwort"
+      ],
+      [
+        "item:moon_powder"
+      ]
     ]
   },
   {

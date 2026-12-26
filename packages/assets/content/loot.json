@@ -8922,6 +8922,110 @@
             }
           }
         ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_camp",
+            "weight": 2,
+            "target": {
+              "item": "item:key_camp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ruin",
+            "weight": 2,
+            "target": {
+              "item": "item:key_ruin",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_moor",
+            "weight": 2,
+            "target": {
+              "item": "item:key_moor",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_wreck",
+            "weight": 1,
+            "target": {
+              "item": "item:key_wreck",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fork_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:fork_pick",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "lock_rake",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "lock_rake_plan",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake_plan",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ring",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ring",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -9013,6 +9117,92 @@
             }
           }
         ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_giants",
+            "weight": 1,
+            "target": {
+              "item": "item:key_giants",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_hill",
+            "weight": 1,
+            "target": {
+              "item": "item:key_hill",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_lagoon",
+            "weight": 1,
+            "target": {
+              "item": "item:key_lagoon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fork_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:fork_pick",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "lock_rake",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "lock_rake_plan",
+            "weight": 1,
+            "target": {
+              "item": "item:lock_rake_plan",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -9090,6 +9280,119 @@
             "weight": 1,
             "target": {
               "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_camp",
+            "weight": 1,
+            "target": {
+              "item": "item:key_camp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ruin",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ruin",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_moor",
+            "weight": 1,
+            "target": {
+              "item": "item:key_moor",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_giants",
+            "weight": 1,
+            "target": {
+              "item": "item:key_giants",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_hill",
+            "weight": 1,
+            "target": {
+              "item": "item:key_hill",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_lagoon",
+            "weight": 1,
+            "target": {
+              "item": "item:key_lagoon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "whisper_pick",
+            "weight": 2,
+            "target": {
+              "item": "item:whisper_pick",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "whisper_pick_plan",
+            "weight": 2,
+            "target": {
+              "item": "item:whisper_pick_plan",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ring",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ring",
               "min": 1,
               "max": 1
             }

@@ -3179,6 +3179,8 @@ export const TownLock = __t.object("TownLock", {
   tries: __t.u8(),
   seed: __t.u32(),
   sinceTick: __t.u64(),
+  oiled: __t.string(),
+  oiledTick: __t.u64(),
 });
 export type TownLock = __Infer<typeof TownLock>;
 
@@ -3189,6 +3191,8 @@ export const TownLockView = __t.object("TownLockView", {
   tries: __t.u8(),
   seed: __t.u32(),
   sinceTick: __t.u64(),
+  oiled: __t.string(),
+  oiledTick: __t.u64(),
 });
 export type TownLockView = __Infer<typeof TownLockView>;
 

@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1572,
+    "bootstrapItemCount": 1588,
     "lifecycleRevision": 49,
     "lifecycleBundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
     "authoredCallbackCount": 354,
-    "inertItemCount": 447,
-    "dataGraphItemCount": 217,
+    "inertItemCount": 460,
+    "dataGraphItemCount": 220,
     "transactionItemCount": 554
   },
   "reattestation": {
@@ -379,11 +379,24 @@
       "classification": "lock-tools-and-keys",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Carried in the backpack, a hook pick and a tension iron let their owner work at a lock. Found keys only lie under a coat. None of them has a direct item action.",
+      "reason": "Carried in the backpack, a lock pick and a tension iron let their owner work at a lock, a key opens its own chest, and oil hushes a lock. Found keys only lie under a coat. None of them has a direct item action.",
       "itemIds": [
+        "item:fork_pick",
         "item:found_keys",
         "item:hook_pick",
-        "item:tension_iron"
+        "item:key_camp",
+        "item:key_giants",
+        "item:key_hill",
+        "item:key_lagoon",
+        "item:key_moor",
+        "item:key_ring",
+        "item:key_ruin",
+        "item:key_wreck",
+        "item:lock_rake",
+        "item:oil_flask",
+        "item:pick_roll",
+        "item:tension_iron",
+        "item:whisper_pick"
       ]
     },
     {

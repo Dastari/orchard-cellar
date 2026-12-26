@@ -38,6 +38,17 @@ export interface TownLock {
   /** Pixels of the room: the foot of the furniture. */ readonly x: number; readonly y: number;
   /** Whose it is. Without somebody it stands in the wild, needs `loot`, and nobody minds. */ readonly owner?: `npc:${string}`;
   /** What a chest in the wild holds, for each player once a day. It is honestly theirs. */ readonly loot?: `loot:${string}`;
+  /** The key that opens it without a pick and without a sound. It stays with whoever has it. */ readonly key?: `item:${string}`;
+}
+/** One kind of lock pick. All of them open every lock; they differ in how long they last, how loud and how quick they are. */
+export interface TownPick {
+  readonly item: `item:${string}`;
+  /** The slip at which one breaks. 0: slips do nothing to it. */ readonly slips: number;
+  /** One is worn out after so many locks opened. 0: opening does nothing to it. */ readonly locks: number;
+  /** How far a slip is heard, against the plain one. */ readonly noisePermille: number;
+  /** How long the slow way takes, against the plain one. */ readonly slowPermille: number;
+  /** How far the slow way itself is heard, in tenths of a tile. */ readonly slowTenths: number;
+  /** On these locks it is taken before the others that are carried. */ readonly firstFor?: readonly TownLockKind[];
 }
 /** A place somebody walks to. Without a room it is out in the open. */
 export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number }
@@ -143,9 +154,11 @@ export interface TownLawDefinition {
   readonly picking: {
     /** So many pins, each about so long on its way up, and so wide a band to let go in, in thousandths of the way. */
     readonly kinds: Readonly<Record<TownLockKind, { readonly pins: number; readonly riseTenths: number; readonly bandPermille: number }>>;
-    /** The slip at which a pick breaks. */ readonly slipsAPick: number;
+    /** What a lock can be picked with, the plainest first. */ readonly picks: readonly TownPick[];
     /** How far a slip can be heard, in tenths of a tile. */ readonly slipTenths: number;
     /** How much longer it takes without the game. */ readonly easyPermille: number;
+    /** Oil on a lock: what is used up, how far noises there still reach, and for how long. */
+    readonly oil: { readonly item: `item:${string}`; readonly noisePermille: number; readonly minutes: number };
   };
   readonly locked: readonly TownLock[];
 }
@@ -215,13 +228,20 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       fromHour: whole(fence, path, 'fromHour', 0, HOUR), untilHour: whole(fence, path, 'untilHour', 0, HOUR), steps, restPermille: whole(fence, path, 'restPermille', 0, 900), afterPermille: whole(fence, path, 'afterPermille', 0, 1_000) };
   });
   if (new Set(fences.map(({ id }) => id)).size !== fences.length) fail('fences', 'every buyer needs a name of their own');
-  const picking = record(source['picking'], 'picking', ['kinds', 'slipsAPick', 'slipTenths', 'easyPermille']), kinds = record(picking['kinds'], 'picking.kinds', TOWN_LOCK_KINDS);
+  const picking = record(source['picking'], 'picking', ['kinds', 'picks', 'slipTenths', 'easyPermille', 'oil']), kinds = record(picking['kinds'], 'picking.kinds', TOWN_LOCK_KINDS);
+  const oil = record(picking['oil'], 'picking.oil', ['item', 'noisePermille', 'minutes']);
+  const picks = list(picking['picks'], 'picking.picks').map((entry, index): TownPick => {
+    const path = `picking.picks[${index}]`, pick = record(entry, path, ['item', 'slips', 'locks', 'noisePermille', 'slowPermille', 'slowTenths', 'firstFor']);
+    return { item: reference(pick['item'], `${path}.item`, 'item'), slips: whole(pick, path, 'slips', 0, 20), locks: whole(pick, path, 'locks', 0, 60), noisePermille: whole(pick, path, 'noisePermille', 0, 4_000),
+      slowPermille: whole(pick, path, 'slowPermille', 100, 4_000), slowTenths: whole(pick, path, 'slowTenths', 0, 400),
+      ...(pick['firstFor'] === undefined ? {} : { firstFor: list(pick['firstFor'], `${path}.firstFor`).map((kind, at) => TOWN_LOCK_KINDS.find(one => one === kind) ?? fail(`${path}.firstFor[${at}]`, `expected ${TOWN_LOCK_KINDS.join(', ')}`)) }) };
+  });
   const locked = list(source['locked'], 'locked', 0).map((entry, index): TownLock => {
-    const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner', 'loot']), id = text(lock['id'], `${path}.id`, 40);
+    const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner', 'loot', 'key']), id = text(lock['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
     if (lock['owner'] !== undefined && lock['loot'] !== undefined) fail(`${path}.loot`, 'what belongs to somebody holds goods of the town, not loot');
     return { id, name: text(lock['name'], `${path}.name`, 40), lock: TOWN_LOCK_KINDS.find(kind => kind === lock['lock']) ?? fail(`${path}.lock`, `expected ${TOWN_LOCK_KINDS.join(', ')}`), space: reference(lock['space'], `${path}.space`, 'space'),
-      x: whole(lock, path, 'x', 0, 16_383), y: whole(lock, path, 'y', 0, 16_383), ...(lock['owner'] === undefined ? { loot: reference(lock['loot'], `${path}.loot`, 'loot') } : { owner: reference(lock['owner'], `${path}.owner`, 'npc') }) };
+      x: whole(lock, path, 'x', 0, 16_383), y: whole(lock, path, 'y', 0, 16_383), ...(lock['owner'] === undefined ? { loot: reference(lock['loot'], `${path}.loot`, 'loot') } : { owner: reference(lock['owner'], `${path}.owner`, 'npc') }), ...(lock['key'] === undefined ? {} : { key: reference(lock['key'], `${path}.key`, 'item') }) };
   });
   // A lock and a thing are remembered in one list, so no name may stand for both.
   if (new Set([...goods, ...locked].map(({ id }) => id)).size !== goods.length + locked.length) fail('goods', 'every thing needs a name of its own');
@@ -249,7 +269,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
     words: Object.fromEntries(TOWN_WORDS.map(word => [word, list(words[word], `words.${word}`).map((line, at) => text(line, `words.${word}[${at}]`, 80))])) as unknown as TownLawDefinition['words'],
     goods,
     picking: { kinds: Object.fromEntries(TOWN_LOCK_KINDS.map(kind => [kind, numbers(kinds[kind], `picking.kinds.${kind}`, { pins: 8, riseTenths: 60, bandPermille: 500 })])) as unknown as TownLawDefinition['picking']['kinds'],
-      slipsAPick: whole(picking, 'picking', 'slipsAPick', 1, 20), slipTenths: whole(picking, 'picking', 'slipTenths', 0, 400), easyPermille: whole(picking, 'picking', 'easyPermille', 1_000, 10_000) },
+      picks, oil: { item: reference(oil['item'], 'picking.oil.item', 'item'), noisePermille: whole(oil, 'picking.oil', 'noisePermille', 0, 1_000), minutes: whole(oil, 'picking.oil', 'minutes', 1, 1_440) }, slipTenths: whole(picking, 'picking', 'slipTenths', 0, 400), easyPermille: whole(picking, 'picking', 'easyPermille', 1_000, 10_000) },
     locked,
   };
 }
@@ -264,7 +284,8 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
       if (id !== undefined && (there.get(id) === undefined || there.get(id)!.retired === true)) found.push({ id: law.id, path, message: `${id} is not there` });
     };
     law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
-    law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); });
+    law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); needs(`locked[${at}].key`, lock.key); });
+    law.picking.picks.forEach((pick, at) => needs(`picking.picks[${at}].item`, pick.item)); needs('picking.oil.item', law.picking.oil.item);
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });
     law.fences.forEach((fence, at) => needs(`fences[${at}].npc`, fence.npc));
     needs('buyer.npc', law.buyer.npc); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);

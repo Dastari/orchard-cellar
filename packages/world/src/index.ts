@@ -136,7 +136,7 @@ import { hurtSerpent, sea_hunt, serpentOpen, SERPENT, stepSeaHunt, sweepSeaHunts
 import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
 import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
-  containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  containerClaims, containerHoldsSpellChapter, filledCellsInSight, gatheringPouch, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import {
@@ -22674,6 +22674,19 @@ function requirePlaceablePlacementTile(
   requireWayOut(ctx, position.spaceId, tileX, tileY, reference);
 }
 
+/** Lays goods into a pouch in the bag that gathers such things by itself, such as keys onto their ring. Returns how many
+ * it took. With `whole` it takes all of them or none. */
+function gatherIntoPouch(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], stack: ItemStack, whole: boolean): number {
+  const registry = contentRegistry(ctx);
+  if (!hotbarAndBackpackCells(ctx, identity).some(cell => runtimeItemHolds(registry, cell.itemKind)?.gathers === true)) return 0;
+  const inventory = loadPlayerInventory(ctx, identity), { hotbar, backpack } = inventory.containers;
+  const found = gatheringPouch(ctx.db, { hotbar, backpack }, registry, stack, activeItemContainerContent(ctx));
+  if (found === null || (whole && found.taken < stack.quantity)) return 0;
+  const after = withSenderErrors(() => settlePouches(ctx.db, [found.pouch], { hotbar, backpack, [found.after.id]: found.after }, identity, runtimeStoredStackCodec(registry), () => false));
+  writePlayerInventory(ctx, inventory, { hotbar, backpack }, { hotbar: after.hotbar!, backpack: after.backpack! });
+  return found.taken;
+}
+
 function insertPlayerCarriedItem(
   ctx: WorldReducerContext,
   itemKind: string,
@@ -22681,6 +22694,7 @@ function insertPlayerCarriedItem(
   metadata: { readonly lit?: boolean; readonly durability?: number; readonly label?: string } = {},
   identity = ctx.sender,
 ): boolean {
+  if (gatherIntoPouch(ctx, identity, { itemKind, quantity, ...metadata }, true) > 0) return true;
   const inventory = loadPlayerInventory(ctx, identity);
   const sourceId = 'placeable-pickup';
   const moved = quickMoveItemStack({
@@ -26335,6 +26349,21 @@ export const pickupWorldItem = spacetimedb.reducer(
     if (!itemWithinPickupReach(position.x, position.y, item.x, item.y) || deckBetween(ctx, position, item)) throw new SenderError('item_out_of_range');
     const maximum = runtimeMaxStack(contentRegistry(ctx), item.itemKind);
     if (maximum === null) throw new SenderError('unknown_item_kind');
+    const pickedUp = (rows: readonly { readonly row: WorldItemRow; readonly quantity: number }[]): void => {
+      const total = BigInt(rows.reduce((sum, { quantity }) => sum + quantity, 0));
+      recordPlayerStatistic(ctx, ctx.sender, 'items_picked_up', total, clock.authorityTick, item.itemKind);
+      recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', total, clock.authorityTick, item.itemKind);
+      for (const { row, quantity } of rows) {
+        if (quantity === row.quantity) ctx.db.world_item.id.delete(row.id);
+        else ctx.db.world_item.id.update({ ...row, quantity: row.quantity - quantity });
+      }
+    };
+    const gathered = gatherIntoPouch(ctx, ctx.sender, { itemKind: item.itemKind, quantity: item.quantity, lit: item.lit, ...contentsOf(item) }, false);
+    if (gathered > 0) {
+      ctx.db.player_position.identity.update({ ...position, actionKind: 'pickup', actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick) });
+      pickedUp([{ row: item, quantity: gathered }]);
+      return;
+    }
     const inventory = loadPlayerInventory(ctx, ctx.sender);
     const carried = carriedPickupContainer(inventory);
     const candidates: WorldItemRow[] = maximum === 1
@@ -26388,17 +26417,7 @@ export const pickupWorldItem = spacetimedb.reducer(
       actionKind: 'pickup',
       actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick),
     });
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'items_picked_up', BigInt(totalInserted), clock.authorityTick, item.itemKind,
-    );
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'items_obtained', BigInt(totalInserted), clock.authorityTick, item.itemKind,
-    );
-    for (const entry of consumed) {
-      const remainder = entry.row.quantity - entry.quantity;
-      if (remainder === 0) ctx.db.world_item.id.delete(entry.row.id);
-      else ctx.db.world_item.id.update({ ...entry.row, quantity: remainder });
-    }
+    pickedUp(consumed);
   },
 );
 
@@ -33130,7 +33149,7 @@ const townServices: TownServices = {
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,
   give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
-  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
+  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, ctx.sender, itemKind).length > 0,
   spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
   find: (ctx, identity, lootId) => {
     const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;

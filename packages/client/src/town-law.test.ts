@@ -6,7 +6,7 @@ import { lockKeys } from './town-window.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
-const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, itemName: kind => kind.replaceAll('_', ' '), ...more });
+const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, inHand: 'empty', itemName: kind => kind.replaceAll('_', ' '), ...more });
 const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
   warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, ...more });
 const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
@@ -96,7 +96,7 @@ describe('the one who buys at night', () => {
 
 describe('a lock', () => {
   const chest = law.locked.find(({ id }) => id === 'smith_chest')!, before = { position: { x: chest.x * TILE / 16, y: chest.y * TILE / 16 }, low: true }, offers = (it: ReturnType<typeof screen>, at: TownView, who = before) => it.client.interactions(at, who, []).filter(({ kind }) => kind === 'town_lock');
-  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, ...more }), tools = view({ carries: () => 2 });
+  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, oiled: '', oiledTick: 0n, ...more }), withTools = (kind: string) => ['tension_iron', 'hook_pick', 'fork_pick'].includes(kind) ? 2 : 0, tools = view({ carries: withTools });
   it('is only tried without tools, and worked at with them, and only from the low walk', () => {
     const it = screen(record()); expect(offers(it, tools, { ...before, low: false })).toEqual([]); offers(it, view())[0]!.activate(); expect(it.calls.begin).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
     offers(it, tools)[0]!.activate(); expect(it.calls.begin).toHaveBeenCalledWith(chest.id); it.set(record({ takenGoods: [chest.id], takenDays: [DAY] })); expect(offers(it, tools)).toEqual([]);
@@ -109,11 +109,22 @@ describe('a lock', () => {
     it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
   });
   it('of a chest in the wild is offered to whoever stands upright, and the chest stands open for the rest of the day', () => {
-    const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: () => 2 }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];
+    const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: withTools }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];
     const it = screen(record()), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: (kind: string) => { if (kind.startsWith('wild_chest_')) pictures.push(kind); return {} as never; }, enqueue, own: null };
     expect(offers(it, there, upright)[0]!.prompt).toBe(`[E] Pick the lock of the ${wild.name.toLowerCase()}`); it.client.enqueue(there, scene); expect(pictures).toHaveLength(law.locked.filter(({ loot }) => loot !== undefined).length); expect(pictures.every(kind => kind.endsWith('_shut'))).toBe(true);
     it.set(record({ handGood: wild.id, handStage: 'easing' })); it.client.update(there, [], null); it.set(record({ takenGoods: [wild.id], takenDays: [DAY] })); it.client.update(there, [], null); expect(it.tell.mock.lastCall![0]).toContain('is open'); expect(it.sound).toHaveBeenLastCalledWith('open');
     expect(offers(it, there, upright)).toEqual([]); pictures.length = 0; it.client.enqueue(there, scene); expect(pictures).toContain(`wild_chest_${wild.lock}_open`);
+  });
+  it('opens with its own key, and is oiled first by whoever holds the flask', () => {
+    const wild = law.locked.find(({ key }) => key !== undefined)!, upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, it = screen(record()), named = wild.name.toLowerCase();
+    const prompt = (more: Partial<TownView>) => offers(it, view({ spaceId: 0, carries: withTools, ...more }), upright)[0]!;
+    prompt({ carries: kind => `item:${kind}` === wild.key ? 1 : 0 }).activate(); expect(it.calls.begin).toHaveBeenCalledExactlyOnceWith(wild.id);
+    expect([prompt({ carries: () => 1 }).prompt, prompt({ inHand: 'oil_flask' }).prompt]).toEqual([`[E] Open the ${named} with its key`, `[E] Oil the lock of the ${named}`]);
+    it.work(row({ lock: '', oiled: wild.id, oiledTick: 200n })); expect(prompt({ inHand: 'oil_flask' }).prompt).toBe(`[E] Pick the lock of the ${named}`); expect(prompt({ inHand: 'oil_flask', tick: 201 }).prompt).toBe(`[E] Oil the lock of the ${named}`);
+  });
+  it('says which pick works at it and how long that one lasts', () => {
+    const it = screen(working()); it.work(row({ slips: 20 })); it.client.update(tools, [], null); expect(it.shownLocks[0]!.picks).toContain('fork pick, 2 with you. This one lasts 4 more slips.');
+    it.client.update({ ...tools, inHand: 'hook_pick' }, [], null); expect(it.shownLocks.at(-1)!.picks).toContain('hook pick, 2 with you. This one lasts 2 more slips.');
   });
   it('says what was in it', () => { const it = screen(working()); it.work(row()); it.client.update(tools, [], null); it.set(record({ carriedGoods: ['smith_ring'], takenGoods: [chest.id, 'smith_ring'], takenDays: [DAY, DAY] })); it.work(row({ lock: '' })); it.client.update(tools, [], null); expect(it.tell.mock.lastCall![0]).toContain('ruby ring'); expect(it.lockWindow.isOpen).toBe(false); });
   it('is held with a key that is not a press on a button', () => {

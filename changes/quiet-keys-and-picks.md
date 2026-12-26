@@ -1,0 +1,5 @@
+- Chests in the wild have a key each. Keys are found in the other chests, open their own chest at once and without a sound, and are kept.
+- A Key Ring holds 24 keys in one place of the bag, and keys that are picked up go onto it by themselves. A Thief's Roll holds lock picks and tension irons.
+- Three more lock picks: the Fork Pick bears twice as many slips, the Lock Rake halves the slow way but can be heard, and the Whisper Pick is hardly heard and lasts ten locks. The one in your hand is the one you work with.
+- A lock can be oiled: hold an Oil Flask and press E. For a quarter of an hour a slip there is hardly heard.
+- The smith sells The Locksmith's Handbook. Drawings for the finer picks lie in chests in the wild.
