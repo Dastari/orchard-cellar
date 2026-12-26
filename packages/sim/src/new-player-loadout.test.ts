@@ -15,7 +15,7 @@ describe('authored new-player loadout planning', () => {
     expect(plan.definitionId).toBe('loadout:new_player');
     expect(plan.selectedSlot).toBe(0);
     expect(plan.equippedKind).toBe('axe');
-    // Exactly the cells the legacy global slots 0-5 addressed, and nothing else: vacant cells are not planned.
+    // Keep the six tools and supplies in place. The free pack goes in the next cell.
     expect(plan.selectedCell).toEqual({ container: 'hotbar', index: 0 });
     expect(plan.cells).toEqual([
       { container: 'hotbar', index: 0, itemKind: 'axe', quantity: 1, durability: 200, lit: true },
@@ -24,6 +24,7 @@ describe('authored new-player loadout planning', () => {
       { container: 'hotbar', index: 3, itemKind: 'watering_can', quantity: 1, durability: 160, lit: true },
       { container: 'hotbar', index: 4, itemKind: 'bow', quantity: 1, durability: 180, lit: true },
       { container: 'hotbar', index: 5, itemKind: 'arrow', quantity: 32, durability: 0, lit: true },
+      { container: 'hotbar', index: 6, itemKind: 'camp_pack', quantity: 1, durability: 0, lit: true },
     ]);
   });
 
@@ -176,7 +177,7 @@ it('plans the basic crafting guides only for a new character, without changing i
   const plan = planNewPlayerLoadout(registry, { existingCharacter: false, containerCapacity: inventoryContainerSlotCount });
   if (!plan.ok || !plan.apply) throw Error('missing new-player plan');
   expect(plan.knownRecipeIds).toEqual(['planks', 'sticks', 'axe', 'pickaxe', 'hoe', 'shovel', 'workbench', 'compost_from_dregs']);
-  expect(plan.cells).toHaveLength(6);
+  expect(plan.cells).toHaveLength(7);
   expect(planNewPlayerLoadout(registry, { existingCharacter: true, containerCapacity: inventoryContainerSlotCount })).toEqual({ ok: true, apply: false, cells: [] });
   const recipes = new Map(registry.recipes); recipes.delete('recipe:workbench');
   expect(planNewPlayerLoadout({ ...registry, recipes }, { existingCharacter: false, containerCapacity: inventoryContainerSlotCount })).toEqual({ ok: false, code: 'loadout_recipe_invalid' });

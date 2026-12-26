@@ -125,6 +125,7 @@ import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
 import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
+import ChangeIslandCampReducer from "./change_island_camp_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseFarmVisitorsReducer from "./choose_farm_visitors_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
@@ -443,6 +444,7 @@ import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
+import OwnCampHistoryRow from "./own_camp_history_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSheetsRow from "./own_character_sheets_table";
@@ -477,6 +479,7 @@ import OwnInnBoardRow from "./own_inn_board_table";
 import OwnInventoryCursorRow from "./own_inventory_cursor_table";
 import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
+import OwnIslandCampRow from "./own_island_camp_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnLettersRow from "./own_letters_table";
 import OwnLocalStandingRow from "./own_local_standing_table";
@@ -1842,6 +1845,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnBookbindingJobsRow),
+  ownCampHistory: __table({
+    name: 'own_camp_history',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCampHistoryRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [
@@ -2080,6 +2090,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnInventorySlotsRow),
+  ownIslandCamp: __table({
+    name: 'own_island_camp',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnIslandCampRow),
   ownKnownRecipes: __table({
     name: 'own_known_recipes',
     indexes: [
@@ -2805,6 +2822,7 @@ const reducersSchema = __reducers(
   __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
+  __reducerSchema("change_island_camp", ChangeIslandCampReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_farm_visitors", ChooseFarmVisitorsReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),

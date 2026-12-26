@@ -1,3 +1,4 @@
+import { MAP_FEATURE_KINDS } from './map-feature-kinds.js';
 import {
   TERRAIN_SURFACE_FAMILY_IDS,
   type TerrainSurfaceFamilyId,
@@ -34,7 +35,7 @@ export const MAP_SURFACE_KINDS = [
 ] as const;
 export type MapSurfaceKind = typeof MAP_SURFACE_KINDS[number];
 
-export const MAP_FEATURE_KINDS = ['none', 'path', 'river', 'farmland'] as const;
+export { MAP_FEATURE_KINDS };
 export type MapFeatureKind = typeof MAP_FEATURE_KINDS[number];
 
 export const MAP_COLLISION_OVERRIDES = ['inherit', 'force_block', 'force_walk'] as const;

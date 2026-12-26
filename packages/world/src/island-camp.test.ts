@@ -1,0 +1,187 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('spacetimedb/server', () => {
+  const column: object = new Proxy({}, { get: () => () => column });
+  return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
+});
+import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
+import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
+import { memoryTable } from './memory-table.fixture.js';
+import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, type CampServices } from './island-camp.js';
+
+const person = (name: string) => ({ toHexString: () => name, isEqual: (other: unknown) => other === name || String(other) === name, toString: () => name });
+const owner = person('owner'), friend = person('friend'), visitor = person('visitor');
+const registry = bootstrapContentRegistry();
+function world() {
+  const chunk = { by_chunk: (row: Record<string, unknown>) => [row['spaceId'], row['chunkX'], row['chunkY']] };
+  const db = {
+    player_public: memoryTable('identity'), world_npc: memoryTable('id', chunk), world_resource: memoryTable('id', chunk),
+    world_item: memoryTable('id', chunk), world_clock: memoryTable('id'), station_fire: memoryTable('placeableId'),
+    player_position: memoryTable('identity', chunk), blocked_tool: memoryTable('slot'), world_chunk_shadow: memoryTable('spaceId'), homestead: memoryTable('spaceId'),
+    space_portal: memoryTable('kind'), world_chest: memoryTable('id', chunk), world_soil: memoryTable('id', chunk), world_hive: memoryTable('id', chunk),
+    player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id', chunk),
+    player_party_member: memoryTable('identity'), borrowed_station: memoryTable('placeableId'),
+    active_placeable: memoryTable('identity', { by_placeable: row => row['placeableId'] }),
+  };
+  const as = (sender = owner, now = 1n) => ({ db, sender, databaseIdentity: owner, timestamp: { microsSinceUnixEpoch: now } }) as never;
+  db.world_chunk_shadow.insert({ spaceId: 0, revision: 1 });
+  db.island_camp.insert({ id: 1n, identity: owner, tileX: 30, tileY: 40 });
+  const kit = CAMP_PIECES.map(([kind], i) => db.world_placeable.insert({ id: campPieceId(1n, i), kind, placedBy: owner }));
+  const piece = (name: string) => kit.find(row => row['kind'] === name)! as never;
+  const returns: string[] = [];
+  const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
+  const services: CampServices = {
+    ground: () => ({ manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never),
+    regions: () => [], words: () => () => undefined,
+    reserved: (_ctx, x, y) => survivalLandmarkRoleReservedAt(activeSurvivalLandmarks(registry, 0), 'wildlife_feed', x, y),
+    registry: () => registry, soilId: (space, x, y) => [space, x, y].join('/'),
+    returnBed: (_ctx, who, id) => returns.push(who + '/' + id),
+    returnGoods(_ctx, who, place, remove) {
+      returns.push(who + '/' + place.kind);
+      if (remove) db.world_placeable.id.delete(place.id);
+    },
+  };
+  return { db, as, piece, services, returns };
+}
+
+function standing(identity: typeof visitor, x: number, y: number) {
+  return { identity, spaceId: 0, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .875) * TILE_SIZE_FIXED,
+    chunkX: Math.floor(x / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(y / SURVIVAL_CHUNK_TILES) };
+}
+
+describe('island loans', () => {
+  it('opens the chosen tool site as soon as its visitor logs out without moving', () => {
+    const { db, as, services } = world();
+    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
+    db.player_position.insert(standing(visitor, 300, 302));
+    db.player_public.insert({ identity: visitor, online: true });
+    lendTools(as(), services);
+    expect(db.world_placeable.id.find(publicToolId(27))).toBeNull();
+    db.player_public.id.update({ identity: visitor, online: false });
+    lendTools(as(), services);
+    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ tileX: 300, tileY: 302 });
+    expect(db.blocked_tool.all()).toHaveLength(0);
+  });
+
+  it('keeps occupied ground clear while a visitor is present and accepts the same pitch after logout', () => {
+    const { db, as, services } = world();
+    changeCamp(as(), services, true);
+    db.world_clock.insert({ id: 0, authorityTick: 1n });
+    db.player_position.insert(standing(owner, 480, 363));
+    db.player_public.insert({ identity: owner, online: true });
+    db.player_position.insert({ ...standing(visitor, 478, 360), shroud: 3 });
+    db.player_public.insert({ identity: visitor, online: true });
+    const pitch = () => changeCamp(as(), services, false, { tileX: 480, tileY: 360 });
+    expect(pitch).toThrow('camp_occupied');
+    expect(db.island_camp.all()).toHaveLength(0);
+    db.player_public.id.update({ identity: visitor, online: false });
+    pitch();
+    expect(db.island_camp.all()).toHaveLength(1);
+    expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
+  });
+
+  it('fits the full catalogue outside the real doors and reserved farmyard, and never replaces existing tools', () => {
+    const { db, as, services } = world();
+    for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
+      db.space_portal.insert({ kind: portal.portalKind, fromSpace: 0, fromTileX: portal.fromTileX, fromTileY: portal.fromTileY });
+    }
+    lendTools(as(), services);
+    const before = db.world_placeable.all();
+    for (const [slot, , kind] of PUBLIC_TOOLS) expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind });
+    lendTools(as(), services);
+    expect(db.world_placeable.all()).toEqual(before);
+  });
+
+  it('does not reopen a blocked site until its neighbours or the map change', () => {
+    const { db, as, services } = world();
+    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
+    const ground = vi.fn(services.ground), reserved = vi.fn(() => true);
+    const sweep = () => lendTools(as(), { ...services, ground, reserved });
+    sweep();
+    const first = reserved.mock.calls.length;
+    expect(first).toBe(1);
+    for (let i = 0; i < 50; i++) sweep();
+    expect(ground).toHaveBeenCalledTimes(1);
+    expect(reserved).toHaveBeenCalledTimes(first);
+    db.world_chunk_shadow.id.update({ spaceId: 0, revision: 2 });
+    sweep();
+    expect(ground).toHaveBeenCalledTimes(2);
+    db.homestead.insert({ spaceId: 99, overworldTileX: 301, overworldTileY: 303 });
+    reserved.mockReturnValue(false);
+    sweep();
+    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ kind: 'fermentation_cask' });
+    expect(db.blocked_tool.all()).toHaveLength(0);
+  });
+
+  it('checks party membership again on use, and keeps strangers out of the chest and the beds', () => {
+    const { db, as, piece } = world();
+    const chest = piece('chest');
+    for (const identity of [owner, friend]) db.player_party_member.insert({ identity, partyId: 1n });
+    expect(mayWorkHere(as(owner), chest)).toBe(true);
+    expect(mayWorkHere(as(friend), chest)).toBe(true);
+    expect(() => requireLoanAccess(as(visitor), chest)).toThrow('camp_private');
+    expect(mayWorkHere(as(visitor), piece('workbench'))).toBe(false);
+    expect(mayWorkHere(as(visitor), piece('campfire'))).toBe(true);
+    db.player_party_member.restore(new Map());
+    expect(mayWorkHere(as(friend), chest)).toBe(false);
+    expect(campSoilAllowed(as(owner), 30, 42)).toBe(true);
+    expect(campSoilAllowed(as(visitor), 30, 42)).toBe(false);
+    expect(campSoilAllowed(as(owner), 30, 40)).toBe(false);
+    expect(campSoilAllowed(as(visitor), 30, 43)).toBe(true);
+  });
+
+  it('closes competing windows on the first deposit and gives the public tool back empty', () => {
+    const { db, as, services, returns } = world();
+    const id = publicToolId(26);
+    const tool = db.world_placeable.insert({ id, kind: 'fruit_press' }) as never;
+    for (const identity of [owner, visitor]) db.active_placeable.insert({ identity, placeableId: id });
+    reserveBatch(as(visitor), tool, false);
+    expect(db.active_placeable.all().map(row => row['identity'])).toEqual([visitor]);
+    expect(() => requireLoanAccess(as(owner), tool)).toThrow('station_in_use');
+    expect(() => reserveBatch(as(owner), tool, true)).toThrow('station_in_use');
+    reserveBatch(as(visitor), tool, true);
+    expect(mayWorkHere(as(owner), tool)).toBe(true);
+    reserveBatch(as(owner), tool, false);
+    expireLoans(as(visitor, CAMP_OFFLINE_MICROS + 1n), services);
+    expect(returns).toEqual(['owner/fruit_press']);
+    expect(db.world_placeable.id.find(id)).toEqual(tool);
+    expect(mayWorkHere(as(visitor), tool)).toBe(true);
+  });
+
+  it('packs exactly once after a day away, returning a visiting cook’s food separately and leaving old stations alone', () => {
+    const { db, as, piece, services, returns } = world();
+    const old = db.world_placeable.insert({ id: 45n, kind: 'furnace', placedBy: owner });
+    db.player_rest.insert({ identity: owner, awaySinceMicros: 10n });
+    reserveBatch(as(visitor, 11n), piece('campfire'), false);
+    expireLoans(as(visitor, CAMP_OFFLINE_MICROS + 9n), services);
+    expect(returns).toEqual([]);
+    expireLoans(as(visitor, CAMP_OFFLINE_MICROS + 10n), services);
+    expireLoans(as(visitor, CAMP_OFFLINE_MICROS + 20n), services);
+    expect(db.world_placeable.all()).toEqual([old]);
+    expect(db.island_camp.all()).toEqual([]);
+    expect(db.borrowed_station.all()).toEqual([]);
+    expect(returns).toEqual(['owner/camp_bedroll', 'visitor/campfire', 'owner/chest', 'owner/workbench', 'owner/furnace', 'owner/camp_tent', 'owner/camp_stump_seat',
+      'owner/0/29/42', 'owner/0/30/42', 'owner/0/31/42']);
+  });
+
+  it('only packs the caller’s pitch and never times out an online character', () => {
+    const { db, as, services } = world();
+    expireLoans(as(visitor, 10n * CAMP_OFFLINE_MICROS), services);
+    expect(() => changeCamp(as(visitor), services, true)).toThrow('camp_not_pitched');
+    expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
+    changeCamp(as(owner), services, true);
+    expect(db.world_placeable.all()).toHaveLength(0);
+  });
+
+  it('keeps named and unnamed quest stops and personal scene objects free', () => {
+    const keep = questGround({ ...registry, places: new Map(), quests: new Map([['quest:test', { stages: [{
+      goals: [{ kind: 'location', spaceId: 0, x: 11.5 * TILE_SIZE_FIXED, y: 12.5 * TILE_SIZE_FIXED, radiusFixed: 2 * TILE_SIZE_FIXED }],
+      shows: [{ kind: 'thing', spaceId: 0, tileX: 6, tileY: 7 }],
+    }] }]]) } as never, () => undefined);
+    expect(keep(11, 13)).toBe(true);
+    expect(keep(6, 7)).toBe(true);
+    expect(keep(3, 3)).toBe(false);
+    const at = registry.places.get('place:bob_farm')!.at;
+    expect(questGround(registry, () => undefined)(at.tileX, at.tileY)).toBe(true);
+  });
+});

@@ -95,6 +95,22 @@ describe('forbidden moves are refused and change nothing', () => {
 });
 
 describe('everything else goes on as before', () => {
+  it('retries waiting camp goods after dropping an item from a full bag', () => {
+    const w = world();
+    for (const [area, count] of [['hotbar', 10], ['backpack', 8]] as const) {
+      for (let i = 0; i < count; i++) w.give(alice, area, i, { itemKind: 'stone' });
+    }
+    w.wait(alice, { itemKind: 'furnace' });
+    const drain = () => w.call(alice, 'applyPlayerOverflowDrain', alice, w.call(alice, 'planPlayerOverflowDrain', alice));
+    drain();
+    expect(w.db.inventory_overflow_retry.all()).toHaveLength(1);
+    w.call(alice, 'dropSelected');
+    expect(w.db.inventory_overflow_retry.all()).toHaveLength(0);
+    drain();
+    drain();
+    expect(w.db.inventory_overflow.all()).toHaveLength(0);
+    expect(w.db.player_container_cell.all().filter(row => row['itemKind'] === 'furnace')).toMatchObject([{ quantity: 1 }]);
+  });
   it('moves empty bags, chests and boats like any other goods', () => {
     const w = world(true); w.open(alice, CHEST);
     w.give(alice, 'hotbar', 0, { itemKind: 'backpack' }); w.give(alice, 'hotbar', 1, { itemKind: 'chest', quantity: 9 }); w.give(alice, 'hotbar', 2, { itemKind: 'boat' });

@@ -219,6 +219,12 @@ export const BenchWork = __t.object("BenchWork", {
 });
 export type BenchWork = __Infer<typeof BenchWork>;
 
+export const BlockedTool = __t.object("BlockedTool", {
+  slot: __t.u32(),
+  neighbours: __t.string(),
+});
+export type BlockedTool = __Infer<typeof BlockedTool>;
+
 export const BoardDone = __t.object("BoardDone", {
   id: __t.string(),
   account: __t.identity(),
@@ -250,6 +256,13 @@ export const BookbindingJob = __t.object("BookbindingJob", {
 });
 export type BookbindingJob = __Infer<typeof BookbindingJob>;
 
+export const BorrowedStation = __t.object("BorrowedStation", {
+  placeableId: __t.u64(),
+  identity: __t.identity(),
+  touched: __t.u64(),
+});
+export type BorrowedStation = __Infer<typeof BorrowedStation>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -266,6 +279,11 @@ export const CalendarPace = __t.object("CalendarPace", {
   dayMinutes: __t.u16(),
 });
 export type CalendarPace = __Infer<typeof CalendarPace>;
+
+export const CampHistory = __t.object("CampHistory", {
+  identity: __t.identity(),
+});
+export type CampHistory = __Infer<typeof CampHistory>;
 
 export const CellarDigProgress = __t.object("CellarDigProgress", {
   id: __t.string(),
@@ -1129,6 +1147,14 @@ export const InventorySlot = __t.object("InventorySlot", {
 });
 export type InventorySlot = __Infer<typeof InventorySlot>;
 
+export const IslandCamp = __t.object("IslandCamp", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+});
+export type IslandCamp = __Infer<typeof IslandCamp>;
+
 export const KnownCrime = __t.object("KnownCrime", {
   id: __t.u64(),
   identity: __t.identity(),
@@ -1614,6 +1640,9 @@ export type OwnBookbindingJobRecord = __Infer<typeof OwnBookbindingJobRecord>;
 export const OwnBookbindingJobs = __t.object("OwnBookbindingJobs", {});
 export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
 
+export const OwnCampHistory = __t.object("OwnCampHistory", {});
+export type OwnCampHistory = __Infer<typeof OwnCampHistory>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1801,6 +1830,9 @@ export type OwnInventoryOverflow = __Infer<typeof OwnInventoryOverflow>;
 
 export const OwnInventorySlots = __t.object("OwnInventorySlots", {});
 export type OwnInventorySlots = __Infer<typeof OwnInventorySlots>;
+
+export const OwnIslandCamp = __t.object("OwnIslandCamp", {});
+export type OwnIslandCamp = __Infer<typeof OwnIslandCamp>;
 
 export const OwnKnownRecipes = __t.object("OwnKnownRecipes", {});
 export type OwnKnownRecipes = __Infer<typeof OwnKnownRecipes>;

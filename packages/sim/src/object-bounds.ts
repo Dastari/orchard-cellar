@@ -1,3 +1,4 @@
+import { isCampPiece } from './island-camp.js';
 /** Where drawn objects stand on the ground.
  *
  * `packages/assets/content/object-bounds.json` states, for each drawing, the
@@ -296,6 +297,11 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
     const asset = definitions[at]?.components.overrides?.some(({ sprite: other }) => other?.asset !== undefined) === true
       ? resolveObjectDefinitionAppearance(definitions[at]!, { open: row.open, ...storedState(row) }).sprite?.asset : sprite?.asset;
     const bounds = asset === undefined ? null : objectBounds(asset);
+    // The travel tent has no rear room. The island tent’s guy ropes extend past the
+    // north edge of the pitch, but only the canvas inside the pitch has solid feet.
+    if (bounds && row.kind === 'camp_tent' && row.id !== undefined && isCampPiece(row.id)) {
+      return footObstacles(bounds.feet.map(([l, t, r, b]) => [l, Math.max(t, -32), r, b]), row.tileX, row.tileY);
+    }
     if (bounds !== null) return [...footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!)),
       ...(sprite!.parts ?? []).flatMap(part => part.flat === true ? [] : footObstacles(objectBounds(part.asset)?.feet ?? [], row.tileX, row.tileY - (part.rowsBack ?? 0)))];
     // Unavailable content stays solid rather than opening a passage.

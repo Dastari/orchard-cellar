@@ -1,0 +1,1 @@
+Select your free Camp Pack and press F in a clearing. Face your bedroll to sleep or pack up. Your things come back to you. Borrow tools in town before buying a farm. On open worlds, put new stations on your farm. Existing stations stay where they are.

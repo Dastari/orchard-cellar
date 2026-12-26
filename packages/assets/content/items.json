@@ -2964,6 +2964,25 @@
     }
   },
   {
+    "id": "item:camp_pack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Camp Pack",
+    "icon": {
+      "asset": "item_cf_backpack"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.camp_pack",
+      "trade.unsellable"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    },
+    "droppable": false
+  },
+  {
     "id": "item:campfire",
     "kind": "item",
     "schemaVersion": 1,
