@@ -32,6 +32,8 @@ import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
 import { MachineWindowHost, workshopSubject, type MachineSubject } from './machine-window.js';
 import { nearestInReach, tilesAway } from './content/station-labels.js';
+import { cropCalendarOffsetForSnapshot } from './content/timing-clock.js';
+import { DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { WORKSHOP_MENU, workshopMenu } from './workshop-panel.js';
 import { DockMenuHost, type DockSubject } from './dock-menu.js';
 import {
@@ -266,8 +268,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   function openStaff() {
     if (!enterprise.openModal()) say(enterprise.lastError ?? 'Workshop staff data is still loading.');
   }
+  let dayMinutes = DAY_MINUTES;
   const enterprise = new EnterpriseOverlayHost({
     host,
+    dayMinutes: () => dayMinutes,
     sendCommand: (commandJson) => {
       if (typeof network.enterpriseCommand !== 'function') {
         return Promise.reject(new Error('Workshop staff controls are unavailable on this connection.'));
@@ -403,6 +407,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       actor = id;
     }
     camera = cam;
+    dayMinutes = dayMinutesOf(cropCalendarOffsetForSnapshot(snapshot));
     if (hills?.ground !== ground) hills = { ground, heights: landHeights(ground) };
     rail.heights = hills.heights;
     standing = { x: player.x, y: player.y };

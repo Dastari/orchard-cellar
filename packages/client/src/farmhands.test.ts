@@ -36,6 +36,11 @@ describe('what E offers at the hut', () => {
     expect(offered[0]!.x).toBeGreaterThan(door.x); expect(offered[1]!.x).toBeLessThan(door.x); expect(use('hut-work')).toBe('work 1 water'); expect(use('hut-pay')).toBe('pay 1');
     const full = look({ hands: [hand({ purse: wage * rules.mostDays })] }); expect(full.use('hut-pay')).toBe(`The wage is paid for ${rules.mostDays} days.`);
   });
+  it('on a longer day the box says how long the work goes on, not how many days', () => {
+    const paid = (purse: number) => look({ dayMinutes: 200, hands: [hand({ purse })] });
+    expect(paid(0).prompts[1]).toBe(`[E] Pay for about 21 minutes of work: ${wage} bronze`); expect(paid(wage * rules.mostDays).prompts[1]).toContain('Pay for');
+    expect(paid(wage * 13).use('hut-pay')).toBe('The wage is paid for about 4.5 hours of work.');
+  });
   it('nothing from afar, and the truth about a hut nobody lives in', () => {
     expect(look({ player: { x: door.x + 9 * TILE_SIZE_FIXED, y: door.y } }).prompts).toEqual([]); expect(look({ spaceId: 11 }).prompts).toEqual([]);
     expect(look({ hands: [] }).use('hut:')).toContain(`${rules.mostHands} hands`);
