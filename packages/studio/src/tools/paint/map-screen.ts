@@ -389,7 +389,7 @@ export class MapScreen {
       ui.flex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [ui.studio.picture({ label: name, picture: () => walkSwatch(area), layout: { width: uiFixed(14), height: uiFixed(12) } }), ui.text(name, { role: 'header', layout: { width: uiFixed(56), height: uiFixed(12) } }), studio.quiet(words, { layout: { height: uiFixed(12) } })])) })]));
     const right = this.#right(); if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
     // In the game the frame itself shows what went live, with the press that takes it back.
-    const { news } = app.roomEditor, content = this.privacy.open && news && !app.roomEditor.panel && !(app.game && news.state === 'ready') ? news : null;
+    const news = this.privacy.open ? app.roomEditor.news : null, content = news && !app.roomEditor.panel && !(app.game && news.state === 'ready') ? news : null;
     const chosen = this.#shownPlaces()[session.chosenPlace];
     if (chosen && this.panel === null && this.curtain === null) { const count = this.#shownPlaces().length;
       floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 300) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.fault', state: 'needs', width: 300, title: count > 1 ? `${session.chosenPlace + 1} of ${count}: this place is not right yet` : 'This place is not right yet', words: chosen.words,
