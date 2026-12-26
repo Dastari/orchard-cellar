@@ -1,6 +1,6 @@
 import { steadyCalendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { table, t } from 'spacetimedb/server';
-import { cropGrowthAt, type CropDefinition } from '@orchard/sim/crops';
+import { cropGrowthAt, winterCover, type CropDefinition } from '@orchard/sim/crops';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { runtimeMaxStack, runtimeResourceDefinition } from '@orchard/sim/content/runtime';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
@@ -109,7 +109,7 @@ export function keepFarmhands(services: FarmhandServices, ctx: Context, spaceId:
 const middle = (tile: number): number => tile * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
 const growthOf = (services: FarmhandServices, ctx: Context, crop: Row<'world_crop'>, soil: Row<'world_soil'>, definition: CropDefinition, tick: bigint) =>
   cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
-    services.wateredByItself(ctx, crop.spaceId, crop.tileX, crop.tileY), services.calendarOffset(ctx), services.greenhouse(ctx, crop.spaceId));
+    services.wateredByItself(ctx, crop.spaceId, crop.tileX, crop.tileY), services.calendarOffset(ctx), winterCover(services.greenhouse(ctx, crop.spaceId), crop));
 /** A hand never brings in the finest: the best stars are the farmer's own. */
 const labelOf = (registry: ContentRegistry, itemKind: string, stars: number, most: number): string =>
   takesStars(registry, itemKind) ? writeLabel({ stars: Math.min(stars, most) }) ?? '' : '';
@@ -180,7 +180,7 @@ const carried = (row: FarmhandState): ItemStack | null => row.carryCount < 1 ? n
 function cropLabel(services: FarmhandServices, ctx: Context, crop: Row<'world_crop'>, soil: Row<'world_soil'>, definition: CropDefinition, tick: bigint): string {
   const registry = services.registry(ctx);
   return labelOf(registry, definition.harvestItemKind, cropStars(registry, {
-    definition, plantedAtTick: crop.plantedAtTick, growthTicks: crop.growthTicks, growthUpdatedAtTick: crop.growthUpdatedAtTick, composted: crop.composted,
+    definition, plantedAtTick: crop.plantedAtTick, growthTicks: crop.growthTicks, growthUpdatedAtTick: crop.growthUpdatedAtTick, composted: crop.composted, strawAtTick: crop.strawAtTick,
     watered: soil.watered, wateredAtTick: soil.wateredAtTick, automaticallyWatered: services.wateredByItself(ctx, crop.spaceId, crop.tileX, crop.tileY),
     calendarOffsetTicks: services.calendarOffset(ctx), greenhouse: services.greenhouse(ctx, crop.spaceId), land: services.landKind(ctx, crop.spaceId, crop.tileX, crop.tileY),
     farmingLevel: 0, authorityTick: tick,

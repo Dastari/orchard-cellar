@@ -101,6 +101,25 @@ export const WEATHER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<v
     const seen = await wander(stage, who, ahead, 8000), { profile } = await tools.send('Profiler.stop');
     await writeFile(join(stage.out, 'rain.cpuprofile'), JSON.stringify({ ...profile, frames: seen.length }));
   },
+  /** RAIN_PLACES as above: the moment in which rain begins over dry land. All squares, roofs and hills in sight get wet at once then. In turns with the same
+   * stretch of time without rain, RAIN_TIMES times. */
+  async rainbegins(stage) {
+    const who = await stage.join(`Beg${Date.now().toString(36).slice(-4)}`), told: object[] = []; await who.look(Number(process.env['WEATHER_ZOOM'] ?? 2));
+    for (const [name, x, y] of placesOf(process.env['RAIN_PLACES'] ?? 'quay=194,408')) {
+      await near(who, x, y);
+      for (let turn = 0; turn < Number(process.env['RAIN_TIMES'] ?? 3); turn += 1) for (const begins of [false, true]) {
+        // Dry land at an hour in which rain, once it is switched on, is a downpour: so the clock does not jump when it begins.
+        await rain(stage, null, NOON); await stage.owner.world.connection.reducers.setWorldTime({ calendarTick: momentOf('downpour', NOON) }); await stage.sleep(2500);
+        await who.page.evaluate(WATCH); await stage.sleep(3000); const from = await who.page.evaluate('window.__rainSeen.length') as number;
+        if (begins) { const refused = await stage.owner.trySetWeather('rain'); if (refused !== null) throw new Error(refused); }
+        await stage.sleep(7000); const seen = (await who.page.evaluate('(window.__rainWatch = null, window.__rainSeen)') as number[][]).slice(2), after = seen.slice(from), before = seen.slice(0, from);
+        const of = (rows: number[][]) => Object.fromEntries([...PARTS, 'frame', 'apart'].map((id, at) => { const values = rows.map(one => one[at]!); return [id, [part(values, .5), part(values, .95), part(values, 1)]]; }));
+        told.push({ name, begins, load: Math.round(loadavg()[0]!), frames: seen.length, before: of(before), after: of(after) }); console.log(JSON.stringify(told.at(-1)));
+      }
+      await who.shot(`begins-${name}`);
+    }
+    await writeFile(join(stage.out, 'rainbegins.json'), JSON.stringify(told, null, 1));
+  },
   /** RAIN_ROADS=x,y,KeyD;x,y,KeyA: the cost of walking and riding there, dry and in the rain, RAIN_TIMES times back to back, with the load of the computer
    * beside it. RAIN_WEBGL=1: the other way of drawing. */
   async rainroads(stage) {
