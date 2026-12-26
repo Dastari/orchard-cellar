@@ -59,7 +59,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const collision={width,height:width,blocked,elevations,obstacles:[]};
   let policy:sim.CombatRegionPolicy|undefined=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
   const counted:string[]=[];
-  const scopeQueries:unknown[]=[];let collisionBuilds=0,waterBuilds=0;
+  const scopeKeys:string[]=[];const scopeQueries:unknown[]=[];let collisionBuilds=0,waterBuilds=0;
   const scoped=()=>({by_chunk:{filter:(scope:unknown)=>{scopeQueries.push(scope);return [];}}});
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
@@ -74,11 +74,11 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
+  const api=production({...sim,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),MISSED_OUTDOOR_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},mapThingsNear:()=>[],
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},
-    collisionForSpace:()=>{collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
+    collisionForSpace:(_ctx:unknown,_space:number,_actor:unknown,rows?:{chunkScope:Set<string>})=>{if(rows)scopeKeys.push(...rows.chunkScope);collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
     chunkAt:(value:number)=>Math.floor(value/(unit*16)),parseNpcFacing:(value:string)=>value,requireAuthorizedSender:()=>{},stepCommittedRogueAttack:()=>true,
     updateWorldNpc:(_ctx:unknown,row:Row)=>db.world_npc.id.update(row),console:{warn:()=>{}},
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
@@ -92,7 +92,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const noises:object[]=[];
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}),{noises:noises as never});
-  return {noises,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {noises,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeKeys,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -108,6 +108,7 @@ describe('outdoor population authority',()=>{
   it('gathers resource collision by bounded chunk keys once for a whole population tick',()=>{
     const f=fixture(false,true);f.spawn();
     expect(f.collisionBuilds()).toBe(1);
+    expect(f.scopeKeys).toContain('42:12'); // Static terrain buckets and live rows agree (BUG-234).
     expect(f.scopeQueries.length).toBeGreaterThan(0);expect(f.scopeQueries.length).toBeLessThan(400);
     for(const query of f.scopeQueries){
       expect(Array.isArray(query)).toBe(true);expect(query).toHaveLength(3);
@@ -216,6 +217,55 @@ describe('outdoor population authority',()=>{
     expect(f.camp().phase).toBe('active');expect(f.camp().activated).toBe(false);
     expect(f.db.enemy_attack.rows.size).toBe(0);
   });
+  it('shares two searches a tick and remembers a fenced-off destination for a second (BUG-234)',()=>{
+    const f=fixture();f.spawn();const definition=sim.HEARTH_ENCOUNTERS[0]!,u=f.unit;
+    const target={x:678.5*u,y:206.5*u},npc={id:9n,x:674.5*u,y:206.5*u,homeX:675.5*u,homeY:206.5*u};
+    for(let x=677;x<=679;x++)for(let y=205;y<=207;y++)if(x!==678||y!==206)f.collision.blocked[y*832+x]=1;
+    const find=(id:bigint,budget:{tick:bigint;left:number},x=npc.x)=>f.api.outdoorReturnWaypoint({...npc,id,x},definition,f.policy(),f.collision,target,budget);
+    const first={tick:100n,left:2};
+    for(const id of [9n,10n,11n])expect(find(id,first)).toBeNull();
+    expect(first.left).toBe(0);
+    const later={tick:101n,left:2};
+    expect(find(9n,later)).toBeNull();expect(later.left).toBe(2);
+    expect(find(11n,later)).toBeNull();expect(later.left).toBe(1);
+    expect(find(10n,later,npc.x+u)).toBeNull();expect(later.left).toBe(0);
+    const retry={tick:100n+BigInt(sim.AUTHORITY_HZ),left:2};
+    expect(find(9n,retry)).toBeNull();expect(retry.left).toBe(1);
+  });
+  it('can step out of a footprint but cannot go deeper into it (BUG-234)',()=>{
+    const f=fixture(),u=f.unit,definition=sim.HEARTH_ENCOUNTERS[0]!,from={x:678.5*u,y:206.5*u};
+    (f.collision.obstacles as sim.CollisionObstacle[]).push({left:from.x+u/8,right:from.x+u,top:from.y-u,bottom:from.y});
+    const step=(dx:number)=>f.api.outdoorMovementAllowed(f.policy(),definition,from,{x:from.x+dx,y:from.y},f.collision);
+    expect(step(-u/16)).toBe(true);
+    expect(step(u/16)).toBe(false);
+  });
+  it('walks home and lets the reset clock run when a challenger is fenced in (BUG-234)',()=>{
+    const f=fixture();f.spawn();const id=8_900_000_000_064n,encounterId='cinder-caldera-warden',u=f.unit;
+    const player={...f.player,x:721.5*u,y:120.5*u};
+    f.db.player_position.identity.update(player);
+    f.api.activateOutdoorEncounter(f.ctx,{encounterId});
+    const behind={...player,y:123.5*u};
+    f.db.player_position.identity.update(behind);
+    for(let x=720;x<=722;x++)for(let y=122;y<=124;y++)if(x!==721||y!==123)f.collision.blocked[y*832+x]=1;
+    const npc=f.db.world_npc.id.find(id)!;
+    f.db.world_npc.id.update({...npc,x:722.5*u});
+    f.tick(40n,[behind]);
+    expect(f.db.world_npc.id.find(id)?.wanderDirection).toBe('returning');
+    expect(Number(f.db.world_npc.id.find(id)?.x)).toBeLessThan(722.5*u);
+    f.tick(41n,[behind]);
+    expect(f.camp(encounterId).lastTargetTick).toBe(40n);
+  });
+  it('routes a chase around a pillar without replacing the way home (BUG-234)',()=>{
+    const f=fixture();f.spawn();const definition=sim.HEARTH_ENCOUNTERS[0]!,unit=f.unit;
+    const npc={id:8_900_000_000_000n,x:678.5*unit,y:206.5*unit,homeX:679.5*unit,homeY:206.5*unit};
+    const target={x:676.5*unit,y:206.5*unit};
+    (f.collision.obstacles as sim.CollisionObstacle[]).push({left:677*unit,right:678*unit-1,top:205*unit,bottom:207*unit-1});
+    const next=f.api.outdoorReturnWaypoint(npc,definition,f.policy(),f.collision,target);
+    expect(next).not.toBeNull();
+    expect(next.y).not.toBe(npc.y);
+    expect(f.api.outdoorMovementAllowed(f.policy(),definition,npc,next,f.collision)).toBe(true);
+    expect(f.api.outdoorReturnWaypoint(npc,definition,f.policy(),f.collision)).toEqual({x:npc.homeX,y:npc.homeY});
+  });
   it('returns around a wall using a bounded route that temporarily moves away from home',()=>{
     const f=fixture();f.spawn();const definition=sim.HEARTH_ENCOUNTERS[0]!;
     for(let y=200;y<=207;y++)f.collision.blocked[y*832+677] = 1;
@@ -291,6 +341,19 @@ describe('outdoor population authority',()=>{
     }
     expect(f.api.stepCommittedRogueAttack(f.ctx,f.db.world_npc.id.find(npc.id),f.db.enemy_attack.npcId.find(npc.id),124n,f.collision,{players:[target],policy:f.policy(),definition})).toBe(false);
     expect(f.db.enemy_attack.npcId.find(npc.id)).toBeNull();
+  });
+  it('keeps the awakened guardian looking for a way around cover without shooting through it (BUG-234)',()=>{
+    const f=fixture();f.spawn();const id=8_900_000_000_064n,encounterId='cinder-caldera-warden';
+    const player={...f.player,x:721.5*f.unit,y:120.5*f.unit};
+    f.db.player_position.identity.update(player);
+    f.api.activateOutdoorEncounter(f.ctx,{encounterId});
+    (f.collision.obstacles as sim.CollisionObstacle[]).push({left:721*f.unit,right:722*f.unit-1,top:119*f.unit,bottom:120*f.unit-1});
+    const behind={...player,y:122.5*f.unit};
+    f.db.player_position.identity.update(behind);
+    f.tick(600n,[behind]);
+    expect(f.camp(encounterId)).toMatchObject({phase:'active',activated:true,lastTargetTick:600n});
+    expect(f.db.enemy_attack.npcId.find(id)).toBeNull();
+    expect(f.db.world_npc.id.find(id)).toMatchObject({moving:true,wanderDirection:'pursuing'});
   });
   it.each([41n,57n,67n])('defers a Warden threshold crossed at tick %s until the committed recovery ends',crossingTick=>{
     const f=fixture(true);f.spawn();const id=8_900_000_000_064n,encounterId='cinder-caldera-warden';

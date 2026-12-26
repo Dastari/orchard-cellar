@@ -313,3 +313,9 @@ describe('the world', () => {
     expect(source).toContain("if (low && sprinting) throw new SenderError('invalid_gait');");
   });
 });
+
+it('hears painted earth over cobbles and the bridge only from above (BUG-266)', () => {
+  const place = { biomeAt: () => 'paving', paintedGround: () => 'soft' as const };
+  expect(stepGround(place, 1, 1)).toBe('soft');
+  expect(stepGround(place, 1, 1, true)).toBe('hard');
+});

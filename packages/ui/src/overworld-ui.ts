@@ -144,7 +144,7 @@ export function lightingSettingsMode(model: { readonly lightingQuality?: Lightin
 type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
 /** Statuses of a fight borrow the emblem of the spell that does the same. */
-const STATUS_EMBLEMS: Readonly<Record<string, string>> = { status_burning: 'magic_fire_kindle', status_poisoned: 'magic_rain_green_hands', status_chilled: 'magic_rain_frost_shard', status_slowed: 'magic_rain_ice_path', status_rooted: 'magic_rain_root_snare', status_afraid: 'magic_storm_thunderclap' };
+const STATUS_EMBLEMS: Readonly<Record<string, string>> = { warm_breeze: 'magic_fire_warm_breeze', fair_wind: 'magic_storm_fair_wind', status_burning: 'magic_fire_kindle', status_poisoned: 'magic_rain_green_hands', status_chilled: 'magic_rain_frost_shard', status_slowed: 'magic_rain_ice_path', status_rooted: 'magic_rain_root_snare', status_afraid: 'magic_storm_thunderclap' };
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
 export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: OverworldUiItemArt): LoadedAsset {

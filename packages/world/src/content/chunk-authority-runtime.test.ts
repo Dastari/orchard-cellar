@@ -32,6 +32,7 @@ function island(recordsFor: (cx: number) => WorldChunkRecord[] = defaultRecords,
         'authority.ground.blocked': walk, 'authority.ground.elevations': new Int16Array(CELLS).fill(cx + 1),
         'authority.ground.terrainPlaneBlocked': new Uint8Array(CELLS * 2), 'authority.ground.horseJumpableTerrain': new Uint8Array(CELLS),
         'authority.water.blocked': water, 'authority.combatRegion': new Uint8Array(CELLS) } satisfies Record<string, ChunkArray>,
+      cellParts: { '65': [{ slot: 'surface', family: 'village_deck' }], '66': [{ slot: 'path:court' }], '67': [{ slot: 'surface', family: 'village_yard' }] },
       records: recordsFor(cx), assetIds: [], atlasPackIds: [] });
   });
   const manifest: WorldChunkManifest = { schema: 1, chunkSize: 64, spaceId: 0, width: 100, height: 64, assetRevision: 'assets-1',
@@ -60,6 +61,14 @@ function defaultRecords(cx: number): WorldChunkRecord[] {
 const registry = { contentHash: 'content-1' };
 
 describe('assembleChunkLiveIslandRuntime', () => {
+  it('hears painted surfaces in a clipped chunk, even after the cache drops the pictures (BUG-266)', () => {
+    const { manifest, readBlob } = island(), decoded = new Map();
+    for (const read of [readBlob, () => undefined]) {
+      const { staticView } = assembleChunkLiveIslandRuntime(manifest, read, registry, { decoded });
+      expect([65, 66, 67, 68].map(x => staticView.paintedGround?.(x, 1))).toEqual(['boards', 'hard', 'soft', undefined]);
+    }
+  });
+
   it('copies retained channels before the reader reuses its scratch buffer', () => {
     const { manifest, readBlob } = island();
     const reference = assembleChunkLiveIslandRuntime(manifest, readBlob, registry);
