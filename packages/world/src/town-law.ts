@@ -1,8 +1,8 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
-  isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, roundLeg, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
-  warnedName, wildChest, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
+  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
+  warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { chunkAt } from './world-rules.js';
@@ -104,14 +104,21 @@ export const lawOf = (ctx: Context, services: TownServices): { readonly registry
   return { registry, law };
 };
 const spaceOf = (registry: ContentRegistry, space: string | undefined): number | undefined => space === undefined ? TOPSIDE_SPACE_ID : registry.spaces.get(space as `space:${string}`)?.spaceId;
-const placeOf = (registry: ContentRegistry, { space, tileX, tileY }: TownPlace): Site | null => {
+/** There, and on the same level: the way through a gate and the wall over it are two places. */
+const arrived = (npc: Site, at: Site, map: CollisionMap | null): boolean => present(npc, at) && (map === null || aboveStreets(npc, map) === aboveStreets(at, map));
+const placeOf = (registry: ContentRegistry, { space, tileX, tileY, deck }: TownPlace): Site | null => {
   const spaceId = spaceOf(registry, space);
-  return spaceId === undefined ? null : site(spaceId, tileX, tileY);
+  return spaceId === undefined ? null : { ...site(spaceId, tileX, tileY), ...(deck ? { deck } : {}) };
 };
 const npcIdOf = (registry: ContentRegistry, npc: string): bigint | null => {
   const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId;
   return id === undefined ? null : BigInt(id);
 };
+/** The lanterns of the guards who are in this place now. */
+export function guardLamps(ctx: Context, registry: ContentRegistry, spaceId: number, calendarTick: bigint): readonly CarriedLamp[] {
+  const lanterns = guardLanterns(registry, calendarTick);
+  return lanterns === null ? [] : [...lanterns.guards.keys()].flatMap(id => { const npc = lanterns.lit(id, spaceId) ? ctx.db.world_npc.id.find(id) : null; return npc?.spaceId === spaceId ? [carriedLamp(npc, lanterns.light)] : []; });
+}
 export const tileOf = ({ x, y }: { readonly x: number; readonly y: number }): { readonly tileX: number; readonly tileY: number } => ({ tileX: Math.floor(x / TILE_SIZE_FIXED), tileY: Math.floor(y / TILE_SIZE_FIXED) });
 export const apart = (a: Site, b: Site): number => a.spaceId === b.spaceId ? Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE_FIXED : Number.POSITIVE_INFINITY;
 
@@ -280,32 +287,64 @@ export function ownTownLawRows(ctx: Context, trust = 0) {
 
 // ---- What happens by itself ----
 
-interface Doors { readonly out: ReadonlyMap<number, { readonly from: Site; readonly to: Site }>; readonly into: ReadonlyMap<number, { readonly from: Site; readonly to: Site }> }
+interface Door { readonly from: Site; readonly to: Site }
+/** `from`: the doors out of each place, with the island as one of them. `hops`: how many doors it is to a place from every other one. */
+interface Doors { readonly from: ReadonlyMap<number, readonly Door[]>; readonly hops: Map<number, ReadonlyMap<number, number>> }
 const doorsOf = new WeakMap<ContentRegistry, Doors>();
-/** The doors between the island and the rooms, as the content has them. */
+/** The rooms through which the guards go on their rounds. */
+const visitedRooms = (registry: ContentRegistry, law: TownLawDefinition): ReadonlySet<number | undefined> => new Set((law.visits ?? []).flat().map(({ space }) => spaceOf(registry, space)));
+/** The doors between the island and the rooms, as the content has them. Doors from one room to another count only in a house that the guards visit. */
 function doors(registry: ContentRegistry): Doors {
   let known = doorsOf.get(registry);
   if (known === undefined) {
-    const out = new Map<number, { from: Site; to: Site }>(), into = new Map<number, { from: Site; to: Site }>();
+    const law = townLawOf(registry), visited = law === null ? new Set() : visitedRooms(registry, law), out = new Map<number, Door>(), into = new Map<number, Door>(), inner: Door[] = [];
     for (const space of registry.spaces.values()) for (const portal of space.portals ?? []) {
       const from = spaceOf(registry, portal.fromSpace), to = spaceOf(registry, portal.toSpace);
-      if (from === undefined || to === undefined || (from === TOPSIDE_SPACE_ID) === (to === TOPSIDE_SPACE_ID)) continue;
+      if (from === undefined || to === undefined || from === to) continue;
       const door = { from: site(from, portal.fromTileX, portal.fromTileY), to: site(to, portal.toTileX, portal.toTileY) };
-      if (to === TOPSIDE_SPACE_ID) { if (!out.has(from)) out.set(from, door); } else if (!into.has(to)) into.set(to, door);
+      if (from !== TOPSIDE_SPACE_ID && to !== TOPSIDE_SPACE_ID) { if (visited.has(from) && visited.has(to)) inner.push(door); }
+      else if (to === TOPSIDE_SPACE_ID) { if (!out.has(from)) out.set(from, door); } else if (!into.has(to)) into.set(to, door);
     }
     // The room of the guards has no door of its own in the content: players are brought there and let out. The guards walk in and out where players come out.
-    const law = townLawOf(registry), room = law === null ? null : placeOf(registry, law.settle.room), street = law === null ? null : placeOf(registry, law.settle.out);
+    const room = law === null ? null : placeOf(registry, law.settle.room), street = law === null ? null : placeOf(registry, law.settle.out);
     if (room !== null && street !== null) { if (!out.has(room.spaceId)) out.set(room.spaceId, { from: room, to: street }); if (!into.has(room.spaceId)) into.set(room.spaceId, { from: street, to: room }); }
-    doorsOf.set(registry, known = { out, into });
+    const from = new Map<number, Door[]>();
+    for (const door of [...out.values(), ...into.values(), ...inner]) from.set(door.from.spaceId, [...from.get(door.from.spaceId) ?? [], door]);
+    doorsOf.set(registry, known = { from, hops: new Map() });
   }
   return known;
+}
+function hopsTo({ from, hops }: Doors, goal: number): ReadonlyMap<number, number> {
+  let known = hops.get(goal);
+  if (known === undefined) {
+    const found = new Map([[goal, 0]]);
+    for (let last = [goal], far = 1; last.length > 0; far += 1) {
+      last = [...from].filter(([space, doors]) => !found.has(space) && doors.some(({ to }) => last.includes(to.spaceId))).map(([space]) => space);
+      for (const space of last) found.set(space, far);
+    }
+    hops.set(goal, known = found);
+  }
+  return known;
+}
+/** The door to go through now on the way to a place elsewhere, or undefined. A house may have several: the one that lies best, and `kept` until they are through it. */
+function doorTo(registry: ContentRegistry, npc: Site, goal: Site, kept = ''): Door | undefined {
+  const known = doors(registry), hops = hopsTo(known, goal.spaceId), left = hops.get(npc.spaceId), steps = (a: Site, b: Site): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  if (left === undefined) return undefined;
+  const way = ({ from, to }: Door): number => steps(npc, from) + (to.spaceId === goal.spaceId ? steps(to, goal) : 0), fit = (known.from.get(npc.spaceId) ?? []).filter(({ to }) => hops.get(to.spaceId) === left - 1);
+  return fit.find(({ from }) => placeKey(from) === kept) ?? fit.reduce<Door | undefined>((best, one) => best === undefined || way(one) < way(best) ? one : best, undefined);
+}
+/** Where somebody comes out who leaves a house from here by the nearest doors, and how many tiles it is to there. Null: there is no such way. */
+function outOfDoors(registry: ContentRegistry, at: Site): { readonly to: Site; readonly tiles: number } | null {
+  let to = at, tiles = 0;
+  while (to.spaceId !== TOPSIDE_SPACE_ID) { const door = doorTo(registry, to, site(TOPSIDE_SPACE_ID, 0, 0)); if (door === undefined) return null; tiles += apart(to, door.from); to = door.to; }
+  return { to, tiles };
 }
 export const facingOf = (from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }): 'up' | 'down' | 'left' | 'right' =>
   Math.abs(to.x - from.x) > Math.abs(to.y - from.y) ? to.x < from.x ? 'left' : 'right' : to.y < from.y ? 'up' : 'down';
 /** Where somebody is led to who should not be here. */
 export function wayOut(ctx: Context, registry: ContentRegistry, one: Position): Site | null {
   const out = registry.privateAreas.get(ctx.db.trespass.identity.find(one.identity)?.area as `private_area:${string}`)?.out;
-  return out === undefined ? doors(registry).out.get(one.spaceId)?.to ?? null : placeOf(registry, out);
+  return out === undefined ? outOfDoors(registry, one)?.to ?? null : placeOf(registry, out);
 }
 /** How long a guard looks round at each stop inside a house. */
 const LOOK_ROUND_SECONDS = 3;
@@ -313,8 +352,6 @@ const LOOK_ROUND_SECONDS = 3;
 export const BESIDE_TILES = 1.5;
 /** Whoever is held and goes this far has run away. */
 const RAN_TILES = 4;
-/** So near to where they go, a guard walks straight and does not look for another street. */
-const LAST_STRETCH_TILES = 28;
 /** So long after the last look a guard still knows which door somebody took. */
 const DOOR_SECONDS = 2;
 
@@ -325,7 +362,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   const guards = law.guards.flatMap(plan => { const id = npcIdOf(registry, plan.npc); return id === null ? [] : [{ plan, id }]; });
   for (const { id } of guards) owned.add(id);
   // Whoever buys at night has a day of their own (`rounds` of their row), so nobody here moves them.
-  const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
+  const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set([...law.goods.map(({ space }) => spaceOf(registry, space)), ...visitedRooms(registry, law)]);
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
   // The bars that fill.
@@ -547,11 +584,14 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
     if (state === null) ctx.db.town_guard.insert(state = { npcId: id, leg: 0, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
     crew.push({ plan, npc, state, duty: onWatch(hour, plan) });
   }
-  // Who goes: the nearest one free, sooner if on duty.
+  // Who goes: the nearest one free, sooner if on duty. Only when everybody on duty is so far away that the way takes a third of the time after which guards
+  // give up, somebody off duty is woken, if they are there first: from the far end of a castle nobody would come in time.
+  const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000;
   for (const sought of wanted) {
     if (sought.stage !== 'called' || crew.some(({ state }) => state.target?.isEqual(sought.identity))) continue;
-    const free = crew.filter(({ state, duty }) => state.target === undefined && tick >= sought.dueTick + (duty ? 0n : second(law.chase.wakeSeconds)));
-    const first = free.sort((a, b) => far(registry, a.npc, sought) - far(registry, b.npc, sought))[0];
+    const takes = ({ npc, duty }: (typeof crew)[number]): number => { const seconds = far(registry, npc, sought) / pace; return duty ? seconds > law.chase.giveUpSeconds / 3 ? seconds : 0 : seconds + law.chase.wakeSeconds; };
+    const first = crew.filter(({ state }) => state.target === undefined).sort((a, b) => takes(a) - takes(b) || far(registry, a.npc, sought) - far(registry, b.npc, sought))[0];
+    if (first !== undefined && tick < sought.dueTick + (first.duty ? 0n : second(law.chase.wakeSeconds))) continue;
     if (first !== undefined) first.state = { ...first.state, target: sought.identity, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 };
   }
   const asked = [...ctx.db.trespass.iter()].filter(row => row.asked > 0 && (row.stage === 'asked' || row.stage === 'unseen'));
@@ -566,7 +606,7 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
     if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty);
+    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty, () => visitTaken(registry, law, member, crew));
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
       env.write({ ...npc, chunkX: chunkAt(npc.x), chunkY: chunkAt(npc.y), authorityTick: tick });
     }
@@ -574,10 +614,11 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       !== JSON.stringify([before.leg, before.via, before.target?.toHexString(), before.goal, before.path, String(before.retryTick), String(before.waitTick), before.misses])) ctx.db.town_guard.npcId.update(state);
   }
 }
-/** How far it is for a guard, with a guess for a way through a door. */
+/** How far it is for a guard, with a guess for a way through doors. */
 function far(registry: ContentRegistry, npc: Site, to: Site): number {
-  const outside = (at: Site): Site => at.spaceId === TOPSIDE_SPACE_ID ? at : doors(registry).out.get(at.spaceId)?.to ?? at;
-  return npc.spaceId === to.spaceId ? apart(npc, to) : 10 + Math.hypot(outside(npc).x - outside(to).x, outside(npc).y - outside(to).y) / TILE_SIZE_FIXED;
+  if (npc.spaceId === to.spaceId) return apart(npc, to);
+  const [here, there] = [npc, to].map(at => outOfDoors(registry, at) ?? { to: at, tiles: 0 }) as [{ to: Site; tiles: number }, { to: Site; tiles: number }];
+  return 10 + here.tiles + there.tiles + Math.hypot(here.to.x - there.to.x, here.to.y - there.to.y) / TILE_SIZE_FIXED;
 }
 /** Looked for now, or known for something that is not settled. */
 export const owesTown = (ctx: Context, identity: Identity): boolean => ctx.db.town_sought.identity.find(identity) !== null
@@ -665,24 +706,35 @@ function waitsFor(npc: Npc, state: Guard, asked: readonly { readonly identity: I
   return { ...npc, moving: false, facing: row.stage === 'asked' ? facingOf(npc, player.get(row.identity.toHexString())!) : npc.facing, wanderDirection: 'watching' };
 }
 
-function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, duty: boolean): Npc {
-  const stop = duty ? plan.round[state.leg % plan.round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
-  if (goal === null) { state.leg = (state.leg + 1) % plan.round.length; return standing(); }
+interface OnWatch { readonly plan: TownGuard; readonly npc: Npc; readonly state: Guard; readonly duty: boolean }
+/** Whether somebody else on duty is in the houses that guards visit, or goes there first. Whoever is inside already stays. */
+function visitTaken(registry: ContentRegistry, law: TownLawDefinition, me: OnWatch, crew: readonly OnWatch[]): boolean {
+  const rooms = visitedRooms(registry, law), long = ({ plan }: OnWatch): number => guardRound(law, plan).length;
+  return !rooms.has(me.npc.spaceId) && crew.some(one => one !== me && one.duty
+    && (rooms.has(one.npc.spaceId) || (one.npc.id < me.npc.id && one.state.target === undefined && visitEnd(law, one.plan, one.state.leg % long(one)) !== null)));
+}
+function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, duty: boolean, taken: () => boolean): Npc {
+  const round = guardRound(law, plan), after = duty ? visitEnd(law, plan, state.leg % round.length) : null;
+  // The town keeps one of its guards: whoever finds the other one in the houses leaves the visit out this time.
+  if (after !== null && taken()) Object.assign(state, { waitTick: 0n, leg: after % round.length, path: [], goal: '', via: -1, misses: 0 });
+  const stop = duty ? round[state.leg % round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
+  if (goal === null) { state.leg = (state.leg + 1) % round.length; return standing(); }
   // On the way nobody looks round, so the next room begins its own time.
-  if (!present(npc, goal)) state.waitTick = 0n;
-  if (present(npc, goal)) {
+  const there = arrived(npc, goal, env.ground(npc.spaceId, plan.npc));
+  if (!there) state.waitTick = 0n;
+  if (there) {
     // In the room of the guards the place to rest is beside their bed.
     if (!duty) return { ...standing('down'), ...(plan.rest.space === law.settle.room.space ? { wanderDirection: 'sleep' } : {}) };
     if (stop.space !== undefined) {
       if (state.waitTick === 0n) state.waitTick = env.tick + second(LOOK_ROUND_SECONDS);
       if (env.tick < state.waitTick) return standing((['down', 'left', 'right'] as const)[Number((state.waitTick - env.tick) / second(1)) % 3]!);
     }
-    Object.assign(state, { waitTick: 0n, leg: (state.leg + 1) % plan.round.length, path: [], goal: '', via: -1, misses: 0 });
+    Object.assign(state, { waitTick: 0n, leg: (state.leg + 1) % round.length, path: [], goal: '', via: -1, misses: 0 });
     return standing();
   }
   const moved = go(env, registry, plan, npc, state, goal, law.chase.walkPermille);
   // A stop that nobody can reach now, because something stands there, is left out.
-  if (moved === null && state.misses >= 3 && duty) Object.assign(state, { leg: (state.leg + 1) % plan.round.length, misses: 0, path: [], goal: '', via: -1 });
+  if (moved === null && state.misses >= 3 && duty) Object.assign(state, { leg: (state.leg + 1) % round.length, misses: 0, path: [], goal: '', via: -1 });
   return moved ?? standing();
 }
 
@@ -704,21 +756,24 @@ function streetsOf(law: TownLawDefinition): readonly (readonly TownGuard['round'
   if (known === undefined) streetsKnown.set(law, known = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)));
   return known;
 }
+const placeKey = ({ spaceId, x, y, deck }: Site): string => `${spaceId}/${x}/${y}${deck === true ? '/up' : ''}`;
 /** One tick of the way to a place anywhere in the town, through doors if need be. Null: no way now. */
 function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, goal: Site, permille: number, chased?: Site): Npc | null {
   const rounds = streetsOf(townLawOf(registry)!), streets = rounds.flat(), inside = npc.spaceId !== TOPSIDE_SPACE_ID;
-  const door = npc.spaceId === goal.spaceId ? undefined : inside ? doors(registry).out.get(npc.spaceId) : doors(registry).into.get(goal.spaceId);
+  const door = npc.spaceId === goal.spaceId ? undefined : doorTo(registry, npc, goal, state.goal);
   if (npc.spaceId !== goal.spaceId && door === undefined) return null;
   if (door !== undefined && present(npc, door.from)) {
     Object.assign(state, { path: [], goal: '', via: -1 });
     return { ...npc, ...door.to, deck: false, moving: true, wanderDirection: 'walking' };
   }
   let to: Site = door?.from ?? goal;
+  const map = env.ground(npc.spaceId, plan.npc);
+  if (map === null) return null;
   if (!inside) {
     // Far ways go along the rounds of all guards, which are known to be open. One of them alone does not reach every door.
-    if (state.via >= 0 && state.via < streets.length && present(npc, placeOf(registry, streets[state.via]!)!)) state.via = -1;
-    // Whoever is on the last stretch stays on it, also where it leads round a house and away from the goal for a moment.
-    if (state.via < 0 && (state.path.length === 0 || apart(npc, to) > LAST_STRETCH_TILES)) state.via = roundLeg(rounds, tileOf(npc), tileOf(to)) ?? -1;
+    if (state.via >= 0 && state.via < streets.length && arrived(npc, placeOf(registry, streets[state.via]!)!, map)) state.via = -1;
+    // The last stretch is walked to its end, though it may lead round a corner that is farther away.
+    if (state.via < 0 && (state.path.length === 0 || state.goal !== placeKey(to))) state.via = roundLeg(rounds, { ...tileOf(npc), deck: aboveStreets(npc, map) }, { ...tileOf(to), deck: aboveStreets(to, map) }) ?? -1;
     if (state.via >= 0 && state.via < streets.length) to = placeOf(registry, streets[state.via]!)!;
   }
   const before = state.misses, moved = stepTo(env, registry, plan.npc, npc, state, to, permille, to === goal ? chased : undefined, chased !== undefined);
@@ -731,7 +786,7 @@ export const standingOn = (at: Site): Site => { const { tileX, tileY } = tileOf(
 export function stepTo(env: TownTick, registry: ContentRegistry, definition: string, npc: Npc, state: Pick<Guard, 'path' | 'goal' | 'retryTick' | 'misses'>, to: Site, permille: number, beside?: Site, runs = beside !== undefined): Npc | null {
   const { tick } = env, map = env.ground(npc.spaceId, definition);
   if (map === null) return null;
-  const key = `${to.spaceId}/${to.x}/${to.y}${to.deck === true ? '/up' : ''}`;
+  const key = placeKey(to);
   // Somebody who runs has a new place all the time. A new way every third of a second is enough.
   if (state.path.length === 0 || (state.goal !== key && (!runs || tick % 6n === 0n))) {
     if (tick < state.retryTick) return null;

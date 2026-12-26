@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { renderOperationCounters } from '@orchard/ui';
-import { celestialLightingAtCalendar } from './celestial-lighting.js';
+import { celestialLightingAtCalendar, celestialLightingAtTick } from './celestial-lighting.js';
 import { DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
 import { contactCoverage } from './receiver-coverage.js';
-import { CelestialReceiverScene, resolveReceiverLight } from './receiver-lighting.js';
+import { CelestialReceiverScene, resolveReceiverLight, withoutUnseen } from './receiver-lighting.js';
 import { LightingNumericKey } from './lighting-numeric-key.js';
 
 const sky = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 0, lunarProgress: 0, lunarIllumination: 1 });
@@ -101,6 +101,27 @@ describe('retained static and moving receiver coverage', () => {
       }
       expect(scene.sample({ worldX: x, worldY: y, heightSubunits: 0, receiver: 'flat', owner })).toEqual(resolveReceiverLight(sky, 'flat', 1 - sun, 1 - moon, undefined, contact));
     }
+  });
+
+  it('makes no shapes for a moon that the sky of the day outshines, and no pixel knows', () => {
+    // The ninth hour of a day with the moon up beside the sun: with the shapes of both a wide view over a castle held 71 MB, without the unseen ones 45.
+    const day = celestialLightingAtTick(BigInt(55_200 * 106 + 2_300 * 3)), casters = [...fixed, { ...moving, worldX: 102.375, worldY: 101.25 }];
+    expect(day.moon.intensity).toBeGreaterThan(.5); expect(day.sun.intensity).toBeGreaterThan(.5);
+    const scene = new CelestialReceiverScene(4), cache = new DirectionalShadowCache(), alone = new CelestialReceiverScene(4); let shaded = 0;
+    scene.prepare(day, casters); alone.prepare({ ...day, moon: { ...day.moon, altitude: 0, intensity: 0, illumination: { r: 0, g: 0, b: 0 } } }, casters);
+    for (let y = 84; y < 108; y += .75) for (let x = 84; x < 116; x += .75) for (const receiver of ['flat', 'south', 'omni'] as const) {
+      let sun = 0, moon = 0, contact = 0;
+      for (const caster of casters) {
+        sun = Math.max(sun, sampleDirectionalMask(cache.get(caster, day.sun, 0, 4), caster, x, y)); moon = Math.max(moon, sampleDirectionalMask(cache.get(caster, day.moon, 0, 4), caster, x, y));
+        if (receiver === 'flat') contact = Math.max(contact, contactCoverage(caster, x, y, 0));
+      }
+      if (moon > 0) shaded += 1;
+      const at = { worldX: x, worldY: y, heightSubunits: 0, receiver }, dark = { r: 0, g: 0, b: 0 }, seen = resolveReceiverLight(day, receiver, 1 - sun, 1 - moon, dark, contact).combined;
+      expect(scene.sampleCombined(at, dark)).toEqual(seen); expect(alone.sampleCombined(at, dark)).toEqual(seen);
+    }
+    expect(shaded).toBeGreaterThan(20); expect(scene.retainedMaskBytes).toBeGreaterThan(0); expect(scene.retainedMaskBytes).toBe(alone.retainedMaskBytes);
+    // What can be seen stays: the moon of the night, and the sun of the day.
+    expect(withoutUnseen(sky)).toBe(sky); expect(withoutUnseen(day).sun).toBe(day.sun); expect(withoutUnseen(day).moon.intensity).toBe(0);
   });
 
   it('matches a full caster scan across signed row boundaries, moving actors and static swaps', () => {

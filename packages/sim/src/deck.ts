@@ -84,6 +84,11 @@ export function standsUp(position: Vec2Fixed, deck: boolean | undefined, map: Pi
   const [tileX, tileY] = footTile(position), tile = map.decks.tiles.get(deckTileKey(tileX, tileY));
   return tile !== undefined && (deck === true || map.onDeck === true || (tile.floor && (map.footing === undefined ? collisionTileIsBlocked(map, tileX, tileY) : map.footing[collisionCellIndex(map, tileX, tileY)] !== 0)));
 }
+/** Whether somebody stands above the streets, on a deck one gets onto only by a stair, a ladder or a door: a wall. A bridge that begins at its banks is a
+ * piece of the street, however far below it the river runs. */
+export function aboveStreets(one: Standing, map: Parameters<typeof standsUp>[2]): boolean {
+  return standsUp(one, one.deck, map) && !map.decks!.tiles.get(deckTileKey(...footTile(one)))!.deck.ends.some(({ way }) => way === 'level');
+}
 /** What somebody walks on, for all that asks whether it is a road (the pace of a cart, the skill of a pathfinder): a deck is paved, whatever lies below it. */
 export const biomeWalked = (below: string | null | undefined, { position, deck }: { readonly position: Vec2Fixed; readonly deck?: boolean }, map: Parameters<typeof standsUp>[2]): string | null | undefined =>
   standsUp(position, deck, map) ? 'paving' : below;

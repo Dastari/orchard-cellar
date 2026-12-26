@@ -1,7 +1,7 @@
 import { table, t } from 'spacetimedb/server';
 import {
   brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
-  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
+  sightLines, sightShare, aboveStreets, STILL_TICKS, tileLight, type CarriedLamp, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
   type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -43,6 +43,8 @@ export interface WatchedPlace {
   readonly radiance: number;
   readonly raining: boolean;
   readonly lampsLit: boolean;
+  /** The lights that somebody else in the place carries. */
+  readonly carried?: () => readonly CarriedLamp[];
   /** The published map, where there is one. */
   readonly map: MapLampSource | null;
   readonly biomeAt: ((tileX: number, tileY: number) => string | undefined) | null;
@@ -85,15 +87,16 @@ interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: 
 
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
 export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null): Watch {
-  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
+  const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null; readonly carried: () => readonly CarriedLamp[] } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
   const at = (spaceId: number) => {
     let found = places.get(spaceId);
     if (found === undefined) {
       const place = placeOf(spaceId);
-      let over: SightLines | null | undefined;
+      let over: SightLines | null | undefined, carried: readonly CarriedLamp[] | undefined;
       places.set(spaceId, found = place === null ? null : { place, lines: sightLines(place.collision),
+        carried: () => carried ??= place.carried?.() ?? [],
         over: () => { if (over === undefined) { const tall = place.tall?.() ?? null; over = tall === null ? null : sightLines(tall); } return over; } });
     }
     return found;
@@ -123,6 +126,9 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     for (let y = player.chunkY - 1; y <= player.chunkY + 1; y += 1) for (let x = player.chunkX - 1; x <= player.chunkX + 1; x += 1) {
       lamps.push(...lampsIn(player.spaceId, x, y));
     }
+    // Whoever goes about with a light lights the level they walk on: a guard on a wall not the street below it.
+    const above = aboveStreets(player, here.place.collision);
+    for (const lamp of here.carried()) if (aboveStreets(lamp, here.place.collision) === above) lamps.push(lamp);
     return tileLight(player, here.place.radiance, lamps, here.place.lampsLit, lamp => here.lines.shaded(player, lamp));
   };
   const seenAs = (player: Player): Seen => {

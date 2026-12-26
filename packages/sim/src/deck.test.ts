@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivesUp, biomeWalked, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
+import { aboveStreets, arrivesUp, biomeWalked, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
 import { deckError, deckStairs, parseMapDecks, type MapDeck } from './map-decks.js';
 import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
 import { firstProjectileBlock } from './ranged.js';
@@ -153,6 +153,11 @@ describe('a stair up to a deck', () => {
     const down = walk(top, 'down', 12, map); expect(tileOf(down)[1]).toBeGreaterThan(15); expect(down).not.toHaveProperty('deck');
     // Three steps up over three tiles: twice as long on the screen as on the map, so half as fast on the map.
     const start = at(10, 14), on = walk(start, 'up', 2, map); expect((start.position.y - on.position.y) / TILE).toBeCloseTo(1, 1);
+  });
+  it('leads above the streets; a bridge between its banks does not', () => {
+    const up = (x: number, y: number, deck: boolean) => ({ ...at(x, y).position, deck }), bridged = ground([BRIDGE], () => 0);
+    expect([aboveStreets(up(10, 11, true), map), aboveStreets(up(10, 16, false), map)]).toEqual([true, false]);
+    const { tileX, tileY } = BRIDGE.ends[0]!; expect(BRIDGE.ends[0]!.way).toBe('level'); expect([standsUp(up(tileX, tileY, true), true, bridged), aboveStreets(up(tileX, tileY, true), bridged), aboveStreets(up(tileX, tileY, false), bridged)]).toEqual([true, false, false]);
   });
   it('is not stepped on from the side', () => { expect(tileOf(walk(at(8, 13), 'right', 4, map))[0]).toBe(9); });
   it('is not stepped on from the floor beside it either, nor left that way: only its head and its foot lead on', () => {

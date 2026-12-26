@@ -51,6 +51,20 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
     expect(draw).toHaveBeenCalledTimes(1);
   });
 
+  it('draws what stands before something else on its own row after it, whatever their names say', () => {
+    const terrain = {
+      spaceId: 0, seed: 1, version: 1, width: 4, height: 4,
+      biomes: new Uint8Array(16).fill(4), blocked: new Uint8Array(16),
+      horseJumpableTerrain: new Uint8Array(16), elevations: new Int16Array(16).fill(1),
+      dirtCliffRoles: new Uint8Array(16), dirtTerraces: new Uint8Array(16),
+    };
+    const context = { save: vi.fn(), restore: vi.fn(), translate: vi.fn() } as unknown as CanvasRenderingContext2D;
+    const painter = createGameplayPainter({ terrain, context, scale: 2, seasonalDynamic: false, projectionAt: () => 0, projectionFromElevation: () => 0, drawWorldReceiver: (_x, _y, paint) => paint() });
+    painter.enqueueWorldDepth(8, 32, { footY: 32, depthOffset: 0.5, tie: 'live-map:00:object:gate:body', draw: vi.fn() });
+    painter.enqueueWorldDepth(8, 32, { footY: 32, tie: 'live-map:00:object:wall:body', draw: vi.fn() });
+    expect(sortGameplayWorldDepthItems(painter.worldDepthItems).map((item) => item.debugTie)).toEqual(['live-map:00:object:wall:body', 'live-map:00:object:gate:body']);
+  });
+
   it('lights ground pieces as ground and standing pieces as standing', () => {
     const terrain = {
       spaceId: 0, seed: 1, version: 1, width: 4, height: 4,

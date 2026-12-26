@@ -39,8 +39,8 @@ export interface TownLock {
   /** Whose it is. Without somebody it stands in the wild, needs `loot`, and nobody minds. */ readonly owner?: `npc:${string}`;
   /** What a chest in the wild holds, for each player once a day. It is honestly theirs. */ readonly loot?: `loot:${string}`;
 }
-/** A place somebody walks to. Without a room it is out in the open. */
-export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number }
+/** A place somebody walks to. Without a room it is out in the open; `deck`: up on the deck there, not on the ground below. */
+export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number; readonly deck?: true }
 export interface TownGuard {
   readonly npc: `npc:${string}`;
   /** Hours of the game day on duty. It may run past midnight. */
@@ -48,6 +48,8 @@ export interface TownGuard {
   readonly untilHour: number;
   /** Walked over and over again on duty. */
   readonly round: readonly TownPlace[];
+  /** After this stop of the round, counted from 0, comes one of the `visits` of the law: this one first, and another one each time round. */
+  readonly visits?: { readonly after: number; readonly first: number };
   /** Where the guard is after it. */
   readonly rest: TownPlace;
 }
@@ -97,6 +99,8 @@ export interface TownLawDefinition {
     readonly warnSeconds: number;
   };
   readonly guards: readonly TownGuard[];
+  /** Ways through the rooms of large houses. A guard makes one of them each time round, so that nobody stands there all the time and every room is seen. */
+  readonly visits?: readonly (readonly TownPlace[])[];
   readonly chase: {
     /** Thousandths of the pace of a player who walks. A guard who runs is faster than that and slower than a player who runs. */
     readonly walkPermille: number;
@@ -201,16 +205,28 @@ function list(value: unknown, path: string, least = 1): readonly unknown[] {
   return Array.isArray(value) && value.length >= least ? value : fail(path, `expected at least ${least}`);
 }
 function place(value: unknown, path: string): TownPlace {
-  const source = record(value, path, ['space', 'tileX', 'tileY']);
-  return { ...(source['space'] === undefined ? {} : { space: reference(source['space'], `${path}.space`, 'space') }), tileX: whole(source, path, 'tileX', 0, 4_095), tileY: whole(source, path, 'tileY', 0, 4_095) };
+  const source = record(value, path, ['space', 'tileX', 'tileY', 'deck']);
+  if (source['deck'] !== undefined && (source['deck'] !== true || source['space'] !== undefined)) fail(`${path}.deck`, 'expected true, and only in the open');
+  return { ...(source['space'] === undefined ? {} : { space: reference(source['space'], `${path}.space`, 'space') }), tileX: whole(source, path, 'tileX', 0, 4_095), tileY: whole(source, path, 'tileY', 0, 4_095), ...(source['deck'] === undefined ? {} : { deck: true }) };
 }
 const HOUR = 24;
 const trade = (value: unknown, path: string): TownTrade => TOWN_TRADES.find(one => one === value) ?? fail(path, `expected ${TOWN_TRADES.join(', ')}`);
 
+/** A law from before there were private areas has neither `trespass` nor the words from `closing` on. The world of a release reads the content of the one
+ * before it until the new content is published, and it must not stand still until then, or it takes no new content either. Such content has no private areas,
+ * so nobody asks for these numbers and nobody says these words. */
+const BEFORE_AREAS = { askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10, newcomerMinutes: 120, nearTiles: 3, strike: { damagePermille: 1_000, everyTenths: 12 } };
+function fromBeforeAreas(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null || (json as Source)['kind'] !== 'town_law' || (json as Source)['trespass'] !== undefined) return json;
+  const law = json as Source, words = law['words'], since = TOWN_WORDS.slice(TOWN_WORDS.indexOf('closing'));
+  return { ...law, trespass: BEFORE_AREAS, ...(typeof words !== 'object' || words === null ? {} : { words: { ...Object.fromEntries(since.map(word => [word, ['...']])), ...words } }) };
+}
+
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
-  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
+  json = fromBeforeAreas(json);
+  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'visits', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const edge = numbers(source['edge'], 'edge', { left: 4_095, top: 4_095, right: 4_095, bottom: 4_095 });
@@ -223,6 +239,8 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const trespass = record(source['trespass'], 'trespass', ['askSeconds', 'closingSeconds', 'forgetMinutes', 'newcomerMinutes', 'nearTiles', 'strike']), strike = record(trespass['strike'], 'trespass.strike', ['damagePermille', 'everyTenths']);
   const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
+  const visits = source['visits'] === undefined ? undefined : list(source['visits'], 'visits').map((stops, index) => list(stops, `visits[${index}]`).map((stop, at) => {
+    const one = place(stop, `visits[${index}][${at}]`); return one.space === undefined ? fail(`visits[${index}][${at}].space`, 'expected a room') : one; }));
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
     const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner', 'trade', 'inside', 'opens']), id = text(good['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
@@ -260,10 +278,12 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
     taking: { tenths: numbers(taking['tenths'], 'taking.tenths', { small: 600, hand: 600, large: 600, heavy: 600 }), dearFromBronze: whole(taking, 'taking', 'dearFromBronze', 0, 1_000_000), dearTenths: whole(taking, 'taking', 'dearTenths', 0, 600),
       mostCarried: whole(taking, 'taking', 'mostCarried', 1, 24), warnSeconds: whole(taking, 'taking', 'warnSeconds', 1, 30) },
     guards: list(source['guards'], 'guards').map((entry, index): TownGuard => {
-      const path = `guards[${index}]`, guard = record(entry, path, ['npc', 'fromHour', 'untilHour', 'round', 'rest']);
+      const path = `guards[${index}]`, guard = record(entry, path, ['npc', 'fromHour', 'untilHour', 'round', 'visits', 'rest']), round = list(guard['round'], `${path}.round`, 2).map((stop, at) => place(stop, `${path}.round[${at}]`));
+      const goes = guard['visits'] === undefined ? undefined : record(guard['visits'], `${path}.visits`, ['after', 'first']);
       return { npc: reference(guard['npc'], `${path}.npc`, 'npc'), fromHour: whole(guard, path, 'fromHour', 0, HOUR), untilHour: whole(guard, path, 'untilHour', 0, HOUR),
-        round: list(guard['round'], `${path}.round`, 2).map((stop, at) => place(stop, `${path}.round[${at}]`)), rest: place(guard['rest'], `${path}.rest`) };
+        round, ...(goes === undefined ? {} : { visits: { after: whole(goes, `${path}.visits`, 'after', 0, round.length - 1), first: whole(goes, `${path}.visits`, 'first', 0, (visits?.length ?? fail(`${path}.visits`, 'the law has no visits')) - 1) } }), rest: place(guard['rest'], `${path}.rest`) };
     }),
+    ...(visits === undefined ? {} : { visits }),
     chase: numbers(source['chase'], 'chase', { walkPermille: 2_000, runPermille: 2_000, callSeconds: 60, wakeSeconds: 60, searchSeconds: 300, giveUpSeconds: 600, holdTenths: 100, chooseSeconds: 300 }),
     crimes: Object.fromEntries(Object.entries(priced).map(([kind, entry]) => {
       const path = `crimes.${kind}`, crime = record(entry, path, ['bronze', 'seconds', 'remembersMinutes', 'says']);
@@ -301,6 +321,7 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
     law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
     law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); });
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });
+    law.visits?.forEach((stops, at) => stops.forEach(({ space }) => needs(`visits[${at}]`, space)));
     law.fences.forEach((fence, at) => needs(`fences[${at}].npc`, fence.npc));
     needs('buyer.npc', law.buyer.npc); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);
     if (law.settle.room.space === undefined) found.push({ id: law.id, path: 'settle.room', message: 'the watch room has to be a room' });
