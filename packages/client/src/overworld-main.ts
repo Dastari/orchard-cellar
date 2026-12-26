@@ -4599,9 +4599,11 @@ function rangerStanding(snapshot: OverworldView) {
   if (!record || !guild) return [];
   const ranks = guild.ranks.filter(rank => !rank.closed).map(rank => rank.name);
   const serving = record.state === 'member', tracker = record.rank >= 2;
+  const desk = guild.desk ? fillNames(`{first:${guild.desk}}`, snapshot.content.registry.definitions) : 'the desk';
+  const board = guild.board ? fillNames(`{first:${guild.board.npc}}`, snapshot.content.registry.definitions) : 'the board';
   const hint = record.standing + ' standing. ' + (serving
-    ? tracker ? 'There is no higher rank for now.' : 'For Tracker, reach Journeyman 8 and 100 standing. Ask Todda for the trial.'
-    : tracker ? 'Four watches to return. Speak to Senko.' : 'Speak to Senko to return.');
+    ? tracker ? 'There is no higher rank for now.' : `For Tracker, reach Journeyman 8 and 100 standing. Ask ${board} for the trial.`
+    : tracker ? `Four watches to return. Speak to ${desk}.` : `Speak to ${desk} to return.`);
   const friendBenefit = serving
     ? '+1 Dexterity. Nine steps of sight and a bunk.' + (tracker ? ' +1 Constitution. Long tallies and Snare Trap.' : '')
     : tracker ? 'You keep Snare Trap.' : 'Visitors are welcome.';
