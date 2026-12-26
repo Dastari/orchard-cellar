@@ -189,19 +189,20 @@ it.skipIf(!fixture)(
     for (const id of [295825, 298323, 301642, 304975, 304982, 302498]) {
       expect(activeResources.some((r) => r.id === id), `tree ${id}`).toBe(true);
     }
-    const activeDecor = generateSurvivalProceduralDecorations(doc.provenance.generatorSeed!, registry).filter(
-      (o) => ![String(o.id), 'decoration-' + o.id, 'decoration:' + o.id].some((id) => suppressed.has(id)),
-    );
-    const fresh: CollisionMap = {
-      ...island.ground,
-      obstacles: [
-        ...(island.ground.obstacles ?? []),
-        ...activeResources
-          .filter((r) => survivalResourceBlocksMovement(r.kind, registry))
-          .map((r) => survivalResourceObstacle(r.kind, r.tileX, r.tileY, registry)),
-        ...activeDecor.map((o) => survivalDecorationObstacle(o, 'ground', registry)).filter((o) => o !== null),
-      ],
-    };
+    const decorations = generateSurvivalProceduralDecorations(doc.provenance.generatorSeed!, registry);
+    function freshGround(world: typeof island, hidden: Set<string>): CollisionMap {
+      return {
+        ...world.ground,
+        obstacles: [
+          ...(world.ground.obstacles ?? []),
+          ...trees.filter(r => !runtimeSuppressesGeneratedResource(world, BigInt(r.id)) && survivalResourceBlocksMovement(r.kind, registry))
+            .map(r => survivalResourceObstacle(r.kind, r.tileX, r.tileY, registry)),
+          ...decorations.filter(o => ![String(o.id), 'decoration-' + o.id, 'decoration:' + o.id].some(id => hidden.has(id)))
+            .map(o => survivalDecorationObstacle(o, 'ground', registry)).filter(o => o !== null),
+        ],
+      };
+    }
+    const fresh = freshGround(island, suppressed);
 
     // 4. Exterior routes, Delve approach, doorway clearances, and migration walk spots.
     const trail = site(0, 464, 365);
@@ -249,17 +250,25 @@ it.skipIf(!fixture)(
     checkRoutes(island.ground);
     checkRoutes(fresh);
 
-    // 5. Every exterior doorway and landing of the archive (spaces.json at bca1d920).
-    // Later buildings have no doors on this island. Each original landing is one tile south.
-    const doors = [
-      ['barn', 117, 454], ['carpenter', 149, 405], ['furnisher', 164, 422], ['garden_cottage', 123, 379],
-      ['general_store', 191, 402], ['greenhouse', 142, 454], ['guild', 179, 382], ['inn', 165, 390],
-      ['orchard_cottage', 112, 427], ['smith', 187, 425],
-    ] as const;
-    for (const [home, x, y] of doors) {
-      expect(positionCollides(site(0, x, y), fresh), home + ' door').toBe(false);
-      expect(positionCollides(site(0, x, y + 1), fresh), home + ' landing').toBe(false);
+    // 5. No legacy doorway or landing can become blocked. Some buildings in
+    // today's catalogue did not even exist on the archived island. Compare the
+    // two compiled maps with exactly the same generation and doorway rules.
+    const before = compiledLiveIslandRuntime(
+      { revision: original.revision, contentHash: 'before-yarrow', documentJson: raw }, registry,
+    )!;
+    const prior = freshGround(before, new Set(original.generatedSuppressions));
+    let legacyDoorCount = 0;
+    for (const space of registry.spaces.values()) {
+      if (space.id.startsWith('space:yarrow_') || space.id === 'space:island') continue;
+      const enter = space.portals?.find((p) => p.fromSpace === 'space:island');
+      const exit = space.portals?.find((p) => p.toSpace === 'space:island');
+      if (!enter || !exit) continue;
+      legacyDoorCount++;
+      for (const point of [site(0, enter.fromTileX, enter.fromTileY), site(0, exit.toTileX, exit.toTileY)]) {
+        expect(positionCollides(point, fresh), space.id).toBe(positionCollides(point, prior));
+      }
     }
+    expect(legacyDoorCount).toBeGreaterThanOrEqual(10);
 
     // 6. Retained-obstruction fixture: compatible side-yard builds pass, blocking builds fail detection.
     const retainedCompatible: CollisionMap = {
