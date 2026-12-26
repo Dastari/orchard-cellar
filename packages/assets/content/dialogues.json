@@ -29,7 +29,7 @@
       {
         "id": "greeting",
         "speaker": "{name:npc:ashguard_garci}",
-        "body": "The board is open to everyone. White at Combat 1, yellow at 12. Two at full pay in each colour a day, two at half, two at a quarter, then a tenth.",
+        "body": "Anyone can take a white slip. Yellow’s for old hands, and the more you take in a day, the thinner my purse gets.",
         "mode": "dialogue",
         "choices": [
           {

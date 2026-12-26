@@ -1,5 +1,6 @@
 import { table, t } from 'spacetimedb/server';
-import { ashguardContracts, type ContractGrade, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry } from '@orchard/sim';
+import { ashguardBedAt, ashguardContracts, type ContractGrade, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry } from '@orchard/sim';
+import { accountOf } from './account-characters.js';
 import { effectiveGuildNowMicros, guildRowId } from './guilds.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -17,7 +18,8 @@ export const payFor = (base: bigint, completed: number): bigint =>
   base / (completed < 2 ? 1n : completed < 4 ? 2n : completed < 6 ? 4n : 10n);
 
 /** Bring the date up to date on opening the board and on payment. Views never read the wall clock. */
-export function contractDay(ctx: Context, identity: Identity) {
+export function contractDay(ctx: Context, character: Identity) {
+  const identity = accountOf(character);
   const day = guildRealDayFromMicros(effectiveGuildNowMicros(ctx));
   const last = ctx.db.contract_day.identity.find(identity);
   if (last?.day === day) return last;
@@ -32,7 +34,7 @@ export function payContract(ctx: Context, identity: Identity, grade: ContractGra
 }
 
 export function boardRows(ctx: Context, registry: ContentRegistry, level: number, tick: bigint) {
-  const day = ctx.db.contract_day.identity.find(ctx.sender);
+  const day = ctx.db.contract_day.identity.find(accountOf(ctx.sender));
   const taken = new Set<string>();
   const rows = [...ashguardContracts].flatMap(([id, grade]) => {
     const quest = registry.quests.get(`quest:${id}`);
@@ -43,10 +45,16 @@ export function boardRows(ctx: Context, registry: ContentRegistry, level: number
     if (active) taken.add(grade);
     const done = run?.ending === 'end' && run.endedTick !== undefined && quest.repeat?.kind === 'afterTicks'
       && tick < run.endedTick + BigInt(quest.repeat.ticks);
-    const amount = payFor(BigInt(reward.bronze), day?.[grade] ?? 0);
-    return [{ id, grade, title: quest.title, amount, active, done }];
+    const completed = day?.[grade] ?? 0;
+    const amount = payFor(BigInt(reward.bronze), completed);
+    const band = completed < 2 ? `Full pay, ${2 - completed} left today` : completed < 4 ? 'Half pay' : completed < 6 ? 'Quarter pay' : 'Tenth pay';
+    return [{ id, grade, title: quest.title, amount, active, done, band }];
   });
-  return rows.map(row => ({ ...row, locked: !row.active && (taken.has(row.grade) || row.grade === 'yellow' && level < 12) }));
+  return rows.map(row => {
+    const lock = row.active ? undefined : row.grade === 'yellow' && level < 12 ? 'Combat 12'
+      : taken.has(row.grade) ? 'Finish your ' + row.grade + ' contract' : undefined;
+    return { ...row, lock };
+  });
 }
 
 export function ashguardRefusal(ctx: Context, identity: Identity, id: string, level: () => number): boolean {
@@ -75,7 +83,9 @@ export function drillSecond(ctx: Context, registry: ContentRegistry, position: P
   const shield = ctx.db.player_combat_state?.identity.find(position.identity);
   if (shield?.kind !== 'block' || tick < shield.startedTick + 60n) return false;
   const ring = shield.facingY < 0 && at(registry, position, 'ring');
-  const figure = shield.facingX > 0 && position.x > 677.5 * T && at(registry, position, 'post');
+  const trainer = registry.npcs.get('npc:ashguard_brigida')?.home;
+  const figure = trainer && at(registry, position, 'post')
+    && (trainer.tileX + 0.5 - position.x / T) * shield.facingX + (trainer.tileY + 0.5 - position.y / T) * shield.facingY > 0;
   if (!ring && !figure) return false;
   const id = ring ? 'ashguard_bouts' : 'ashguard_trial';
   const run = ctx.db.player_quest_run.id.find(JSON.stringify([position.identity.toHexString(), id]));
@@ -88,10 +98,8 @@ export function drillStrike(registry: ContentRegistry, position: Position, sword
   if (sword && at(registry, position, 'ring')) return 'ashguard_reply';
 }
 
-/** Stand still at the first bed, in either house. The ordinary rest effect never stacks. */
-export function restsAtBed(ctx: Context, registry: ContentRegistry, position: Position, tick: bigint): boolean {
-  if (position.moving || position.spaceId === 0) return false;
-  if (!at(registry, position, 'bed') && !at(registry, position, 'bunk')) return false;
-  if (ctx.db.player_guild.id.find(guildRowId(position.identity, ASHGUARD))?.state !== 'member') return false;
-  return ![...ctx.db.player_effect.by_identity.filter(position.identity)].some(row => row.effectKind === 'well_rested' && row.expiresTick > tick);
+/** The bed is part of the room. Keep the player's feet on the clear floor for getting up again. */
+export function ownBed(ctx: Context, registry: ContentRegistry, position: Position) {
+  const bed = ashguardBedAt(registry, position);
+  return bed && ctx.db.player_guild.id.find(guildRowId(position.identity, ASHGUARD))?.state === 'member' ? bed : undefined;
 }

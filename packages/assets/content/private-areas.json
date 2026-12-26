@@ -284,70 +284,6 @@
     "block": []
   },
   {
-    "id": "private_area:ashguard_drill",
-    "kind": "private_area",
-    "schemaVersion": 1,
-    "name": "the training ground",
-    "places": [
-      {
-        "land": [
-          [
-            350,
-            94,
-            116
-          ],
-          [
-            351,
-            94,
-            116
-          ],
-          [
-            352,
-            94,
-            116
-          ],
-          [
-            353,
-            94,
-            116
-          ],
-          [
-            354,
-            94,
-            116
-          ],
-          [
-            355,
-            94,
-            116
-          ]
-        ]
-      }
-    ],
-    "open": [
-      {
-        "from": 6,
-        "to": 18
-      }
-    ],
-    "belongs": [],
-    "minds": "guards",
-    "out": {
-      "tileX": 112,
-      "tileY": 356
-    },
-    "answer": "guard",
-    "allow": [
-      {
-        "guild": {
-          "id": "guild:fighters",
-          "rankAtLeast": "recruit"
-        }
-      }
-    ],
-    "block": []
-  },
-  {
     "id": "private_area:ashguard_store",
     "kind": "private_area",
     "schemaVersion": 1,
@@ -369,6 +305,41 @@
         "guild": {
           "id": "guild:fighters",
           "rankAtLeast": "guard"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ashguard_wing",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the Ashguard wing at night",
+    "places": [
+      {
+        "space": "space:castle_ashguard_wing"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [
+      {
+        "localStanding": {
+          "holder": "castle",
+          "atLeast": "Friend"
+        }
+      },
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
         }
       }
     ],
@@ -462,9 +433,6 @@
       },
       {
         "space": "space:castle_back_rooms"
-      },
-      {
-        "space": "space:castle_ashguard_wing"
       }
     ],
     "open": [

@@ -135,7 +135,7 @@ import { challengedBy, enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moo
 import { drivenOffBy } from './driven-off.js';
 import { local_standing, ownStandingRows, rememberLocal } from './place-standing.js';
 import { player_standing } from './standing.js';
-import { contract_day, contractDay, drillSecond, drillStrike, restsAtBed } from './ashguard.js';
+import { contract_day, contractDay, drillSecond, drillStrike, ownBed } from './ashguard.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
@@ -10056,7 +10056,7 @@ export const ownQuestTalk = spacetimedb.view(
     const npc = ctx.db.world_npc.id.find(active.npcId);
     const host = npc && wineHost(contentRegistry(ctx), active.npcId, npc.spaceId);
     if (!host) return [talk];
-    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined }] }];
+    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined, note: undefined }] }];
     return [{ ...talk, page: winePage(ctx, host) }];
   },
 );
@@ -23741,6 +23741,25 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
   if(ctx.db.player_seat.identity.find(ctx.sender)!==null)throw new SenderError('already_seated');
   if((ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti??0)<=0)throw new SenderError('player_not_alive');
   if(mountedNpcFor(ctx,ctx.sender)!==null||handsOccupiedFor(ctx,ctx.sender))throw new SenderError('hands_occupied');
+  requireOffDeck(ctx,ctx.sender);
+  requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
+  if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
+  const movementInput=ctx.db.player_input.identity.find(ctx.sender);
+  if(movementInput!==null&&(movementInput.settleSteps>0||(movementInput.direction!=='idle'
+    &&!inputIsStale(movementInput.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))))throw new SenderError('stop_before_sitting');
+  if (placeableId === 0n) {
+    const bed = ownBed(ctx, contentRegistry(ctx), position);
+    if (!bed) throw new SenderError('not_a_seat');
+    const key = seatCustodyKey(0n, bed.place);
+    if (ctx.db.player_seat.placeableId.find(key)) throw new SenderError('seat_occupied');
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? position.authorityTick;
+    cancelFishingCastFor(ctx, ctx.sender, tick);
+    resetHearthSeatMovement(ctx, ctx.sender);
+    ctx.db.player_seat.insert({ identity: ctx.sender, placeableId: key, spaceId: position.spaceId, seatedX: position.x, seatedY: position.y });
+    ctx.db.player_position.identity.update({ ...position, facing: 'down', moving: false, actionKind: 'sitting', actionStartedTick: tick, authorityTick: tick });
+    applyOrRefreshPlayerEffect(ctx, ctx.sender, 'well_rested', tick);
+    return;
+  }
   const row=ctx.db.world_placeable.id.find(placeableId);
   if(row===null||row.spaceId!==position.spaceId||row.carriedBy!==undefined)throw new SenderError('not_a_seat');
   const definition=authoredPlaceableDefinition(ctx,row),outdoors=definition?.components.seats!==undefined;
@@ -23757,12 +23776,6 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
     });
     if(!seatDecision.allowed)throw new SenderError(seatDecision.code);
   }
-  requireOffDeck(ctx,ctx.sender);
-  requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
-  if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
-  const movementInput=ctx.db.player_input.identity.find(ctx.sender);
-  if(movementInput!==null&&(movementInput.settleSteps>0||(movementInput.direction!=='idle'
-    &&!inputIsStale(movementInput.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))))throw new SenderError('stop_before_sitting');
   const indoors=()=>{
     const eligible=hearthFurnitureDefinition(contentRegistry(ctx),definition?.components.placement?.item.slice(5)??'');
     if(eligible===null||eligible.definition.id!==definition?.id
@@ -31603,7 +31616,6 @@ export const stepWorld = spacetimedb.reducer(
           if (position !== null) {
             const registry = contentRegistry(ctx);
             if (drillSecond(ctx, registry, position, authorityTick)) recordWhenKnown(ctx, identity, 'quest_actions', authorityTick, 'ashguard_block');
-            if (restsAtBed(ctx, registry, position, authorityTick)) applyOrRefreshPlayerEffect(ctx, identity, 'well_rested', authorityTick);
           }
         }
         refreshPlayerQuests(ctx, identity, authorityTick);
@@ -31795,7 +31807,9 @@ export const stepWorld = spacetimedb.reducer(
       const seated=ctx.db.player_seat.identity.find(presence.identity);
       if(seated!==null){
         const input=ctx.db.player_input.identity.find(presence.identity);
-        if(ctx.db.world_placeable.id.find(seatCustodyOf(seated.placeableId).placeableId)===null||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
+        const seatId = seatCustodyOf(seated.placeableId).placeableId;
+        const missing = seatId === 0n ? !player || !ownBed(ctx, contentRegistry(ctx), player) : ctx.db.world_placeable.id.find(seatId) === null;
+        if(missing||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
           ||player.x!==seated.seatedX||player.y!==seated.seatedY
           ||(input!==null&&(input.settleSteps>0||input.direction!=='idle')&&!inputIsStale(input.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))){
           standHearthSeat(ctx,presence.identity);

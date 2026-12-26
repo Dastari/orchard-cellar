@@ -31,7 +31,7 @@ class Table {
 const BY_ID = ['inn_supply', 'player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock', 'player_standing', 'quest_store'] as const;
 
 export class QuestWorld {
-  readonly me = { toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
+  readonly me = { __identity__: 0xc200n << 240n, toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
   readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['contract_day', 'local_standing', 'player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
   nowMicros = 1_000_000_000_000n;
   readonly ctx: Context;

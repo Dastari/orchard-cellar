@@ -523,6 +523,14 @@ export const ContentRevision = __t.object("ContentRevision", {
 });
 export type ContentRevision = __Infer<typeof ContentRevision>;
 
+export const ContractDay = __t.object("ContractDay", {
+  identity: __t.identity(),
+  day: __t.u32(),
+  white: __t.u32(),
+  yellow: __t.u32(),
+});
+export type ContractDay = __Infer<typeof ContractDay>;
+
 export const CropPatch = __t.object("CropPatch", {
   id: __t.u64(),
   parcelId: __t.u64(),
@@ -2925,6 +2933,7 @@ export const QuestTalkMenuEntry = __t.object("QuestTalkMenuEntry", {
   id: __t.string(),
   label: __t.string(),
   sign: __t.option(__t.string()),
+  note: __t.option(__t.string()),
 });
 export type QuestTalkMenuEntry = __Infer<typeof QuestTalkMenuEntry>;
 

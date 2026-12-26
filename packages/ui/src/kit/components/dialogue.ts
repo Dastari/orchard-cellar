@@ -4,6 +4,7 @@ import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
+import { uiKitIcon } from './parts.js';
 import { uiWindow } from './window.js';
 import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
 import { uiFlex, uiStack } from './layout.js';
@@ -15,11 +16,11 @@ export interface UiDialogueChoice {
     readonly label: string;
     readonly tone?: UiTone;
     readonly marker?: LoadedAsset;
+    readonly completed?: boolean;
     readonly tooltip?: string | null;
     /** Stands at its right end: why it cannot be given yet, or that it cannot be changed later. */
     readonly note?: string;
     readonly disabled?: boolean;
-    readonly struck?: boolean;
 }
 /** How much of the time to answer is left, from 0 to 1, and whether it is nearly over. */
 export interface UiDialogueTime {
@@ -138,7 +139,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         }
         updateDialogueTime(clock, next.time);
         const typing = visible < glyphCount;
-        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled, choice.struck])]);
+        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.completed, choice.tooltip, choice.note, choice.disabled])]);
         if (nextKey === choiceKey)
             return;
         choiceKey = nextKey;
@@ -156,18 +157,14 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         for (const [index, choice] of next.choices.entries()) {
             // A choice with a note may need a second line for it.
             const tall = wrap || choice.note !== undefined, layout: UiStyle = tall ? { width: 'grow', shrink: 0, minHeight: height } : rowLayout;
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker || choice.completed ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
             if (choice.note === undefined) button.label = choice.label;
             // A quest marker stands at the choice's right end.
-            const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
+            const marker = choice.completed ? uiKitIcon('check', { label: 'Done', layout: {
+                position: 'absolute', inset: { right: 6, top: options.touch ? 10 : 4 },
+            } }) : choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
                 layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
-            const row = choice.struck ? uiStack(layout, [button, new UiElement({
-                id: 'done:' + choice.id, kind: 'line', style: { position: 'absolute', inset: { left: 24, right: 12, top: 0, bottom: 0 } },
-                paint({ rect }, { context }) {
-                    context.fillStyle = TIME_LINE.hurry[1];
-                    context.fillRect(rect.x, Math.floor(rect.y + rect.height / 2), rect.width, 2);
-                },
-            })]) : marker ? uiStack(layout, [button, marker]) : button;
+            const row = marker ? uiStack(layout, [button, marker]) : button;
             if (options.touch) {
                 choices.append(row);
                 if (choice.tooltip)
@@ -175,7 +172,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                 continue;
             }
             // The hint lies over the next answer, so it only says what the row itself does not.
-            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker ? 24 : 8);
+            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker || choice.completed ? 24 : 8);
             choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
         }
     };

@@ -79,7 +79,7 @@ describe('the player\'s book', () => {
 it('shows a guild’s own ranks and benefits on its Standing page', () => {
   const screen = player();
   screen.open('standing');
-  screen.update({ ...model, standing: [{ name: 'Ashguard', word: 'Recruit', icon: 'item:shield',
+  screen.update({ ...model, standing: [{ name: 'Ashguard', word: 'Recruit', icon: 'item:hearth_common_shield',
     ranks: ['Recruit', 'Guard'], hint: '70 standing', friendBenefit: 'Your bed' }] });
   screen.setBounds({ x: 0, y: 0, width: 640, height: 360 }, 640, 360);
   screen.root.arrange();

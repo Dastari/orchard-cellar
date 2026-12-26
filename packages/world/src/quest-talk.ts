@@ -1,7 +1,7 @@
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { boardRows } from './ashguard.js';
 import { SenderError, t } from 'spacetimedb/server';
-import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
+import { coinPurseFromBronze, calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
 import {
   answerInQuestTalk, isQuestOwnNpcId, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
@@ -23,7 +23,7 @@ interface Speaking { readonly npcId: bigint; readonly nodeId: string }
 export const questTalkRow = t.row('QuestTalkShown', {
   npcId: t.u64(), nodeId: t.string(),
   /** Stands above the answers of the person's own menu. */
-  menu: t.array(t.object('QuestTalkMenuEntry', { id: t.string(), label: t.string(), sign: t.option(t.string()) })),
+  menu: t.array(t.object('QuestTalkMenuEntry', { id: t.string(), label: t.string(), sign: t.option(t.string()), note: t.option(t.string()) })),
   page: t.option(t.object('QuestTalkPageShown', {
     speaker: t.string(), body: t.string(),
     answers: t.array(t.object('QuestTalkAnswerShown', { id: t.string(), label: t.string(), tone: t.option(t.string()), lacks: t.option(t.string()), final: t.bool() })),
@@ -83,15 +83,22 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
   const at = readQuestTalkNode(nodeId), ownPerson = isQuestOwnNpcId(npcId), seen = ownPerson ? undefined : questPersonSeen(ctx, s, npcId, nodeId);
   const heard = { greeting: seen?.greeting, standIn: seen?.standIn?.name };
   if (at === null) {
-    const menu = !inMenu ? [] : [
-      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
+    const menu: { id: string; label: string; sign: string | undefined; note: string | undefined }[] = !inMenu ? [] : [
+      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: undefined })),
     ];
     if (inMenu && String(npcId) === s.registry(ctx).npcs.get('npc:ashguard_garci')?.runtimeId) {
       for (const row of boardRows(ctx, s.registry(ctx), s.trackLevel(ctx, ctx.sender, 'combat'), tick())) {
         const entry = menu.find(item => readQuestTalkNode(item.id)?.questId === row.id);
-        const label = row.title + ' · ' + row.amount + ' bronze';
-        if (entry) entry.label = label;
-        else if (row.done || row.locked) menu.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked' });
+        const purse = coinPurseFromBronze(row.amount);
+        const price = Object.entries(purse).filter(([, count]) => count > 0).map(([coin, count]) => `${count} ${coin}`).join(' ');
+        const label = row.title + ' · ' + price;
+        if (entry) {
+          entry.label = label;
+          entry.note = row.band;
+        } else if (row.done || row.lock) {
+          menu.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked',
+            note: row.done ? 'Done today' : row.lock });
+        }
       }
     }
     // Somebody of a quest's own has no dialogue in the game to put a menu into: their greeting is a page like any other.

@@ -1749,9 +1749,9 @@
     "training": [],
     "practice": 0,
     "budget": "help",
-    "effect": "spark",
+    "effect": "ward",
     "sounds": {
-      "release": "spell_spark",
+      "release": "spell_ward",
       "impact": "spell_ward"
     },
     "learn": {}

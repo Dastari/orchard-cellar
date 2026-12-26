@@ -1,4 +1,5 @@
 import type { GuildContentDefinition } from './content/guild-definition.js';
+import { placeAreas, placeContains } from './content/place-definition.js';
 import type { Modifier } from './modifiers.js';
 import type { AttributeId } from './stats.js';
 
@@ -13,6 +14,17 @@ export const ashguardContracts: ReadonlyMap<string, ContractGrade> = new Map<str
   ['ashguard_shore', 'white'], ['ashguard_roost', 'white'],
   ['ashguard_road', 'yellow'], ['ashguard_twice', 'yellow'], ['ashguard_caldera', 'yellow'],
 ]);
+
+// The two built-in beds have no placed object id. The two seats of object zero belong to these rooms.
+export function ashguardBedAt(registry: Parameters<typeof placeAreas>[0], position: { spaceId: number; x: number; y: number }) {
+  if (position.spaceId === 0) return;
+  const area = placeAreas(registry);
+  const beds = ['place:ashguard_bed', 'place:ashguard_bunk'];
+  for (const [place, id] of beds.entries()) {
+    const foot = area(id);
+    if (foot && placeContains(foot, position)) return { place, x: foot.x, y: foot.y };
+  }
+}
 
 export const GUILD_MEMBERSHIP_STATES = ['none', 'member', 'finished', 'left', 'expelled'] as const;
 export type GuildMembershipState = typeof GUILD_MEMBERSHIP_STATES[number];

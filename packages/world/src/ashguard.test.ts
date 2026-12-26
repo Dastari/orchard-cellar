@@ -1,11 +1,13 @@
+import { Identity } from 'spacetimedb';
+import { characterOf } from './account-characters.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  bootstrapContentRegistry, GUILD_REAL_DAY_MICROS, positionCollides, QUEST_OWN_COUNTER, roomPlanCollisionForSpace,
+  bootstrapContentRegistry, GUILD_REAL_DAY_MICROS, mayBeThere, privateAreasAt, welcomeTo, positionCollides, QUEST_OWN_COUNTER, roomPlanCollisionForSpace,
   runtimeMerchantOffers, TILE_SIZE_FIXED as T,
 } from '@orchard/sim';
-import { ASHGUARD, contractDay, drillSecond, drillStrike, payFor, restsAtBed } from './ashguard.js';
+import { ASHGUARD, contractDay, drillSecond, drillStrike, payContract, payFor, ownBed } from './ashguard.js';
 import { joinPlayerGuild, leavePlayerGuild, playerGuildRecords } from './guilds.js';
-import { acceptQuest, countQuestWork, refreshQuests } from './quest-runs.js';
+import { acceptQuest, countQuestWork, questFacts, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 import { questOwnNpcId } from '@orchard/sim/quest-engine';
 import { passQuestSecond } from './quest-steps.js';
@@ -59,10 +61,38 @@ describe('Ashguard Hall', () => {
     expect(runtimeMerchantOffers(registry, 'ashguard_toribio', [ASHGUARD])).toEqual(expect.arrayContaining(['hearth_common_body', 'hearth_common_head']));
   });
 
+  it('opens only the wing and the beds to a Recruit at night, leaving the drill ground public', () => {
+    const { w } = visit();
+    const may = (id: string, hour = 23) => mayBeThere(registry.privateAreas.get(`private_area:${id}`)!, hour, welcomeTo(registry, {
+      everywhere: false, business: new Set(), facts: () => questFacts(w.ctx, w.services, w.identity),
+    }));
+    expect(privateAreasAt(registry, [], site(0, 103, 353))).toHaveLength(0);
+    expect(may('ashguard_wing', 12)).toBe(true);
+    expect(may('ashguard_wing')).toBe(false);
+    expect(may('ashguard_beds')).toBe(false);
+    joinPlayerGuild(w.ctx, registry, w.identity, ASHGUARD, true);
+    expect(may('ashguard_wing')).toBe(true);
+    expect(may('ashguard_beds')).toBe(true);
+    expect(may('ashguard_castle_beds')).toBe(true);
+    expect(may('ashguard_armoury')).toBe(false);
+    expect(may('ashguard_store')).toBe(false);
+    expect(may('castle_guard_rooms')).toBe(false);
+    expect(may('castle_house')).toBe(false);
+  });
+
+  it('shares the pay bands across characters of one account only', () => {
+    const { w } = visit();
+    const first = new Identity(0xc200n << 240n | 3n), second = characterOf(first, 1), other = new Identity(0xc200n << 240n | 4n);
+    const white = (who: Identity) => payContract(w.ctx, who, 'white', 1000n);
+    expect([white(first), white(second), white(second), white(other)]).toEqual([1000n, 1000n, 500n, 1000n]);
+    expect(payContract(w.ctx, first, 'yellow', 5000n)).toBe(5000n);
+  });
+
   it('lets other guilds take contracts, keeps grades separate and resets prices on the UTC day', () => {
     const { w, answer, menu, shore, member } = visit();
     joinPlayerGuild(w.ctx, registry, w.identity, 'guild:mages', true);
-    expect(menu().filter(row => row.sign === 'locked')).toHaveLength(3);
+    expect(menu().filter(row => row.sign === 'locked').map(row => row.note)).toEqual(Array(3).fill('Combat 12'));
+    expect(menu().find(row => row.label.includes('Ash Shore'))).toMatchObject({ label: 'White · Ash Shore · 10 silver', note: 'Full pay, 2 left today' });
     expect(() => acceptQuest(w.ctx, w.services, 'ashguard_road', w.tick)).toThrow('quest_not_available');
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(n => payFor(5000n, n))).toEqual([5000n, 5000n, 2500n, 2500n, 1250n, 1250n, 500n, 500n]);
     for (let n = 0; n < 3; n++) {
@@ -136,6 +166,12 @@ describe('Ashguard Hall', () => {
     block.facingX = 1;
     expect(drillSecond(w.ctx, registry, figure, 69n)).toBe(false);
     expect(drillSecond(w.ctx, registry, figure, 70n)).toBe(true);
+    const south = { ...figure, ...site(0, 677, 170) };
+    block.facingX = 0;
+    block.facingY = -1;
+    expect(drillSecond(w.ctx, registry, south, 70n)).toBe(true);
+    block.facingY = 1;
+    expect(drillSecond(w.ctx, registry, south, 70n)).toBe(false);
     w.count('quest_actions', 'ashguard_block');
     w.experience.set('combat', 100_000n);
     answer('trial');
@@ -165,10 +201,9 @@ describe('Ashguard Hall', () => {
     expect(drillStrike(registry, pos(677, 169), false)).toBe('ashguard_strike');
     expect(drillStrike(registry, pos(671, 160), true)).toBe('ashguard_reply');
     expect(drillStrike(registry, pos(680, 155), true)).toBeUndefined();
-    expect(restsAtBed(w.ctx, registry, pos(4, 13, hall), w.tick)).toBe(false);
+    expect(ownBed(w.ctx, registry, pos(4, 13, hall))).toBeUndefined();
     joinPlayerGuild(w.ctx, registry, w.identity, ASHGUARD, true);
-    Object.assign(w.ctx.db, { player_effect: { by_identity: { filter: () => [] } } });
-    expect(restsAtBed(w.ctx, registry, pos(4, 13, hall), w.tick)).toBe(true);
-    expect(restsAtBed(w.ctx, registry, pos(16, 16, hall), w.tick)).toBe(false);
+    expect(ownBed(w.ctx, registry, pos(4, 13, hall))).toMatchObject({ place: 0 });
+    expect(ownBed(w.ctx, registry, pos(16, 16, hall))).toBeUndefined();
   });
 });
