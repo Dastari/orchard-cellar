@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_star_robe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "00............00",
+        "0100.000000.0020",
+        "0232011456707870",
+        ".03336645668880.",
+        ".023329ab977770.",
+        ".c99996dd69999c.",
+        ".c8899666699eec.",
+        "cf88916g1679ee8c",
+        "cf89996g16999e8c",
+        "c119f36dd6eh922c",
+        "c16f331iigeeh62c",
+        ".cf133jiiieehhc.",
+        "..cf33jiiieehc..",
+        ".cf3331iiiee1hc.",
+        ".c1131i22igeghc.",
+        ".cccccccccccccc."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#ffcb3a",
+    "3": "#8fd2fa",
+    "4": "#f0d6ff",
+    "5": "#a35bec",
+    "6": "#5a1a1c",
+    "7": "#d9690c",
+    "8": "#4a9fe2",
+    "9": "#16204e",
+    "a": "#cf96ff",
+    "b": "#7436c4",
+    "c": "#10163a",
+    "d": "#2a1448",
+    "e": "#2b70bf",
+    "f": "#d6f3ff",
+    "g": "#f99c1c",
+    "h": "#214488",
+    "i": "#a068cc",
+    "j": "#d0a0ec"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_robe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_robe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

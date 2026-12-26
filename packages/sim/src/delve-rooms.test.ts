@@ -9,8 +9,12 @@ import { ROGUE_ROOM_SIZE_TILES as SIZE, type RogueTilePoint } from './roguelike.
 
 const at = (point: RogueTilePoint): number => point.tileY * SIZE + point.tileX;
 const seeds = Array.from({ length: 60 }, (_, index) => (index * 2_654_435 + 17) >>> 0);
-function* rooms(kind: DelveRoomKind): Generator<DelveRoomLayout> {
-  for (const [index, seed] of seeds.entries()) yield generateDelveRoom(seed, index % DELVE_ROOMS, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
+// The game remembers the last 64 rooms; these are more, and every test below looks at all of them.
+const drawn = new Map<DelveRoomKind, readonly DelveRoomLayout[]>();
+function rooms(kind: DelveRoomKind): readonly DelveRoomLayout[] {
+  const known = drawn.get(kind) ?? seeds.map((seed, index) => generateDelveRoom(seed, index % DELVE_ROOMS, kind, DELVE_THEMES[index % DELVE_THEMES.length]!));
+  drawn.set(kind, known);
+  return known;
 }
 const DOORS = ['north', 'east', 'west'] as const;
 const around = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;

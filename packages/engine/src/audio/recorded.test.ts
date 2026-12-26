@@ -121,16 +121,26 @@ it('crossfades repeated weather and fire instead of accumulating whole recording
   } finally { vi.unstubAllGlobals(); }
 });
 
-function recordingRig() {
+function recordingRig(random = 0.5) {
   const start = vi.fn(), stop = vi.fn(), ramp = vi.fn();
   const node = { connect: () => node, start, stop, playbackRate: { value: 1 }, frequency: { value: 0 }, pan: { value: 0 },
     gain: { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp, cancelScheduledValues: vi.fn(), setTargetAtTime: vi.fn() } };
   const context = { state: 'running', currentTime: 1, sampleRate: 44100, decodeAudioData: async () => ({ duration: 8 }),
     createGain: () => node, createStereoPanner: () => node, createBiquadFilter: () => node, createBufferSource: () => node };
   const bus = node as unknown as GainNode;
-  const sounds = new RecordedSounds(context as unknown as AudioContext, { sfx: bus, interface: bus, ambience: bus }, bus, () => 0.5);
-  return { context, sounds, start, stop, ramp };
+  const sounds = new RecordedSounds(context as unknown as AudioContext, { sfx: bus, interface: bus, ambience: bus }, bus, () => random);
+  return { context, sounds, start, stop, ramp, node };
 }
+
+it('strikes the large bell always in one pitch and lets it ring out, while every other sound varies', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })));
+  try {
+    const { sounds, start, stop, node, context } = recordingRig(0.9);
+    await sounds.play({ action: 'detail', recording: 'bell' }); expect(node.playbackRate.value).toBeCloseTo(1.024);
+    for (let stroke = 0; stroke < 3; stroke++) { context.currentTime += 1.8; await sounds.play({ action: 'detail', recording: 'town_bell' }); expect(node.playbackRate.value).toBe(1); }
+    expect(start).toHaveBeenCalledTimes(4); expect(start).toHaveBeenLastCalledWith(expect.any(Number), 0, 8); expect(stop).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
 
 it('matches the ground or moving object before falling back to foliage or metal', () => {
   expect(['desert', 'blacksand', 'stone_bridge', 'oak_bridge', 'boardwalk', 'snow', 'bogmoss', 'leaffloor']

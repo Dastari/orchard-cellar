@@ -44,3 +44,13 @@ it('asks for the blows as soon as somebody takes a weapon in the hand', async ()
   // The fine ones as well, so that the first blow is not drawn coarse.
   expect([...fine].sort()).toEqual([...blowSheets(armed, fresh.wardrobe!)].sort());
 });
+it('moves the sleeves and gloves of everything players wear in every blow', () => {
+  const blows = [...wardrobe.sheets.get('base_blow')!.groups.keys()], missing: string[] = [];
+  for (const { id, equip } of bootstrapContentRegistry().items.values()) {
+    if (equip?.slot !== 'body' && equip?.slot !== 'hands') continue;
+    const piece = wornItemLook(id.slice('item:'.length)); if (piece === undefined) continue;
+    const { sheet } = wardrobe.pieces[piece[1].piece]!, drawn = wardrobe.sheets.get(`${sheet}_blow`)?.groups;
+    if (drawn === undefined || blows.some(group => !drawn.has(group))) missing.push(id);
+  }
+  expect(missing).toEqual([]);
+});

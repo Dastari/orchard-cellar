@@ -8,10 +8,10 @@ import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
-import { stepRounds, unwatchedPlace } from './people-rounds.js';
+import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
 import { levelOf } from './decks.js';
 import { residentStride } from './residents.js';
-import { present, site } from './resident-route.js';
+import { present, site, type Site } from './resident-route.js';
 import { roomRadiance, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
@@ -306,15 +306,15 @@ describe('the one who buys at night', () => {
     const next = there(MIDNIGHT); next.db.town_sold.held.set('me:fence:anybody', { id: 'me:fence:anybody', identity: next.ctx['sender'], buyer: 'fence:anybody', day: TODAY - 1, bronze: law.buyer.fullBronzeADay });
     sellGood(next.ctx, next.services, GOBLET); expect(next.purseNow() - 100_000n).toBe(BigInt(full + Math.floor((half - full) / 4))); expect(ownTownLawRows(next.ctx)[0]).toMatchObject({ soldTo: ['fence:anybody'], soldDays: [TODAY], soldBronze: [half] });
   });
-  it('is nowhere on the quay at noon: they walk to their bedroll and sleep there', () => {
+  it('is nowhere on the quay at noon: they walk home through the door and sleep there', () => {
     const who = registry.npcs.get(law.buyer.npc)!, post = site(STREET, quay.tileX, quay.tileY), open = { width: 640, height: 640, blocked: new Uint8Array(640 * 640), obstacles: [] };
-    const day = (hour: number, from: { readonly x: number; readonly y: number }) => { let person = { id: BUYER, spaceId: STREET, ...from, facing: 'down', moving: false, wanderDirection: 'stand' }, steps = 0;
-      for (let tick = 0n; tick < 400n; tick += 1n) { const next = stepRounds(who, person, { tick, hour, map: open, stride: residentStride(registry), watched: () => true }); if (next !== null) { person = { ...person, ...next }; steps += 1; } } return { person, steps }; };
-    const noon = day(12, post); expect(noon.person).toMatchObject({ moving: false, wanderDirection: 'sleep' }); expect(noon.steps).toBeGreaterThan(10);
-    expect(Math.hypot(noon.person.x - post.x, noon.person.y - post.y)).toBeGreaterThan(3 * TILE_SIZE_FIXED);
-    expect(day(23, noon.person).person).toMatchObject({ x: post.x, y: post.y, moving: false, wanderDirection: 'stand' });
+    const sleep = who.rounds!.find(({ act }) => act === 'sleep')!, bed = site(sleep.spaceId!, sleep.stops[0]!.tileX, sleep.stops[0]!.tileY), inside = roomPlanCollisionForSpace(registry, bed.spaceId)!, doors = houseDoors(registry);
+    const day = (hour: number, from: Site) => { let person = { id: BUYER, ...from, facing: 'down', moving: false, wanderDirection: 'stand' }, steps = 0;
+      for (let tick = 0n; tick < 1200n; tick += 1n) { const next = stepRounds(who, person, { tick, hour, map: person.spaceId === STREET ? open : inside, stride: residentStride(registry), watched: () => true, doors }); if (next !== null) { person = { ...person, ...next }; steps += 1; } } return { person, steps }; };
+    const noon = day(12, post); expect(noon.person).toMatchObject({ ...bed, moving: false, wanderDirection: 'sleep' }); expect(noon.steps).toBeGreaterThan(10);
+    expect(day(23, bed).person).toMatchObject({ ...post, moving: false, wanderDirection: 'stand' });
     // On the quay in every hour in which they buy, and asleep in all others, also when nobody has looked.
-    for (let hour = 0; hour < 24; hour += 1) { const here = { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '' }, there = { ...here, ...unwatchedPlace(who, here, { tick: 0n, hour, watched: () => false }) };
+    for (let hour = 0; hour < 24; hour += 1) { const here = { id: BUYER, ...post, facing: 'down', moving: false, wanderDirection: '' }, there = { ...here, ...unwatchedPlace(who, here, { tick: 0n, hour, watched: () => false, doors }) };
       expect([present(there, post), there.wanderDirection], String(hour)).toEqual(onWatch(hour, law.buyer) ? [true, 'stand'] : [false, 'sleep']); }
     // The law has to leave them alone, or nobody would move them.
     const it = town(); it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); expect(it.owns()).toEqual([EAST, WEST]);

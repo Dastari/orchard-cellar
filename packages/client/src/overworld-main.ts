@@ -3897,6 +3897,7 @@ function update(): void {
     const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY, predicted.deck === true);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
+      registry: snapshot.content.registry,
       biome, ground, season: calendar.season,
       low: lastLow, plant: plantUnderfoot(snapshot, predicted.position), climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
       sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,

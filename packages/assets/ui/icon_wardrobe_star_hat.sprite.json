@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_star_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0000000....",
+        "....012222330...",
+        "...02222231330..",
+        "..0222123333340.",
+        ".02222253335440.",
+        ".021263333344470",
+        "0222266354445770",
+        "0226656684440770",
+        "0665689698a60870",
+        "01158b89aaa00800",
+        "c1158bd8aaacc9cc",
+        "c1158ed8aaac991c",
+        "c1158ed8aacc19c.",
+        "c9998888aacccccc",
+        ".fff9aaafff.....",
+        "....fccf........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#fff0a0",
+    "2": "#8fd2fa",
+    "3": "#4a9fe2",
+    "4": "#2b70bf",
+    "5": "#ffcb3a",
+    "6": "#16204e",
+    "7": "#214488",
+    "8": "#5a1a1c",
+    "9": "#f99c1c",
+    "a": "#d9690c",
+    "b": "#f0d6ff",
+    "c": "#3a1018",
+    "d": "#7436c4",
+    "e": "#cf96ff",
+    "f": "#1c0c34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

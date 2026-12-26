@@ -31,6 +31,8 @@ export interface PersonRound {
   readonly stops: readonly PersonStop[];
   /** How long they stay at each stop, in ticks. */
   readonly stayTicks: number;
+  /** The house these stops are in, for somebody who works outdoors and has a roof all the same. Left out: where their `home` is. */
+  readonly spaceId?: number;
 }
 export interface PersonWorkFields {
   readonly act: PersonWork;
@@ -99,10 +101,11 @@ function stop(value: unknown, path: string): PersonStop {
 }
 const hoursOf = ({ from, to }: { readonly from: number; readonly to: number }) => Array.from({ length: (to - from + 24) % 24 || 24 }, (_, index) => (from + index) % 24);
 function round(value: unknown, path: string): PersonRound {
-  const source = record(value, path, ['from', 'to', 'act', 'stops', 'stayTicks']);
+  const source = record(value, path, ['from', 'to', 'act', 'stops', 'stayTicks', 'spaceId']);
   return { from: whole(source.from, `${path}.from`, 0, 23), to: whole(source.to, `${path}.to`, 0, 23), act: oneOf(source.act, `${path}.act`, PERSON_ACTS),
     stops: list(source.stops, `${path}.stops`, 24).map((entry, index) => stop(entry, `${path}.stops[${index}]`)),
-    stayTicks: source.stayTicks === undefined ? 400 : whole(source.stayTicks, `${path}.stayTicks`, 20, 72_000) };
+    stayTicks: source.stayTicks === undefined ? 400 : whole(source.stayTicks, `${path}.stayTicks`, 20, 72_000),
+    ...(source.spaceId === undefined ? {} : { spaceId: whole(source.spaceId, `${path}.spaceId`, 0, 65_535) }) };
 }
 function remark(value: unknown, path: string): PersonRemark {
   const source = record(value, path, ['say', 'hours', 'weather', 'season', 'act', 'statistic', 'quest']);
@@ -123,6 +126,7 @@ function remark(value: unknown, path: string): PersonRemark {
 export function requireChildsDay(rounds: readonly PersonRound[] | undefined): void {
   for (const [index, entry] of (rounds ?? []).entries()) {
     if (hoursOf(entry).some(hour => hour < CHILDREN_OUT.from || hour >= CHILDREN_OUT.to)) throw new Error(`$.rounds[${index}]: a child is out from ${CHILDREN_OUT.from} to ${CHILDREN_OUT.to} only`);
+    if (entry.spaceId !== undefined) throw new Error(`$.rounds[${index}]: a child goes home by itself, without a house of the round`);
     if (entry.act === 'work' || entry.stops.some(({ act }) => act === 'work')) throw new Error(`$.rounds[${index}]: a child does not work`);
   }
 }

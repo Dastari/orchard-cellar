@@ -1,1 +1,0 @@
-- Cellar Studio and Developer Mode answer faster: a change to an item, a person or a quest takes half as long to show, and taking it back or opening a page is there at once.

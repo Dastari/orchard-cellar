@@ -81,4 +81,30 @@ describe('receiver local RGB fields', () => {
     expect(workshopMap.sampleReceiverLight(footX, footY, 0, 'south').r).toBeGreaterThan(200);
     expect(workshopMap.sampleReceiverLight(footX + 36, footY + 16, 0, 'flat').r).toBeGreaterThan(200);
   });
+
+  it('lights a standing thing by the light around its foot, not by its foot alone (BUG-248)', () => {
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ putImageData: vi.fn() }) }) });
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} });
+    const lamp = { worldX: 160, worldY: 160, radiusTiles: 8, color: { r: 200, g: 160, b: 100 }, strengthPerMille: 1000, intensityPerMille: 3000 };
+    const map = new TileLightmap();
+    map.prepare({ width: 32, height: 32 } as TerrainArray, 0, 0, 1, 400, 400, { r: 0, g: 0, b: 0 }, [lamp], null, 'unified', true);
+    const foot = (x: number, y: number) => map.sampleReceiverLight(x, y, 0, 'south').r;
+    const thing = (x: number, y: number) => map.sampleStandingLightInto({ r: 0, g: 0, b: 0 }, x, y, 0).r;
+    const ground = (x: number, y: number) => map.sampleReceiverLight(x, y, 0).r;
+    // South of a lamp the side to the viewer has nothing of it, but the ground there is lit: no longer black, and not bright either.
+    expect(ground(160, 184)).toBeGreaterThan(150);
+    expect(foot(160, 184)).toBe(0);
+    expect(thing(160, 184)).toBeGreaterThan(40);
+    expect(thing(160, 184)).toBeLessThan(ground(160, 184) / 2);
+    // Before the lamp it stays nearly as bright as it was.
+    expect(thing(160, 136)).toBeGreaterThanOrEqual(foot(160, 136) * 0.75);
+    // From things before the lamp to things behind it there is no more jump from all to nothing.
+    const steps = (light: (x: number, y: number) => number) => Math.max(...[140, 148, 156, 164, 172, 180].map((y) => Math.abs(light(196, y) - light(196, y + 8))));
+    expect(steps(thing)).toBeLessThan(steps(foot));
+    // Where there is no light there is none to take.
+    expect(ground(160, 368)).toBe(0);
+    expect(thing(160, 368)).toBe(0);
+    expect(map.sampleStandingLightInto({ r: 9, g: 9, b: 9 }, 160, 160, 3)).toEqual({ r: 0, g: 0, b: 0 });
+    expect(map.sampleStandingLightInto({ r: 9, g: 9, b: 9 }, -400, 160, 0)).toEqual({ r: 0, g: 0, b: 0 });
+  });
 });
