@@ -125,15 +125,24 @@ describe('guards', () => {
     expect(roundLeg([west], west[1]!, { tileX: 62, tileY: 3 })).toBeNull();
     for (const x of [21, 22, 25, 40]) expect(roundLeg([west], { tileX: x, tileY: 0 }, { tileX: 62, tileY: 3 })).toBeNull();
   });
+  it('go across between two stops that are near each other instead of the whole way round', () => {
+    // A long narrow round: there on one side of the street, back on the other.
+    const narrow = [[0, 0], [20, 0], [40, 0], [60, 0], [60, 16], [40, 16], [20, 16], [0, 16]].map(([tileX, tileY]) => ({ tileX: tileX!, tileY: tileY! }));
+    expect(roundLeg([narrow], narrow[1]!, { tileX: 20, tileY: 24 })).toBe(6); expect(roundLeg([narrow], narrow[1]!, { tileX: 20, tileY: 24 }, 14, 14)).toBe(0);
+  });
   it('get from everywhere on a round to every door of a house with a thing of the town', () => {
     const rounds = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)), stops = rounds.flat();
     const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space }) => space === toSpace));
     expect(doors.length).toBeGreaterThan(4);
+    // Also from the farthest stop they are there while it still helps.
+    const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000; let worst = 0;
     for (const from of stops) for (const { fromTileX: tileX, fromTileY: tileY } of doors) {
-      let here = from, legs = 0;
-      for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
+      let here = from, legs = 0, tiles = 0;
+      for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { tiles += Math.abs(here.tileX - stops[leg]!.tileX) + Math.abs(here.tileY - stops[leg]!.tileY); here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
       expect(Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY), `${from.tileX},${from.tileY} to ${tileX},${tileY}`).toBeLessThanOrEqual(20);
+      worst = Math.max(worst, (tiles + Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY)) / pace);
     }
+    expect(worst).toBeLessThan(45);
   });
 });
 
