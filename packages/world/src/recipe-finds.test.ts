@@ -50,12 +50,12 @@ describe('a personal find', () => {
   });
   it('teaches a trophy only for a real victory in an open land, once', () => {
     const { ctx, setTrial } = world();
-    const north = { ...registry.spaces.get('space:island')!, id: 'space:northern_lands', spaceId: 444 };
-    const camp = { ...registry.encounters.get('encounter:road_camp')!, runtimeId: 'stag', spaceId: 444, members: [{ enemy: 'enemy:rime_stag' }] };
-    const lake = { ...registry.places.get('place:moss_stone')!, id: 'place:wood_needle_lake', name: 'Needle Lake', space: north.id };
+    const north = { ...registry.spaces.get('space:island')!, id: 'space:northern_lands', spaceId: 444 } as const;
+    const camp = { ...registry.encounters.get('encounter:road_camp')!, runtimeId: 'stag', spaceId: 444, members: [{ enemy: 'enemy:rime_stag', tileX: 1, tileY: 1 }] } as const;
+    const lake = { ...registry.places.get('place:moss_stone')!, id: 'place:wood_needle_lake', name: 'Needle Lake', space: north.id } as const;
     const open = { ...registry, spaces: new Map([...registry.spaces, [north.id, north]]),
-      encounters: new Map([...registry.encounters, ['encounter:stag', camp]]), places: new Map([...registry.places, [lake.id, lake]]) } as unknown as ContentRegistry;
-    const win = (pack = open) => defeatedPattern(ctx, pack, maker, 'rime_stag', 5n, 8n, 'stag');
+      encounters: new Map([...registry.encounters, ['encounter:stag', camp]]), places: new Map([...registry.places, [lake.id, lake]]) } satisfies ContentRegistry;
+    const win = (pack: ContentRegistry = open) => defeatedPattern(ctx, pack, maker, 'rime_stag', 5n, 8n, 'stag');
     expect(win(registry)).toBeUndefined();
     expect(recipeWayHints(registry, 'star_robe')).toEqual([]);
     const shut = { ...open, spaces: registry.spaces };

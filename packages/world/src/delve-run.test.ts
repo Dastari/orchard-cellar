@@ -1,3 +1,4 @@
+import { rollSheet } from './recipe-finds.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
@@ -106,6 +107,17 @@ describe('a run of several through the Delve', () => {
   it('begins on the ground of the land its door stands in, and leaves the chart in the bag', () => {
     const f = delve(['ada'], 'ice', 'roots');
     expect(f.run()).toMatchObject({ theme: 'roots' }); expect(f.removed).toEqual([]);
+  });
+
+  it('brings the label of a secured drawing home from a guardian', () => {
+    const f = delve(['ada']), ada = f.people[0]!, ctx = f.ctxOf(ada);
+    f.set({ roomNumber: 7, roomKind: 'boss', theme: 'ice', phase: 'combat' });
+    const roll = () => rollSheet(ctx, registry, ada as never, 'delve_ice', [77, 7, 'guardian', f.tick]);
+    for (let n = 0; !roll() && n < 500; n++) f.pass(1);
+    const sheet = roll()!;
+    expect(sheet.label).toMatch(/^recipe:/u);
+    f.win();
+    expect(takeDelveFinds(ctx, ada as never)).toContainEqual({ itemKind: sheet.itemKind, label: sheet.label, quantity: 1 });
   });
 
   it('three go down: one falls, one goes home after the third guardian, one goes on', () => {

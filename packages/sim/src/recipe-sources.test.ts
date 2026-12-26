@@ -33,6 +33,7 @@ describe('the books of the trades', () => {
       expect([...registry.npcs.values()].some(npc => npc.shop && runtimeMerchantOffers(registry, npc.shop.slice(5)).includes(kind)), kind).toBe(true);
       for (const id of pages) {
         expect(ways.get('recipe:' + id), id).toContain('book');
+        expect(recipeWayHints(registry, id).some(hint => hint.startsWith('Read ' + book.displayName + ', sold by ')), id).toBe(true);
         expect(taught.has(id), id).toBe(false);
         taught.add(id);
       }

@@ -117,12 +117,12 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(51);
-    expect(items).toHaveLength(1638);
+    expect(items).toHaveLength(1657);
     expect(callbackIds).toHaveLength(356);
     expect(inertIds).toHaveLength(471);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1638,
-      dataGraphItemCount: 257,
+      bootstrapItemCount: 1657,
+      dataGraphItemCount: 276,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 51,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(257);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(276);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(526);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains, the houses of the village, the bakery and the school, and the family beds teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
@@ -225,6 +225,12 @@ it('proves the additional action owners against the actual registry and resolved
     if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
     // A tea: its effect, one cup less, one more in the count. It fills nobody.
     if(food&&item.food===undefined){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
+    if (item.tags.includes('trade.book')) {
+      const pages = [...built.registry.recipes.values()].filter(recipe => recipe.unlockHint?.book === id).map(recipe => recipe.id);
+      expect(pages.length, id).toBeGreaterThan(0);
+      expect(result, id).toEqual({ effects: [{ learnRecipes: expect.arrayContaining(pages) }, { consumeSelected: 1 }] });
+      continue;
+    }
     // A drawing teaches the recipe that stands on it, so its content names none.
     if(id.startsWith('item:drawing_')) { expect(result,id).toEqual({effects:[{learnDrawing:true},{consumeSelected:1}]}); continue; }
     // Fruit and what an animal gives: eaten as it is, and some of it does good for a while.

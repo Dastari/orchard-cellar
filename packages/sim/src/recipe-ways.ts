@@ -3,7 +3,7 @@ import { TOWN_PATTERNS } from './recipe-theft.js';
 import { CARRIERS, DELVE_NAMES, drawingPlaces, SKILL_PATTERNS, TROPHIES, trophyEncounters } from './recipe-sources.js';
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
-import { runtimeRecipeBookSource, runtimeRecipeDefinition } from './content/runtime.js';
+import { runtimeRecipeDefinition } from './content/runtime.js';
 import { leadsTo } from './discovery.js';
 import { delveCompletionRecipe } from './delve-keepsake.js';
 import { hearthLegendaryRecipeOffer } from './hearth-seal-exchange.js';
@@ -77,13 +77,31 @@ function questGifts(registry: Registry): ReadonlySet<string> {
       : part.reward !== undefined ? [...objectsIn(part.reward)].map(({ item }) => String(item)) : []));
 }
 
-/** The books and plans that teach a recipe and that somebody sells, a quest gives or a find holds. */
-function teachingBooks(registry: Registry, gifts: ReadonlySet<string>): ReadonlySet<string> {
-  const keepers = new Set(live(registry.npcs).map(({ shop }) => shop));
-  const found = new Set([...gifts, ...live(registry.shops).filter(({ id }) => keepers.has(id)).flatMap(({ offers }) => offers.map(({ item }) => item as string)),
-    ...[...live(registry.loots), ...live(registry.enemies), ...live(registry.encounters)].flatMap((row) => [...objectsIn(row)].map(({ item }) => String(item)))]);
-  return new Set(live(registry.items).filter(({ id }) => found.has(id)).flatMap(({ onUse }) => onUse.flatMap(({ effects }) =>
-    effects.flatMap((effect): readonly string[] => 'learnRecipes' in effect ? effect.learnRecipes : []))));
+const booksByRecipe = new WeakMap<Registry, ReadonlyMap<string, readonly string[]>>();
+/** A recipe can be in an old plan, a quest book and a trade book. List only copies somebody can actually get. */
+function teachingBooks(registry: Registry, gifts: ReadonlySet<string>): ReadonlyMap<string, readonly string[]> {
+  const cached = booksByRecipe.get(registry);
+  if (cached) return cached;
+  const shops = live(registry.shops), people = live(registry.npcs);
+  const found = new Set([...gifts, ...[...live(registry.loots), ...live(registry.enemies), ...live(registry.encounters)]
+    .flatMap(row => [...objectsIn(row)].map(({ item }) => String(item)))]);
+  const lines = new Map<string, string[]>();
+  for (const { id, displayName, onUse } of live(registry.items)) {
+    const teaches = onUse.flatMap(({ effects }) => effects.flatMap(effect => 'learnRecipes' in effect ? effect.learnRecipes : []));
+    if (!teaches.length) continue;
+    const sellers = new Set(shops.filter(shop => shop.offers.some(offer => offer.item === id)).map(shop => shop.id));
+    const names = [...new Set(people.filter(npc => npc.shop && sellers.has(npc.shop)).map(npc => npc.displayName))].sort();
+    if (!names.length && !found.has(id)) continue;
+    const hint = `Read ${displayName}${names.length ? ', sold by ' + names.join(' and ') : ''}.`;
+    for (const recipe of teaches) {
+      const hints = lines.get(recipe) ?? [];
+      if (registry.recipes.get(recipe)?.unlockHint?.book === id) hints.unshift(hint);
+      else hints.push(hint);
+      lines.set(recipe, hints);
+    }
+  }
+  booksByRecipe.set(registry, lines);
+  return lines;
 }
 
 const drawingTables = new WeakMap<Registry, ReadonlyMap<string, readonly string[]>>();
@@ -174,7 +192,6 @@ export function recipeWayHints(registry: Registry, recipeId: string): readonly s
     if (way === 'trophy') return trophyFor(registry, recipeId).map(name => `Defeat ${name}.`);
     if (way === 'drawing') return drawingHints(registry, recipeId);
     if (way !== 'book') return WHERE[way] ?? [];
-    const book = runtimeRecipeBookSource(registry, recipeId);
-    return book === null ? [] : `Read ${book.bookName}${book.sellers.length > 0 ? `, sold by ${book.sellers.join(' and ')}` : ''}.`;
+    return booksByRecipe.get(registry)?.get('recipe:' + recipeId) ?? [];
   });
 }
