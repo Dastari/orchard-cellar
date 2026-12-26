@@ -49,7 +49,7 @@ import {
   stepWorldEnterprises,
 } from './enterprise-authority.js';
 import { innAttendance, openInn, type InnState } from './inn-orders.js';
-import { tickSupper } from './village-services.js';
+import { retimeMeal, tickSupper } from './village-services.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
 import { changeTownActivation } from './town-activation.js';
 import { stopTown, townRuntime } from './town-runtime.js';
@@ -644,6 +644,7 @@ import {
   wildlifePosition,
   seaCrossing, type SeaPlace,
   runtimeSpaceDefinition,
+  ROGUE_DOOR_REACH_FIXED,
   ROGUE_RUN_ROOM_COUNT,
   generateRogueRoomExits,
   generateRogueRoomLayout,
@@ -768,6 +769,8 @@ import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village
 import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
+import { calendarAt, leadBefore, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { calendar_pace, calendarLead, calendarNow, chooseDayMinutes, turnCalendar } from './calendar-paces.js';
 import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
@@ -3979,6 +3982,7 @@ const spacetimedb = schema({
   rail_receipt,
   rail_rider,
   object_environment_epoch,
+  calendar_pace,
   object_environment_head,
   object_lifecycle_state,
   player_public,
@@ -6046,16 +6050,15 @@ function cropGreenhouseProtected(ctx: WorldReducerContext, spaceId: number): boo
     ));
 }
 
-function cropCalendarOffset(ctx: WorldReducerContext): bigint {
-  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const environment = ctx.db.world_environment.id.find(0);
-  return environment?.cropCalendarOffset
-    ?? (environment?.calendarTick ?? authorityTick) - authorityTick;
+function cropCalendarOffset(ctx: WorldReducerContext): CalendarLead {
+  return calendarLead(ctx.db);
 }
 
 function cropCalendarTick(ctx: WorldReducerContext): bigint {
-  return (ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) + cropCalendarOffset(ctx);
+  return calendarNow(ctx.db);
 }
+/** Kind words and favours count again after a real quarter of an hour, however long the day is. */
+const favourTick = (ctx: WorldReducerContext): bigint => (ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) + leadBefore(calendarLead(ctx.db));
 
 function worldSoilId(spaceId: number, tileX: number, tileY: number): string {
   return spaceId === TOPSIDE_SPACE_ID ? `${tileX}:${tileY}` : `${spaceId}:${tileX}:${tileY}`;
@@ -9862,8 +9865,8 @@ export const ownQuestTalk = spacetimedb.view(
     const active = view.db.active_dialogue.identity.find(view.sender), ctx = view as unknown as WorldReducerContext;
     if (active === null) return [];
     const inMenu = active.dialogueId === QUEST_OWN_DIALOGUE ? active.nodeId === QUEST_OWN_MENU : runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
-    const offset = ctx.db.world_environment.id.find(0)?.cropCalendarOffset ?? 0n;
-    return [questTalkShown(ctx, { ...questServices, calendarTick: () => active.judgedTick + offset }, active, inMenu, () => active.judgedTick)];
+    const lead = calendarLead(ctx.db);
+    return [questTalkShown(ctx, { ...questServices, calendarTick: () => calendarAt(lead, active.judgedTick) }, active, inMenu, () => active.judgedTick)];
   },
 );
 
@@ -11124,7 +11127,7 @@ export const chooseRogueDoor = spacetimedb.reducer(
     }
     const exit = ctx.db.rogue_room_exit.id.find(`${run.id}:${run.roomNumber}:${slot}`);
     if (exit === null || position.spaceId !== run.spaceId) throw new SenderError('descent_door_not_ready');
-    if (!tileTargetWithinFixedReach(position.x, position.y, exit, 2 * TILE_SIZE_FIXED)) {
+    if (!tileTargetWithinFixedReach(position.x, position.y, exit, ROGUE_DOOR_REACH_FIXED)) {
       throw new SenderError('descent_door_out_of_range');
     }
     if (!isRogueRoomKind(exit.destinationKind)) throw new SenderError('descent_door_not_ready');
@@ -12526,7 +12529,9 @@ function contentBehaviourHandlers(content: CachedContentRegistry): BehaviourHand
 function recordObjectEnvironment(ctx: WorldReducerContext): ObjectEnvironmentEpoch {
   const now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   const weather = ctx.db.world_environment.id.find(0)?.weatherMode ?? 'auto';
-  const current = { atTick: now, calendarOffset: cropCalendarOffset(ctx), weatherMode: isWeatherMode(weather) ? weather : 'auto' as const };
+  // Once the day has had another length its own rows tell the calendar, and the offset here stays what it was before.
+  const lead = calendarLead(ctx.db), calendarOffset = leadBefore(lead);
+  const current = { atTick: now, calendarOffset, weatherMode: isWeatherMode(weather) ? weather : 'auto' as const };
   const head = ctx.db.object_environment_head.id.find(0);
   if (head !== null && head.calendarOffset === current.calendarOffset && head.weatherMode === current.weatherMode) return {
     atTick: head.atTick, calendarOffset: head.calendarOffset, weatherMode: current.weatherMode,
@@ -12552,9 +12557,9 @@ function objectGrowthTimeline(ctx: WorldReducerContext, definition: import('@orc
     if (!isWeatherMode(epoch.weatherMode)) throw new SenderError('object_environment_invalid');
     return { ...epoch, weatherMode: epoch.weatherMode };
   });
-  const safeNowCal = now + current.calendarOffset < 0n ? 0n : now + current.calendarOffset;
+  const lead = calendarLead(ctx.db), nowCal = calendarAt(lead, now), safeNowCal = nowCal < 0n ? 0n : nowCal;
   const seasonTicks = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
-  return { intervals: objectEnvironmentIntervals(epochs, from ?? now, now, local),
+  return { intervals: objectEnvironmentIntervals(epochs, from ?? now, now, local, undefined, typeof lead === 'bigint' ? [] : lead),
     environment: { ...local, season: SEASONS[Number((safeNowCal / seasonTicks) % BigInt(SEASONS.length))]!,
       raining: rainForWeatherMode(current.weatherMode, safeNowCal) } };
 }
@@ -13089,8 +13094,7 @@ function playerBehaviourSnapshot(
   const wallet = ctx.db.player_wallet.identity.find(identity);
   if (survival === null || stats === null || wallet === null) return null;
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtAuthorityTick(calendarTick);
+  const calendar = calendarAtAuthorityTick(cropCalendarTick(ctx));
   const home = homesteadForSpace(ctx, position.spaceId);
   const member = ctx.db.membership.identity.find(accountOf(identity));
   const content = contentRegistry(ctx);
@@ -14769,7 +14773,7 @@ function worldBehaviourEffectWriter(
       const row = targetPlaceable();
       const plan = planPlaceableStateEffect(contentRegistry(ctx), row, { setState: state });
       const lampState=row.definitionId===STREETLAMP_DEFINITION
-        ?streetlampState(plan.stateJson,ctx.db.world_environment.id.find(0)?.calendarTick??ctx.db.world_clock.id.find(0)?.authorityTick??0n):{};
+        ?streetlampState(plan.stateJson,cropCalendarTick(ctx)):{};
       const updated = { ...row, ...plan, ...lampState };
       ctx.db.world_placeable.id.update(updated);
       raisePlaceableStateEvents(ctx, row, updated, actorIsSender);
@@ -15197,8 +15201,7 @@ function timerBehaviourSnapshot(
   registrySnapshot = behaviourRegistrySnapshot(ctx),
 ): ReadOnlySnapshot {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtAuthorityTick(calendarTick);
+  const calendar = calendarAtAuthorityTick(cropCalendarTick(ctx));
   return createAuthorityBehaviourSnapshot({
     tick: authorityTick,
     registry: registrySnapshot,
@@ -15590,7 +15593,7 @@ function commitLiveMapSnapshot(
     // Map publication is infrequent; only inspect permanent authority-owned rows.
     for(const lamp of ctx.db.world_placeable.by_placer.filter(ctx.databaseIdentity))
       if(lamp.definitionId===STREETLAMP_DEFINITION&&!active.has(lamp.id)){ ctx.db.object_lifecycle_state.placeableId.delete(lamp.id); ctx.db.world_placeable.id.delete(lamp.id); }
-    settleTownStreetlamps(ctx,ctx.db.world_environment.id.find(0)?.calendarTick??0n,liveIslandCollisionRuntime(ctx));
+    settleTownStreetlamps(ctx,cropCalendarTick(ctx),liveIslandCollisionRuntime(ctx));
   }
   const history = ctx.db.live_map_revision.insert({
     id: 0n,
@@ -16873,6 +16876,7 @@ export const setWorldTime = spacetimedb.reducer(
       weatherMode: environment?.weatherMode ?? 'auto',
       cropCalendarOffset: calendarTick - authorityTick,
     };
+    turnCalendar(ctx.db, calendarTick);
     if (environment === null) ctx.db.world_environment.insert(next);
     else ctx.db.world_environment.id.update(next);
     insertLegacyAdminAudit(ctx, {
@@ -16881,6 +16885,22 @@ export const setWorldTime = spacetimedb.reducer(
       action: 'set_world_time',
       value: calendarTick.toString(),
       occurredAt: ctx.timestamp,
+    });
+  }),
+);
+
+/** How many real minutes a day lasts, for everybody and from this moment on. */
+export const setWorldDayMinutes = spacetimedb.reducer(
+  { dayMinutes: t.u16() },
+  accountOnly((ctx, { dayMinutes }) => {
+    requireStudioScope(ctx, 'operate.world');
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    recordObjectEnvironment(ctx);
+    const before = calendarLead(ctx.db);
+    if (!chooseDayMinutes(ctx.db, dayMinutes)) return;
+    retimeMeal(ctx, before, calendarLead(ctx.db));
+    insertLegacyAdminAudit(ctx, {
+      id: 0n, actor: ctx.sender, action: 'set_world_day_minutes', value: String(dayMinutes), occurredAt: ctx.timestamp,
     });
   }),
 );
@@ -19539,8 +19559,10 @@ function writeAdminWorldControlAction(
 ): void {
   if (action.kind === 'set_environment') {
     const row = { id: 0, calendarTick: BigInt(action.calendarTick), weatherMode: action.weatherMode,
-      cropCalendarOffset: BigInt(action.cropCalendarOffset) };
-    if (ctx.db.world_environment.id.find(0) === null) ctx.db.world_environment.insert(row);
+      cropCalendarOffset: BigInt(action.cropCalendarOffset) }, before = ctx.db.world_environment.id.find(0);
+    // The weather is set with the same action and leaves the date alone.
+    if (before?.calendarTick !== row.calendarTick || before.cropCalendarOffset !== row.cropCalendarOffset) turnCalendar(ctx.db, row.calendarTick);
+    if (before === null) ctx.db.world_environment.insert(row);
     else ctx.db.world_environment.id.update(row);
     return;
   }
@@ -24062,7 +24084,7 @@ export const interactNpc = spacetimedb.reducer(
       dialogueId: merchant.dialogueId,
       nodeId: definition.initialNodeId,
       // A stand-in is not somebody the player knows by this name, and does not greet with their memories.
-      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, cropCalendarTick(ctx), {
+      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, favourTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
       judgedTick: authorityTick,
@@ -24097,7 +24119,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
       const { nodeId: said, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
       // An answer can send them away, or bring them back. Then the player speaks to nobody until they turn to whoever is there.
       const then = said === definition.initialNodeId ? questPersonSeen(ctx, questServices, active.npcId) : seen, nodeId = then.gone !== seen.gone || then.standIn?.id !== seen.standIn?.id ? null : said;
-      if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
+      if (seen.standIn === undefined) rememberInteraction(ctx, favourTick(ctx), {
         kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId, nodeId: active.nodeId, choiceId, ...(questAction && { questAction }),
       });
       if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
@@ -24116,7 +24138,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
     )) throw new SenderError('dialogue_choice_unavailable');
     raiseDialogueChoiceEvent(ctx, active.npcId, active.nodeId, choiceId);
     if(choice.quest?.action==='accept')creditQuestSpeaker(ctx, questServices, choice.quest.questId, active.npcId, authorityTick);
-    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
+    if (seen.standIn === undefined) rememberInteraction(ctx, favourTick(ctx), {
       kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId,
       nodeId: active.nodeId, choiceId: choice.id,
       ...(choice.tone && { tone: choice.tone }),
@@ -24145,7 +24167,7 @@ export const closeNpcDialogue = spacetimedb.reducer({}, (ctx) => {
     const dialogue = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     // Leaving a shop or a conversation after replying is a normal goodbye.
     if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop' && questPersonSeen(ctx, questServices, active.npcId).standIn === undefined) {
-      rememberInteraction(ctx, cropCalendarTick(ctx), {
+      rememberInteraction(ctx, favourTick(ctx), {
         kind: 'dialogue_close', npcId: active.npcId, dialogueId: active.dialogueId, completed: false,
       });
     }
@@ -25096,7 +25118,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', planned.totalBronze, authorityTick);
-  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, favourTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 /** Sales remove the exact mixed cart from the current authoritative hotbar and
@@ -25146,7 +25168,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', saleTotal, authorityTick);
-  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, favourTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 const innTown = 'willowharbour';
@@ -25242,7 +25264,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     const rewards=villageOrderRewards(registry,nextProgress,known);
     writePlayerInventory(ctx, inventory,inventory.containers,plan.containers);
     ctx.db.player_wallet.identity.update({...wallet,balanceBronze:plan.nextBalanceBronze});
-    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
+    if (seen.standIn === undefined) rememberInteraction(ctx, favourTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
     const nextReceipt={identity:ctx.sender,revision:plan.nextRevision,lastOrderId:orderId,completedTick:tick};
     if(receipt===null)ctx.db.player_village_order_receipt.insert(nextReceipt);
     else ctx.db.player_village_order_receipt.identity.update(nextReceipt);
@@ -25277,7 +25299,7 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   }, (code) => { throw new SenderError(code); });
   writePlayerInventory(ctx, inventory, inventory.containers, containers);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalanceBronze });
-  if (npc !== undefined && npc.retired !== true) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: BigInt(npc.runtimeId), favour: 'delivery' });
+  if (npc !== undefined && npc.retired !== true) rememberInteraction(ctx, favourTick(ctx), { kind: 'player_favour', npcId: BigInt(npc.runtimeId), favour: 'delivery' });
   updateEquippedFromInventory(ctx, containers);
   refreshSenderQuestsFromInventory(ctx);
   recordPlayerStatistic(ctx, ctx.sender, 'merchant_transactions', 1n, tick, 'sell');
@@ -26444,7 +26466,7 @@ function landLevels(ctx: WorldReducerContext, spaceId: number): (tileX: number, 
 /** The stars of a fruit that somebody with this level picks now. */
 function fruitStars(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, farmingLevel: number, tick: bigint) {
   const registry = contentRegistry(ctx), rules = farmStars(registry)!, care = ctx.db.plant_care.resourceId.find(tree.id);
-  const calendarTick = tick + cropCalendarOffset(ctx);
+  const calendarTick = calendarAt(cropCalendarOffset(ctx), tick);
   return treeStars(registry, {
     fruitKind, land: landKindAt(ctx, tree.spaceId, tree.tileX, tree.tileY), calendarTick,
     ...(runtimeResourceDefinition(registry, tree)?.vine === undefined ? {} : { slope: vineOnSlope(landLevels(ctx, tree.spaceId), tree.tileX, tree.tileY) }),
@@ -30903,7 +30925,7 @@ export const stepWorld = spacetimedb.reducer(
     const activePresenceCount = BigInt(activePresences.length);
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
-    const calendarTick = authorityTick + calendarOffset;
+    const lead = calendarLead(ctx.db), calendarTick = calendarAt(lead, authorityTick);
     if ((environment.weatherMode === 'auto' || environment.weatherMode === 'auto_varied')
       && weatherModeAtTick(environment.weatherMode, calendarTick) !== environment.weatherMode) {
       environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick(environment.weatherMode, calendarTick) });
@@ -30918,7 +30940,7 @@ export const stepWorld = spacetimedb.reducer(
     }
     if (authorityTick % 1_200n === 0n) keepDuesLetters(ctx, contentRegistry(ctx));
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
-    if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
+    if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, lead);
     recordTickRowTouch(updateCounters);
     respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground, tickLiveMapRuntime?.generatedSuppressions);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
@@ -32050,7 +32072,7 @@ export const stepWorld = spacetimedb.reducer(
         ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
     }, enterpriseTargetForNpc, (npcId, playedTicks) => isAwaited(onlinePlayers.map(player => player.identity), npcId, playedTicks,
-      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)));
+      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead);
     const occupiedHomesteadSpaces = new Set<number>();
     for (const spaceId of playersBySpace.keys()) {
       if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);
@@ -32068,8 +32090,8 @@ export const stepWorld = spacetimedb.reducer(
         topsideCollision: () => residentMaps.get(TOPSIDE_SPACE_ID) ?? null,
       },
     );
-    tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
-    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
+    tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, lead, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
     }, regions: () => tickMapRegions(ctx, tickLiveMapRuntime?.key) });

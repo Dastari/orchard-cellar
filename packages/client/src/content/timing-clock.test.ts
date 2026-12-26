@@ -21,11 +21,18 @@ describe('simulation and calendar clock domains', () => {
 
   it('rehydrates authority independently of old calendar state on reconnect', () => {
     expect(snapshotTimingClocks({ clock: null, environment: null }))
-      .toEqual({ authorityTick: 0n, calendarTick: 0n });
+      .toEqual({ authorityTick: 0n, calendarTick: 0n, lead: 0n });
     expect(snapshotTimingClocks({ clock: { authorityTick: 1_300n },
       environment: { calendarTick: 9_000n } }))
-      .toEqual({ authorityTick: 1_300n, calendarTick: 9_000n });
+      .toEqual({ authorityTick: 1_300n, calendarTick: 9_000n, lead: 7_700n });
     expect(processRemainingTicksAt(100n, 1_300n, 1_200n)).toBe(0n);
+  });
+
+  it('goes by the rows once the day has had another length, and by the one offset while there are none', () => {
+    const environment = { calendarTick: 0n, cropCalendarOffset: 5n }, clock = { authorityTick: 1_000n + 190n * 1_200n };
+    expect(snapshotTimingClocks({ clock, environment: { ...environment, paces: [] } }).calendarTick).toBe(clock.authorityTick + 5n);
+    const paces = [{ atTick: 0n, calendarTick: 5n, dayMinutes: 46 }, { atTick: 1_000n, calendarTick: 1_005n, dayMinutes: 190 }];
+    expect(snapshotTimingClocks({ clock, environment: { ...environment, paces } })).toEqual({ authorityTick: clock.authorityTick, calendarTick: 1_005n + 55_200n, lead: paces });
   });
 
   it('wires both processor surfaces and private jobs to authority, calendar displays separately', () => {

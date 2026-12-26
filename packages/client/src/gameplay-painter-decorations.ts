@@ -186,7 +186,7 @@ function visibleDecorations(
 }
 
 type Inputs = Pick<GameplayPainterInputs,
-  'collectLights' | 'snapshot' | 'terrain' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
+  'collectLights' | 'snapshot' | 'skyTick' | 'terrain' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
@@ -202,7 +202,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     terrain, cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture, farmNeighbours, farmNeighbourArt,
   } = input;
-  const calendarTick = calendarTickForSnapshot(snapshot);
+  const calendarTick = input.skyTick ?? calendarTickForSnapshot(snapshot);
   const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
@@ -210,7 +210,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       ()=>input.renderedPlayerAnchors.values(),enqueueWorldDepth);
   }
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='village_interior'){
-    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth,calendarTickForSnapshot(snapshot));
+    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth,calendarTick);
     if(collectLights)for(const light of hearthInteriorPointLights(activeSpaceDefinition.spaceId,snapshot.content.registry,art,snapshot.clock?.authorityTick??0n)){
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light,light.receiverDirectionWorldY));
     }
@@ -253,7 +253,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     }
   }
   if(collectLights&&!debugEntitiesHidden&&hasPublishedGround(activeSpaceDefinition)){
-    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTickForSnapshot(snapshot))){
+    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTick)){
       if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16})){
         // A lamp on a deck shines from there: its own foot says so, the wall it hangs on stands before the deck or behind it.
         const{stands,terrainContactX}=light,up=stands!==undefined&&input.decks!==undefined&&pieceOnDeck(input.decks,stands.elevation,terrainContactX,stands.footY)?input.upper:undefined;

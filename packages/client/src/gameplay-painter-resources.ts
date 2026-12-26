@@ -1,3 +1,4 @@
+import { calendarAt } from '@orchard/sim/calendar-pace';
 import { levelOf } from './painter-level.js';
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
@@ -216,7 +217,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     );
     const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
     const hanging = (): number => harvest === undefined ? 0 : hangingFruit(resource, harvest, renderAuthorityTick, harvest.seasons === undefined ? 0n : cropCalendarOffsetForSnapshot(snapshot));
-    const shapeOf = (tree: LoadedAsset): string => definition.vine !== undefined ? vineLook(resource, hanging(), renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot))
+    const shapeOf = (tree: LoadedAsset): string => definition.vine !== undefined ? vineLook(resource, hanging(), calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick))
       : definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     // Asked for only when something is drawn or covers somebody, not for each tree in each frame.
     const treeArt = () => definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
@@ -270,7 +271,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           if (definition.wild !== undefined) {
             // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.
             drawOverworldCrop(context, art, resolvedVisual.asset.slice('crop_cf_'.length),
-              resourceIsOpen(snapshot.content.registry, resource, renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot)) ? 3 : 2,
+              resourceIsOpen(snapshot.content.registry, resource, calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick)) ? 3 : 2,
               resourceX, resourceY, cameraX, cameraY, scale * visualScale);
             return;
           }

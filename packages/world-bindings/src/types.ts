@@ -228,6 +228,13 @@ export const BowCharge = __t.object("BowCharge", {
 });
 export type BowCharge = __Infer<typeof BowCharge>;
 
+export const CalendarPace = __t.object("CalendarPace", {
+  atTick: __t.u64(),
+  calendarTick: __t.i64(),
+  dayMinutes: __t.u16(),
+});
+export type CalendarPace = __Infer<typeof CalendarPace>;
+
 export const CellarDigProgress = __t.object("CellarDigProgress", {
   id: __t.string(),
   spaceId: __t.u16(),

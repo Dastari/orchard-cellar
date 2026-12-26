@@ -1,4 +1,5 @@
 import type { ContentRegistry, OrchardHarvestResource } from '@orchard/sim';
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { runtimeResourceDefinition } from '@orchard/sim/content/runtime';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { hangingFruit, nextFruitTick, orchardFruitStatus } from '@orchard/sim/orchard-harvest';
@@ -6,7 +7,7 @@ import { hangingFruit, nextFruitTick, orchardFruitStatus } from '@orchard/sim/or
 /** Shared keyboard/touch prompt: pick one of the fruit that hang there, or count down to the next one.
  * Without a watch or a `clock` it says no more than that they ripen. */
 export function orchardHarvestPrompt(
-  registry: ContentRegistry, resource: OrchardHarvestResource, authorityTick: bigint, clock = true, calendarOffset = 0n,
+  registry: ContentRegistry, resource: OrchardHarvestResource, authorityTick: bigint, clock = true, calendarOffset: CalendarLead = 0n,
 ): string | null {
   const harvest = runtimeResourceDefinition(registry, resource)?.fruitHarvest;
   if (harvest === undefined) return null;
@@ -23,7 +24,7 @@ export function orchardHarvestPrompt(
   return `[E] Pick ${fruit} (${hangingFruit(resource, harvest, authorityTick, calendarOffset)} on the ${runtimeResourceDefinition(registry, resource)!.vine === undefined ? 'tree' : 'vine'})`;
 }
 
-export function orchardHasFruit(registry: ContentRegistry, resource: OrchardHarvestResource, authorityTick: bigint, calendarOffset = 0n): boolean {
+export function orchardHasFruit(registry: ContentRegistry, resource: OrchardHarvestResource, authorityTick: bigint, calendarOffset: CalendarLead = 0n): boolean {
   const harvest = runtimeResourceDefinition(registry, resource)?.fruitHarvest;
   return harvest !== undefined && hangingFruit(resource, harvest, authorityTick, calendarOffset) > 0;
 }
