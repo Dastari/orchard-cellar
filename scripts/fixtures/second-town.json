@@ -1,0 +1,211 @@
+[
+  {
+    "id": "space:yarrow_barn",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65510,
+    "name": "Yarrow Packhouse",
+    "sizeTiles": 32,
+    "generator": "village_interior",
+    "environment": "indoor",
+    "ambient": {
+      "r": 194,
+      "g": 158,
+      "b": 122
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "hearthInterior": [
+      "b",
+      "88pk;ekhr;b3k7;g7g8",
+      "2b9aec!farm_hay_stack;2bcaec!farm_hay_stack;2b9dec!farm_hay_stack;2bcdec!farm_hay_stack;2b9gec!farm_hay_stack;2bcgec!farm_hay_stack;o99jc8!farm_hay_bale;o9cjc8!farm_hay_bale;4xnaga!workbench;4xnhga!workbench;12ld78!barrel;12od78!barrel;12lj78!barrel;12oj78!barrel;xlme;0yd8;0yj8;wkc4;g0e3;elj3;s6b3;53h4;o8h5;dye6",
+      "g9gb"
+    ],
+    "hearthInteriorFloors": [],
+    "hearthInteriorWindows": [
+      [
+        10,
+        8
+      ],
+      [
+        23,
+        8
+      ]
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966750",
+        "portalKind": "yarrow_barn_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 460,
+        "fromTileY": 361,
+        "toSpace": "space:yarrow_barn",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966751",
+        "portalKind": "yarrow_barn_exit",
+        "fromSpace": "space:yarrow_barn",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 460,
+        "toTileY": 362
+      }
+    ]
+  },
+  {
+    "id": "npc:yarrow_barn",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966950",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Pip",
+    "home": {
+      "spaceId": 65510,
+      "tileX": 22,
+      "tileY": 11
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_barn",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_barn"
+  },
+  {
+    "id": "dialogue:yarrow_barn",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_barn}",
+        "body": "We lash the fruit crates in pairs here at Yarrow Fold. The path east is steep enough to spill a whole load before the Delve.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "space:yarrow_general_store",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65511,
+    "name": "Yarrow Trail Stores",
+    "sizeTiles": 32,
+    "generator": "village_interior",
+    "environment": "indoor",
+    "ambient": {
+      "r": 194,
+      "g": 158,
+      "b": 122
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "hearthInterior": [
+      "g",
+      "65qb;6ico;kiqo;e8hr;b9la;bmln;d8dc;jbsh;hbih",
+      "g065;kf95;g0l5;kfo5;53e8;127878!barrel;129878!barrel;12n878!barrel;12p878!barrel;0yj5;g06i;g09i;127l78!barrel;12al78!barrel;127n78!barrel;53li;h3lj;58nm;s6qi;0yko;wkre;g0od;eljd;tvsd;53le;qtlf;dyog"
+    ],
+    "hearthInteriorFloors": [],
+    "hearthInteriorWindows": [
+      [
+        12,
+        5
+      ],
+      [
+        18,
+        5
+      ],
+      [
+        11,
+        18
+      ],
+      [
+        24,
+        18
+      ]
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966752",
+        "portalKind": "yarrow_general_store_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 474,
+        "fromTileY": 361,
+        "toSpace": "space:yarrow_general_store",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966753",
+        "portalKind": "yarrow_general_store_exit",
+        "fromSpace": "space:yarrow_general_store",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 474,
+        "toTileY": 362
+      }
+    ]
+  },
+  {
+    "id": "npc:yarrow_general_store",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966951",
+    "actorAsset": "npc_cf_desert_trader_03",
+    "displayName": "Sela",
+    "home": {
+      "spaceId": 65511,
+      "tileX": 13,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_general_store",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_general_store"
+  },
+  {
+    "id": "dialogue:yarrow_general_store",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_general_store}",
+        "body": "Going down to the Delve? Leave a dry pair of boots here. {first:npc:yarrow_barn} can bring them over with the next cart.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  }
+]

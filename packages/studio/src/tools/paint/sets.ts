@@ -1,10 +1,11 @@
+import { LAND_SETS } from './land-brush.js';
 import { MADE_WAYS, PAVING_FAMILIES, type MapPoint, type TerrainPaint, type TerrainTransition } from '@orchard/sim';
 import type { TerrainSample } from '../map/terrain-picture.js';
 
 /** The jobs of the map, in the order a place is made: first the ground, then what stands on it, then the check. */
 export const MAP_JOBS = [
   { id: 'look', name: 'Look', words: 'Move the map, pick a thing up' },
-  { id: 'ground', name: 'Ground', words: 'Grass, sand, earth' },
+  { id: 'ground', name: 'Land', words: 'Paint a land or a single ground' },
   { id: 'water', name: 'Water', words: 'Rivers, ponds and the sea' },
   { id: 'path', name: 'Paths', words: 'Trails, brick, setts, planks, old basalt' },
   { id: 'height', name: 'Height', words: 'Raise and lower the land' },
@@ -43,6 +44,7 @@ const hill = rect(5, 3, 7, 5);
 const height = (id: string, name: string, words: string, lay: PaintSet['lay'], sample: TerrainPaint, tiles = hill, view: TerrainSample['view'] = { x: 6, y: 5, width: 4, height: 3 }): PaintSet => ({ id, job: 'height', name, noun: name.toLowerCase(), words, lay, sample: { id, view, strokes: [{ lay: sample, tiles }] } });
 
 export const PAINT_SETS: readonly PaintSet[] = [
+  ...LAND_SETS,
   ground('meadow', 'Meadow', 'The grass of the main island', { kind: 'ground', biome: 'meadow', surface: 'grass' }),
   ground('light', 'Light grass', 'Grass of the second kind', { kind: 'ground', biome: 'meadow', surface: 'grass', surfaceFamily: 'grass_2' }),
   ground('moor', 'Moor grass', 'Grass of the third kind', { kind: 'ground', biome: 'highland', surface: 'grass', surfaceFamily: 'grass_3' }),

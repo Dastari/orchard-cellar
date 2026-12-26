@@ -1,8 +1,9 @@
-import { mapArrivals, mergeMapDocuments, parseMapDocumentV3, type ContentRegistry, type MapDocumentV3 } from '@orchard/sim';
+import { mapRegionAt, mapArrivals, mergeMapDocuments, parseMapDocumentV3, type ContentRegistry, type MapDocumentV3 } from '@orchard/sim';
 import type { StudioLiveAdapter, StudioPreviousMap, StudioPreviousMaps } from '../../shell/studio-connection.js';
 import { mapRefusalWords } from '../../world-chunks/refusal-words.js';
 import type { LiveMapPublicationProgress } from '../../world-chunks/publication.js';
 import { belongingsUnder, type Belongings } from './belongings.js';
+import { overtaken, type Published } from './published.js';
 import { changesInWords } from './drafts.js';
 import type { MapPaintSession, PaintFaultPlace } from './session.js';
 
@@ -42,7 +43,26 @@ export class MapGoLive {
   /** The map that my changes began on: what mine is measured by when somebody else goes live first. */
   #base: MapDocumentV3 | null = null;
 
-  constructor(readonly session: Session, readonly live: () => Live | null, readonly registry: () => ContentRegistry | null, readonly refresh: () => void, readonly now: () => number = () => performance.now()) {}
+  // The publication worker identifies the exact island(s) which need a new painter.
+  // A change to even one tile invalidates both the comparison and the answer.
+  #looks: { document: MapDocumentV3; yes: string[]; ask?: string } | null = null;
+  get island() {
+    const { document } = this.session, id = this.#looks?.document === document ? this.#looks.ask : undefined;
+    if (!id) return null;
+    const [left, top, right, bottom] = id.split(',').map(Number);
+    const at = { tileX: Math.floor((left! + right!) / 2), tileY: Math.floor((top! + bottom!) / 2) };
+    const name = mapRegionAt(document.regions ?? [], at.tileX, at.tileY, 'island')?.name ?? `Island near ${at.tileX}, ${at.tileY}`;
+    return { id, name, at, document };
+  }
+  approveIsland(shown: NonNullable<MapGoLive['island']>): void {
+    if (this.#looks && this.session.document === shown.document && this.#looks.ask === shown.id) {
+      this.#looks.yes.push(shown.id);
+      delete this.#looks.ask;
+      this.refresh();
+    }
+  }
+  #accepted = false;
+  constructor(readonly session: Session, readonly live: () => Live | null, readonly registry: () => ContentRegistry | null, readonly refresh: () => void, readonly now: () => number = () => performance.now(), readonly published: Published = {}, readonly onPublished?: () => void) {}
 
   // ---------- may it ----------
   /** Whoever may look at the map but not publish can still try everything. */
@@ -79,23 +99,30 @@ export class MapGoLive {
   // ---------- go live ----------
   /** False when it asks once more first, because some places do not look right. */
   async go(words: string): Promise<boolean> {
-    if (!this.ready) return false; if (this.wrong!.length > 0 && !this.sure) { this.sure = true; this.refresh(); return false; }
-    const { session } = this; this.error = null; this.sure = false; session.sending();
+    if (!this.ready || this.island) return false; if (this.wrong!.length > 0 && !this.sure) { this.sure = true; this.refresh(); return false; }
+    const { session } = this; this.#accepted = false; this.error = null; this.sure = false; session.sending();
     this.sending = { base: session.model.baseRevision(), words: words.trim() || changesInWords(session.changes), since: this.now(), count: session.changes.length }; this.refresh();
-    try { await session.model.publish(); this.follow(); return true; } catch (error: unknown) {
-      this.sending = null; session.notSent(); this.#gate = null; this.error = mapRefusalWords(plain(error)); this.refresh(); return false;
+    const { document } = session;
+    if (this.#looks?.document !== document) this.#looks = { document, yes: [] };
+    try { await session.model.publish(this.#looks.yes); this.#accepted = true; this.follow(); return true; } catch (error: unknown) {
+      this.sending = null; session.notSent(); this.#gate = null;
+      const id = /^island_new_look_not_confirmed:(\d+,\d+,\d+,\d+,\d+)$/u.exec(plain(error))?.[1];
+      if (id && session.document === document) this.#looks.ask = id;
+      else this.error = mapRefusalWords(plain(error)); this.refresh(); return false;
     }
   }
   /** The live map has moved, or something of the connection changed. Tells once when mine has arrived. */
   follow(): boolean {
     const { session, sending } = this, { model } = session, published = model.publishedDocument();
-    if (sending && !model.publishing() && model.baseRevision() > sending.base) {
+    if (sending && !this.#accepted) return false;
+    if (sending && !model.publishing() && model.baseRevision() === sending.base + 1 && model.conflictRevision() === null) {
+      this.published.map = { revision: sending.base + 1, again: false };
       this.sending = null; const revision = model.baseRevision(); this.before = { state: 'asking' }; this.beside = null; session.wentLive(); this.#base = model.publishedDocument();
       session.news = { state: 'ready', title: 'Live now. Everybody sees it', words: `This is map ${revision}. The one before can be brought back.` };
       // The words belong to the list only: when they do not arrive, the map is live all the same.
-      void this.live()?.nameMap?.(revision, sending.words).catch(() => undefined); this.refresh(); return true;
+      void this.live()?.nameMap?.(revision, sending.words).catch(() => undefined); this.onPublished?.(); this.refresh(); return true;
     }
-    if (sending && !model.publishing() && model.conflictRevision() !== null) { this.sending = null; session.notSent(); this.error = 'Somebody else went live first. Nothing of yours is lost.'; this.refresh(); }
+    if (sending && !model.publishing() && (model.conflictRevision() !== null || model.baseRevision() > sending.base + 1)) { this.sending = null; session.notSent(); this.error = 'Somebody else went live first. Nothing of yours is lost.'; this.refresh(); }
     if (published && model.conflictRevision() === null && published.revision === model.baseRevision()) this.#base = published;
     return false;
   }
@@ -130,19 +157,50 @@ export class MapGoLive {
     this.working = `Reading map ${map.revision}`; this.error = null; this.refresh();
     try { this.beside = { map, document: parseMapDocumentV3(await read(map.id)) }; return true; } catch { this.error = `Map ${map.revision} could not be read.`; return false; } finally { this.working = null; this.refresh(); }
   }
+  /** Only the immediately preceding map can undo a publication. Its archive id is not its revision. */
+  async undo(shown: NonNullable<Published['map']>): Promise<void> {
+    if (this.working || this.sending) return;
+    const { session, published } = this, live = this.live();
+    const refuse = (words: string) => {
+      session.news = { state: 'refused', title: 'Map unchanged', words };
+      this.refresh();
+    };
+    if (!this.allowed || !live?.previousMaps) return refuse('You need the right to publish maps.');
+    if (published.map !== shown || session.model.publishedDocument()?.revision !== shown.revision) return refuse(overtaken);
+    if (session.changes.length || session.model.dirty()) return refuse('Your draft has changes. Publish or discard them first.');
+    this.working = 'Checking the previous map';
+    this.refresh();
+    let before: StudioPreviousMaps;
+    try { before = await live.previousMaps(1); }
+    catch { return refuse('The world could not show the previous map. Try again.'); }
+    finally { this.working = null; this.refresh(); }
+    if (before.live !== shown.revision || published.map !== shown) return refuse(overtaken);
+    const map = before.maps.find(entry => entry.revision === shown.revision - 1);
+    if (!map || map.state === 'gone') return refuse('The previous map is no longer kept.');
+    if (map.state !== 'ready') return refuse('Content or pictures changed. Open Maps before to review and rebuild this map.');
+    const result = await this.bringBack(map, shown.revision, !shown.again);
+    if (result === 'failed') refuse(this.error ?? 'The world could not bring this map back.');
+  }
+
   /** Puts an older map back. The world does it by itself when nothing else has changed since; otherwise it becomes a change like any other, with the same checks. */
-  async bringBack(map: StudioPreviousMap): Promise<'live' | 'waiting' | 'failed'> {
+  async bringBack(map: StudioPreviousMap, expected = this.session.model.publishedDocument()?.revision, again = true): Promise<'live' | 'waiting' | 'failed'> {
     const { session } = this, { model } = session, live = this.live(), now = model.publishedDocument();
-    if (!this.allowed || this.working || this.sending || !live || !now || session.changes.length > 0) return 'failed';
+    if (this.working || this.sending) return 'failed';
+    const fail = (words: string) => { this.error = words; this.refresh(); return 'failed' as const; };
+    if (!this.allowed || !live || !now) return fail('Check your map access and connection.');
+    if (expected !== now.revision || this.overtaken) return fail(overtaken);
+    if (session.changes.length || model.dirty()) return fail('Your draft has changes. Publish or discard them first.');
     if (map.state === 'ready' && live.bringBackMap) {
       this.working = `Bringing back map ${map.revision}`; this.error = null; this.refresh();
       try {
-        await live.bringBackMap(map.id, now.revision); this.beside = null; this.before = { state: 'asking' };
+        await live.bringBackMap(map.id, expected); this.published.map = { revision: expected + 1, again }; this.beside = null; this.before = { state: 'asking' };
         session.news = { state: 'ready', title: `Map ${map.revision} is back`, words: `It is live as map ${now.revision + 1}. The one it replaced is kept too.` };
         void live.nameMap?.(now.revision + 1, `Map ${map.revision} brought back`).catch(() => undefined); return 'live';
       } catch (error: unknown) { this.error = mapRefusalWords(plain(error)); return 'failed'; } finally { this.working = null; this.refresh(); }
     }
     if (!await this.lookAt(map) || this.beside === null) return 'failed'; const { document } = this.beside;
+    if (model.publishedDocument()?.revision !== expected || this.overtaken) return fail(overtaken);
+    if (!this.allowed || model.dirty() || session.changes.length) return fail('Check your map access and draft before trying again.');
     // An old map without rules for fighting says so, or it could not take back the rules of now.
     session.replace({ ...document, ...(document.combatRegions === undefined && now.combatRegions !== undefined ? { combatRegions: [] } : {}), revision: now.revision }, [{ name: `bring back map ${map.revision}`, tiles: 1, at: { tileX: Math.floor(document.width / 2), tileY: Math.floor(document.height / 2) } }]);
     this.beside = null; session.news = { state: 'ready', title: `Map ${map.revision} lies here again`, words: 'The pictures of the game have changed since, so it goes live like any other change.' }; this.refresh(); return 'waiting';

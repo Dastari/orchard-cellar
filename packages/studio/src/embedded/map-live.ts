@@ -85,7 +85,7 @@ export function liveMap(
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
     bringBackMap: async (id, expectedRevision) => { await active().procedures.bringBackLiveMapInSteps({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); },
     nameMap: async (revision, words) => active().reducers.nameLiveMap({ revision, words }),
-    async publishMap(document, deltaJson, expectedRevision) {
+    async publishMap(document, deltaJson, expectedRevision, newLooks = []) {
       const from = target, contentHash = active().db.contentHead.packId.find('live')?.contentHash;
       if (progress || !from || !head || document.id !== head.mapId || head.revision !== expectedRevision) throw new Error('live_map_head_unavailable');
       const stillCurrent = () => {
@@ -96,7 +96,7 @@ export function liveMap(
       const contentRows = [...active().db.runtimeContentDefinitions.iter()];
       const port = (options?.port ?? studioChunkPublicationPort)(connection, gameFetch);
       try {
-        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: true, clientMutationId: crypto.randomUUID() }, {
+        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: true, newLooks, clientMutationId: crypto.randomUUID() }, {
           ...port,
           publishedChunks: async () => ({
             revision: Number(from.revision), assetRevision: manifest.assetRevision,

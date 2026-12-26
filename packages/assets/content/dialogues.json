@@ -5473,5 +5473,131 @@
         ]
       }
     ]
+  },
+  {
+    "id": "dialogue:yarrow_barn",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_barn}",
+        "body": "An apple one side, a pear the other. The crates ride level that way. We pay for the walk to the Willowharbour landing.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_cook",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_cook}",
+        "body": "We put the plain fare out first. When the boat comes in, we share a pot of orchard tea.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_general_store",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_general_store}",
+        "body": "We buy orchard tea from the inn. If there’s a load waiting at the Willowharbour ferry, you can bring it here for pay.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_picker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_picker}",
+        "body": "A pear comes away with a little turn. If you have to pull, leave it a day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_porter",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_porter}",
+        "body": "I cross at Bell Lake. Take the lane east, then head north round the hill. Mind the woods on your way.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_sorter",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_sorter}",
+        "body": "The bruised fruit stays here. Nobody wants a wet pack halfway to the ferry.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
   }
 ]
