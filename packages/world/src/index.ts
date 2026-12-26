@@ -27738,7 +27738,7 @@ function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigin
     const maximumX=Math.floor((region.x+region.radius)/SURVIVAL_CHUNK_TILES)+1;
     const minimumY=Math.floor((region.y-region.radius)/SURVIVAL_CHUNK_TILES)-1;
     const maximumY=Math.floor((region.y+region.radius)/SURVIVAL_CHUNK_TILES)+1;
-    for(let y=minimumY;y<=maximumY;y++)for(let x=minimumX;x<=maximumX;x++)chunks.set(`${x},${y}`,[x,y]);
+    for(let y=minimumY;y<=maximumY;y++)for(let x=minimumX;x<=maximumX;x++)chunks.set(`${x}:${y}`,[x,y]);
   }
   const resources:WorldResourceRow[]=[],chests:WorldChestRow[]=[],combatTargets:WorldCombatTargetRow[]=[];
   for(const [x,y] of chunks.values()) {
@@ -27845,15 +27845,18 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
 /** Navigation cache only: restart recomputes the same bounded route from the
  * authoritative position. Every cached next segment is checked against live collision. */
 const OUTDOOR_RETURN_PATHS=new Map<bigint,{x:number;y:number}[]>();
+/** The same bounded search serves a chase or a return. Only keep the route while the goal tile is the same. */
 function outdoorReturnWaypoint(npc:WorldNpcRow,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,
-  collision:CollisionMap):{x:number;y:number}|null {
-  const home={x:npc.homeX,y:npc.homeY},unit=TILE_SIZE_FIXED;
+  collision:CollisionMap,destination:{x:number;y:number}={x:npc.homeX,y:npc.homeY}):{x:number;y:number}|null {
+  const unit=TILE_SIZE_FIXED;
   let path=OUTDOOR_RETURN_PATHS.get(npc.id);
+  const end=path?.at(-1);
+  if(end&&(Math.floor(end.x/unit)!==Math.floor(destination.x/unit)||Math.floor(end.y/unit)!==Math.floor(destination.y/unit)))path=undefined;
   while(path!==undefined&&path.length>0&&(path[0]!.x-npc.x)**2+(path[0]!.y-npc.y)**2<=(unit*.15)**2)path.shift();
   if(path!==undefined&&path.length>0&&outdoorMovementAllowed(policy,definition,npc,path[0]!,collision))return path[0]!;
   OUTDOOR_RETURN_PATHS.delete(npc.id);
-  if(outdoorMovementAllowed(policy,definition,npc,home,collision))return home;
-  const start={x:Math.floor(npc.x/unit),y:Math.floor(npc.y/unit)},goal={x:Math.floor(home.x/unit),y:Math.floor(home.y/unit)};
+  if(outdoorMovementAllowed(policy,definition,npc,destination,collision))return destination;
+  const start={x:Math.floor(npc.x/unit),y:Math.floor(npc.y/unit)},goal={x:Math.floor(destination.x/unit),y:Math.floor(destination.y/unit)};
   const key=(point:{x:number;y:number})=>`${point.x},${point.y}`;
   const queue=[start],parents=new Map<string,{x:number;y:number}|null>([[key(start),null]]);
   for(let cursor=0;cursor<queue.length&&cursor<1024;cursor++) {
@@ -27863,7 +27866,7 @@ function outdoorReturnWaypoint(npc:WorldNpcRow,definition:HearthEncounterDefinit
       while(current!==null&&key(current)!==key(start)) {
         path.unshift({x:(current.x+.5)*unit,y:(current.y+.5)*unit});current=parents.get(key(current))??null;
       }
-      OUTDOOR_RETURN_PATHS.set(npc.id,path);return path[0]??home;
+      OUTDOOR_RETURN_PATHS.set(npc.id,path);return path[0]??destination;
     }
     const from=cursor===0?npc:{x:(cell.x+.5)*unit,y:(cell.y+.5)*unit};
     for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]] as const) {
@@ -27907,7 +27910,7 @@ function stepQuietEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,mood:EnemyMood,d
   const middle={x:(definition.tileX+.5)*TILE_SIZE_FIXED,y:(definition.tileY+.5)*TILE_SIZE_FIXED};
   const step=quietStep(npc,mood,campAhead({x:npc.homeX,y:npc.homeY},middle),tick);
   if('walk' in step){
-    const goal=step.walk==='home'?outdoorReturnWaypoint(npc,definition,policy,collision):step.walk;
+    const goal=outdoorReturnWaypoint(npc,definition,policy,collision,step.walk==='home'?undefined:step.walk);
     if(goal!==null&&moveOutdoorNpc(ctx,npc,goal,definition,policy,collision,tick,step.activity,Math.floor(step.pacePermille*pace/100)))return;
   }
   const facing='look' in step?step.look:npc.facing;
@@ -28049,12 +28052,13 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     const targets=players.filter(player=>outdoorInsideCamp(definition,player,2)&&!inMist(ctx.db,player,tick)
       &&combatElevationAt(collision,player.x,player.y,player.deck,metAt(ctx,collision,player).afloat)===definition.elevation
       &&outdoorHostileSegment(policy,player,player));
-    const reachable=targets.filter(player=>{const at=metAt(ctx,collision,player);return members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,at,collision));});
+    // A lit brazier keeps its guardian awake while challengers are in the arena.
+    // Watchful camps still follow their own last sight or sound and can lose a hidden player.
     const moods:CampMoods|null=watchful&&camp.phase==='active'
       ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick,player=>recordWhenKnown(ctx,player.identity,'times_noticed',tick,'')):null;
     const engaged=watchful?moods!==null&&[...moods.values()].some(({mood})=>mood==='awake')
       :camp.activated||hurt;
-    if(camp.phase==='active'&&engaged&&(watchful?targets:reachable).length>0) {
+    if(camp.phase==='active'&&engaged&&targets.length>0) {
       if(!camp.activated)for(const [slot,{profile}] of members.entries())
         ctx.db.outdoor_enemy_profile.npcId.update({...profile,nextAttackTick:tick+BigInt(slot*6
           +(runtimeHearthEnemyDefinition(registry,profile.enemyKind)?.behavior.engine==='orbit'?20:0))});
@@ -28107,12 +28111,17 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(enemyHeld(ctx.db,npc!.id,tick))continue;
       const mood=moods?.get(npc.id),quiet=mood!==undefined&&(mood.mood!=='awake'||mood.target===null);
       if(quiet){stepQuietEnemy(ctx,npc,mood,definition,policy,actorCollision,tick,enemyPace(ctx.db,npc.id,tick));continue;}
-      const target=mood?.mood==='awake'?mood.target??undefined:reachable.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0];
+      const target=mood?.mood==='awake'?mood.target??undefined:targets.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0];
       if(target===undefined)continue;
       const authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind);
       if(authored===null){disableOutdoorEncounter(ctx,definition.id,'enemy_content_missing',tick);break;}
       const away=flight(ctx,npc,profile,authored,members.flatMap(({npc})=>npc===null?[]:[npc]),tick);
       if(away!==null){moveOutdoorNpc(ctx,npc,away,definition,policy,actorCollision,tick,'retreat',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));continue;}
+      if(combatSegmentObstructed(npc,metAt(ctx,actorCollision,target),actorCollision)){
+        const around=outdoorReturnWaypoint(npc,definition,policy,actorCollision,target);
+        if(around)moveOutdoorNpc(ctx,npc,around,definition,policy,actorCollision,tick,'pursuing',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));
+        continue;
+      }
       const fights=authored.abilities!==undefined||authored.phases!==undefined,plays=fights||profile.elite!=='';
       if(plays&&takeTurn(fightGround(ctx,definition,policy,actorCollision,targets,tick,profile.level),npc,profile,withElite(authored,profile.elite),target)==='acts')continue;
       if(authored.behavior.engine==='warden'&&!fights) {
@@ -28173,27 +28182,16 @@ function growArena(ctx:WorldReducerContext,definition:HearthEncounterDefinition,
   }
   ctx.db.outdoor_encounter.id.update({...camp,players,healthCenti:health,maximumHealthCenti:maximum});
 }
-/** The trees, rocks and walls of the map itself near a camp. The ground enemies walk on does not know them (BUG-234), and as long
- * as they only walk straight on it is better so: they would stand still at every tree, and forget whoever is behind one. */
-function mapThingsNear(ctx:WorldReducerContext,definition:HearthEncounterDefinition):readonly CollisionObstacle[] {
-  const island=liveIslandCollisionRuntime(ctx),scope=new Set<string>(),reach=definition.radiusTiles+4;
-  if(island===null)return [];
-  for(let y=Math.floor((definition.tileY-reach)/SURVIVAL_CHUNK_TILES);y<=Math.floor((definition.tileY+reach)/SURVIVAL_CHUNK_TILES);y++)
-    for(let x=Math.floor((definition.tileX-reach)/SURVIVAL_CHUNK_TILES);x<=Math.floor((definition.tileX+reach)/SURVIVAL_CHUNK_TILES);x++)scope.add(`${x}:${y}`);
-  return composeLiveIslandCollision({...island.ground,obstacles:[]},island,'ground',scope).obstacles??[];
-}
 /** What the island lends to a fight with abilities (`enemy-abilities.ts`). */
 function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,collision:CollisionMap,
   players:readonly PlayerPositionRow[],tick:bigint,enemyLevel:number):FightGround {
   const registry=contentRegistry(ctx),level=(at:Standing)=>combatElevationAt(collision,at.x,at.y,at.deck,at.afloat)===definition.elevation;
-  let known:CollisionMap|undefined;
   // Whoever fights here stands at the height of the camp, so on a deck of that height wherever the ground below has another.
   const onLevel=(from:Standing,to:{readonly x:number;readonly y:number})=>{const at=arrived(from,to,collision);return at.deck||atHeight(at,definition.elevation,collision).deck!==true?at:{...at,deck:true};};
-  const forBlows=()=>known??={...collision,obstacles:[...collision.obstacles??[],...mapThingsNear(ctx,definition)]};
   return {ctx,registry,tick,encounterId:definition.id,elevation:definition.elevation,players,
     mayWalk:(from,to)=>outdoorMovementAllowed(policy,definition,from,onLevel(from,to),collision),
     mayStand:at=>{const there=atHeight(at,definition.elevation,collision);return outdoorMovementAllowed(policy,definition,there,there,collision);},
-    reaches:(from,to)=>{const at=metAt(ctx,collision,to);return level(at)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,at,forBlows());},
+    reaches:(from,to)=>{const at=metAt(ctx,collision,to);return level(at)&&outdoorHostileSegment(policy,from,to)&&!shotObstructed(from,at,collision);},
     // A rush and a leap name a place alone; its level belongs to it.
     moveNpc:npc=>updateWorldNpc(ctx,{...npc,deck:onLevel(ctx.db.world_npc.id.find(npc.id)??npc,npc).deck}),
     strike:(victim,{from,damageCenti,blockable})=>{
