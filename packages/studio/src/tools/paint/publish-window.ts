@@ -21,6 +21,19 @@ export function publishWindow(screen: MapScreen): UiElement {
     ui.text('It takes about a minute. Go on painting: what you do now waits for the next time.', { wrap: true, layout: wide })]);
   if (goLive.overtaken) return window([ui.heading('Somebody else went live first'), ui.text(`Map ${revision} is live now. Your ${count(many, 'change is', 'changes are')} safe here. Put ${many === 1 ? 'it' : 'them'} on top of the new map, look, and go live.`, { wrap: true, layout: wide }), ...(goLive.error ? [bad(goLive.error)] : []),
     ui.button({ id: 'map.publish.top', label: goLive.working ?? 'Put mine on top', tone: 'success', size: 'lg', layout: wide, disabled: goLive.working !== null, onPress: () => { void goLive.putOnTop(); } }), throwAway(screen)]);
+  const island = goLive.island;
+  if (island) {
+    const comparing = session.job === 'compare' && screen.curtain !== null && !goLive.beside;
+    return window([
+      ui.heading(island.name),
+      ui.text('The whole island will be painted, even where the brush did not touch. Compare both sides before agreeing.', { wrap: true, layout: wide }),
+      ui.button({ id: 'map.look.compare', label: 'Compare the island', size: 'md', layout: wide, onPress: () => {
+        goLive.beside = null; screen.job('compare'); screen.goTo(island.at, 1); app.refresh();
+      } }),
+      ui.button({ id: 'map.look.no', label: 'Keep editing', size: 'md', layout: wide, onPress: () => screen.togglePanel('publish') }),
+      ...(comparing ? [ui.button({ id: 'map.look.yes', label: 'Use the new look', size: 'md', layout: wide, onPress: () => goLive.approveIsland(island) })] : []),
+    ]);
+  }
   goLive.look(); const gate = goLive.words(), { harmed } = goLive, wrong = goLive.wrong?.length ?? 0, shown = harmed.length > 0 ? 3 : 4, waits = goLive.sure && gate.open;
   return window([
     ui.heading(many === 0 ? 'Nothing has changed' : `${count(many, 'change', 'changes')} on Main island`),
@@ -59,7 +72,7 @@ export function beforeWindow(screen: MapScreen): UiElement {
     ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : !goLive.allowed ? [ui.text('To bring a map back you need the right to publish maps.', { wrap: true, layout: wide })] : []),
     row([ui.button({ id: 'map.before.publish', label: waiting > 0 ? 'Publish' : 'Close', ...(waiting > 0 ? { icon: 'left' as const } : {}), size: 'lg', layout: wide, onPress: () => { screen.job('look'); if (waiting > 0) screen.togglePanel('publish'); else { screen.panel = null; app.refresh(); } } }),
       ui.button({ id: 'map.before.back', label: screen.sureToBring === chosen?.id && chosen ? 'Yes, bring it back' : 'Bring it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: chosen === null || waiting > 0 || !goLive.allowed || goLive.working !== null || goLive.sending !== null, onPress: () => {
-        if (!chosen) return; if (screen.sureToBring !== chosen.id) { screen.sureToBring = chosen.id; app.refresh(); return; }
-        screen.sureToBring = null; void goLive.bringBack(chosen).then(done => { if (done === 'failed') return; const { news } = session; screen.job('look'); session.news = news; screen.panel = done === 'waiting' ? 'publish' : null; app.refresh(); }); } })]),
+        if (!chosen || before.state !== 'known') return; if (screen.sureToBring !== chosen.id) { screen.sureToBring = chosen.id; app.refresh(); return; }
+        screen.sureToBring = null; void goLive.bringBack(chosen, before.live).then(done => { if (done === 'failed') return; const { news } = session; screen.job('look'); session.news = news; screen.panel = done === 'waiting' ? 'publish' : null; app.refresh(); }); } })]),
   ] });
 }

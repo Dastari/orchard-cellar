@@ -1,12 +1,14 @@
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
+import { overtaken, type Published } from './published.js';
 import { changesInWords } from './drafts.js';
 import type { StudioFrameApp } from './app.js';
 import { changeWords, definitionName, plainName, type ContentSession } from './content-session.js';
 
 const WIDE = 224, wide = { width: 'grow' } as const;
 const REFUSED: readonly (readonly [RegExp, string])[] = [
-  [/revision_conflict|draft_not_empty/u, 'Somebody else changed something first. Look at it again.'], [/engine_update_required/u, 'This Studio is older than the world. Load the page again.'], [/publish_unavailable|restore_unavailable|forbidden|not_authorized|required$/u, 'You need the right to publish this.'],
+  [/quest_words_unknown/u, 'The world is missing private quest letters. Your draft is safe. Ask the owner to restore the letters.'],
+  [/revision_conflict|draft_not_empty/u, 'Somebody else changed something first. Your draft is safe. Look at it again.'], [/engine_update_required/u, 'This Studio is older than the world. Load the page again.'], [/publish_unavailable|restore_unavailable|forbidden|not_authorized|required$/u, 'You need the right to publish this.'],
   [/validation_failed/u, 'The world would not read it. Check says what is wrong.'], [/not connected|connection|closed/iu, 'The world did not answer. Try again.'],
 ];
 /** Why the world did not take it, in words. */
@@ -45,14 +47,45 @@ export interface ContentPage {
 
 /** Sending the changes to everybody, and taking an earlier one back. */
 export class ContentGoLive {
-  sending = false; error: string | null = null; sure = false; chosen: bigint | null = null; #waits: bigint | null = null; #leaves = false;
-  /** What went live from this page last: the change that follows this revision, in this draft. */
-  #last: { readonly session: ContentSession; readonly after: bigint; readonly back: boolean } | null = null;
+  sending = false; error: string | null = null; sure = false; chosen: bigint | null = null;
+  #pending: { session: ContentSession; revision: bigint; again: boolean; leaves: boolean; accepted: boolean } | null = null;
+  #last: { session: ContentSession; revision: bigint; again: boolean } | null = null;
+  #chosenHead: bigint | null = null;
   constructor(readonly screen: ContentPage) {}
-  /** What one press takes back, or null. A change that made a thing or a quest is not taken back so fast: players may have it already. */
+
+  select(revision: bigint, head: bigint): void {
+    this.chosen = revision;
+    this.#chosenHead = head;
+    this.sure = false;
+    this.error = null;
+  }
+
+  resume(session: ContentSession, last: NonNullable<Published['content']>): void {
+    this.#last = { session, revision: last.revision, again: last.again };
+    this.screen.news = { state: 'ready', title: 'It is live', words: last.again ? 'It is as it was before, for everybody.' : 'Everybody has it now.' };
+    this.arrived();
+  }
+
+  dismiss(): void {
+    const kept = this.screen.app.game?.published;
+    if (kept && kept.content?.revision === this.#last?.revision) delete kept.content;
+    this.#last = null;
+    this.screen.news = null;
+    this.screen.app.refresh();
+  }
+
+  /** A new thing or quest may already belong to somebody. */
   get undoable(): { readonly session: ContentSession; readonly revision: bigint; readonly note: string; readonly again: boolean } | null {
-    const last = this.#last; if (last === null || this.sending) return null; const { session, after, back } = last, { model } = session, entry = model.history().find(({ parentRevision }) => parentRevision === after); if (!entry || session.changes.length > 0 || model.snapshot().access !== 'write') return null;
-    try { const { diffs } = model.previewRevision(entry.revision, 'restore_inverse'); return diffs.length > 0 && wipedOut(diffs).length === 0 && wipedOut(diffs, 'quest').length === 0 ? { session, revision: entry.revision, note: entry.note || `Change ${entry.revision}`, again: back } : null; } catch { return null; }
+    if (!this.#last || this.sending) return null;
+    const { session, revision, again } = this.#last, { model } = session, state = model.snapshot();
+    if (state.headRevision !== revision || state.dirty || state.access !== 'write') return null;
+    const entry = model.history().find(row => row.revision === revision);
+    if (!entry) return null;
+    try {
+      const { diffs } = model.previewRevision(revision, 'restore_inverse');
+      return diffs.length && !wipedOut(diffs).length && !wipedOut(diffs, 'quest').length
+        ? { session, revision, note: entry.note || `Change ${revision}`, again } : null;
+    } catch { return null; }
   }
   #refusal: ContentPage['news'] = null;
   get undoRefused(): boolean { return this.#refusal !== null && this.screen.news === this.#refusal; }
@@ -62,11 +95,12 @@ export class ContentGoLive {
   undo(shown: NonNullable<ContentGoLive['undoable']>): void {
     const current = this.undoable;
     if (current && current.session === shown.session && current.revision === shown.revision) {
-      void this.takeBack(current.session, current.revision, current.note);
+      void this.takeBack(current.session, current.revision, current.note, current.revision, !current.again);
       return;
     }
     const { session } = shown;
     this.refused(this.sending ? 'Another change is on its way. Wait for it to arrive.'
+      : session.model.snapshot().headRevision !== shown.revision ? overtaken
       : session.changes.length ? 'Your draft has changes. Publish or discard them first.'
       : session.model.snapshot().access !== 'write' ? 'You need the right to publish this.'
       : 'The change is no longer available here. Check the history in Changes before.');
@@ -75,25 +109,72 @@ export class ContentGoLive {
   /** `leaves`: whoever sent it goes back to playing as soon as everybody has it. */
   async go(session: ContentSession, words: string, leaves = false): Promise<void> {
     const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changeTitle(session, session.changes);
-    this.sending = true; this.error = null; this.#waits = headRevision; this.#leaves = leaves; this.#last = { session, after: headRevision, back: false }; screen.app.refresh();
-    try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#leaves = false; this.#last = null; this.#waits = null; this.error = contentRefusal(error); }
-    screen.app.refresh();
+    await this.#send(session, headRevision, false, leaves, () => model.publish(`${screen.name}.${crypto.randomUUID()}`, note));
+  }
+
+  async #send(session: ContentSession, head: bigint, again: boolean, leaves: boolean, send: () => Promise<unknown>, restore = false): Promise<void> {
+    if (this.sending) return;
+    const pending = { session, revision: head + 1n, again, leaves, accepted: false };
+    this.#pending = pending;
+    this.sending = true;
+    this.error = null;
+    this.screen.app.refresh();
+    try {
+      await send();
+      pending.accepted = true;
+      this.arrived();
+    } catch (error) {
+      this.sending = false;
+      this.#pending = null;
+      this.error = contentRefusal(error);
+      if (restore) this.refused(this.error);
+    }
+    this.screen.app.refresh();
   }
   /** What everybody would have, on this screen only. The draft stays as it is. */
   try(session: ContentSession): void {
     try { const { upserts, deletes } = session.model.buildPublishRequest(`${this.screen.name}.try`, 'Try'); if (this.screen.app.game?.tryContent?.({ upserts: JSON.parse(upserts), deletes: JSON.parse(deletes) }) === true) { this.screen.panel = null; return; } this.error = 'The game cannot show this draft.'; } catch (error: unknown) { this.error = contentRefusal(error); }
     this.screen.app.refresh();
   }
-  /** It is live when the world shows it, not when it was sent. */
+  /** The subscription can arrive before the reducer reply. Neither on its own proves this was our change. */
   arrived(): void {
-    if (this.#waits === null) return; const session = this.#last?.session ?? this.screen.session, state = session?.model.snapshot(); if (!state || state.headRevision === this.#waits || state.dirty) return;
-    this.#waits = null; this.sending = false; this.chosen = null; this.screen.note.setValue(''); this.screen.panel = null; this.screen.news = { state: 'ready', title: 'It is live', words: this.#last?.back ? 'It is as it was before, for everybody.' : 'Everybody has it now.' }; this.screen.app.refresh();
-    if (this.#leaves) { this.#leaves = false; this.screen.app.game?.back(); }
+    const pending = this.#pending;
+    if (!pending) {
+      const last = this.#last;
+      if (last && last.session.model.snapshot().headRevision > last.revision && this.screen.news?.state === 'ready') {
+        const latest = this.screen.app.game?.published?.content;
+        if (latest && latest.revision > last.revision) this.screen.news = null;
+        else this.refused(overtaken);
+        this.#last = null;
+      }
+      return;
+    }
+    const { session, revision, again, leaves } = pending, state = session.model.snapshot();
+    if (!pending.accepted || state.headRevision < revision) return;
+    this.#pending = null;
+    this.sending = false;
+    this.chosen = null;
+    this.screen.note.setValue('');
+    this.screen.panel = null;
+    const { app } = this.screen;
+    const kept = app.game?.published;
+    const draft = kept && session === app.items.session ? 'items' : kept && session === app.talk.session ? 'talk' : 'rules';
+    const last: NonNullable<Published['content']> = { page: this.screen.name, draft, revision, again };
+    if (kept) kept.content = last;
+    this.resume(session, last);
+    app.refresh();
+    if (leaves && !state.dirty && state.headRevision === revision) app.game?.back();
   }
-  async takeBack(session: ContentSession, revision: bigint, words: string): Promise<void> {
-    this.sending = true; this.error = null; this.#waits = session.model.snapshot().headRevision; this.#leaves = false; this.#last = { session, after: this.#waits, back: true }; this.screen.app.refresh();
-    try { await session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, `${words} taken back`.slice(0, 480)); this.arrived(); } catch (error: unknown) { this.sending = false; this.#last = null; this.refused(contentRefusal(error)); this.#waits = null; this.error = contentRefusal(error); }
-    this.screen.app.refresh();
+
+  async takeBack(session: ContentSession, revision: bigint, words: string, expected = this.#chosenHead, again = true): Promise<void> {
+    if (expected === null || expected !== session.model.snapshot().headRevision) {
+      this.error = overtaken;
+      this.refused(overtaken);
+      this.screen.app.refresh();
+      return;
+    }
+    const note = again ? `${words} taken back` : words.replace(/ taken back$/u, '');
+    await this.#send(session, expected, again, false, () => session.model.restoreRevision(revision, `${this.screen.name}.${crypto.randomUUID()}`, note.slice(0, 480)), true);
   }
 }
 
@@ -104,7 +185,7 @@ export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest
 
 /** The note at the foot of a page. After going live it holds the one press that takes it back. */
 export function contentNews(screen: ContentPage, news: NonNullable<ContentPage['news']>, width = 260): UiElement {
-  const { undoable } = screen.goLive, away = () => { screen.news = null; screen.app.refresh(); };
+  const { undoable } = screen.goLive, away = () => screen.goLive.dismiss();
   return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo(undoable) }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : screen.goLive.undoRefused ? { actions: [ui.button({ id: `${screen.name}.news.close`, label: 'Close', size: 'sm', onPress: away })] } : {}) });
 }
 /** Who changed it, when the world says so. */
@@ -140,12 +221,12 @@ export function contentPublishWindow(screen: ContentPage, session: ContentSessio
 
 /** What went live before, and what taking one of it back would do. */
 export function contentBeforeWindow(screen: ContentPage, session: ContentSession): UiElement {
-  const { goLive, app } = screen, { studio } = ui, history = session.model.history(), waiting = session.changes.length, small = app.root.viewport.height < 400, chosen = history.find(({ revision }) => revision === goLive.chosen) ?? null;
+  const { goLive, app } = screen, { studio } = ui, history = session.model.history(), head = session.model.snapshot().headRevision, waiting = session.changes.length, small = app.root.viewport.height < 400, chosen = history.find(({ revision }) => revision === goLive.chosen) ?? null;
   const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const back = ((): readonly DefinitionDiff[] | null => { if (!chosen) return []; try { return session.model.previewRevision(chosen.revision, 'restore_inverse').diffs; } catch { return null; } })();
   const gone = wipedOut(back ?? []), quests = wipedOut(back ?? [], 'quest');
   return ui.window({ id: `${screen.name}.before`, title: 'Changes before', frame: 'notice', onClose: () => { goLive.chosen = null; screen.toggle('before'); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
-    history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `${screen.name}.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `${when(entry.occurredAt)}${byWhom(screen, entry.actor)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.chosen = entry.revision; goLive.sure = false; app.refresh(); } }))),
+    history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `${screen.name}.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `${when(entry.occurredAt)}${byWhom(screen, entry.actor)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.select(entry.revision, head); app.refresh(); } }))),
     ...(chosen === null ? [studio.quiet('Press one to see what taking it back would do.', { layout: wide })] : back === null ? [ui.text('This one cannot be read here any more.', { wrap: true, layout: wide })] : back.length === 0 ? [ui.text('Everything is already as it was before it.', { wrap: true, layout: wide })] : [ui.heading('Taking it back'), changeRows(screen, session, back, `${screen.name}.back`, false, small ? 2 : 4), ...(gone.length > 0 ? [ui.text(`${gone.slice(0, 2).join(' and ')}${gone.length > 2 ? ` and ${gone.length - 2} more` : ''} would be gone, and players may carry ${gone.length === 1 ? 'it' : 'them'}. Take the recipe and the shops away instead.`, { wrap: true, layout: wide })] : []), ...(quests.length > 0 ? [ui.text(`${quests.slice(0, 2).join(' and ')} would be gone, and players may be in the middle of it.`, { wrap: true, layout: wide })] : [])]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : []),
     row([ui.button({ id: `${screen.name}.before.done`, label: 'Close', size: 'lg', layout: wide, onPress: () => { goLive.chosen = null; screen.toggle('before'); } }),

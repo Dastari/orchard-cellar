@@ -1,6 +1,7 @@
+import { LandBrush } from './land-brush.js';
 import { forestWarnings } from './forest-path.js';
 import {
-  applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  TERRAIN_ELEVATION_LIMIT, changeLandTrees, type LandTreePicture, applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
   type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
 } from '@orchard/sim';
 import type { UiPoint } from '@orchard/ui/studio';
@@ -61,7 +62,28 @@ const grown = (tiles: readonly MapPoint[], by: number): MapPoint[] => [...new Ma
 /** The hand on the map: what it holds, what it is doing, what it did. Knows nothing of buttons. */
 export class MapPaintSession {
   job: MapJob = 'ground';
-  readonly #chosen: Record<PaintJob, string> = { ground: 'meadow', water: 'river', path: 'setts', height: 'raise' };
+  readonly #chosen: Record<PaintJob, string> = { ground: 'land-meadow', water: 'river', path: 'setts', height: 'raise' };
+  #land: LandBrush | null = null;
+  get land(): LandBrush | null {
+    const paint = this.set?.lay(0);
+    if (paint?.kind !== 'land') return null;
+    if (this.#land?.preset !== paint) this.#land = new LandBrush(paint);
+    return this.#land;
+  }
+  treePicture: (assetName: string) => LandTreePicture | undefined = () => undefined;
+  stepsHigh = 1;
+  level: number | null = null;
+  adjustHeight(by: number): void {
+    if (this.set?.id === 'level') this.level = Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, (this.level ?? 0) + by));
+    else this.stepsHigh = Math.max(1, Math.min(8, this.stepsHigh + by));
+    this.invalidate();
+  }
+  brushSettings(set: PaintSet, plane: number): TerrainPaint {
+    const lay = set.lay(plane);
+    if (lay.kind === 'height') return { ...lay, change: lay.change * this.stepsHigh };
+    if (lay.kind === 'level') return { ...lay, elevation: this.level ?? plane };
+    return this.land?.settings() ?? lay;
+  }
   size = 3; shape: PaintShape = 'brush'; stairWidth: 2 | 3 | 4 = 2;
   thing: MapPrefabDocumentV2 | null = null;
   hover: MapPoint | null = null;
@@ -89,11 +111,11 @@ export class MapPaintSession {
   get changes(): readonly PaintChange[] { return [...this.earlier, ...this.#steps]; }
   get undoName(): string | null { return this.#steps.length > this.#sent ? this.#steps.at(-1)!.name : null; }
   get redoName(): string | null { return this.#undone.at(-1)?.name ?? null; }
-  chooseJob(job: MapJob): void { this.cancel(); this.job = job; this.news = null; if (!isPaintJob(job)) this.shape = 'brush'; this.invalidate(); }
+  chooseJob(job: MapJob): void { this.cancel(); this.job = job; this.news = null; if (this.land) this.land.open = true; if (!isPaintJob(job)) this.shape = 'brush'; this.invalidate(); }
   chooseSet(id: string): void {
     const set = PAINT_SETS.find(entry => entry.id === id); if (!set) return;
     if (id.startsWith('forest-')) this.size = 2;
-    this.job = set.job; this.#chosen[set.job] = id; const at = this.recent.indexOf(id); if (at >= 0) this.recent.splice(at, 1); this.recent.unshift(id); this.recent.length = Math.min(this.recent.length, 6);
+    this.job = set.job; this.#chosen[set.job] = id; if (this.land) this.land.open = true; const at = this.recent.indexOf(id); if (at >= 0) this.recent.splice(at, 1); this.recent.unshift(id); this.recent.length = Math.min(this.recent.length, 6);
     if (this.shape === 'pick') this.shape = 'brush'; this.invalidate();
   }
   changeSize(by: number): void { this.size = Math.max(1, Math.min(40, this.size + (this.size >= 10 ? by * 2 : by))); this.invalidate(); }
@@ -118,10 +140,13 @@ export class MapPaintSession {
     const set = this.set, tile = this.tileAt(point); if (set === null || tile === null) return false;
     this.news = null; this.hover = tile;
     if (this.shape === 'pick') { this.pick(tile); return true; }
+    if (this.land?.enabled.size === 0) {
+      this.news = { state: 'needs', title: 'Tick a part of the land to paint.' }; this.invalidate(); return true;
+    }
     this.#plane = this.elevationAt(tile);
-    if (this.shape === 'fill') { const tiles = this.#area(tile); if (tiles === null) { this.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${PAINT_FILL_LIMIT} tiles. Close the edge with a line first, or use a box.` }; this.invalidate(); return true; } this.lay(set.lay(this.#plane), tiles, set.noun, set.id); return true; }
+    if (this.shape === 'fill') { const tiles = this.#area(tile); if (tiles === null) { this.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${PAINT_FILL_LIMIT} tiles. Close the edge with a line first, or use a box.` }; this.invalidate(); return true; } this.lay(this.brushSettings(set, this.#plane), tiles, set.noun, set.id); return true; }
     if (!this.renderer.beginTerrainStroke(this.document)) { this.news = { state: 'working', title: 'One moment', words: 'The map is still being drawn.' }; this.invalidate(); return true; }
-    this.#stroke = this.#newStroke(set.lay(this.#plane)); this.#start = this.#last = tile; this.places = []; this.#step(this.#stroke.add(terrainBrush(tile, this.size)).changed); return true;
+    this.#stroke = this.#newStroke(this.brushSettings(set, this.#plane)); this.#start = this.#last = tile; this.places = []; this.#step(this.#stroke.add(terrainBrush(tile, this.size)).changed); return true;
   }
   drag(point: UiPoint): void {
     const stroke = this.#stroke, last = this.#last; if (stroke === null || last === null) return;
@@ -152,15 +177,29 @@ export class MapPaintSession {
   }
   #finish(stroke: TerrainStroke, name: string, set?: string): void {
     this.#stroke = null; this.#start = this.#last = null;
-    if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
-    const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
-    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows(), grown: this.renderer.grownPlants() });
+    const from = this.document, rows = this.rows(), painted = stroke.finish();
+    // A belt may touch tiles outside the brush. Only change trees directly under it.
+    const covered = (point: MapPoint) => stroke.covers(point.tileX, point.tileY);
+    const trees = stroke.paint.kind === 'land' && stroke.paint.parts.wood
+      ? changeLandTrees(painted, { land: stroke.paint.land, rows, picture: this.treePicture,
+        tiles: [...rows.filter(row => row.tree && covered(row)), ...painted.objects.filter(covered)] })
+      : null;
+    if (stroke.empty && !trees?.changed.length) {
+      this.renderer.cancelTerrainStroke();
+      const held = stroke.held().length;
+      this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null;
+      this.invalidate(); return;
+    }
+    const cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
+    const next = trees?.document ?? painted;
+    const { document, moved, cleared, left } = clearWildGrowth(stroke.empty ? { ...next, revision: from.revision + 1 } : next,
+      { before: from, ...stroke.closed(), rows, grown: this.renderer.grownPlants() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);
     const inTheWay = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'A map cannot move it. Paint around it, or take this back.')),
       ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.'))];
-    this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells), ...(inTheWay.length > 0 ? { standing: inTheWay } : {}) });
+    this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells.length ? cells : trees!.changed), ...(inTheWay.length > 0 ? { standing: inTheWay } : {}) });
     this.places = [...inTheWay, ...this.#placesOf(fresh), ...(stroke.paint.kind === 'forest' ? forestWarnings(document, true) : [])];
     this.chosenPlace = this.places.length > 0 ? 0 : -1;
     const held = stroke.held().length, wild = this.#wildWords(moved.length, cleared);
@@ -222,7 +261,7 @@ export class MapPaintSession {
 
   #area(start: MapPoint): MapPoint[] | null {
     const { document } = this, cellsOf = document as unknown as MapDocumentV2;
-    const kind = (x: number, y: number) => { const cell = resolvedMapCellAt(cellsOf, x, y); return `${resolvedMapBiomeAt(document, x, y)}:${cell.elevation}:${(pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts))?.id ?? ''}`; };
+    const kind = (x: number, y: number) => { const cell = resolvedMapCellAt(cellsOf, x, y); return `${cell.parts?.find(p => p.slot === 'land')?.family ?? ''}:${cell.parts?.find(p => p.slot === 'ground')?.family ?? ''}:${resolvedMapBiomeAt(document, x, y)}:${cell.elevation}:${(pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts))?.id ?? ''}`; };
     const same = kind(start.tileX, start.tileY), seen = new Set([mapCellKey(start.tileX, start.tileY)]), found = [start];
     for (let at = 0; at < found.length; at += 1) {
       const { tileX, tileY } = found[at]!;
@@ -236,7 +275,13 @@ export class MapPaintSession {
   pick(tile: MapPoint): void {
     const { document } = this, cell = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
     const wood = cell.parts?.find(p => p.slot === 'forest')?.family;
-    const found = wood === 'covered' || wood === 'under' ? 'forest-' + wood : family ? PAINT_SETS.find(set => { const lay = set.lay(0); return lay.kind === 'path' && lay.family === family.id; })?.id : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.id;
+    const painted = cell.parts?.find(p => p.slot === 'land')?.family;
+    const ground = cell.parts?.find(p => p.slot === 'ground')?.family;
+    const land = painted && PAINT_SETS.find(set => {
+      const lay = set.lay(0);
+      return lay.kind === 'land' && lay.land === painted && (painted !== 'green' || lay.parts.ground === (ground === 'forest' || ground === 'heath' ? ground : 'own'));
+    });
+    const found = land ? land.id : wood === 'covered' || wood === 'under' ? 'forest-' + wood : family ? PAINT_SETS.find(set => { const lay = set.lay(0); return lay.kind === 'path' && lay.family === family.id; })?.id : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.id;
     if (found) { this.chooseSet(found); this.news = { state: 'ready', title: `Picked ${paintSet(found).name}` }; } else this.news = { state: 'needs', title: 'Nothing to pick here', words: 'This ground is not on the shelf yet.' };
     this.shape = 'brush'; this.invalidate();
   }
@@ -245,7 +290,10 @@ export class MapPaintSession {
     const { document } = this, key = mapCellKey(tile.tileX, tile.tileY), live = this.#stroke?.cellAt(tile.tileX, tile.tileY), cell = live ?? { ...resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), biome: resolvedMapBiomeAt(document, tile.tileX, tile.tileY) };
     const family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = cell.biome, bank = biome === 'freshwater' && cell.surface === 'grass';
     const name = family?.label ?? (bank ? 'River bank' : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.name ?? biome.replaceAll('_', ' ').replace(/^./u, letter => letter.toUpperCase()));
-    return [name, `Height ${cell.elevation}`, `${tile.tileX}, ${tile.tileY}`, ...(document.cells[key]?.collision === 'force_block' ? ['Closed'] : [])];
+    const paint = this.set && this.brushSettings(this.set, cell.elevation);
+    const target = paint?.kind === 'height' ? Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, cell.elevation + paint.change)) : paint?.kind === 'level' ? paint.elevation : null;
+    const height = target !== null && !live ? `Height ${cell.elevation} to ${target}` : `Height ${cell.elevation}`;
+    return [name, height, `${tile.tileX}, ${tile.tileY}`, ...(document.cells[key]?.collision === 'force_block' ? ['Closed'] : [])];
   }
 
   // ---------- faults and what helps ----------
