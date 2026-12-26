@@ -25,12 +25,12 @@ function homeward(dependencies: Record<string, unknown>) {
   return new Function(...Object.keys(dependencies), ts.transpileModule(`${text}\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(dependencies));
 }
 const TILE = sim.TILE_SIZE_FIXED, registry = sim.bootstrapContentRegistry();
-function delve(names: readonly string[], chart = '', ground = '') {
+function delve(names: readonly string[], chart = '', ground = '', draw = 1) {
   const people = names.map(name => new Person(name)), stash: [string, string, number][] = [], books: string[] = [], enemies: string[] = [], spawned: Row[] = [], removed: string[] = [];
   let tick = 1_000n;
   const db = {
     world_clock: { id: { find: () => ({ authorityTick: tick }) } }, rogue_run: rowsBy('id'), rogue_run_member: rowsBy('identity', ['by_run', 'runId']), rogue_run_upgrade: rowsBy('id', ['by_run', 'runId']), rogue_run_tally: rowsBy('runId'),
-    chance_key: { id: { find: () => null } }, world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
+    chance_key: { id: { find: () => ({ a: draw, b: 2, c: 3, d: 4 }) } }, world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
     player_position: rowsBy('identity'), player_stats: rowsBy('identity'), player_survival: rowsBy('identity'), player_public: rowsBy('identity'), player_quest_flag: rowsBy('id'), player_known_recipe: rowsBy('id'), player_statistic: rowsBy('id'), bow_charge: rowsBy('identity'),
   };
   for (const identity of people) {
@@ -68,6 +68,21 @@ function delve(names: readonly string[], chart = '', ground = '') {
 }
 
 describe('a run of several through the Delve', () => {
+  it('draws the wave separately while keeping the same room, spawn and group size', () => {
+    const fight = (draw: number) => {
+      const f = delve(['ada', 'ben'], '', '', draw);
+      f.set({ roomKind: 'combat', roomNumber: 8, theme: 'cave', phase: 'combat' });
+      spawnDelveWave(f.ctxOf(f.people[0]!), f.services, f.run() as never, 0, f.tick);
+      expect(f.spawned[0]).toEqual(f.room().layout.enemySpawns[0]);
+      return { enemies: f.enemies, spawned: f.spawned };
+    };
+    const first = fight(1), second = fight(2);
+    expect(fight(1)).toEqual(first);
+    expect(second.spawned).toEqual(first.spawned);
+    expect(second.enemies).toHaveLength(first.enemies.length);
+    expect(second.enemies).not.toEqual(first.enemies);
+  });
+
   it('lets through a door from as far as the game offers it, and no farther', () => {
     for (const [away, opens] of [[2, true], [2.4, true], [2.5, true], [2.6, false]] as const) {
       const f = delve(['ada']), ada = f.people[0]!; f.set({ phase: 'doors' }); (f.services as unknown as { insertRogueExits: (ctx: unknown, run: Row) => void }).insertRogueExits(null, f.run());
