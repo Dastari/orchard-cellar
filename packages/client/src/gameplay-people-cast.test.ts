@@ -25,7 +25,8 @@ it('everybody who has work does it with drawn moves, and with a tool that is dra
   for (const npc of working) {
     if (npc.work!.tool) expect(wardrobe.held[npc.work!.tool.piece], `${npc.id}: ${npc.work!.tool.piece}`).toBeDefined();
     for (const facing of ['up', 'down', 'left', 'right'] as const) for (const clock of [0, 400, 900, 1700]) {
-      const life = personLife(npc, { activity: 'work', facing, moving: false, clock }, wardrobe)!;
+      // The world says `work` of people with rounds, and `working` of whoever lives in a house.
+      const life = personLife(npc, { activity: npc.rounds === undefined ? 'working' : 'work', facing, moving: false, clock }, wardrobe)!;
       expect(actorPose(life.look, life.frame.motion, wardrobe), `${npc.id} ${facing} ${clock}`).not.toBeNull();
     }
   }
