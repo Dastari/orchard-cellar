@@ -4,13 +4,14 @@ import {
   bootstrapContentRegistry,
   TILE_SIZE_FIXED,
 } from '@orchard/sim';
+import { calendarAt, changedPace } from '@orchard/sim/calendar-pace';
 import { it, expect } from 'vitest';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 import { defaultEveningWindow, decodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
 import { residentRoster } from './residents.js';
 import { activateEconomy, household } from './economy.js';
 import { openInn, innBoard, type InnState } from './inn-orders.js';
-import { evening, tickSupper } from './village-services.js';
+import { evening, retimeMeal, tickSupper } from './village-services.js';
 
 const registry = bootstrapContentRegistry();
 const start = defaultEveningWindow(0).openTick;
@@ -32,6 +33,17 @@ it('opens once on the calendar clock without replaying yesterday’s meals', () 
     carryoverFromYesterday: 2,
   });
   expect(evening(registry, second, day + 120, start)).toBe(second);
+});
+
+it('keeps the hours of a meal under way when the day gets another length', () => {
+  const now = BigInt(start + 700), later = changedPace(0n, now, 190);
+  let row = { town: 'willowharbour', snapshot: JSON.stringify(evening(registry, openInn(registry), start, start)) }, writes = 0;
+  const ctx = { db: { world_clock: { id: { find: () => ({ authorityTick: now }) } }, inn_supply: { town: { find: () => row, update: (next: typeof row) => { row = next; writes += 1; } } } } } as unknown as Parameters<typeof retimeMeal>[0];
+  const hours = () => (JSON.parse(row.snapshot) as InnState).service!.window, before = hours();
+  retimeMeal(ctx, 0n, later);
+  expect(hours().openTick).toBe(before.openTick); expect(writes).toBe(1);
+  expect(calendarAt(later, BigInt(hours().serviceEndTick))).toBe(BigInt(before.serviceEndTick));
+  retimeMeal(ctx, later, changedPace(later, now, 46)); expect(hours()).toEqual(before);
 });
 
 it('observes the cook and a guest in the inn and settles the household tab once across snapshots', () => {

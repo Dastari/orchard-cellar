@@ -1,3 +1,4 @@
+import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { runtimeResourceDefinition, type ContentRegistry } from '@orchard/sim';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
@@ -31,7 +32,7 @@ export interface FarmLayoutRows {
   readonly stairs?: Iterable<Tile & { readonly kind: string; readonly climb: string }>;
   readonly rails: Iterable<Tile & { readonly links: readonly string[]; readonly branch: number }>;
 }
-export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint, onLand = false, calendarOffset = 0n): string {
+export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint, onLand = false, calendarOffset: CalendarLead = 0n): string {
   const things: FarmSnapshotThing[] = [];
   const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY, onLand); if (thing !== null) things.push(thing); };
   for (const row of rows.soil) put('soil', row);
@@ -46,7 +47,7 @@ export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick
     if (definition === null) continue;
     // Too small for single fruit: a tree with any on it is the fruiting drawing, an empty one the bare one.
     const hanging = definition.fruitHarvest === undefined ? 0 : hangingFruit(row, definition.fruitHarvest, tick, calendarOffset), bears = hanging > 0;
-    put(`${definition.id}/${definition.vine !== undefined ? vineLook(row, hanging, tick + calendarOffset) : bears ? 'mature' : resourceVisualState(row, definition)}`, row);
+    put(`${definition.id}/${definition.vine !== undefined ? vineLook(row, hanging, calendarAt(calendarOffset, tick)) : bears ? 'mature' : resourceVisualState(row, definition)}`, row);
   }
   for (const row of rows.stairs ?? []) put(`stair:${row.kind}/${row.climb}`, row);
   for (const row of rows.machines) put(`machine:${row.kind}/${row.direction}`, row);

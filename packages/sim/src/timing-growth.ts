@@ -1,4 +1,5 @@
-import { cropGrowthAt, CROP_STAGE_COUNT, ticksUntilMoonlit, type CropDefinition } from './crops.js';
+import type { CalendarLead } from './calendar-pace.js';
+import { cropGrowthAt, CROP_STAGE_COUNT, realTicksUntilMoonlit, type CropDefinition } from './crops.js';
 import { treeRegrowthProgressAtSweep, treeGrowthStageForProgress, TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS } from './tree-regrowth.js';
 import { fruitRipenTicks, nextFruitTick, orchardFruitStatus, type FruitHarvest, type OrchardHarvestResource } from './orchard-harvest.js';
@@ -10,7 +11,7 @@ export interface CropTimingSource {
   readonly kind: 'crop'; readonly definition: CropDefinition;
   readonly storedGrowthTicks: bigint; readonly growthUpdatedAtTick: bigint;
   readonly wateredAtTick: bigint; readonly watered: boolean;
-  readonly automaticallyWatered: boolean; readonly calendarOffsetTicks: bigint;
+  readonly automaticallyWatered: boolean; readonly calendarOffsetTicks: CalendarLead;
   readonly greenhouseProtected: boolean;
 }
 export interface TreeTimingSource {
@@ -18,7 +19,7 @@ export interface TreeTimingSource {
   readonly health: number; readonly raining: boolean; readonly phaseSeed: number;
 }
 export interface FruitTimingSource {
-  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly harvest: FruitHarvest; readonly calendarOffset?: bigint;
+  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly harvest: FruitHarvest; readonly calendarOffset?: CalendarLead;
 }
 export interface StatefulTimingSource {
   readonly kind: 'stateful'; readonly components: StatefulComponentSet;
@@ -41,7 +42,7 @@ export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): Ti
     const growth = cropAt(source, now);
     const paused = !growth.inSeason || !growth.watered || growth.asleep;
     // A night crop needs as much moonlight as it has growth left, so its clock runs through the days between.
-    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? ticksUntilMoonlit(now + source.calendarOffsetTicks, ticks) : ticks);
+    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? realTicksUntilMoonlit(source.calendarOffsetTicks, now, ticks) : ticks);
     const remaining = wait(growth.remainingTicks), finish = now + remaining;
     // A remaining active-growth budget is an ETA only if existing water and
     // seasonal conditions cover it. Future rain/player watering is not assumed.
