@@ -503,6 +503,9 @@ function far(registry: ContentRegistry, npc: Site, to: Site): number {
   const outside = (at: Site): Site => at.spaceId === TOPSIDE_SPACE_ID ? at : doors(registry).out.get(at.spaceId)?.to ?? at;
   return npc.spaceId === to.spaceId ? apart(npc, to) : 10 + Math.hypot(outside(npc).x - outside(to).x, outside(npc).y - outside(to).y) / TILE_SIZE_FIXED;
 }
+/** Looked for now, or remembered for something they still have. */
+export const owesTown = (ctx: Context, identity: Identity): boolean => ctx.db.town_sought.identity.find(identity) !== null
+  || (nameOf(ctx, identity).soughtUntil > nowOf(ctx) && carriedBy(ctx, identity).length > 0);
 /** A guard remembers who got away. */
 function meetsKnownFace(ctx: Context, law: TownLawDefinition, env: TownTick, npc: Npc, state: Guard, about: readonly Position[], now: bigint): void {
   if (!looksAtTick(npc.id, env.tick)) return;

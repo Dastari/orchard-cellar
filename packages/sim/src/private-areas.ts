@@ -1,4 +1,4 @@
-import type { PrivateAreaDefinition } from './content/private-area-definition.js';
+import type { AreaAnswer, PrivateAreaDefinition } from './content/private-area-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { SpaceContentDefinition } from './content/world-definition.js';
 import { deckEndBetween } from './deck.js';
@@ -13,7 +13,8 @@ import { onWatch } from './town-law.js';
 
 /**
  * Trespassing: one rule for shops after hours, store rooms, bedrooms and walls for guards (wiki: Decisions/World-D8, Systems/Town Law). One can always
- * go in and always get out. Not seen, nothing happens. Seen: a word and time to leave, twice, and only then a guard.
+ * go in and always get out. Not seen, nothing happens. Seen: a word and time to leave, twice, and only then a guard, or the people of the place themselves.
+ * Behind a red line nobody asks: there one is attacked on sight (Decisions/Stealth-D1). Each player has lines of their own, by what `mayBeThere` says of them.
  */
 export interface AreaSpot { readonly spaceId: number; /** The middle of the feet, in the units of a position. */ readonly x: number; readonly y: number; /** Up on a deck. */ readonly deck?: boolean }
 
@@ -73,29 +74,47 @@ export function areaOpensAt(area: Pick<PrivateAreaDefinition, 'open'>, hour: num
   for (let ahead = 1; ahead <= 24; ahead += 1) if (areaIsOpen(area, (Math.floor(hour) + ahead) % 24)) return (Math.floor(hour) + ahead) % 24;
   return null;
 }
-/** What an area says before one steps in, the same words at every door, line and sign. */
-export function areaNotice(area: Pick<PrivateAreaDefinition, 'open' | 'minds'>, hour: number): string {
-  const opens = areaOpensAt(area, hour);
+/** The same for one player: to whoever is on the list `block` it never opens. */
+export const areaOpensTo = (area: Pick<PrivateAreaDefinition, 'id' | 'open'>, hour: number, { blocked }: Pick<Welcome, 'blocked'>): number | null => blocked?.has(area.id) === true ? null : areaOpensAt(area, hour);
+/** What an area says before one steps in, the same words at every door, line and sign. `opens` is what `areaOpensTo` says. */
+export function areaNotice(area: Pick<PrivateAreaDefinition, 'minds'>, opens: number | null): string {
   return opens !== null ? `Closed, opens at ${opens}` : area.minds === 'guards' ? 'Guards only' : 'Private';
 }
 /** Whoever may be there without asking. */
-export interface Welcome { /** Nothing at all is closed to them: somebody new, in a scene, asleep. */ readonly everywhere: boolean; /** Areas that a quest, a rank or an invitation opens. */ readonly areas: ReadonlySet<string> }
-/** What there is to know about somebody who stands before a private door. */
-export interface AreaGuest { /** New, in a scene, or held by the law itself. */ readonly everywhere: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; readonly facts: () => QuestFacts }
-export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
-  if (guest.everywhere) return { everywhere: true, areas: new Set() };
-  const areas = new Set<string>(), expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
-  for (const area of registry.privateAreas.values()) if (area.belongs.some(expected) || area.leave.some(written => questConditionMet(questCondition(written), guest.facts()))) areas.add(area.id);
-  return { everywhere: false, areas };
+export interface Welcome {
+  /** Nothing at all is closed to them: in a scene, on a ferry, held by the law. */ readonly everywhere: boolean;
+  /** In their first hours nobody minds them behind a yellow line, and behind a red one they are led out. */ readonly newcomer?: boolean;
+  /** Areas that a guild, a rank, a quest or an invitation opens. */ readonly areas: ReadonlySet<string>;
+  /** Areas closed to them at any hour, even if they are among the others. */ readonly blocked?: ReadonlySet<string>;
+  /** Areas in which nobody attacks them although others are attacked there: a quest sends them. */ readonly gentle?: ReadonlySet<string>;
 }
-/** The areas in which this player should not be now, the first one of which gives the sign its name. */
+/** The one question that the line, the board, the sign and the people of the place ask: whether this player may be there now. */
+export const mayBeThere = (area: Pick<PrivateAreaDefinition, 'id' | 'open' | 'answer'>, hour: number, { everywhere, newcomer, areas, blocked }: Welcome): boolean =>
+  everywhere || (newcomer === true && area.answer !== 'strike') || (blocked?.has(area.id) !== true && (areas.has(area.id) || areaIsOpen(area, hour)));
+/** What happens to this player there. The red line is that of `strike`, so whoever is only led out sees a yellow one. */
+export const answerTo = (area: Pick<PrivateAreaDefinition, 'id' | 'answer'>, { newcomer, gentle }: Welcome): AreaAnswer => area.answer === 'strike' && (newcomer === true || gentle?.has(area.id) === true) ? 'throw_out' : area.answer;
+/** What there is to know about somebody who stands before a private door. */
+export interface AreaGuest { /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; readonly facts: () => QuestFacts }
+export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
+  const areas = new Set<string>(), blocked = new Set<string>(), gentle = new Set<string>(), newcomer = guest.newcomer === true;
+  if (guest.everywhere) return { everywhere: true, newcomer, areas, blocked, gentle };
+  const expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
+  const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
+  for (const area of registry.privateAreas.values()) {
+    const sent = area.belongs.some(expected);
+    if (area.block.some(met)) blocked.add(area.id); else if (sent || area.allow.some(met)) areas.add(area.id);
+    if (sent && area.answer === 'strike') gentle.add(area.id);
+  }
+  return { everywhere: false, newcomer, areas, blocked, gentle };
+}
+/** The areas in which this player should not be now. The first one gives the sign its name; one with a red line goes before the others. */
 export const closedAreasAt = (registry: ContentRegistry, regions: readonly MapRegion[], spot: AreaSpot, hour: number, welcome: Welcome, edge = AREA_EDGE_PIXELS): readonly PrivateAreaDefinition[] =>
-  welcome.everywhere ? NONE : privateAreasAt(registry, regions, spot, edge).filter(area => !welcome.areas.has(area.id) && !areaIsOpen(area, hour));
+  welcome.everywhere ? NONE : privateAreasAt(registry, regions, spot, edge).filter(area => !mayBeThere(area, hour, welcome)).sort((a, b) => Number(answerTo(b, welcome) === 'strike') - Number(answerTo(a, welcome) === 'strike'));
 /** The whole space behind a door, if it is closed at this hour: for the board on the door and its prompt. */
 export function closedDoor(registry: ContentRegistry, spaceId: number, hour: number, welcome: Welcome): PrivateAreaDefinition | null {
   if (welcome.everywhere) return null;
   const space = [...registry.spaces.values()].find(one => one.spaceId === spaceId && one.retired !== true);
-  return space === undefined ? null : [...registry.privateAreas.values()].find(area => !welcome.areas.has(area.id) && !areaIsOpen(area, hour)
+  return space === undefined ? null : [...registry.privateAreas.values()].find(area => !mayBeThere(area, hour, welcome)
     && area.places.some(place => 'space' in place && place.space === space.id && place.room === undefined && place.area === undefined)) ?? null;
 }
 
@@ -106,8 +125,8 @@ export interface TrespassRule {
   /** Time to go for whoever is inside when it closes, or comes back into the game inside. */ readonly closingSeconds: number;
   /** After so many real minutes outside nobody counts any more. */ readonly forgetMinutes: number;
 }
-export const TRESPASS_STAGES = ['closing', 'unseen', 'asked', 'called', 'left', 'away'] as const;
-/** `away`: out of the game, or in a scene. Whoever comes back gets time to go, for nobody chose to be inside just then. */
+export const TRESPASS_STAGES = ['closing', 'unseen', 'asked', 'called', 'thrown', 'struck', 'left', 'away'] as const;
+/** `called`: a guard comes. `thrown`: the people of the place come themselves to lead one out. `struck`: they attack. `away`: out of the game, or in a scene. Whoever comes back gets time to go, for nobody chose to be inside just then. */
 export type TrespassStage = (typeof TRESPASS_STAGES)[number];
 export interface Trespass { readonly area: string; readonly stage: TrespassStage; readonly sinceTick: bigint; /** When the time to leave is over, or all is forgotten. */ readonly dueTick: bigint; /** So often they have been asked to leave. */ readonly asked: number }
 export interface TrespassNow {
@@ -115,9 +134,10 @@ export interface TrespassNow {
   /** The area in which they should not be now. */ readonly area: string | null;
   /** It closed a moment ago, or they have only just come back into the game. */ readonly spared: boolean;
   /** Somebody who cares is sure of them at this moment. */ readonly seen: boolean;
-  /** A guard still looks for them. */ readonly sought: boolean;
+  /** A guard, or somebody of the place, is still after them. */ readonly sought: boolean;
+  /** What happens to this player there. */ readonly answer: AreaAnswer;
 }
-export type TrespassWord = 'closing' | 'leave' | 'intruder';
+export type TrespassWord = 'closing' | 'leave' | 'intruder' | 'throwOut' | 'strike';
 /** So long somebody who has asked takes to be sure again whether the other one has gone. */
 export const LOOK_AGAIN_SECONDS = 3;
 /** One look at somebody. It returns what is remembered of them from now on, and what is said. */
@@ -133,12 +153,14 @@ export function stepTrespass(rule: TrespassRule, before: Trespass | null, now: T
   if (stay === null && (now.spared || before?.stage === 'away')) return { row: { area, stage: 'closing', sinceTick: tick, dueTick: after(rule.closingSeconds), asked }, says: 'closing' };
   if (stay?.stage === 'closing' && tick < stay.dueTick) return { row: stay };
   if (stay?.stage === 'asked' && tick < stay.dueTick) return { row: stay };
-  if (stay?.stage === 'called' && now.sought) return { row: stay };
+  if ((stay?.stage === 'called' || stay?.stage === 'thrown' || stay?.stage === 'struck') && now.sought) return { row: stay };
   const unseen: Trespass = stay?.stage === 'unseen' ? stay : { area, stage: 'unseen', sinceTick: stay?.sinceTick ?? tick, dueTick: 0n, asked };
   // Whoever asked looks again, and that takes a moment. Until then nobody is told that nobody sees them.
   if (!now.seen) return { row: stay?.stage === 'asked' && tick < stay.dueTick + BigInt(LOOK_AGAIN_SECONDS * now.rate) ? stay : unseen };
-  // Asked as often as the rule says, with time to go each time. Only then somebody calls.
-  if (asked >= rule.askSeconds.length) return { row: { ...unseen, stage: 'called', dueTick: 0n }, says: 'intruder' };
+  // Behind a red line nobody asks.
+  if (now.answer === 'strike') return { row: { ...unseen, stage: 'struck', dueTick: 0n }, says: 'strike' };
+  // Asked as often as the rule says, with time to go each time. Only then somebody calls, or comes.
+  if (asked >= rule.askSeconds.length) return now.answer === 'throw_out' ? { row: { ...unseen, stage: 'thrown', dueTick: 0n }, says: 'throwOut' } : { row: { ...unseen, stage: 'called', dueTick: 0n }, says: 'intruder' };
   return { row: { ...unseen, stage: 'asked', dueTick: after(rule.askSeconds[asked]!), asked: asked + 1 }, says: 'leave' };
 }
 
@@ -160,13 +182,16 @@ function linesBetween<M extends object>(columns: number, rows: number, cell: num
   run(rows, columns, (y, x) => between(x - 1, y, x, y), (top, bottom, left) => ({ left, top, right: left, bottom }));
   return found;
 }
+/** Of two places side by side the one that has a line between them: the closed one, or of two closed ones that with the red line. */
+const lined = <T>(one: T | undefined, two: T | undefined, red: (area: T) => boolean): T | undefined => one === undefined ? two : two === undefined ? one : red(one) === red(two) ? undefined : red(one) ? one : two;
+const noRed = (): boolean => false;
 /** The line of an area over open floor: between two cells one can stand in, of which one is inside. `inside` says whose it is, or nothing. Any shape has one: with
  * bends, with a hole, in several pieces, one cell wide. */
-export function areaEdges<T>(width: number, height: number, cell: number, floor: (x: number, y: number) => boolean, inside: (x: number, y: number) => T | undefined): readonly (AreaEdge & { readonly area: T })[] {
+export function areaEdges<T>(width: number, height: number, cell: number, floor: (x: number, y: number) => boolean, inside: (x: number, y: number) => T | undefined, red: (area: T) => boolean = noRed): readonly (AreaEdge & { readonly area: T })[] {
   const middle = (at: number): number => (at + .5) * cell;
   return linesBetween(Math.ceil(width / cell), Math.ceil(height / cell), cell, (ax, ay, bx, by) => {
     if (!floor(middle(ax), middle(ay)) || !floor(middle(bx), middle(by))) return undefined;
-    const a = inside(middle(ax), middle(ay)), b = inside(middle(bx), middle(by)), area = a === undefined ? b : b === undefined ? a : undefined;
+    const area = lined(inside(middle(ax), middle(ay)), inside(middle(bx), middle(by)), red);
     return area === undefined ? undefined : { area };
   }, (a, b) => a.area === b.area);
 }
@@ -177,7 +202,7 @@ export type LandAreaEdge<T> = AreaEdge & { readonly area: T; readonly up: boolea
  * below. Only at an end of a deck the two meet: there the line shows from both sides, before one steps up or down over it. Whoever stands under the deck, or lower
  * than the ground before its end, cannot step over it from there, and is told nothing.
  */
-export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number; readonly tileY: number }, viewerUp: boolean, around: number, closed: (tileX: number, tileY: number, up: boolean) => T | undefined): readonly LandAreaEdge<T>[] {
+export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number; readonly tileY: number }, viewerUp: boolean, around: number, closed: (tileX: number, tileY: number, up: boolean) => T | undefined, red: (area: T) => boolean = noRed): readonly LandAreaEdge<T>[] {
   const { decks } = map, left = at.tileX - around, top = at.tileY - around, size = around * 2 + 1;
   const deckOn = (x: number, y: number) => decks?.tiles.get(deckTileKey(x, y)), shut = (x: number, y: number): boolean => collisionTileIsBlocked(map, x, y), heightOf = (x: number, y: number): number => map.elevations?.[collisionCellIndex(map, x, y)] ?? 0;
   const own = (viewerUp ? deckOn(at.tileX, at.tileY)?.deck.height : undefined) ?? heightOf(at.tileX, at.tileY);
@@ -195,7 +220,7 @@ export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number
     // Without an end there is a rail between a deck and the ground.
     if (a === null || b === null || (a !== b && !end)) return undefined;
     if (a !== b && !viewerUp && (under || (a ? heightOf(bx, by) : heightOf(ax, ay)) !== own)) return undefined;
-    const one = closed(ax, ay, a), two = closed(bx, by, b), area = one === undefined ? two : two === undefined ? one : undefined;
+    const area = lined(closed(ax, ay, a), closed(bx, by, b), red);
     if (area === undefined || a === b) return area === undefined ? undefined : { area, up: a, side: 1 as const };
     // At an end as high as the ground before it the line lies on the deck, whose floor would cover half of it otherwise.
     const lies = viewerUp || (a ? deckOn(ax, ay) : deckOn(bx, by))?.deck.height === own; return { area, up: lies, side: a === lies ? -1 as const : 1 as const };
@@ -206,7 +231,7 @@ export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number
 export function roomAreaEdges(registry: ContentRegistry, spaceId: number, plan: RoomPlan, sizeTiles: number, hour: number, welcome: Welcome, up = false): readonly (AreaEdge & { readonly area: PrivateAreaDefinition })[] {
   const closed = (x: number, y: number): PrivateAreaDefinition | undefined => closedAreasAt(registry, [], { spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL, deck: up }, hour, welcome, 0)[0];
   const floor = (x: number, y: number): boolean => plan.rooms.some(room => roomHolds(room, x, y)) || plan.doors.some(({ bounds }) => roomShapeDistance(bounds, x, y) < 0);
-  return areaEdges(sizeTiles * TILE, sizeTiles * TILE, 4, floor, closed);
+  return areaEdges(sizeTiles * TILE, sizeTiles * TILE, 4, floor, closed, area => answerTo(area, welcome) === 'strike');
 }
 
 /**

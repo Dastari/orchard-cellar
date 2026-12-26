@@ -3,7 +3,7 @@ import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import type { UiArrivalModel } from './kit/components/hud-chrome.js';
-import type { UiPrivateSignModel } from './kit/components/private-sign.js';
+import type { UiPrivateNoteModel, UiPrivateSignModel } from './kit/components/private-sign.js';
 import { GameHud, type GameHudMenu, type GameHudModel, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
@@ -427,7 +427,7 @@ export interface OverworldUiModel {
   readonly pwaUpdateStatus?: PwaUpdateStatus;
   readonly prompt: string | null;
   /** A second line under the prompt, or alone: the place is private or closed. */
-  readonly promptNote?: string | null;
+  readonly promptNote?: UiPrivateNoteModel | null;
   readonly toast: string | null;
   readonly toastKind?: 'info' | 'success' | 'failure';
   readonly skillPointNotice?: SkillPointNotice | null;
