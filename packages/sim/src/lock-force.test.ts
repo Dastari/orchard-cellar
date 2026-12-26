@@ -20,6 +20,16 @@ describe('breaking a lock open', () => {
     expect(weaponBlows(registry, 'pry_bar')).toBeNull();
     expect(parseBlowAction(PRY_ACTION)).toBeNull();
   });
+  it('teaches the pry bar at the anvil through the locksmith’s handbook', () => {
+    expect(registry.recipes.get('recipe:pry_bar')).toMatchObject({
+      trade: 'smithing', stationRequirement: { objectTag: 'station.anvil' }, requiresKnowledge: true,
+      unlockHint: { book: 'item:locks_plans' }, output: { item: 'item:pry_bar', count: 1 },
+      pattern: [['item:iron_bar'], ['item:iron_bar'], ['item:leather']],
+    });
+    expect(registry.items.get('item:locks_plans')?.onUse).toContainEqual(expect.objectContaining({
+      verb: 'secondary', effects: expect.arrayContaining([expect.objectContaining({ learnRecipes: expect.arrayContaining(['recipe:pry_bar']) })]),
+    }));
+  });
   it('works with a great hammer or the pry bar', () => {
     expect([...registry.items.keys()].map(id => id.slice('item:'.length)).filter(kind => breaksLocks(registry, kind)).sort()).toEqual([...hammers, 'pry_bar'].sort());
     expect([lockForce(registry, 'empty', 'iron'), lockForce(registry, 'axe', 'iron')]).toEqual([null, null]);

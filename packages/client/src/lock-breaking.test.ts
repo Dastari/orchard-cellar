@@ -27,6 +27,7 @@ describe('a chest and a great hammer', () => {
   });
   it('strikes once a second, and leaves the key alone with another tool, from afar, on a horse and at an open chest', () => {
     const it = beside(); expect(it.breaking.use(it.view())).toBe(true); expect(it.strike).toHaveBeenCalledTimes(1);
+    expect(it.strike).toHaveBeenCalledWith(chest, 'blow_light');
     it.struck(1, 1_000n); it.breaking.use(it.view({ tick: 1_019 })); expect(it.strike).toHaveBeenCalledTimes(1); it.breaking.use(it.view({ tick: 1_020 })); expect(it.strike).toHaveBeenCalledTimes(2);
     for (const other of [{ inHand: 'axe' }, { position: { x: 0, y: 0 } }, { position: null }, { spaceId: 999 }]) expect([it.breaking.use(it.view(other)), it.breaking.prompt(it.view(other))]).toEqual([false, null]);
     it.struck(3, 1_020n, true); expect([it.breaking.use(it.view()), it.breaking.prompt(it.view())]).toEqual([false, null]);
@@ -37,6 +38,7 @@ describe('a pry bar', () => {
     const it = beside({ inHand: 'pry_bar', strength: () => 10 }); it.breaking.update(it.view());
     expect(it.breaking.prompt(it.view())).toBe('[F] Pry it open. Heard for 6 tiles');
     it.breaking.use(it.view()); it.struck(1, 1_000n); it.breaking.update(it.view());
+    expect(it.strike).toHaveBeenCalledWith(chest, 'blow_pry');
     expect(it.sound.mock.calls.map(([sound]) => (sound as { recording: string }).recording)).toEqual(['pry_bar', 'wood_first']);
     expect(it.breaking.prompt(it.view())).toBe('[F] Pull again. 3 more pulls');
     it.breaking.use(it.view({ tick: 1_039 })); expect(it.strike).toHaveBeenCalledTimes(1);

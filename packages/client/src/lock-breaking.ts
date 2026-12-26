@@ -1,6 +1,7 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { WorldSound } from '@orchard/engine/audio/recorded';
 import { AUTHORITY_TICK_MS, cracksNow, forceMove, goodPoint, lockForce, PRY_ACTION, reachesGood, realDay, townLawOf, townLock, wildChest, type ContentRegistry, type LockCracks, type TownLock, type Vec2Fixed } from '@orchard/sim';
+import { blowAction } from '@orchard/sim/weapon-kinds';
 import type { TownRecord } from './town-law.js';
 
 /** Chests in the wild that are broken open with a great hammer or a pry bar: what the key offers, the cracks, the splinters. Whether a blow counts is said by the world.
@@ -13,7 +14,7 @@ export interface BreakingView {
 interface Host {
   readonly crack: () => LockCracks | undefined;
   readonly town: () => TownRecord | undefined;
-  readonly strike: (lock: TownLock) => void;
+  readonly strike: (lock: TownLock, action: string) => void;
   readonly tell: (words: string, tone: 'info' | 'success' | 'failure') => void;
   readonly sound: (sound: WorldSound, place: Vec2Fixed, space: number) => void;
 }
@@ -74,7 +75,8 @@ export class LockBreaking {
     const { lock, force } = at, strength = view.strength(), row = this.host.crack();
     if (strength < force.strength) { this.host.tell(`You need Strength ${force.strength}, and you have ${strength}`, 'failure'); return true; }
     // Wait for the whole swing or pull before starting another.
-    if (row === undefined || view.tick >= Number(row.struckTick) + forceMove(view.registry, view.inHand).ticks) this.host.strike(lock);
+    const move = forceMove(view.registry, view.inHand);
+    if (row === undefined || view.tick >= Number(row.struckTick) + move.ticks) this.host.strike(lock, move.lever ? PRY_ACTION : blowAction('light', true));
     return true;
   }
   /** Notices a new blow of the world: wood that cracks, and the last one that opens it. */
