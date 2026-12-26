@@ -81,6 +81,17 @@ describe('the work in hand', () => {
     const other = work({ step: 'mix', poured: 480 }), failed = bench(facts(own({ work: { ...other, goods: [{ ...other.goods[0], itemKind: 'bone' }, other.goods[1]] } }))).mind; failed.act('fill');
     failed.update(facts()); expect(failed.model().choosing!.status.text).toBe('Only Dregs. Four make Compost');
   });
+  it('counts the final pour and reports the actual strength after a slip', () => {
+    const { mind } = bench(facts(own({ work: work({ size: 2, step: 'mix', poured: 80 }) })));
+    mind.act('fill');
+    mind.update(facts());
+    expect(mind.model().choosing!.status.text).toBe('In your bag: 6 Health Potion');
+  });
+  it('does not mistake a first success for dregs before the new observations reach the bag', () => {
+    const { mind } = bench(facts(own({ work: work({ step: 'mix', poured: 480 }) }, { ...LAB_ALCHEMY_KNOWN, traits: {} })));
+    mind.act('fill'); mind.update(facts());
+    expect(mind.model().choosing!.status.text).toBe('In your bag: 4 Minor Health Potion');
+  });
   it('fills only when something is poured', () => {
     const { mind, commands } = bench(facts(own({ work: work({ step: 'mix', poured: 0 }) }))); expect(mind.model().working!.aside).toMatchObject({ id: 'fill', disabled: true });
     mind.update(facts(own({ work: work({ step: 'mix', poured: 480 }) }))); expect(mind.motion().status.text).toBe('The right strength. Fill it'); mind.key('e'); expect(commands.fill).toHaveBeenCalledOnce();

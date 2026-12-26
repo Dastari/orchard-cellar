@@ -55,6 +55,33 @@ describe('the Alchemy Bench on the server', () => {
     const sent = ownAlchemyRows(ctx.db, me)[0]!.alchemyJson; for (const secret of ['lab_two', 'numbing:', 'grain":{', 'guild:lab', 'farmers', 'compost']) expect(sent).not.toContain(secret);
     expect(rows.lore!.loreJson).toContain('lab_two'); expect(knownLore({ ...JSON.parse('{"mixtures":[],"clean":[],"barren":[],"stirs":[]}'), traits: [], healed: 0 }, parseAlchemyLore(LORE)).oilGoods).toEqual([]);
   });
+  it('keeps a settling jar and discoveries private across a shared bench and a return visit', () => {
+    const a = bench(RICH), b = bench(RICH);
+    const guest = { toHexString: () => 'visitor' } as unknown as Identity;
+    const records = new Map<Identity, { identity: Identity; deskJson: string; notesJson: string }>();
+    const save = (row: NonNullable<ReturnType<typeof records.get>>) => records.set(row.identity, row);
+    const db = { ...a.ctx.db, player_alchemy: { identity: { find: (identity: Identity) => records.get(identity) ?? null, update: save }, insert: save } };
+    const first = { ...a.ctx, db } as unknown as WorldReducerContext;
+    const other = { ...b.ctx, db, sender: guest } as unknown as WorldReducerContext;
+    const inspect = (ctx: WorldReducerContext) => JSON.parse(ownAlchemyRows(ctx.db, ctx.sender)[0]!.alchemyJson) as OwnAlchemy;
+    beginAtBench(a.deps, first, FIRST);
+    beginAtBench(b.deps, other, { ...FIRST, secondWay: 'distilled' });
+    for (const act of ['ground', 'ground']) handAtBench(a.deps, first, act, 0);
+    expect(inspect(first).desk.jars).toHaveLength(1);
+    expect(inspect(other).desk.jars).toHaveLength(0);
+    expect(() => handAtBench(b.deps, other, 'draw', 0)).toThrow('nothing_at_the_bench');
+    a.world.near = false;
+    a.world.tick += 4_000n;
+    expect(() => handAtBench(a.deps, first, 'draw', 0)).toThrow('station_required');
+    a.world.near = true;
+    const again = { ...first } as WorldReducerContext;
+    handAtBench(a.deps, again, 'draw', 0); handAtBench(a.deps, again, 'pour', 0);
+    fillVials(a.deps, again);
+    expect(a.count('health_potion_minor')).toBe(3);
+    expect(b.count('health_potion_minor')).toBe(0);
+    expect(inspect(other).desk.work?.step).toBe('grind');
+    expect(inspect(other).known.traits).toEqual({});
+  });
   it('gives dregs for a pair that does nothing, and notes it', () => {
     const { begin, does, world, count, deps, ctx, credit, seen } = bench(RICH); begin({ secondWay: 'distilled' });
     does('stroke', 3); does('ground'); does('stroke', 3); does('ground'); does('light'); world.tick += 60n; does('tap'); world.tick += 60n; does('shut'); world.tick += 4_000n; does('draw'); does('pour', 6); fillVials(deps, ctx);

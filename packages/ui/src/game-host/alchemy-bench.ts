@@ -1,6 +1,6 @@
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import {
-  ALCHEMY_BASES, ALCHEMY_DREGS, ALCHEMY_VIAL, ALCHEMY_WAYS, alchemyBaseAmount, alchemyPortion, alchemyRepeat, alchemyStepsOf, alchemyYield, cookedBy, fireAt, HAND_TICKS, isCooked, mixtureOf, MIX_MARK, pairKey, runAt, SCALD_TICKS, SETTLE_MARK, settledAt, SETTLE_TICKS, slipsOf, traitKey, TURN_TICKS,
+  ALCHEMY_BASES, ALCHEMY_DREGS, ALCHEMY_VIAL, ALCHEMY_WAYS, alchemyBaseAmount, alchemyPortion, alchemyRepeat, alchemyStepsOf, alchemyYield, cookedBy, endMixing, fireAt, HAND_TICKS, isCooked, mixtureOf, MIX_MARK, pairKey, runAt, SCALD_TICKS, SETTLE_MARK, settledAt, SETTLE_TICKS, slipsOf, traitKey, TURN_TICKS,
   type AlchemyBase, type AlchemyGoods, type AlchemyMark, type AlchemyMixture, type AlchemySize, type AlchemyTrait, type AlchemyWay, type AlchemyWork,
 } from '@orchard/sim/alchemy';
 import { isUntouched, type OwnAlchemy } from '@orchard/sim/alchemy-desk';
@@ -33,18 +33,25 @@ const seconds = (ticks: number): string => ticks >= 60 * TPS ? `${Math.ceil(tick
 export class AlchemyBench {
   private chosen: string | null = null; private pair: Pair = [null, null]; private next: 0 | 1 = 0; private base: AlchemyBase = 'water'; private size: AlchemySize = 0;
   private facts: AlchemyFacts | null = null; private moved = Number.NEGATIVE_INFINITY; private waiting: string | null = null;
-  private seen: { readonly traits: readonly string[]; readonly mixtures: readonly string[] } | null = null; private news: { readonly text: string; readonly until: number } | null = null; /** What the vials get, from the press until the bench is empty. */ private filled: string | null = null;
+  private seen: { readonly traits: readonly string[]; readonly mixtures: readonly string[] } | null = null; private news: { readonly text: string; readonly until: number } | null = null; /** What the vials get, from the press until the bench is empty. */ private filled: AlchemyWork | null = null;
   constructor(private readonly commands: AlchemyCommands, private readonly tick: () => bigint, private readonly now: () => number, private readonly changed: () => void) {}
   update(facts: AlchemyFacts | null): void {
     const known = facts?.alchemy?.known; this.facts = facts;
-    if (known === undefined) { if (facts === null) { this.seen = null; this.news = null; } return; }
+    if (known === undefined) { if (facts === null) { this.seen = null; this.news = null; this.filled = null; } return; }
     const traits = Object.keys(known.traits), mixtures = known.mixtures.map(({ id }) => id);
     const filled = facts!.alchemy!.desk.work === null ? this.filled : null; if (filled !== null) this.filled = null;
     if (this.seen !== null) {
       const recipe = mixtures.find((id) => !this.seen!.mixtures.includes(id)), learnt = traits.filter((key) => !this.seen!.traits.includes(key)).map((key) => sentenceCase(known.traits[key]!.property));
       if (recipe !== undefined) { this.news = { text: `Found out: ${this.nameOf(known.mixtures.find(({ id }) => id === recipe)!.outputs[0]!)}`, until: this.now() + 8_000 }; this.chosen = recipe; this.pair = [null, null]; }
+      else if (filled !== null) {
+        // Only now are the newly discovered properties known. Count the final pour too.
+        const mixture = mixtureOf(known, filled.goods, filled.base);
+        const forgiven = mixture && facts!.alchemy!.forgiven.includes(mixture.hand) ? 1 : 0;
+        const made = mixture && alchemyYield(mixture, filled.size, Math.max(0, slipsOf(filled) - forgiven), filled.base);
+        const text = made ? `In your bag: ${made.quantity} ${this.nameOf(made.itemKind)}` : `Only ${this.nameOf(ALCHEMY_DREGS)}. Four make Compost`;
+        this.news = { text, until: this.now() + 8_000 };
+      }
       else if (learnt.length > 0) this.news = { text: `Learnt: ${learnt.join(', ')}`, until: this.now() + 8_000 };
-      else if (filled !== null) this.news = { text: filled, until: this.now() + 8_000 };
     }
     this.seen = { traits, mixtures };
   }
@@ -215,12 +222,15 @@ export class AlchemyBench {
   }
   jar(at: number): void { this.commands.hand('draw', at); }
   put(at: 0 | 1): void { this.commands.hand('put', at); }
-  away(): void { this.commands.putAway(); }
+  away(): void { this.filled = null; this.commands.putAway(); }
   /** A stroke, a pump and a splash take their time; a press meanwhile is kept, never lost. */
   act(id: string): void {
     if (id === 'fill') {
-      const work = this.facts?.alchemy?.desk.work, { output, name } = this.model().working ?? { output: null, name: '' };
-      if (work) this.filled = output === null ? `Only ${this.nameOf(ALCHEMY_DREGS)}. Four make Compost` : `In your bag: ${output.quantity} ${name}`;
+      const work = this.facts?.alchemy?.desk.work;
+      if (!work) return;
+      const mixed = endMixing(work);
+      if (!mixed.ok) return;
+      this.filled = mixed.work;
       this.commands.fill(); return;
     }
     if (id !== 'stroke' && id !== 'pump' && id !== 'pour') { this.commands.hand(id, 0); return; }
