@@ -99,6 +99,8 @@ export function tickResidentEconomy(
   const row = table.town.find(town);
   const initial: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
   const initialRevision = initial.revision;
+  // A local meal changes the saved pantry, but nothing on the work board.
+  const meals = initial.trade?.meals, drinks = initial.trade?.drinks;
   let state = initial;
   if (state.trade && state.trade.active !== !!compiled?.some(c => c.freight?.town === state.trade!.town)) {
     state.trade.active = !state.trade.active;
@@ -276,7 +278,7 @@ export function tickResidentEconomy(
       ...attendance,
     });
   }
-  if (state !== initial || state.revision !== initialRevision) {
+  if (state !== initial || state.revision !== initialRevision || state.trade?.meals !== meals || state.trade?.drinks !== drinks) {
     const next = { town, snapshot: JSON.stringify(state) };
     if (row) table.town.update(next);
     else table.insert(next);

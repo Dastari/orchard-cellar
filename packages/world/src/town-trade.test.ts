@@ -47,7 +47,7 @@ function sample({ state, payroll }: Copy, tick: number, calendar: number, here?:
   workTrade(registry, state, state.trade!, tick, calendar, payroll.businesses[0]!, wallet(payroll, String(route.porter)),
     () => true, p => p.x === here?.x && p.y === here.y, cook);
 }
-function act(c: Copy, tick: number, verb: 'accept' | 'pickup' | 'complete', here: Site) {
+function act(c: Copy, tick: number, verb: 'accept' | 'pickup' | 'complete' | 'cancel', here: Site, revision = c.state.revision) {
   const ctx = {
     sender: { toHexString: () => 'a' },
     db: { player_village_order_progress: { identity: { find: () => null } }, player_position: { identity: { find: () => here } } },
@@ -56,7 +56,7 @@ function act(c: Copy, tick: number, verb: 'accept' | 'pickup' | 'complete', here
   const job = offers.find(o => o.freight)!;
   expect(job.actions).toContain(verb);
   const action = workAction({ shortageId: job.shortageId, revision: job.revision, action: verb });
-  const result = runWorkOrder(ctx, registry, c.state, job.revision, action,
+  const result = runWorkOrder(ctx, registry, c.state, revision, action,
     { actor: 'a', tick, at: () => false, learned: false, debit: () => { throw Error('sealed load'); } });
   c.state = result.state;
   c.player += result.pay;
@@ -122,6 +122,37 @@ it('returns an unclaimed or abandoned waybill unpaid and rejects stale, distant 
   const receipt = act(c, tick + 2, 'complete', yard);
   expect(() => carryTrade(c.state, receipt, 'a', tick + 3, yard)).toThrow();
   expect(c.player).toBe(30);
+  balance(c);
+});
+
+it('hands a cancelled load straight to the porter, with no new period of first refusal', () => {
+  const c = start();
+  sample(c, 0, at(9));
+  const accept = act(c, 1, 'accept', landing);
+  act(c, 2, 'cancel', landing);
+  expect(tradeOffer(c.state, 'a')).toBeNull();
+  expect(tradeOffer(c.state, 'b')).toBeNull();
+  expect(() => carryTrade(c.state, accept, 'a', 3, landing)).toThrow();
+  expect(freightPost(c.state.trade!)).toEqual(yard);
+  sample(c, 4, at(9), yard);
+  expect(freightPost(c.state.trade!)).toEqual(landing);
+  sample(c, 5, at(10), landing);
+  expect(c.player).toBe(0);
+  expect(c.state.trade!.receipts).toBe(1);
+  balance(c);
+});
+
+it('keeps the displayed job valid through household purchases but refuses a stale job after a claim', () => {
+  const c = start();
+  sample(c, 0, at(9));
+  const revision = c.state.revision;
+  const table = localTable(route, c.payroll, () => c.state);
+  for (const activity of ['meal', 'drink'] as const)
+    expect(table.consume!({ npcId: route.porter, activity, urgent: false, destination: yard, tick: 1 }).consumed).toBe(true);
+  expect(c.state.trade).toMatchObject({ meals: 1, drinks: 1, staples: { meal: 71, drink: 95 } });
+  act(c, 60 * hz, 'accept', landing, revision);
+  expect(() => act(c, 61 * hz, 'pickup', yard, revision)).toThrow('Order changed');
+  act(c, 62 * hz, 'pickup', yard);
   balance(c);
 });
 

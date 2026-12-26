@@ -95,7 +95,7 @@ export function carryTrade(input: InnState, action: string, actor: string, tick:
     load.deadline = tick + lease;
   } else if (verb === 'cancel') {
     delete load.player;
-    load.deadline = tick + firstRefusal;
+    load.resident = true;
   } else if (verb === 'pickup') {
     if (!at(from(t, load.leg))) throw Error('Collect at ' + job.pickupSite);
     load.aboard = true;
@@ -225,7 +225,7 @@ export function localTable(route: Route, payroll: Payroll, current: () => InnSta
   return {
     canBuy: (id, activity, urgent) => current().trade!.staples[activity] > 0 && (activity === 'drink' || urgent || !!payer(id)),
     consume: ({ npcId, activity, urgent }) => {
-      const s = current(), t = s.trade!, pay = payer(npcId);
+      const t = current().trade!, pay = payer(npcId);
       if (t.staples[activity] <= 0) return { consumed: false, reason: 'No supplies' };
       if (!pay && activity === 'meal' && !urgent) return { consumed: false, reason: 'No spare bronze' };
       const tea = activity === 'drink' && t.cups > 0 && !!pay && pay.bronze >= 2;
@@ -234,7 +234,6 @@ export function localTable(route: Route, payroll: Payroll, current: () => InnSta
       if (pay) { pay.bronze -= cost; till.bronze += cost; }
       if (tea) { t.cups--; t.served++; } else t.staples[activity]--;
       if (activity === 'meal') t.meals++; else t.drinks++;
-      s.revision++;
       return { consumed: true, receipt: tea ? 'orchard tea' : activity === 'meal' ? 'plain meal' : 'water' };
     },
   };
