@@ -12,7 +12,7 @@ import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, hasPu
 import { drawAuthoredOverworldObject, drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
-import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
+import { TORCH_LIGHT, unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { enqueueRoomWater } from '@orchard/engine/room-water';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
@@ -308,8 +308,12 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
         receiverDirectionWorldY: contactY };
     }
     if (worldPointVisible(light.worldX, light.worldY, lightVisible)) {
-      pointLights.push(projectedLight(light.profile === 'flame' ? { ...light, color: { r: 255, g: 142, b: 62 } } : light,
-        contactY));
+      // The approved cave torch uses the torch palette. Increase radiance
+      // within its normal reach, keeping the other rooms' flame colour.
+      const placed = light.profile !== 'flame' ? light : activeSpaceDefinition.caveSeed
+        ? { ...light, color: TORCH_LIGHT, intensityPerMille: 1450 }
+        : { ...light, color: { r: 255, g: 142, b: 62 } };
+      pointLights.push(projectedLight(placed, contactY));
     }
   }
   const markers = debugEntitiesHidden ? [] : homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)

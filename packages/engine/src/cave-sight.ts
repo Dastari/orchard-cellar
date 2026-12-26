@@ -13,13 +13,21 @@ export function caveSight(pixels: Uint8ClampedArray, width: number, height: numb
     const floor = Math.round(sight.color.r * Math.min(1, (1 - d) * 1.5));
     const i = (y * width + x) * 4, r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!;
     const peak = Math.max(r, g, b);
-    if (peak >= floor) continue;
+    const luma = r * .2126 + g * .7152 + b * .0722;
+    // The cool grey floor reflects less red than white. Leave a little
+    // headroom for the warm torch colour after multiplying by that floor.
+    const minimum = Math.ceil(floor * (1 + .12 * Math.max(0, Math.min(1, (r - b) / 80))));
+    if (face) face[i / 4] = Math.max(face[i / 4]!, minimum);
+    if (luma >= minimum) continue;
+    // Stretch the light at its original hue. When a channel is already
+    // saturated, fill the remaining gap from the other channels.
     const tint = Math.max(0, Math.min(1, (peak - 36) / 44));
-    const lift = floor - peak;
-    const channel = (value: number) => value + lift * (1 - tint + tint * value / Math.max(1, peak));
-    pixels[i] = channel(r);
-    pixels[i + 1] = channel(g);
-    pixels[i + 2] = channel(b);
-    if (face) face[i / 4] = Math.max(face[i / 4]!, Math.round(pixels[i]! * .2126 + pixels[i + 1]! * .7152 + pixels[i + 2]! * .0722));
+    const gain = Math.min(255 / Math.max(1, peak), 1 + tint * (minimum - luma) / Math.max(1, luma));
+    const raised = luma * gain;
+    const fill = Math.max(0, (minimum - raised) / (255 - raised));
+    for (let j = i; j < i + 3; j++) {
+      const value = pixels[j]! * gain;
+      pixels[j] = Math.ceil(value + fill * (255 - value));
+    }
   }
 }
