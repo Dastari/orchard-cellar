@@ -21,7 +21,7 @@ export const sea_drift = table({ name: 'sea_drift', public: true, indexes: [{ ac
 type Db = Pick<WorldReducerContext['db'], 'sea_drift' | 'ship_outfit' | 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'> & ChanceDb;
 interface Boat { readonly id: bigint; readonly kind: string }
 interface Place { readonly spaceId: number; readonly x: number; readonly y: number }
-export interface SeaHour { readonly weather: WeatherMode; readonly calendarTick: bigint; readonly tick: bigint }
+export interface SeaHour { readonly weather: WeatherMode; readonly calendarTick: bigint; readonly tick: bigint; /** Real minutes of a day. */ readonly dayMinutes?: number }
 
 /** Puts goods into the hold. What finds no room goes back into the sea. Returns how many pieces came aboard. */
 function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly { readonly itemKind: string; readonly quantity: number }[]): number {
@@ -41,7 +41,7 @@ function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly
 }
 
 /** One tick of a boat or a ship, under way or at rest: what lies in reach comes aboard, and new water may hold something. */
-export function sailPastDrift(db: Db, registry: ContentRegistry, boat: Boat, beam: number, state: Pick<Sailing, 'x' | 'y' | 'heading' | 'speed'>, from: Place, water: CollisionMap, { weather, calendarTick, tick }: SeaHour): void {
+export function sailPastDrift(db: Db, registry: ContentRegistry, boat: Boat, beam: number, state: Pick<Sailing, 'x' | 'y' | 'heading' | 'speed'>, from: Place, water: CollisionMap, { weather, calendarTick, tick, dayMinutes }: SeaHour): void {
   const sea = seaOf(registry, from.spaceId);
   if (sea === null) return;
   const seed = chance(db, ['sea.drift', boat.id, tick]), room = db.ship_hold.boatId.find(boat.id);
@@ -59,7 +59,7 @@ export function sailPastDrift(db: Db, registry: ContentRegistry, boat: Boat, bea
   }
   const before = waterPiece(from), piece = waterPiece(state);
   if (before[0] === piece[0] && before[1] === piece[1] || Number(db.sea_drift.count()) >= DRIFT_MOST) return;
-  const kind = driftKind(seed, sea.swellAt(state, foulWeather(weather, calendarTick)));
+  const kind = driftKind(seed, sea.swellAt(state, foulWeather(weather, calendarTick, dayMinutes)));
   if (kind === null) return;
   const { tileX, tileY } = driftPlace(seed, state), x = Math.round((tileX + .5) * TILE_SIZE_FIXED), y = Math.round((tileY + .5) * TILE_SIZE_FIXED), clear = kind === 'wreck' ? 4 : 2;
   for (let dy = -clear; dy <= clear; dy += clear) for (let dx = -clear; dx <= clear; dx += clear) if (positionCollides({ x: x + dx * TILE_SIZE_FIXED, y: y + dy * TILE_SIZE_FIXED }, water)) return;

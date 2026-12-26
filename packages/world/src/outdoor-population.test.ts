@@ -17,7 +17,7 @@ const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',im
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
     'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','metAt','fightGround','callOutdoorHelper','growArena','campLevel','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
-    ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
+    ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','wakeAfterKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);

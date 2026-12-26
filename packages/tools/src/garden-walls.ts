@@ -42,10 +42,10 @@ export const WALLS: Readonly<Record<string, Wall>> = {
   /** The walls of the two stone sets, in three heights: whole, broken, under snow. */
   ...stoneWalls('fortress'), ...stoneWalls('palace'),
 };
-/** The way on top of a wall: a deck of any outline, tile by tile, with a parapet on its open sides. `walk_open` has none: the
- * head of a stair, the end of a bridge. `walk_span` is only the floor: it lies on the tiles that a gate or an arcade carries,
- * so that the way beside them goes on, and people pass below it. Only the four straight neighbours count; the pictures for slants repeat them. */
-export const WALKS: Readonly<Record<string, Wall>> = Object.fromEntries(['fortress', 'palace'].flatMap(set => ['', '_snow'].map(snow => [`${set}_walk${snow}`, { families: { [`${set}_walk${snow}`]: [], [`${set}_walk_open${snow}`]: [], [`${set}_walk_span${snow}`]: [] } }])));
+/** The way on top of a wall: any outline, tile by tile, with a parapet on its open sides. `walk` is the wall itself. `walk_floor` is what people
+ * walk on, the floor of a deck of the map behind the front row of the wall, and `walk_open` the same without a parapet: the head of a stair, the end of
+ * a bridge. `walk_span` is scenery on the ground: a floor over an arcade. Only the four straight neighbours count; the pictures for slants repeat them. */
+export const WALKS: Readonly<Record<string, Wall>> = Object.fromEntries(['fortress', 'palace'].flatMap(set => ['', '_snow'].map(snow => [`${set}_walk${snow}`, { families: { [`${set}_walk${snow}`]: [], [`${set}_walk_open${snow}`]: [], [`${set}_walk_span${snow}`]: [], [`${set}_walk_floor${snow}`]: [] } }])));
 export const WALL_FAMILIES: readonly string[] = Object.values(WALLS).flatMap(({ families }) => Object.keys(families));
 
 export function wallFamilies({ families, runsUpTo }: Wall): readonly Record<string, unknown>[] {

@@ -1,4 +1,5 @@
 import {
+  aboveStreets,
   FIXED_UNITS_PER_PIXEL as pixel,
   movementPositionAllowed,
   playerHitboxBounds,
@@ -100,10 +101,19 @@ export function walk(map: CollisionMap, from: Point, to: Point, full = SIM_STEPS
   return go(Math.max(1, Math.round(paced)));
 }
 
+/** The way from one place to another. From street to street nobody climbs a stair and goes over a wall, though it may look nearer: only when there is
+ * no way round. */
+export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
+  if (map.decks === undefined || aboveStreets(from, map) || aboveStreets(goal, map)) return search(map, from, goal);
+  let climbs = false;
+  const round = search(map, from, goal, p => { const up = p.deck === true && aboveStreets(p, map); climbs ||= up; return !up; });
+  return round.length === 0 && climbs ? search(map, from, goal) : round;
+}
+
 // Bounded best-first search. Only the remaining turns survive the reducer.
 // Seed nearby grid points so a legacy wanderer or interrupted walker can join
 // the route without snapping to a tile centre.
-export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
+function search(map: CollisionMap, from: Point, goal: Point, allowed?: (p: Point) => boolean): Point[] {
   interface Node extends Point {
     parent: Node | null;
     key: string;
@@ -117,7 +127,7 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
   function add(parent: Node | null, to: Point) {
     const p = stepped<Point>(parent ?? from, to, map);
     const key = p.x + '/' + p.y + (p.deck === true ? '/up' : '');
-    if (seen.has(key)) return;
+    if (seen.has(key) || allowed?.(p) === false) return;
     const cost = Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y);
     let bucket = open.get(cost);
     if (!bucket) open.set(cost, (bucket = []));

@@ -8,7 +8,9 @@ import { placedObjectObstacles } from '../object-bounds.js';
 import { TILE_SIZE_FIXED as tile } from '../state.js';
 
 const { registry } = buildContentRegistry(bootstrapContentRows());
-const settled = [...registry.npcs.values()].filter(npc => npc.remarks !== undefined && npc.child !== true);
+/** The guide on the quay lives in the town and only tells the hour, see below. */
+const guide = registry.npcs.get('npc:willow_harbour_guide')!;
+const settled = [...registry.npcs.values()].filter(npc => npc.remarks !== undefined && npc.child !== true && npc !== guide);
 const band = (id: string) => registry.encounters.get(`encounter:${id}`)!.members.map(member => registry.enemies.get(member.enemy)!);
 
 describe('people who live outdoors', () => {
@@ -29,6 +31,15 @@ describe('people who live outdoors', () => {
     const dayed = settled.filter(npc => npc.rounds !== undefined); expect(dayed.length).toBeGreaterThanOrEqual(12);
     for (const npc of dayed) { expect(npc.work, npc.id).toBeDefined(); expect(npc.rounds!.some(round => round.act === 'work'), npc.id).toBe(true); }
     expect(dayed.filter(npc => npc.rounds!.some(round => round.act === 'sleep')).length).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('the guide on the quay', () => {
+  it('has one line for every hour of the day', () => {
+    for (let hour = 0; hour < 24; hour += 1) {
+      const now = guide.remarks!.filter(({ hours }) => hours === undefined || (hours.from < hours.to ? hour >= hours.from && hour < hours.to : hour >= hours.from || hour < hours.to));
+      expect(now, `${hour}`).toHaveLength(1);
+    }
   });
 });
 

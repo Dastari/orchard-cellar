@@ -1,1 +1,0 @@
-- When a list of the art does not arrive on a bad line, the game asks for it again by itself. Before, everything on that list could stay away until you loaded the page anew.
