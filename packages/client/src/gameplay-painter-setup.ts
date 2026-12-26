@@ -215,7 +215,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectTargetable: (entity, x, y) => ({ ...entity, y: entity.y - deckDepth(x, y) }),
     projectedLight: (light, sampleY, sampleX) => projectPointLightToTerrain(light, decks.terrain, deckDepth, sampleY, sampleX),
   };
-  return { upper, terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
+  return { upper, /** The most that any ground is lifted, in native pixels. */ highest: Math.max(0, maxProjection, decks?.lift ?? 0), terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
 }
 
 export const prepareGameplayPainter = profilePainterProducer('setup', buildPrepareGameplayPainter);

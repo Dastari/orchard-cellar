@@ -5,13 +5,15 @@ import type { WorldChunkManifest } from './world-chunk.js';
  *
  * - an `island` is only a name that groups regions; it holds no tiles of its own;
  * - a `region` holds tiles, and may belong to an island;
- * - a `place` holds tiles inside its region (a camp, a farm).
+ * - a `place` holds tiles inside its region (a camp, a farm);
+ * - a `private` area lies over all of them, on the ground or on a deck. Its name is for whoever draws the map; who may be there says a content row
+ *   (`private-areas.ts`).
  *
  * A region changes nothing but the name shown there. It is not a combat region
  * (`combat-regions.ts`, who may hurt whom) and not a discovery region (`explorer-skills.ts`).
  */
-export type MapRegionKind = 'island' | 'region' | 'place';
-export const MAP_REGION_KINDS: readonly MapRegionKind[] = ['island', 'region', 'place'];
+export type MapRegionKind = 'island' | 'region' | 'place' | 'private';
+export const MAP_REGION_KINDS: readonly MapRegionKind[] = ['island', 'region', 'place', 'private'];
 
 export interface MapRegion {
   readonly id: string;
@@ -20,6 +22,8 @@ export interface MapRegion {
   readonly kind: MapRegionKind;
   /** The island of a region (optional) or the region of a place (required). */
   readonly parentId?: string;
+  /** Only of a private area: on the deck over these tiles, not on the ground below. */
+  readonly deck?: true;
   /** Overlay colour in the editor, `#rrggbb`. */
   readonly color?: string;
   /** One entry per map row, top to bottom: `[y, from, to, from, to, ...]`, both ends included,
@@ -31,7 +35,7 @@ export const MAP_REGIONS_MAX = 256;
 export const MAP_REGION_NAME_MAX = 40;
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/u;
 const COLOR = /^#[0-9a-f]{6}$/u;
-const KEYS: readonly string[] = ['id', 'name', 'kind', 'parentId', 'color', 'rows'];
+const KEYS: readonly string[] = ['id', 'name', 'kind', 'parentId', 'color', 'deck', 'rows'];
 
 function validName(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= MAP_REGION_NAME_MAX
@@ -39,7 +43,7 @@ function validName(value: unknown): value is string {
 }
 
 /** Why these rows are not in the one form a set of tiles may have, or null. */
-function rowsError(rows: unknown, width: number, height: number): string | null {
+export function mapRowsError(rows: unknown, width: number, height: number): string | null {
   if (!Array.isArray(rows)) return 'rows';
   let lastY = -1;
   for (const row of rows as readonly unknown[]) {
@@ -91,7 +95,8 @@ export function validateMapRegions(regions: readonly MapRegion[], width: number,
     if (!validName(region.name) && !(region.kind === 'island' && region.name === '')) errors.push(`invalid_map_region_name:${region.id}`);
     if (!MAP_REGION_KINDS.includes(region.kind)) errors.push(`invalid_map_region_kind:${region.id}`);
     if (region.color !== undefined && !COLOR.test(region.color)) errors.push(`invalid_map_region_color:${region.id}`);
-    const fault = rowsError(region.rows, width, height);
+    if (region.deck !== undefined && (region.deck !== true || region.kind !== 'private')) errors.push(`invalid_map_region_deck:${region.id}`);
+    const fault = mapRowsError(region.rows, width, height);
     if (fault !== null) errors.push(`invalid_map_region_${fault}:${region.id}`);
     else if (region.kind === 'island' && region.rows.length > 0) errors.push(`map_region_island_has_tiles:${region.id}`);
   }
@@ -104,9 +109,10 @@ export function validateMapRegions(regions: readonly MapRegion[], width: number,
   }
   if (errors.length > 0) return errors;
   const around = runsByRow(regions, 'region');
-  for (const kind of ['region', 'place'] as const) {
+  const layers = [around, runsByRow(regions, 'place'), runsByRow(regions.filter(({ deck }) => deck !== true), 'private'), runsByRow(regions.filter(({ deck }) => deck === true), 'private')];
+  for (const layer of layers) {
     const overlaps = new Set<string>();
-    for (const runs of (kind === 'region' ? around : runsByRow(regions, kind)).values()) {
+    for (const runs of layer.values()) {
       for (let index = 1; index < runs.length; index++) {
         if (runs[index]!.from <= runs[index - 1]!.to) overlaps.add(`${runs[index - 1]!.region.id}:${runs[index]!.region.id}`);
       }
@@ -130,10 +136,11 @@ export function parseMapRegions(value: unknown, width: number, height: number): 
     if (typeof row['id'] !== 'string' || Object.keys(row).some(key => !KEYS.includes(key))
       || !(row['parentId'] === undefined || typeof row['parentId'] === 'string')
       || !(row['color'] === undefined || typeof row['color'] === 'string')
-      || !Array.isArray(row['rows'])) throw new TypeError('invalid_map_region');
+      || !(row['deck'] === undefined || row['deck'] === true) || !Array.isArray(row['rows'])) throw new TypeError('invalid_map_region');
     return { id: row['id'], name: row['name'] as string, kind: row['kind'] as MapRegionKind,
       ...(row['parentId'] === undefined ? {} : { parentId: row['parentId'] }),
       ...(row['color'] === undefined ? {} : { color: row['color'] }),
+      ...(row['deck'] === undefined ? {} : { deck: true as const }),
       rows: (row['rows'] as readonly unknown[]).map(line => Array.isArray(line) ? [...line as number[]] : line as number[]) };
   });
   const errors = validateMapRegions(regions, width, height);
@@ -145,13 +152,16 @@ interface RegionIndex {
   readonly byId: ReadonlyMap<string, MapRegion>;
   readonly region: ReadonlyMap<number, readonly Run[]>;
   readonly place: ReadonlyMap<number, readonly Run[]>;
+  readonly ground: ReadonlyMap<number, readonly Run[]>;
+  readonly deck: ReadonlyMap<number, readonly Run[]>;
 }
 /** Region lists are never changed in place: a new list is a new index. */
 const indexes = new WeakMap<readonly MapRegion[], RegionIndex>();
 function indexOf(regions: readonly MapRegion[]): RegionIndex {
   let index = indexes.get(regions);
   if (index === undefined) {
-    index = { byId: new Map(regions.map(region => [region.id, region])), region: runsByRow(regions, 'region'), place: runsByRow(regions, 'place') };
+    index = { byId: new Map(regions.map(region => [region.id, region])), region: runsByRow(regions, 'region'), place: runsByRow(regions, 'place'),
+      ground: runsByRow(regions.filter(({ deck }) => deck !== true), 'private'), deck: runsByRow(regions.filter(({ deck }) => deck === true), 'private') };
     indexes.set(regions, index);
   }
   return index;
@@ -162,7 +172,7 @@ function indexOf(regions: readonly MapRegion[]): RegionIndex {
  * the smallest one with a name of its own (a place, else its region). With a `kind`:
  * the island, region or place there. Null where nobody has painted one, such as the open sea.
  */
-export function mapRegionAt(regions: readonly MapRegion[], tileX: number, tileY: number, kind?: MapRegionKind): MapRegion | null {
+export function mapRegionAt(regions: readonly MapRegion[], tileX: number, tileY: number, kind?: Exclude<MapRegionKind, 'private'>): MapRegion | null {
   const index = indexOf(regions), x = Math.floor(tileX), y = Math.floor(tileY);
   if (kind === 'place' || kind === undefined) {
     const place = regionInRow(index.place.get(y), x);
@@ -173,10 +183,17 @@ export function mapRegionAt(regions: readonly MapRegion[], tileX: number, tileY:
   return region?.parentId === undefined ? null : index.byId.get(region.parentId) ?? null;
 }
 
+/** The private area painted on the ground of a tile, or on the deck over it. */
+export function mapPrivateRegionAt(regions: readonly MapRegion[], tileX: number, tileY: number, deck = false): MapRegion | null {
+  if (regions.length === 0) return null;
+  return regionInRow(indexOf(regions)[deck ? 'deck' : 'ground'].get(Math.floor(tileY)), Math.floor(tileX));
+}
+
 /** Whether a tile lies in the island, region or place with this id ("reach the Watchwood"). */
 export function mapRegionContains(regions: readonly MapRegion[], id: string, tileX: number, tileY: number): boolean {
   const wanted = indexOf(regions).byId.get(id);
-  return wanted !== undefined && mapRegionAt(regions, tileX, tileY, wanted.kind)?.id === id;
+  if (wanted?.kind === 'private') return mapPrivateRegionAt(regions, tileX, tileY, wanted.deck === true)?.id === id;
+  return wanted !== undefined && mapRegionAt(regions, tileX, tileY, wanted.kind as Exclude<MapRegionKind, 'private'>)?.id === id;
 }
 
 const NONE: readonly MapRegion[] = Object.freeze([]);
@@ -238,7 +255,7 @@ export function settleMapRegions(regions: readonly MapRegion[], first: ReadonlyS
     const parent = region.parentId === undefined ? undefined : done.find(({ id }) => id === region.parentId);
     if (kind === 'place' && parent === undefined) continue;
     const rest: { -readonly [Key in keyof MapRegion]: MapRegion[Key] } = { ...region }; delete rest.parentId;
-    const before = runsByRow(done, kind), inside = kind === 'place' ? runsByRow([parent!], 'region') : null;
+    const before = runsByRow(kind === 'private' ? done.filter(({ deck }) => deck === region.deck) : done, kind), inside = kind === 'place' ? runsByRow([parent!], 'region') : null;
     done.push({ ...rest, ...(parent === undefined ? {} : { parentId: parent.id }),
       rows: cutRows(region.rows, (x, y) => regionInRow(before.get(y), x) === null && (inside === null || regionInRow(inside.get(y), x) !== null)) });
   }

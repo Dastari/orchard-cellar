@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1597,
+    "bootstrapItemCount": 1598,
     "lifecycleRevision": 49,
     "lifecycleBundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
     "authoredCallbackCount": 354,
-    "inertItemCount": 468,
+    "inertItemCount": 469,
     "dataGraphItemCount": 221,
     "transactionItemCount": 554
   },
@@ -743,6 +743,15 @@
       "reason": "Remembers a small deed. It is carried, and it does nothing.",
       "itemIds": [
         "item:button"
+      ]
+    },
+    {
+      "classification": "bed_cover",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Bed straw goes over the bed of a growing crop; the action for that bed owns it.",
+      "itemIds": [
+        "item:bed_straw"
       ]
     }
   ]

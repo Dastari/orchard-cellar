@@ -1,4 +1,6 @@
-import { spaceEntrances, TILE_SIZE_FIXED, type ContentRegistry, type QuestDefinition } from '@orchard/sim';
+import {
+  authorityDayProgress, clockMinutesAtDayProgress, isBreadDay, personStopAt, spaceEntrances, TILE_SIZE_FIXED, withinHours, type ContentRegistry, type QuestDefinition,
+} from '@orchard/sim';
 import type { UiRoundMapMark } from '@orchard/ui/game';
 
 /** A place anywhere in the world. */
@@ -7,30 +9,38 @@ type LivePerson = { readonly spaceId: number; readonly x: number; readonly y: nu
 type LiveDoor = Parameters<typeof spaceEntrances>[2] extends Iterable<infer Row> ? Row & { readonly toSpace: number } : never;
 
 const tileOf = (row: LivePerson): CompassPlace => ({ spaceId: row.spaceId, tileX: Math.floor(row.x / TILE_SIZE_FIXED), tileY: Math.floor(row.y / TILE_SIZE_FIXED) });
-function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id: bigint) => LivePerson | null | undefined): CompassPlace | null {
+/** What the clock says, for whom and what depends on it. */
+export interface CompassClock { readonly authorityTick: bigint; readonly calendarTick: bigint }
+const hourOf = ({ calendarTick }: CompassClock): number => Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
+function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id: bigint) => LivePerson | null | undefined, clock: CompassClock): CompassPlace | null {
   const seen = live(id); if (seen) return tileOf(seen);
   if (seen === null) return null;
   const key = id.toString();
-  for (const person of registry.npcs.values()) if (person.retired !== true && person.runtimeId === key) return person.home ?? null;
+  for (const person of registry.npcs.values()) if (person.retired !== true && person.runtimeId === key) {
+    // Whoever walks a round is not at their door: the children play outside in the afternoon.
+    const now = personStopAt(person, id, clock.authorityTick, hourOf(clock), isBreadDay(clock.calendarTick));
+    return now === null ? person.home ?? null : { spaceId: now.spaceId, tileX: now.stop.tileX, tileY: now.stop.tileY };
+  }
   return null;
 }
 /** Where a followed quest wants its player next: its first open goal that has a place, or the giver once all is done.
- * Work that can be done anywhere, like felling trees, has none. */
+ * Work that can be done anywhere, like felling trees, has none, and neither has a goal whose hours have not come. */
 export function questGoalPlace(
   registry: Pick<ContentRegistry, 'npcs'>, quest: QuestDefinition, complete: boolean, done: (objective: number) => boolean,
   /** Nothing when they are not near enough to be known, and null when they are gone for this player. */ live: (id: bigint) => LivePerson | null | undefined,
+  clock: CompassClock,
   /** Whom to speak with when nothing else is left to do. Nobody known: the giver, once all is done. */ next: `npc:${string}` | null = null,
 ): CompassPlace | null {
   const person = next === null ? undefined : registry.npcs.get(next)?.runtimeId;
-  if (complete) return personAt(registry, person === undefined ? quest.giverNpcId : BigInt(person), live);
+  if (complete) return personAt(registry, person === undefined ? quest.giverNpcId : BigInt(person), live, clock);
   for (const [index, goal] of quest.objectives.entries()) {
-    if (done(index)) continue;
+    if (done(index) || goal.hours !== undefined && !withinHours(hourOf(clock), goal.hours)) continue;
     if (goal.kind === 'location' || goal.kind === 'stay') return tileOf(goal);
-    if (goal.kind === 'work') { const place = personAt(registry, goal.npcId, live); if (place) return place; }
-    if (goal.kind === 'talk' || goal.kind === 'give') for (const id of goal.npcIds) { const place = personAt(registry, id, live); if (place) return place; }
+    if (goal.kind === 'work') { const place = personAt(registry, goal.npcId, live, clock); if (place) return place; }
+    if (goal.kind === 'talk' || goal.kind === 'give') for (const id of goal.npcIds) { const place = personAt(registry, id, live, clock); if (place) return place; }
     const own = quest.world?.personalResource; if (own?.objectiveId === goal.id) return { spaceId: own.spaceId, tileX: own.tileX, tileY: own.tileY };
   }
-  return person !== undefined && quest.objectives.every((_, index) => done(index)) ? personAt(registry, BigInt(person), live) : null;
+  return person !== undefined && quest.objectives.every((_, index) => done(index)) ? personAt(registry, BigInt(person), live, clock) : null;
 }
 
 export interface CompassView {
