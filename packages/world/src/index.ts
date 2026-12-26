@@ -3,7 +3,7 @@ import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
-import { isPrivateSpace, PRIVATE_SPACES } from '@orchard/sim/private-places';
+import { isPrivateSpace, PRIVATE_DOORS, PRIVATE_SPACES } from '@orchard/sim/private-places';
 import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
@@ -99,6 +99,7 @@ import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } fr
 import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { spatialFilters } from './spatial-visibility.js';
 import { cameOut, currentVisit, findDoors, private_visit, privateExit, ownPrivatePlaceRow, ownPrivatePlaceRows, player_private_door, private_place, private_place_door, privateDoorFor, privatePlacesFit, privatePlacesHash, registryAt, replacePrivatePlaces } from './private-places.js';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, delveFall, delveOwnState, delveRoomWon, delveSpaceMarks, delveState, forgetDelveRun, leaveDelve, ownDelveStateRow, requireDelveTurn, shareDelveHealing, spawnDelveWave, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, workDelveFixture } from './delve-run.js';
@@ -3699,6 +3700,7 @@ const world_wildlife_profile = table(
     name: 'world_wildlife_profile',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -3716,6 +3718,7 @@ const world_wildlife_profile = table(
 
 /** Separate from Delve room/wave state. Rewards freeze per outdoor pack generation. */
 const outdoor_enemy_profile=table({name:'outdoor_enemy_profile',public:true,indexes:[
+  { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
   {accessor:'by_encounter',algorithm:'btree',columns:['encounterId']},
   {accessor:'by_chunk',algorithm:'btree',columns:['spaceId','chunkX','chunkY']},
 ]}, {npcId:t.u64().primaryKey(),encounterId:t.string(),generation:t.u64(),enemyKind:t.string(),
@@ -3753,6 +3756,7 @@ const rogue_enemy_profile = table(
     name: 'rogue_enemy_profile',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_run', algorithm: 'btree', columns: ['runId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
@@ -3769,6 +3773,7 @@ const rogue_enemy_profile = table(
  * Spatial subscriptions expose only the nearby telegraph, not a client damage API. */
 const enemy_attack = table(
   { name: 'enemy_attack', public: true, indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
     {accessor:'by_target',algorithm:'btree',columns:['targetIdentity']},
     {accessor:'by_chunk',algorithm:'btree',columns:['spaceId','chunkX','chunkY']},
   ]},
@@ -4270,10 +4275,6 @@ export const ownVisit = spacetimedb.view(
   { name: 'own_visit', public: true }, t.array(t.object('Visit', { account: t.identity(), spaceId: t.u16() })),
   accountOnly(ctx => { const visit = ctx.db.private_visit.account.find(ctx.sender); return visit === null ? [] : [visit]; }),
 );
-const spatialFilters = [
-  'player_position', 'player_jump_state', 'world_item', 'world_projectile', 'world_placeable', 'world_chest',
-  'world_combat_target', 'world_npc', 'magic_cast', 'spell_state', 'travel_cast', 'travel_passage', 'spyglass_look', 'climbing_rope', 'world_campfire_state',
-] as const;
 export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.flatMap(name => [
   [`${name}_open`, spacetimedb.clientVisibilityFilter.sql(
     `SELECT * FROM ${name} WHERE space_id < ${PRIVATE_SPACES.first} OR space_id > ${PRIVATE_SPACES.last}`)],
@@ -19159,7 +19160,7 @@ function parsedAdminWorldReport(
 
 function adminWorldSpaceId(value: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 65_535) {
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 65_535 || isPrivateSpace(parsed)) {
     throw new SenderError('admin_payload_invalid');
   }
   return parsed;
@@ -19167,7 +19168,7 @@ function adminWorldSpaceId(value: string): number {
 
 function adminWorldPortalId(value: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 0xffff_ffff) {
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 0xffff_ffff || (parsed >= PRIVATE_DOORS.first && parsed <= PRIVATE_DOORS.last)) {
     throw new SenderError('admin_payload_invalid');
   }
   return parsed;
