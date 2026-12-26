@@ -1,4 +1,4 @@
-import { campThingPlans, isCampThingId, SURVIVAL_CHUNK_TILES, type CampThingPlan, type ContentRegistry } from '@orchard/sim';
+import { campThingPlans, isCampThingId, runtimeLandmarkPlaceablePlans, SURVIVAL_CHUNK_TILES, type CampThingPlan, type ContentRegistry } from '@orchard/sim';
 
 /** What a row of `world_placeable` says about where it stands. */
 interface Standing { readonly id: bigint; readonly tileX: number; readonly tileY: number; readonly definitionId: string; readonly lit: boolean; readonly carriedBy?: unknown }
@@ -27,7 +27,8 @@ export function settleCampThings<Row extends Standing>(registry: ContentRegistry
     else if (row.lit !== plan.lit) grounds.light(row, plan.lit);
   }
   if (tidied.has(registry)) return;
-  const wanted = new Set(plans.map(({ id }) => id));
+  // Two stations of houses were given numbers from this range long ago; they belong to their room and stay.
+  const wanted = new Set([...plans.map(({ id }) => id), ...runtimeLandmarkPlaceablePlans(registry).map(({ runtimeId }) => runtimeId)]);
   for (const row of [...grounds.own()]) if (isCampThingId(row.id) && !wanted.has(row.id)) grounds.remove(row);
   tidied.add(registry);
 }
