@@ -27,6 +27,12 @@ describe('shared growth projection', () => {
     const winter = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 3);
     expect(projectTiming({ ...crop, calendarOffsetTicks: winter }, 120n)).toMatchObject({ status: 'paused', reason: 'dormant', progress: 0, nextTransitionTick: null });
     expect(projectTiming({ ...crop, calendarOffsetTicks: winter, greenhouseProtected: true }, 120n)).toMatchObject({ status: 'running', confidence: 'exact', progress: 1 / 60 });
+    // Under straw it takes twice as long, unless spring comes first.
+    const straw = projectTiming({ ...crop, calendarOffsetTicks: winter, automaticallyWatered: true, greenhouseProtected: 'straw' }, 120n);
+    expect(straw).toMatchObject({ status: 'running', reason: 'active-growth', confidence: 'exact' });
+    expect(Math.abs(Number(straw.remainingActiveTicks) - 2 * 1_190)).toBeLessThan(3);
+    const spring = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 4) - 1_120n;
+    expect(Number(projectTiming({ ...crop, calendarOffsetTicks: spring, automaticallyWatered: true, greenhouseProtected: 'straw' }, 120n).remainingActiveTicks)).toBeLessThan(2 * 1_190 - 400);
     expect(projectTiming({ ...crop, definition: { ...crop.definition, wateringTicks: 50n } }, 120n)).toMatchObject({ status: 'running', confidence: 'estimated', nextTransitionTick: null, remainingActiveTicks: 1_180n });
     expect(projectTiming({ ...crop, definition: { ...crop.definition, wateringTicks: 50n } }, 150n)).toMatchObject({ status: 'paused', reason: 'dry' });
   });
