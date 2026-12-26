@@ -1959,6 +1959,20 @@ export const PlayerAppearance = __t.object("PlayerAppearance", {
 });
 export type PlayerAppearance = __Infer<typeof PlayerAppearance>;
 
+export const PlayerBlow = __t.object("PlayerBlow", {
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  move: __t.string(),
+  startedTick: __t.u64(),
+  struckTick: __t.u64(),
+  strikes: __t.u8(),
+  readyTick: __t.u64(),
+  parryUntilTick: __t.u64(),
+  riposteUntilTick: __t.u64(),
+  ripostePercent: __t.u16(),
+});
+export type PlayerBlow = __Infer<typeof PlayerBlow>;
+
 export const PlayerCombatState = __t.object("PlayerCombatState", {
   identity: __t.identity(),
   ownerConnection: __t.string(),
@@ -2530,6 +2544,7 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   critical: __t.bool(),
   piercing: __t.bool(),
   piercedNpcId: __t.u64(),
+  pushTenths: __t.u8(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
 
