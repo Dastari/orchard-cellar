@@ -357,6 +357,15 @@
       ]
     },
     {
+      "classification": "lock_force_tool",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Held in both hands to lever a wild chest open through the world's strikeLock action. Each pull wears the bar.",
+      "itemIds": [
+        "item:pry_bar"
+      ]
+    },
+    {
       "classification": "thrown_lure",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],

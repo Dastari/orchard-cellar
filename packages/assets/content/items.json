@@ -36264,6 +36264,59 @@
     }
   },
   {
+    "id": "item:pry_bar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pry Bar",
+    "icon": {
+      "asset": "icon_wardrobe_pry_bar"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 300,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 1
+    },
+    "vigour": {
+      "costCenti": 1500,
+      "minimumSwingTicks": 40
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 40
+    },
+    "equip": {
+      "slot": "hand"
+    },
+    "quality": "uncommon",
+    "force": {
+      "iron": {
+        "strength": 10,
+        "blows": 4,
+        "noiseTiles": 6
+      },
+      "brass": {
+        "strength": 13,
+        "blows": 6,
+        "noiseTiles": 8
+      },
+      "steel": {
+        "strength": 16,
+        "blows": 9,
+        "noiseTiles": 10
+      }
+    }
+  },
+  {
     "id": "item:pumpkin",
     "kind": "item",
     "schemaVersion": 1,
