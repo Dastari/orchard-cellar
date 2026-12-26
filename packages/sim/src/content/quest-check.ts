@@ -21,6 +21,7 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
   const all = [...byId.values()], people = new Set(all.flatMap((entry) => entry.kind === 'npc' ? [BigInt(entry.runtimeId).toString()] : []));
   const actions = new Set(all.flatMap((entry) => entry.kind === 'encounter' ? (entry.completionStatistics ?? []).filter(({ kind }) => kind === 'quest_actions').map(({ subject }) => subject) : []));
   for (const [mark] of practiceMarks) actions.add(`fire_${mark}`);
+  for (const action of ['ashguard_strike', 'ashguard_block', 'ashguard_reply']) actions.add(action);
   return {
     has: (kind, id) => {
       // The content has no list of these yet.

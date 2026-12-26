@@ -32,7 +32,7 @@ const BY_ID = ['inn_supply', 'player_quest', 'player_quest_run', 'player_quest_b
 
 export class QuestWorld {
   readonly me = { toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
-  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['local_standing', 'player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
+  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['contract_day', 'local_standing', 'player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
   nowMicros = 1_000_000_000_000n;
   readonly ctx: Context;
   readonly identity = this.me as unknown as Context['sender'];

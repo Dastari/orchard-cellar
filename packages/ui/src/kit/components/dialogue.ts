@@ -19,6 +19,7 @@ export interface UiDialogueChoice {
     /** Stands at its right end: why it cannot be given yet, or that it cannot be changed later. */
     readonly note?: string;
     readonly disabled?: boolean;
+    readonly struck?: boolean;
 }
 /** How much of the time to answer is left, from 0 to 1, and whether it is nearly over. */
 export interface UiDialogueTime {
@@ -137,7 +138,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         }
         updateDialogueTime(clock, next.time);
         const typing = visible < glyphCount;
-        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled])]);
+        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled, choice.struck])]);
         if (nextKey === choiceKey)
             return;
         choiceKey = nextKey;
@@ -160,7 +161,13 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             // A quest marker stands at the choice's right end.
             const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
                 layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
-            const row = marker ? uiStack(layout, [button, marker]) : button;
+            const row = choice.struck ? uiStack(layout, [button, new UiElement({
+                id: 'done:' + choice.id, kind: 'line', style: { position: 'absolute', inset: { left: 24, right: 12, top: 0, bottom: 0 } },
+                paint({ rect }, { context }) {
+                    context.fillStyle = TIME_LINE.hurry[1];
+                    context.fillRect(rect.x, Math.floor(rect.y + rect.height / 2), rect.width, 2);
+                },
+            })]) : marker ? uiStack(layout, [button, marker]) : button;
             if (options.touch) {
                 choices.append(row);
                 if (choice.tooltip)

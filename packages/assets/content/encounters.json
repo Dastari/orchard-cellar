@@ -105,6 +105,13 @@
         }
       ]
     },
+    "completionStatistics": [
+      {
+        "kind": "quest_actions",
+        "subject": "cinder_caldera_warden_cleared",
+        "delta": 1
+      }
+    ],
     "summons": {
       "phase": 3,
       "enemy": "enemy:ember_slime",
@@ -163,7 +170,14 @@
           "chanceBasisPoints": 5000
         }
       ]
-    }
+    },
+    "completionStatistics": [
+      {
+        "kind": "quest_actions",
+        "subject": "cinder_skull_roost_cleared",
+        "delta": 1
+      }
+    ]
   },
   {
     "id": "encounter:cinder_south_basalt",

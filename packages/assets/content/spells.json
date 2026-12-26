@@ -1724,6 +1724,39 @@
     }
   },
   {
+    "id": "spell:taunt",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Taunt",
+    "road": "storm",
+    "order": 299,
+    "icon": "shield_discipline",
+    "spellKind": "taunt",
+    "target": {
+      "kind": "enemy",
+      "range": 96,
+      "prompt": "one camp or Delve enemy"
+    },
+    "price": {
+      "manaCenti": 0
+    },
+    "castTicks": 4,
+    "cooldownTicks": 240,
+    "recoveryTicks": 5,
+    "numbers": {
+      "durationTicks": 80
+    },
+    "training": [],
+    "practice": 0,
+    "budget": "help",
+    "effect": "spark",
+    "sounds": {
+      "release": "spell_spark",
+      "impact": "spell_ward"
+    },
+    "learn": {}
+  },
+  {
     "id": "spell:thunderclap",
     "kind": "spell",
     "schemaVersion": 1,

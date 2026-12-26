@@ -130,10 +130,11 @@ import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } fro
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
-import { enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { challengedBy, enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import { drivenOffBy } from './driven-off.js';
 import { local_standing, ownStandingRows, rememberLocal } from './place-standing.js';
 import { player_standing } from './standing.js';
+import { contract_day, contractDay, drillSecond, drillStrike, restsAtBed } from './ashguard.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
@@ -4155,6 +4156,7 @@ const spacetimedb = schema({
   cellar_dig_progress,
   player_quest,
   player_quest_baseline,
+  contract_day,
   player_quest_run,
   player_guild,
   player_standing, local_standing,
@@ -24433,6 +24435,7 @@ export const interactNpc = spacetimedb.reducer(
     const definition = runtimeDialogueDefinition(registry, merchant.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? npc.authorityTick;
+    if (npcDefinition.id === 'npc:ashguard_garci') contractDay(ctx, ctx.sender);
     // The one everybody else sees goes on with their day while this player speaks to a stand-in.
     if (seen.standIn === undefined) updateWorldNpc(ctx, {
       ...npc,
@@ -28357,9 +28360,10 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         else if(stepCommittedRogueAttack(ctx,npc!,attack,tick,actorCollision,{players,policy,definition}))continue;
       }
       if(enemyHeld(ctx.db,npc!.id,tick))continue;
-      const mood=moods?.get(npc.id),quiet=mood!==undefined&&(mood.mood!=='awake'||mood.target===null);
+      const challenge = challengedBy(ctx.db, npc.id, targets, tick);
+      const mood=moods?.get(npc.id),quiet=!challenge&&mood!==undefined&&(mood.mood!=='awake'||mood.target===null);
       if(quiet){stepQuietEnemy(ctx,npc,mood,definition,policy,actorCollision,tick,enemyPace(ctx.db,npc.id,tick),searches);continue;}
-      const target=mood?.mood==='awake'?mood.target??undefined:targets.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0];
+      const target=challenge??(mood?.mood==='awake'?mood.target??undefined:targets.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0]);
       if(target===undefined)continue;
       const authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind);
       if(authored===null){disableOutdoorEncounter(ctx,definition.id,'enemy_content_missing',tick);break;}
@@ -29040,7 +29044,7 @@ function stepRogueEnemy(
     .map((member) => ctx.db.player_position.identity.find(member.identity))
     .filter((position) => position !== null && position.spaceId === run.spaceId && !inMist(ctx.db, position, authorityTick));
   if (players.length === 0) return;
-  const target = players.sort((left, right) => (
+  const target = challengedBy(ctx.db, npc.id, players, authorityTick) ?? players.sort((left, right) => (
     (left!.x - npc.x) ** 2 + (left!.y - npc.y) ** 2
       - ((right!.x - npc.x) ** 2 + (right!.y - npc.y) ** 2)
   ))[0]!;
@@ -29474,6 +29478,8 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
       const current = ctx.db.player_position.identity.find(ctx.sender)!;
       ctx.db.player_position.identity.update({ ...current, actionKind,
         actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick) });
+      const action = drillStrike(registry, position, sword);
+      if (action) recordWhenKnown(ctx, ctx.sender, 'quest_actions', clock.authorityTick, action);
       recordPlayerStatistic(ctx, ctx.sender, wear === 0 ? 'tool_whiffs' : 'tool_uses', 1n, clock.authorityTick, slot.itemKind);
     },
   }, mutate);
@@ -30538,6 +30544,7 @@ function applyBowFireLifecycle(
     updateEquippedForIdentity(ctx, ctx.sender);
     if (rogueRun === null) {
       recordPlayerStatistic(ctx, ctx.sender, 'tool_uses', 1n, clock.authorityTick, selected.itemKind);
+      if (drillStrike(registry, position, false)) recordWhenKnown(ctx, ctx.sender, 'quest_actions', clock.authorityTick, 'ashguard_strike');
       recordPlayerStatistic(ctx, ctx.sender, 'arrows_fired', BigInt(volley.arrows.length), clock.authorityTick);
     }
 }
@@ -31552,7 +31559,15 @@ export const stepWorld = spacetimedb.reducer(
       // A one-hertz indexed re-derivation closes gaps from legacy inventory
       // reducer paths while keeping quest truth independent of client events.
       if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) {
-        if ((ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) > 0) passQuestSecond(ctx, questServices, identity, authorityTick);
+        if ((ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) > 0) {
+          passQuestSecond(ctx, questServices, identity, authorityTick);
+          const position = ctx.db.player_position.identity.find(identity);
+          if (position !== null) {
+            const registry = contentRegistry(ctx);
+            if (drillSecond(ctx, registry, position, authorityTick)) recordWhenKnown(ctx, identity, 'quest_actions', authorityTick, 'ashguard_block');
+            if (restsAtBed(ctx, registry, position, authorityTick)) applyOrRefreshPlayerEffect(ctx, identity, 'well_rested', authorityTick);
+          }
+        }
         refreshPlayerQuests(ctx, identity, authorityTick);
       }
     }
@@ -33521,10 +33536,14 @@ const magicServices = {
   /** Without a row nobody has earned anything on that track. */
   skillLevel: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], track: SkillTrack): number => skillLevelForExperience(
     ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
-  playerSkillRanks, contentRegistry, grantSkillExperience,
+  playerSkillRanks, contentRegistry, grantSkillExperience, rogueNpcId,
   practiceHit: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], mark: string, tick: bigint): void =>
     recordWhenKnown(ctx, identity, 'quest_actions', tick, `fire_${mark}`),
-  spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => recordWhenKnown(ctx, identity, 'spells_cast', tick, spell),
+  spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => {
+    const position = ctx.db.player_position.identity.find(identity);
+    if (position && drillStrike(contentRegistry(ctx), position, false)) recordWhenKnown(ctx, identity, 'quest_actions', tick, 'ashguard_strike');
+    recordWhenKnown(ctx, identity, 'spells_cast', tick, spell);
+  },
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, goodsInPouches, takeFromPouches, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,

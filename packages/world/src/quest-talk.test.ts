@@ -11,7 +11,7 @@ import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkSh
 
 const base = bootstrapContentRegistry();
 /** The letter goes between two people of the game, and asks for wood instead of roses. */
-const [ada, bram] = [...base.npcs.values()].filter(({ dialogue }) => dialogue !== undefined);
+const [ada, bram] = [base.npcs.get('npc:bakery_baker'), base.npcs.get('npc:bakery_old_baker')];
 const written = JSON.stringify(sealedLetter).replaceAll('npc:ada', ada!.id).replaceAll('npc:bram', bram!.id).replaceAll('item:rose', 'item:wood').replaceAll('item:coin', 'item:stone');
 const letter = parseContentDefinition('quest', JSON.parse(written));
 const registry: ContentRegistry = { ...base, quests: new Map([...base.quests, [letter.id, letter]]) } as ContentRegistry;

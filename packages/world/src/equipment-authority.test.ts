@@ -89,7 +89,7 @@ function fixture(ranks:Record<string,number>={}) {
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,chance,chanceNumber,...decks,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,drillStrike:()=>undefined,chance,chanceNumber,...decks,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]}),

@@ -8,7 +8,7 @@ import { paintUiRowWash } from './parts.js';
 import type { SkillPart } from './skills/stage.js';
 import { uiTextLines } from './text.js';
 
-export interface StandingEntry { readonly name: string; readonly word: string; readonly hint: string; readonly icon: string; readonly friendBenefit: string; readonly last?: string }
+export interface StandingEntry { readonly name: string; readonly word: string; readonly hint: string; readonly icon: string; readonly friendBenefit: string; readonly last?: string; readonly ranks?: readonly string[] }
 type DrawSign = (context: CanvasRenderingContext2D, rect: UiRect, itemKind: string) => void;
 const lastWords: Readonly<Record<string, string>> = {
   order: 'You filled an order.', work: 'You finished a job for the inn.', quest: 'You finished a local quest.', help: 'You gave to the village.',
@@ -22,6 +22,7 @@ function lastDeed(last: string): string {
   return '';
 }
 function notes(row: StandingEntry): readonly (readonly [string, string])[] {
+  if (row.ranks) return [['Your standing', row.hint], ['Open to you', row.friendBenefit]];
   const unwelcome = row.word === 'Unwelcome', highest = row.word === 'One of ours';
   const open = unwelcome ? 'Private doors stay shut after hours. The ferry, inn, bank, shop and main quest are still open.' :
     highest ? 'You get the best local prices. ' + row.friendBenefit : row.word === 'Friend' ? row.friendBenefit :
@@ -58,7 +59,7 @@ export function uiStanding(page: UiGameBookPage, navigation: UiGameBookNavigatio
         const parts: SkillPart[] = [];
         const lineHeight = single ? 15 : 12;
         let high = 0;
-        for (const word of STANDING_WORDS) {
+        for (const word of row.ranks ?? STANDING_WORDS) {
           const current = word === row.word, h = current ? lineHeight + 4 : lineHeight;
           parts.push(bookSpot('standing.word.' + word, word, { x: 0, y: high, width: w - 6, height: h }, (context, art) => {
             if (current) paintUiRowWash(context, { x: 0, y: 0, width: w - 6, height: h }, { selected: true });

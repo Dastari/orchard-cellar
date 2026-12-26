@@ -1,4 +1,5 @@
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { boardRows } from './ashguard.js';
 import { SenderError, t } from 'spacetimedb/server';
 import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
 import {
@@ -85,6 +86,14 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
     const menu = !inMenu ? [] : [
       ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
     ];
+    if (inMenu && String(npcId) === s.registry(ctx).npcs.get('npc:ashguard_garci')?.runtimeId) {
+      for (const row of boardRows(ctx, s.registry(ctx), s.trackLevel(ctx, ctx.sender, 'combat'), tick())) {
+        const entry = menu.find(item => readQuestTalkNode(item.id)?.questId === row.id);
+        const label = row.title + ' · ' + row.amount + ' bronze';
+        if (entry) entry.label = label;
+        else if (row.done || row.locked) menu.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked' });
+      }
+    }
     // Somebody of a quest's own has no dialogue in the game to put a menu into: their greeting is a page like any other.
     const own = ownPerson && nodeId === QUEST_OWN_MENU ? questShownTo(ctx, s, npcId) : null, greeting = own === null ? undefined : questShownGreets(own);
     if (greeting === undefined) return { npcId, nodeId, page: undefined, menu, ...heard };

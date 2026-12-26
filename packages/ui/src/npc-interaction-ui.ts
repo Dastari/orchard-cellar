@@ -97,7 +97,7 @@ export interface NpcQuestTalk {
     /** Somebody who stands in for them: only their work is offered, and under this name. */
     readonly standIn?: string | undefined;
 }
-type NpcChoice = DialogueChoice & Pick<UiDialogueChoice, 'note' | 'disabled'>;
+type NpcChoice = DialogueChoice & Pick<UiDialogueChoice, 'note' | 'disabled' | 'struck'>;
 export function npcInteractionFrame(model: NpcInteractionModel): FrameContentDefinition | null {
     const registry = model.contentRegistry;
     const definition = registry === undefined ? null : runtimeDialogueDefinition(registry, model.dialogueId);
@@ -374,7 +374,7 @@ export class NpcInteractionUi {
         const warm = !first && !this.questPage && this.model?.nodeId === 'greeting' ? this.model.standing?.greeting : undefined;
         return wantsQuiet(first) ? first! : [first || warm, this.node?.body].filter(Boolean).join(' ');
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', standing: this.model?.standing ? this.model.standing.name + ' · ' + this.model.standing.word : undefined, ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', standing: this.model?.standing ? this.model.standing.name + ' · ' + this.model.standing.word : undefined, ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }), ...(choice.struck ? { struck: true } : {}) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private saleState(): ShopSaleState | undefined { return this.model?.shopSale && { ...this.model.shopSale, buyer: this.model.npcId }; }
@@ -651,7 +651,7 @@ export class NpcInteractionUi {
         this.refresh();
     }
     else if (id === '__leave_tower') {
-        const member = this.towerMember();
+        const member = this.deskMember();
         if (member && this.callbacks.leaveGuild) {
             const epoch = this.epoch;
             void this.callbacks.leaveGuild(member.guildId).then(() => {
@@ -841,9 +841,11 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
-    private towerMember() {
-        if (this.model?.dialogueId !== 'tower_gate' || this.model.questTalk?.standIn !== undefined) return undefined;
-        return this.model.guilds?.find(row => row.guildId === 'guild:mages' && row.state === 'member');
+    private deskMember() {
+        if (!this.model || this.model.questTalk?.standIn !== undefined) return undefined;
+        const guild = this.model.dialogueId === 'tower_gate' ? 'guild:mages'
+            : this.model.dialogueId === 'ashguard_judocus' ? 'guild:fighters' : undefined;
+        return this.model.guilds?.find(row => row.guildId === guild && row.state === 'member');
     }
     private unionChoices(): readonly NpcChoice[] {
         const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
@@ -852,8 +854,8 @@ export class NpcInteractionUi {
     /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
      * between a question and its answers. The union comes last, before the goodbye. */
     private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
-        if (this.model?.dialogueId === 'tower_gate') {
-            const member = this.towerMember();
+        if (this.model?.dialogueId === 'tower_gate' || this.model?.dialogueId === 'ashguard_judocus') {
+            const member = this.deskMember();
             if (!member) return choices.filter(choice => choice.id !== 'membership');
             if (this.model.nodeId === 'membership' && this.callbacks.leaveGuild) {
                 return [{ id: '__leave_tower', label: 'Strike my name from the book.', tone: 'decline', nextNodeId: null }, ...choices];
@@ -878,7 +880,7 @@ export class NpcInteractionUi {
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })),
+            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : sign === 'done' || sign === 'locked' ? { disabled: true, struck: sign === 'done' } : {}) })),
                 ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
             : [];
     }

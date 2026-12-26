@@ -1,4 +1,5 @@
 import { rememberLocal } from './place-standing.js';
+import { ASHGUARD, ashguardRefusal, gradeOf, payContract } from './ashguard.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
@@ -169,6 +170,17 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
 /** `asked`: the character pressed something, so it may be refused and nothing has happened. A tick must never be refused. */
 interface Doing { readonly identity: Identity; readonly graph: QuestGraph; readonly tick: bigint; readonly asked?: 'accept' | 'hand_in' }
 
+/** A returning Guard earns the standing again, but the first successful trial still counts. */
+function recoverGuard(ctx: Context, s: QuestServices, identity: Identity, tick: bigint): void {
+  const next = s.registry(ctx).guilds.get(ASHGUARD)?.ranks[1];
+  if (!next?.trialQuest || ctx.db.player_quest.id.find(questRowId(identity, next.trialQuest.slice(6)))?.state !== 'turned_in') return;
+  const facts = s.guildFacts(ctx, identity);
+  if (facts.guildRankAtLeast?.(ASHGUARD, 'recruit') && !facts.guildRankAtLeast?.(ASHGUARD, next.id)
+    && (facts.standing?.(ASHGUARD) ?? 0) >= next.requiredStanding) {
+    s.setGuildRank(ctx, identity, ASHGUARD, next.id, tick, false);
+  }
+}
+
 function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked }: Doing, effect: QuestEffect): void {
   const give = (itemKind: string, count: number, refusal: string): void => {
     if (asked === undefined) s.giveOrKeep(ctx, identity, itemKind, count);
@@ -193,7 +205,13 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
       return;
     }
     case 'reward': {
-      const { bronze, experience, items, homesteadSizeTier } = effect.reward, wallet = ctx.db.player_wallet.identity.find(identity);
+      const { bronze: base, experience, items, homesteadSizeTier } = effect.reward, wallet = ctx.db.player_wallet.identity.find(identity);
+      const grade = gradeOf(graph.id);
+      const bronze = grade === undefined ? base : payContract(ctx, identity, grade, base);
+      if (grade !== undefined && s.guildFacts(ctx, identity).guildMembership?.(ASHGUARD) === 'member') {
+        s.changeStanding(ctx, identity, ASHGUARD, 10, true, true);
+        recoverGuard(ctx, s, identity, tick);
+      }
       for (const { itemKind, count } of items) give(itemKind, count, 'quest_reward_inventory_full');
       if (wallet !== null) ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + bronze });
       else if (asked !== undefined) throw new SenderError('wallet_not_ready');
@@ -209,7 +227,10 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
     case 'leaveGuild': s.leaveGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
     case 'setGuildRank': s.setGuildRank(ctx, identity, effect.guildId, effect.rank, tick, asked !== undefined); return;
     case 'finishGuild': s.finishGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
-    case 'changeStanding': s.changeStanding(ctx, identity, effect.with, effect.amount, effect.duty === true, asked !== undefined); return;
+    case 'changeStanding':
+      s.changeStanding(ctx, identity, effect.with, effect.amount, effect.duty === true, asked !== undefined);
+      if (effect.with === ASHGUARD && effect.duty) recoverGuard(ctx, s, identity, tick);
+      return;
     // `questBeyondToday` keeps these out of the content until the world has a place for them.
     default: console.warn(`quest ${graph.id}: the world cannot do ${effect.kind} yet`);
   }
@@ -321,6 +342,7 @@ export function countQuestWork(ctx: Context, s: QuestServices, identity: Identit
 
 /** Why a quest cannot be taken now, or null. */
 export function questRefusal(ctx: Context, s: QuestServices, identity: Identity, graph: QuestGraph, tick: bigint): 'quest_not_available' | 'quest_prerequisite_incomplete' | null {
+  if (ashguardRefusal(ctx, identity, graph.id, () => s.trackLevel(ctx, identity, 'combat'))) return 'quest_not_available';
   const last = questRunOf(ctx, identity, graph), ending = last === null ? undefined : graph.endings.find(({ id }) => id === last.ending);
   const offer = questOffer(graph, last === null ? null : {
     ...(ending === undefined ? {} : { outcome: ending.outcome }), ...(last.endedTick === undefined ? {} : { endedTick: last.endedTick }),

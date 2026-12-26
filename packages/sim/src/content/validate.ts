@@ -1784,6 +1784,9 @@ export function validateContentDefinitions(
     (definition): definition is Extract<SupportedContentDefinition, { readonly kind: 'spell_trail' }> => definition.kind === 'spell_trail',
   );
   const activeTrailSpells = new Set(spellTrails.filter((trail) => trail.retired !== true).map((trail) => trail.spell));
+  for (const quest of definitions) if (quest.kind === 'quest' && !quest.retired) {
+    for (const { effect } of questContentEffects(quest)) if (effect.kind === 'learnSpell') activeTrailSpells.add(effect.spell);
+  }
   for (const { id, path, message } of spellDefinitionIssues(
     definitions.filter(definition => definition.kind === 'spell'),
     definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),

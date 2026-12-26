@@ -1,11 +1,12 @@
 import {
-  cropGrowthAt, ripeSince, winterCover, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
+  rankOf, runtimeHearthEnemyDefinition, cropGrowthAt, ripeSince, winterCover, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
 import { DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import { readIce, writeIce } from '@orchard/sim/spell-ice';
+import { alarmEnemy } from './enemy-watch.js';
 import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
@@ -359,8 +360,33 @@ export function meltIce(ctx: Context, s: MagicServices, tick: bigint): void {
   }
 }
 
+function tauntable({ ctx, s, cast }: SpellMoment): boolean {
+  const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(cast.target);
+  if (outdoor) {
+    const enemy = runtimeHearthEnemyDefinition(s.contentRegistry(ctx), outdoor.enemyKind);
+    return enemy !== null && rankOf(enemy) !== 'boss';
+  }
+  const rogue = ctx.db.rogue_enemy_profile.npcId.find(cast.target);
+  const run = rogue && s.rogueRunForIdentity(ctx, cast.owner);
+  return !!run && run.id === rogue.runId && (run.roomKind !== 'boss' || cast.target !== s.rogueNpcId(run, rogue.wave, 0));
+}
+
+const taunt: SpellBehaviour = {
+  refuse: moment => tauntable(moment) ? null : 'That foe ignores your challenge.',
+  release(moment) {
+    const { ctx, s, tick, cast, player, numbers } = moment;
+    if (tauntable(moment) && s.haltEnemy(ctx, cast.target, tick)) {
+      if (ctx.db.outdoor_enemy_profile.npcId.find(cast.target)) alarmEnemy(ctx, cast.target, player, tick);
+      setSpellState(ctx.db, { subject: npcSubject(cast.target), kind: 'taunted', spaceId: cast.spaceId, owner: cast.owner,
+        amount: 0, since: tick, until: tick + BigInt(numbers.durationTicks) });
+    }
+    return { stayTicks: 2 };
+  },
+  tick() {},
+};
+
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
   bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, ice, blink, home, portal, mark, recall,
-  lantern, lift, boon, calm, veil, guard, mirror, relay, dome, servant,
+  lantern, lift, boon, calm, taunt, veil, guard, mirror, relay, dome, servant,
 };

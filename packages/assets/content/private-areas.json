@@ -208,6 +208,173 @@
     "block": []
   },
   {
+    "id": "private_area:ashguard_armoury",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the castle armoury",
+    "places": [
+      {
+        "space": "space:castle_ashguard_wing",
+        "room": "armoury"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "rankAtLeast": "guard"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ashguard_beds",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the beds in Ashguard Hall",
+    "places": [
+      {
+        "space": "space:ashguard_hall",
+        "room": "beds"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:ashguard_judocus"
+    ],
+    "minds": "own",
+    "answer": "throw_out",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "rankAtLeast": "recruit"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ashguard_castle_beds",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the beds in the left wing",
+    "places": [
+      {
+        "space": "space:castle_ashguard_beds"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "answer": "guard",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "rankAtLeast": "recruit"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ashguard_drill",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the training ground",
+    "places": [
+      {
+        "land": [
+          [
+            350,
+            94,
+            116
+          ],
+          [
+            351,
+            94,
+            116
+          ],
+          [
+            352,
+            94,
+            116
+          ],
+          [
+            353,
+            94,
+            116
+          ],
+          [
+            354,
+            94,
+            116
+          ],
+          [
+            355,
+            94,
+            116
+          ]
+        ]
+      }
+    ],
+    "open": [
+      {
+        "from": 6,
+        "to": 18
+      }
+    ],
+    "belongs": [],
+    "minds": "guards",
+    "out": {
+      "tileX": 112,
+      "tileY": 356
+    },
+    "answer": "guard",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "rankAtLeast": "recruit"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ashguard_store",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the hall store",
+    "places": [
+      {
+        "space": "space:ashguard_hall",
+        "room": "store"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:ashguard_toribio"
+    ],
+    "minds": "own",
+    "answer": "throw_out",
+    "allow": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "rankAtLeast": "guard"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
     "id": "private_area:bob_chamber",
     "kind": "private_area",
     "schemaVersion": 1,
@@ -253,18 +420,11 @@
     "id": "private_area:castle_guard_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "the rooms of the Ashguard",
+    "name": "the commander's room",
     "places": [
-      {
-        "space": "space:castle_ashguard_beds"
-      },
       {
         "space": "space:castle_ashguard_wing",
         "room": "commander"
-      },
-      {
-        "space": "space:castle_ashguard_wing",
-        "room": "armoury"
       }
     ],
     "open": [],
