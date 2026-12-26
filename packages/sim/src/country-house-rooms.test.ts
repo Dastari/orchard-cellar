@@ -55,7 +55,7 @@ describe('the six rooms of the country house', () => {
       expect(space.environment).toBe('indoor');
       expect(space.weather).toBe(false);
       expect(space.audioBed).toBe('homestead');
-      expect(space.roomPlan).toBeDefined();
+      expect(space.roomPlan?.dark).toBe(true);
       expect(roomPlanProblems(space.roomPlan!, space.sizeTiles)).toEqual([]);
       expect(space.roomPlan!.rooms).toHaveLength(1);
       // Every room has at least one window that responds to day and night.

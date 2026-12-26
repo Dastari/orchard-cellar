@@ -26123,6 +26123,52 @@
     }
   },
   {
+    "id": "object:furniture_old_house_hatch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Open Floor Hatch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_hatch"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_hatch_lid",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lid of a Floor Hatch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_hatch_lid"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:furniture_old_house_herbs",
     "kind": "object",
     "schemaVersion": 1,

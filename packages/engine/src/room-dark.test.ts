@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RoomPlan } from '@orchard/sim/room-plan';
+import { bootstrapContentRegistry } from '@orchard/sim';
+import { roomHolds, type RoomPlan } from '@orchard/sim/room-plan';
 import { darkRooms, roomCover } from './room-dark.js';
 
 const room = (id: string, shape: RoomPlan['rooms'][number]['shapes'][number]) => ({ id, shapes: [shape], height: 48, wall: 'panelled', floor: 'boards' }) as const;
@@ -30,6 +31,28 @@ describe('the dark over rooms nobody has been in', () => {
     const sideAt = (x: number, y: number) => sideBlack[(y - top) * width + x - left]!;
     expect(sideAt(175, 190)).toBeGreaterThan(200);
     expect(sideAt(175, 175)).toBeGreaterThan(200);
+  });
+  it('keeps every pixel of an unseen round wall black beyond the doorway', () => {
+    const tower = bootstrapContentRegistry().spaces.get('space:mage_tower_ground')!.roomPlan!;
+    for (const entered of [new Set(['hall']), new Set(['hall', 'passages', 'library'])]) {
+      const cover = roomCover({ ...tower, dark: true }, entered);
+      const visible = (x: number, y: number) => cover.black[(y - cover.top) * cover.width + x - cover.left] !== 255;
+      for (const room of tower.rooms) for (const shape of room.shapes) {
+        if (entered.has(room.id) || shape.length !== 3) continue;
+        const [cx, cy, radius] = shape;
+        for (let x = cx - radius; x < cx + radius; x++) {
+          let foot = cy - radius;
+          while (foot < cy && !roomHolds(room, x + .5, foot + .5)) foot++;
+          for (let y = foot - room.height; y < foot; y++) {
+            if (tower.doors.some(({ bounds: [l, t, r, b] }) => x >= l && x < r && y >= t && y < b)) continue;
+            if (visible(x, y)) throw new Error(`Wall visible at ${x},${y}`);
+          }
+        }
+      }
+      expect(visible(488, 156)).toBe(false);
+      expect(visible(488, 201)).toBe(false);
+      expect(visible(467, 180)).toBe(true);
+    }
   });
   it('tells what stands in the dark, including things on a dark wall', () => {
     const { hides, plan: shown } = darkRooms(plan, new Set(['passage']));

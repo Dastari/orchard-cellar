@@ -1495,6 +1495,7 @@
     "prop_old_house_flour_sacks": { "line": 0, "feet": [[-12, -14, 12, 0]] },
     "prop_old_house_folding_screen": { "line": 0, "height": 30, "feet": [[-20, -7, 20, 0]] },
     "prop_old_house_great_hearth": { "line": 0, "height": 73, "feet": [[-31, -15, 31, 0]], "use": [["south", -27, 27]] },
+    "prop_old_house_hatch_lid": { "line": 0, "height": 29, "feet": [[-2, -28, 2, 0]] },
     "prop_old_house_ice_chest": { "line": 0, "height": 30, "feet": [[-13, -14, 13, 0]], "use": [["south", -9, 9]] },
     "prop_old_house_label_drawers": { "line": 0, "height": 46, "feet": [[-35, -7, 35, 0]], "use": [["south", -31, 31]] },
     "prop_old_house_lamp_shelf": { "line": 0, "height": 33, "feet": [[-13, -9, 13, 0]] },

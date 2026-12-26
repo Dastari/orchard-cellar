@@ -1,0 +1,1 @@
+- On your first visit, a dark room opens gradually. Each character remembers the rooms they have seen.

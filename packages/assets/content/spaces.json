@@ -7634,6 +7634,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         7,
         11
@@ -7838,6 +7839,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         11,
         15
@@ -8073,6 +8075,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         18,
         12
@@ -8340,6 +8343,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         10,
         15
@@ -8502,6 +8506,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         8,
         11
@@ -8688,6 +8693,7 @@
     "weather": false,
     "audioBed": "homestead",
     "roomPlan": {
+      "dark": true,
       "arrival": [
         11,
         15
