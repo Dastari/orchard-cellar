@@ -446,7 +446,7 @@ describe('where one should not be', () => {
     it.welcome({ letIn: new Set(['private_area:ember_and_iron']) }); it.step(200); expect(it.inside()).toBeUndefined();
     let served = true; areas.justServed = (_ctx, _identity, area) => served && area === 'private_area:ember_and_iron';
     it.welcome({ letIn: new Set() }); it.step(120); expect(it.inside()).toMatchObject({ stage: 'closing', asked: 0 });
-    served = false; it.step(seconds(rule.closingSeconds)); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+    served = false; it.step(seconds(rule.closingSeconds) - 120); expect(it.inside()).toMatchObject({ stage: 'closing' }); it.step(240); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
   });
   it('gives whoever comes back into the game inside the same time', () => {
     const it = watched(); it.step(60); it.leaveGame(true); it.step(40); expect(it.inside()).toMatchObject({ stage: 'away' });
