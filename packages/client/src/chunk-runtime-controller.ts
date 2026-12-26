@@ -1,4 +1,4 @@
-import { worldChunkHash, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { hashWorldChunkAhead, worldChunkHashAside, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { DbConnection, SubscriptionHandle } from '@orchard/world-bindings';
 import { chunkBlobPath, chunkKey, validateRuntimeManifest, verifyRuntimeChunk, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
 import { atlasPackIdForAsset } from '@orchard/ui';
@@ -340,7 +340,7 @@ export class ChunkRuntimeController {
     return { revision, spaceId, manifest, loader: new ChunkShadowLoader(manifest, fetchBlob, this.#cache) };
   }
   #assetRevision(): Promise<string> {
-    this.#assetHash ??= this.#fetchBlob(releaseFile('/generated/atlas.packs.json'), 1024 * 1024).then(worldChunkHash)
+    this.#assetHash ??= this.#fetchBlob(releaseFile('/generated/atlas.packs.json'), 1024 * 1024).then(bytes => worldChunkHashAside(bytes))
       .catch(error => { this.#assetHash = undefined; throw error; });
     return this.#assetHash;
   }
@@ -560,6 +560,7 @@ export class ChunkRuntimeController {
     await Promise.all(manifest.chunks.filter(head => Math.abs(head.cx - cx) <= 1 && Math.abs(head.cy - cy) <= 1).map(async head => {
       try {
         const kept = await cache.get(head.contentHash), bytes = kept ?? await this.#fetchBlob(chunkBlobPath(manifest.spaceId, head.contentHash), head.byteLength);
+        await hashWorldChunkAhead(bytes);
         const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy); if (kept === undefined) await cache.put(head.contentHash, bytes, manifest.spaceId);
         await this.#loadAtlasPacks?.(this.#packsOf(chunk));
       } catch { /* the arrival asks again, with the world database behind it */ }
