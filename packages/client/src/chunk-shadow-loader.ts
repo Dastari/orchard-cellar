@@ -1,6 +1,6 @@
 import { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { chunkBlobPath, chunkKey, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { hashWorldChunkAhead, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { ChunkBlobCache } from './chunk-shadow-cache.js';
 
 export class ChunkShadowLoader {
@@ -42,6 +42,7 @@ export class ChunkShadowLoader {
       if (lookupHashes.length > 0) {
         let cachedBlobs: ReadonlyMap<string, Uint8Array> | undefined;
         try { cachedBlobs = await this.cache.getMany(lookupHashes); } catch { cachedBlobs = undefined; }
+        if (cachedBlobs !== undefined) await Promise.all([...cachedBlobs.values()].map(bytes => hashWorldChunkAhead(bytes)));
         if (this.#disposed || generation !== this.#generation) return;
         if (cachedBlobs && cachedBlobs.size > 0) {
           const remaining: typeof queue = [];
@@ -108,12 +109,13 @@ export class ChunkShadowLoader {
     if (!skipCacheRead) {
       try {
         const cached = await this.cache?.get(hash);
-        if (cached) installed = this.#accept(cached, cx, cy);
+        if (cached) { await hashWorldChunkAhead(cached); installed = this.#accept(cached, cx, cy); }
       } catch { try { await this.cache?.delete(hash); } catch { /* optional cache */ } }
     }
     let fetched: Uint8Array | undefined;
     if (installed === undefined) {
       fetched = await this.fetchBlob(chunkBlobPath(this.store.manifest.spaceId,hash),size);
+      await hashWorldChunkAhead(fetched);
       installed = this.#accept(fetched, cx, cy);
     }
     this.#failed.delete(key);

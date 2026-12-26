@@ -203,6 +203,25 @@ function hexDigest(digest: Uint8Array): string {
 export function worldChunkHash(bytes: Uint8Array): string {
   return hexDigest(sha256(bytes));
 }
+/** Digests worked out beside the main thread, by the very bytes they belong to. */
+const digestsAhead = new WeakMap<Uint8Array, Uint8Array>();
+type AsideHash = (algorithm: 'SHA-256', bytes: Uint8Array) => Promise<ArrayBuffer>;
+/** The hash a browser has built in. It exists only on a secure page, and not in the world runtime. */
+function asideHash(): AsideHash | undefined {
+  const { crypto } = globalThis as { crypto?: { subtle?: { digest: AsideHash } } }, subtle = crypto?.subtle;
+  return nativeHash !== undefined || subtle === undefined ? undefined : (algorithm, bytes) => subtle.digest(algorithm, bytes);
+}
+/** Before a square is read: hashes it beside the main thread, so that reading it (`decodeWorldChunk`) only compares. The bytes
+ * must not be changed in between. Never throws and never decides anything: without a built-in hash reading does the work itself. */
+export async function hashWorldChunkAhead(bytes: Uint8Array, digest = asideHash()): Promise<void> {
+  if (digest === undefined || bytes.length < PREFIX_SIZE || digestsAhead.has(bytes)) return;
+  try { digestsAhead.set(bytes, new Uint8Array(await digest('SHA-256', bytes.subarray(40)))); } catch { /* reading hashes them */ }
+}
+/** `worldChunkHash` beside the main thread, where the browser can. */
+export async function worldChunkHashAside(bytes: Uint8Array, digest = asideHash()): Promise<string> {
+  if (digest !== undefined) try { return hexDigest(new Uint8Array(await digest('SHA-256', bytes))); } catch { /* then here */ }
+  return worldChunkHash(bytes);
+}
 /** Sorts keys the plain way: one replacer call per value. Right for every input, slow for whole maps. */
 function canonicalJsonByReplacer(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
@@ -688,7 +707,7 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
 function decodeChannels(bytes: Uint8Array, expectedHash: string | undefined, borrow: boolean): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.
-  const digest = sha256(bytes.subarray(40));
+  const digest = digestsAhead.get(bytes) ?? sha256(bytes.subarray(40));
   const contentHash = hexDigest(digest);
   if (digest.some((value, index) => bytes[index + 8] !== value) || (expectedHash !== undefined && contentHash !== expectedHash)) throw new TypeError('World chunk hash mismatch');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
