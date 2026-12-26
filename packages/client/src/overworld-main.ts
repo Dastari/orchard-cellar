@@ -8072,9 +8072,9 @@ function renderFrame(alpha = 1): void {
   const furniturePrompt = furniture === null ? null
     : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
-  const sitting = townLaw.sitting(townView(snapshot));
-  const cellLock = sitting !== null && interaction?.kind === 'town_lock' && nearbyPrompt !== null;
-  const worldPrompt = cellLock ? nearbyPrompt : sitting !== null ? sitting : furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
+  const cellLock = interaction?.kind === 'town_lock' ? nearbyPrompt : null;
+  const sitting = townLaw.sitting(town, cellLock);
+  const worldPrompt = sitting !== null ? sitting : furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : withWallHint(contextualPrompt ?? furniturePrompt, localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden && ropePrompt === null
       ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, ownClimber(), openLand, () => climbStrength(snapshot)) : null);
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
@@ -8084,8 +8084,7 @@ function renderFrame(alpha = 1): void {
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
   // Why one should not go in, under the prompt of the door or alone at the line on the floor.
-  const promptNote = sceneStage.hidesHud || far !== null || homesteadBuildMode || debugEntitiesHidden || npcInteractionUi.active ? null
-    : cellLock ? sitting : sitting !== null ? null
+  const promptNote = sceneStage.hidesHud || far !== null || homesteadBuildMode || debugEntitiesHidden || npcInteractionUi.active || sitting !== null ? null
     : interaction?.payload?.kind === 'portal' ? closedDoorNote(snapshot, interaction.payload.portal) : privateAreas.line(areaView(snapshot));
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null

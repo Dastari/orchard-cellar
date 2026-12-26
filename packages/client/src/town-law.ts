@@ -357,12 +357,13 @@ export class TownLawClient {
   }
   private shownLock = '';
   /** The line that says how long one still sits. */
-  sitting(view: Pick<TownView, 'tick' | 'micros'>): string | null {
+  sitting(view: Pick<TownView, 'tick' | 'micros'>, action: string | null = null): string | null {
     const record = this.host.calls.own();
     if (record?.soughtStage !== 'sitting') return null;
     if (record.cellOpen) return 'The gate is open.';
     if (record.releaseMicros === 0n) return `Watch room. ${seconds(record.soughtDueTick, view.tick)} seconds left`;
     const left = Math.max(0, Math.ceil(Number(record.releaseMicros - view.micros) / 1_000_000));
+    if (action) return `${action} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
     return `In the cell. ${lasting(left)} left`;
   }
 

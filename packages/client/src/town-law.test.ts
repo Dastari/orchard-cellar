@@ -127,6 +127,7 @@ describe('a guard', () => {
     const player = { low: true, position: { x: cell.x * 16, y: (cell.y - 14) * 16 } };
     const it = screen(record({ soughtStage: 'sitting', releaseMicros: MICROS + 88_000_000n }));
     expect(it.client.sitting(here)).toBe('In the cell. 1 minute and 28 seconds left');
+    expect(it.client.sitting(here, '[E] Pick the lock')).toBe('[E] Pick the lock · 1:28 left');
     expect(screen().client.interactions(here, player, [])).toEqual([]);
     it.client.interactions({ ...here, carries: () => 1 }, player, [])[0]!.activate();
     expect(it.calls.begin).toHaveBeenCalledWith('cell_door');
