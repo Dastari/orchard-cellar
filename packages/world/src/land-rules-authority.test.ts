@@ -246,15 +246,15 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
     requireChestPlacementTile: () => {},
     requireHomesteadBuildPlacement: () => {},
     requirePlaceablePlacementTile: () => {},
-    validateBoatLaunch: () => 77n,
+    validateBoatLaunch: () => ({ id: 77n, tileX: 5, tileY: 5 }),
     validateFruitSeedPlacement: () => {},
     genericChest: () => false,
     insertWorldPlaceable: (_ctx: unknown, _pos: unknown, definitionId: string) => {
       writes.push(`insertWorldPlaceable:${definitionId}`);
       return { id: 1n, kind: definitionId.slice('object:'.length) };
     },
-    launchBoatAt: (_ctx: unknown, _pos: unknown, boatId: bigint) => {
-      writes.push(`launchBoatAt:${boatId.toString()}`);
+    launchBoatAt: (_ctx: unknown, _pos: unknown, boatId: bigint, tileX: number, tileY: number) => {
+      writes.push(`launchBoatAt:${boatId.toString()}:${tileX},${tileY}`);
     },
     writeInventorySlot: (_ctx: unknown, next: typeof selectedCell) => {
       selectedCell = next;
@@ -425,7 +425,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
         ];
         if (expectedError === null) {
           expect(() => h.apply(batch), `spawnNpc ${spaceId}/${String(role)}`).not.toThrow();
-          expect(h.writes).toContain('launchBoatAt:77');
+          expect(h.writes).toContain('launchBoatAt:77:5,5');
           expect(h.selectedQuantity()).toBe(1);
         } else {
           expect(() => h.apply(batch), `spawnNpc ${spaceId}/${String(role)}`).toThrow(expectedError);
