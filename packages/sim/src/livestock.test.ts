@@ -78,14 +78,32 @@ describe('care', () => {
     expect(short.hayEaten).toBe(3); expect(short.animals.map(({ hungry }) => hungry)).toEqual([false, true]); expect(short.animals[1]!.care).toBeLessThan(fed.animals[1]!.care);
   });
 
-  it('has the winter of the world, and in a longer one eats at the same pace', () => {
+  it('has the winter of the world, and eats once per world day even when care settles more often', () => {
     const DAY = BigInt(AUTHORITY_TICKS_PER_DAY), old = winterOnFarmDay(0n), rows = changedPace(0n, 0n, 200), long = winterOnFarmDay(rows);
     const days = Array.from({ length: 120 }, (_, day) => day), year = days.slice(0, 53);
-    for (const day of days) expect(old(day)).toBe(seasonAtCalendarTick(BigInt(day) * DAY) === 'winter');
+    for (const day of days) expect(old(day) !== null).toBe(seasonAtCalendarTick(BigInt(day) * DAY) === 'winter');
     expect(year.filter(long).length).toBe(13); expect(year.filter(old).length).toBeGreaterThan(9);
     let row = animal(), hay = 99; for (const day of year) { const settled = settleFarmAnimals(rules, [row], hay, day + 1, long); row = settled.animals[0]!; hay -= settled.hayEaten; }
-    expect(99 - hay).toBe(13); expect(row.hungry).toBe(false);
+    expect(99 - hay).toBe(3); expect(row.hungry).toBe(false);
   });
+  it('feeds nine animals through a change of pace and remembers which missed out across settlements', () => {
+    const start = BigInt(WINTER * AUTHORITY_TICKS_PER_DAY);
+    const slow = changedPace(0n, start, 200);
+    const herd = Array.from({ length: 9 }, () => animal({ settledDay: WINTER }));
+    const first = settleFarmAnimals(rules, herd, 8, WINTER + 1, winterOnFarmDay(slow));
+    expect(first.hayEaten).toBe(8);
+    const later = settleFarmAnimals(rules, first.animals, 0, WINTER + 3, winterOnFarmDay(slow));
+    expect(later.animals.map(a => a.hungry)).toEqual([...Array(8).fill(false), true]);
+    expect(later.animals[8]!.care).toBeLessThan(first.animals[8]!.care);
+    const refill = settleFarmAnimals(rules, later.animals, 24, WINTER + 4, winterOnFarmDay(slow));
+    expect(refill.hayEaten).toBe(1);
+    const fast = changedPace(slow, start + 3n * BigInt(AUTHORITY_TICKS_PER_DAY), 46);
+    const rest = settleFarmAnimals(rules, refill.animals, 23, WINTER + 6, winterOnFarmDay(fast));
+    expect(rest.hayEaten).toBe(18);
+    expect(rest.animals.every(a => !a.hungry)).toBe(true);
+    expect(settleFarmAnimals(rules, herd, 48, WINTER + 6, winterOnFarmDay(fast)).hayEaten).toBe(27);
+  });
+
   it('never falls below its floor, however long nobody came, and a long absence eats no more than a short one', () => {
     const left = settleFarmAnimals(rules, [animal({ care: 100 })], 0, 4_000).animals[0]!;
     expect(left.care).toBeGreaterThanOrEqual(rules.leastCare); expect(left.settledDay).toBe(4_000);
