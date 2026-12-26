@@ -1402,11 +1402,14 @@ export class OverworldUi {
     }
     const free = this.openWindowValue === null && !tooltip, prompt = free ? this.model.prompt : null, note = free ? this.model.promptNote ?? null : null;
     const toast = this.notificationText();
+    // Keep messages above the open bag or work surface, clear of goods and results.
+    const inventoryTop = toast && this.isInventoryWindow(this.openWindowValue) ? this.activeWindowRect().y : Infinity;
+    const toastBottom = Math.max(0, Math.min(this.coveredFrom ?? Infinity, inventoryTop) - TITLE_ROOM);
     // Both stand over the middle of the screen, above the frames.
     const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
       prompt: prompt || note ? { text: prompt ?? '', ...(note ? { note } : {}), anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, (this.coveredFrom ?? Infinity) - TITLE_ROOM) },
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, toastBottom) },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
