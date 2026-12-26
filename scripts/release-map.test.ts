@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, mapObjectCollisionCells, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
 import { manifestRoom } from './release-map/manifest-room.js';
 import { hiddenTreesStay, mergeLanes, words } from './release-map/merge.js';
@@ -78,5 +78,17 @@ describe.skipIf(!candidate)('Willowharbour on the release candidate', () => {
     expect(hedges.length).toBeGreaterThan(0);
     const sites = hedges.map(({ tileX, tileY, elevation }) => `${tileX},${tileY},${elevation}`);
     expect(new Set(sites).size).toEqual(sites.length);
+  });
+  it('keeps the streetlamp clear of the carpenter’s foundation (BUG-008)', () => {
+    const solid = (id: string) => mapObjectCollisionCells(map, map.objects.find(object => object.id === id)!)
+      .filter(cell => cell.collisionMask !== 0);
+    const foundation = solid('hearth-village-carpenter'), lamp = solid('hearth-scenery-145-404');
+    expect(foundation.length).toBeGreaterThan(0);
+    expect(lamp.length).toBeGreaterThan(0);
+    for (const a of foundation) for (const b of lamp) {
+      if (a.tileX === b.tileX && a.tileY === b.tileY && a.elevation === b.elevation) {
+        expect(a.collisionMask & b.collisionMask).toBe(0);
+      }
+    }
   });
 });
