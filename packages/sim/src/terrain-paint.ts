@@ -28,6 +28,7 @@ export type TerrainPaint =
   | { readonly kind: 'ground'; readonly biome: MapBiomeId; readonly surface: MapSurfaceKind; readonly surfaceFamily?: TerrainSurfaceFamilyId }
   | { readonly kind: 'water'; readonly biome: 'freshwater' | 'water' }
   | { readonly kind: 'path'; readonly family: string }
+  | { readonly kind: 'forest'; readonly family: 'covered' | 'under' }
   | LandPaint
   | { readonly kind: 'height'; readonly change: number; readonly cliffFamily?: string }
   | { readonly kind: 'level'; readonly elevation: number; readonly cliffFamily?: string };
@@ -72,6 +73,10 @@ const plainGrass = (cell: Cell): boolean => (cell.surface === 'grass' || cell.su
 const riverbed = (cell: Cell): boolean => freshWater(cell) || plainGrass(cell) && cell.biome === 'freshwater';
 
 function applyPaint(cell: Cell, paint: Exclude<TerrainPaint, LandPaint>): Cell {
+  if (paint.kind === 'forest') {
+    if (!cell.parts?.some(p => p.slot === 'forest') || wetSurface(cell)) return cell;
+    return { ...cell, parts: upsertCellPart(cell.parts.filter(p => p.slot !== 'solid'), { slot: 'forest', family: paint.family }) };
+  }
   if (paint.kind === 'height' || paint.kind === 'level') {
     const elevation = Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, paint.kind === 'level' ? paint.elevation : cell.elevation + paint.change));
     if (elevation === cell.elevation) return cell;
@@ -174,6 +179,10 @@ export class TerrainStroke {
     const index = this.#at(tileX, tileY), cell = this.#result.get(index), key = mapCellKey(tileX, tileY), written = this.document.cells[key];
     if (cell === undefined) return written;
     // Painted ground is open again; a tile that was only lifted keeps what was closed by hand.
+    if (this.paint.kind === 'forest' && written) {
+      const { collision, collisionReason, ...rest } = written;
+      return { ...(collision === 'force_block' && collisionReason === 'forest' ? rest : written), parts: cell.parts! };
+    }
     const repainted = this.#painted.has(index) && this.paint.kind !== 'land' && this.paint.kind !== 'height' && this.paint.kind !== 'level';
     const closed = repainted ? {} : { collision: written?.collision, collisionReason: written?.collisionReason };
     const override = cell.elevation === this.#baseAt(tileX, tileY).elevation ? { terrainOverride: written?.terrainOverride } : {};
@@ -221,7 +230,7 @@ export class TerrainStroke {
    * with the rocks below it. And the tiles that were water and are dry now. `clearWildGrowth` takes it from here. */
   closed(): { readonly closed: readonly MapPoint[]; readonly drained: readonly MapPoint[] } {
     // Everything grows on in another land; its trees change with it.
-    if (this.paint.kind === 'land') return { closed: [], drained: [] };
+    if (this.paint.kind === 'land' || this.paint.kind === 'forest') return { closed: [], drained: [] };
     const closed = new Set<number>(), drained: MapPoint[] = [], steps = new Set<number>();
     const green = (cell: Cell) => plainGrass(cell) && cell.biome !== 'freshwater' || cell.biome === 'savanna' && !wetSurface(cell) && pavingFamilyOf(cell.parts) === null;
     for (const [index, cell] of this.#result) {
@@ -302,6 +311,7 @@ export class TerrainStroke {
   }
   /** The tile with its surroundings taken into account. */
   #settled(tileX: number, tileY: number): Cell {
+    if (this.paint.kind === 'forest') return this.#paintedAt(tileX, tileY);
     const cell = this.#landed(tileX, tileY), wet = freshWater(cell);
     if (!wet && !plainGrass(cell)) return cell;
     const bank = !wet && this.#bank(tileX, tileY, cell);

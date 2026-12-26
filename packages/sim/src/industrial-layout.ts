@@ -13,6 +13,7 @@ import {
   isFarmLand,
   type InstanceSpaceRow,
 } from './spaces.js';
+import { cellarCave, farmCaveCellAt, CAVE_ROCK } from './cave-systems.js';
 import { cellarExcavationAnchorsAffectingTile } from './cellar-excavation.js';
 
 export type Side = 'north' | 'east' | 'south' | 'west';
@@ -35,6 +36,7 @@ const at = (x: number, y: number, p: Pick<SiteTile, 'tileX' | 'tileY'>) => x ===
  * Supply current build rights, excavation rows and collision from the same snapshot. */
 export function estateSiteCheck(site: EstateSite): (cell: SiteTile) => SiteBlock | null {
   const space = instanceSpaceDefinitionFor(site.spaceId, site.home), door = homesteadTentTile(site.home), tent = homesteadTentFootprint(door.tileX, door.tileY, true), gate = !isFarmLand(site.home);
+  const cave = cellarCave(space?.caveSeed);
   return (cell) => {
     if (
       !site.buildAllowed ||
@@ -58,7 +60,7 @@ export function estateSiteCheck(site: EstateSite): (cell: SiteTile) => SiteBlock
       if (x < 0 || x >= CELLAR_SIZE_TILES || y < 0 || y >= CELLAR_SIZE_TILES) return 'outside';
       if (at(x, y, CELLAR_ENTRY_TILE) || at(x, y, CELLAR_EXIT_TILE)) return 'entrance';
       if (
-        !cellarPlayableTile(x, y) &&
+        !cellarPlayableTile(x, y) && (cave === undefined || farmCaveCellAt(cave, x, y) === CAVE_ROCK) &&
         !cellarExcavationAnchorsAffectingTile(x, y, CELLAR_SIZE_TILES, CELLAR_SIZE_TILES).some((p) =>
           site.excavated(p.tileX, p.tileY),
         )

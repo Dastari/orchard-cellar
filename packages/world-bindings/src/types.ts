@@ -541,6 +541,14 @@ export const ContentRevision = __t.object("ContentRevision", {
 });
 export type ContentRevision = __Infer<typeof ContentRevision>;
 
+export const ContractDay = __t.object("ContractDay", {
+  id: __t.string(),
+  identity: __t.identity(),
+  day: __t.u32(),
+  completed: __t.u32(),
+});
+export type ContractDay = __Infer<typeof ContractDay>;
+
 export const CropPatch = __t.object("CropPatch", {
   id: __t.u64(),
   parcelId: __t.u64(),
@@ -622,6 +630,7 @@ export const DelveRunState = __t.object("DelveRunState", {
   won: __t.bool(),
   chooser: __t.option(__t.identity()),
   roomTick: __t.u64(),
+  planSeed: __t.option(__t.u32()),
 });
 export type DelveRunState = __Infer<typeof DelveRunState>;
 
@@ -798,6 +807,12 @@ export const FarmAnimal = __t.object("FarmAnimal", {
 });
 export type FarmAnimal = __Infer<typeof FarmAnimal>;
 
+export const FarmCave = __t.object("FarmCave", {
+  spaceId: __t.u16(),
+  seed: __t.u32(),
+});
+export type FarmCave = __Infer<typeof FarmCave>;
+
 export const FarmEntry = __t.object("FarmEntry", {
   identity: __t.identity(),
   spaceId: __t.u16(),
@@ -906,6 +921,12 @@ export const FishingCast = __t.object("FishingCast", {
   targetTileY: __t.i32(),
 });
 export type FishingCast = __Infer<typeof FishingCast>;
+
+export const ForestSquare = __t.object("ForestSquare", {
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type ForestSquare = __Infer<typeof ForestSquare>;
 
 export const FreightLot = __t.object("FreightLot", {
   id: __t.string(),
@@ -1643,6 +1664,9 @@ export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
 export const OwnCampHistory = __t.object("OwnCampHistory", {});
 export type OwnCampHistory = __Infer<typeof OwnCampHistory>;
 
+export const OwnCellarCave = __t.object("OwnCellarCave", {});
+export type OwnCellarCave = __Infer<typeof OwnCellarCave>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1755,6 +1779,17 @@ export type OwnFishRecords = __Infer<typeof OwnFishRecords>;
 
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
+
+export const OwnForestPaths = __t.object("OwnForestPaths", {});
+export type OwnForestPaths = __Infer<typeof OwnForestPaths>;
+
+export const OwnForestRecord = __t.object("OwnForestRecord", {
+  steps: __t.u8(),
+  get squares() {
+    return __t.array(ForestSquare);
+  },
+});
+export type OwnForestRecord = __Infer<typeof OwnForestRecord>;
 
 export const OwnFriend = __t.object("OwnFriend", {
   id: __t.u64(),
@@ -1937,6 +1972,7 @@ export const OwnPartyMember = __t.object("OwnPartyMember", {
   name: __t.string(),
   online: __t.bool(),
   leads: __t.bool(),
+  inForest: __t.bool(),
 });
 export type OwnPartyMember = __Infer<typeof OwnPartyMember>;
 
@@ -2315,6 +2351,14 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
 
+export const PlayerForestKnown = __t.object("PlayerForestKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type PlayerForestKnown = __Infer<typeof PlayerForestKnown>;
+
 export const PlayerFriend = __t.object("PlayerFriend", {
   id: __t.u64(),
   asker: __t.identity(),
@@ -2356,6 +2400,11 @@ export const PlayerGuild = __t.object("PlayerGuild", {
   paidUntilMicros: __t.u64(),
 });
 export type PlayerGuild = __Infer<typeof PlayerGuild>;
+
+export const PlayerInForest = __t.object("PlayerInForest", {
+  identity: __t.identity(),
+});
+export type PlayerInForest = __Infer<typeof PlayerInForest>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),
@@ -2924,6 +2973,8 @@ export const QuestTalkMenuEntry = __t.object("QuestTalkMenuEntry", {
   id: __t.string(),
   label: __t.string(),
   sign: __t.option(__t.string()),
+  note: __t.option(__t.string()),
+  resetMicros: __t.option(__t.u64()),
 });
 export type QuestTalkMenuEntry = __Infer<typeof QuestTalkMenuEntry>;
 

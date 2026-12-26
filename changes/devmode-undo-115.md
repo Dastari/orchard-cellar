@@ -1,0 +1,1 @@
+- In Developer Mode, you can take back a published map or a change to shared content and then do it again. If somebody published in between, the editor stops and keeps your draft. The Land brush lets you choose which parts of a landscape change together. Switch between the ground and an upper deck to work on one floor at a time.

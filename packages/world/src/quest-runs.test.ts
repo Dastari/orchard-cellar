@@ -287,6 +287,22 @@ describe('what is new on the server', () => {
     expect([goal('ring'), goal('light')]).toEqual([undefined, 'light']);
   });
 
+  it('totals item counters for this player only when no item was named', () => {
+    const { w } = world();
+    const filter = vi.fn(() => [
+      { statisticKind: 'food_cooked', subjectKind: 'cooked_beef', value: 2n },
+      { statisticKind: 'food_cooked', subjectKind: 'cooked_fish', value: 3n },
+      { statisticKind: 'items_obtained', subjectKind: 'cooked_beef', value: 9n },
+    ]);
+    Object.assign(w.ctx.db, { player_statistic: { by_identity: { filter } } });
+    w.statistics.set('food_cooked:cooked_beef', 2n);
+    const facts = questFacts(w.ctx, w.services, w.identity);
+    expect(facts.statistic('food_cooked', '')).toBe(5n);
+    expect(facts.statistic('food_cooked', 'cooked_beef')).toBe(2n);
+    expect(facts.statistic('time_played', '')).toBe(0n);
+    expect(filter).toHaveBeenCalledExactlyOnceWith(w.identity);
+  });
+
   it('reads the same time of day and season as the clock on the screen', () => {
     const { w } = world(), at = (day: number, hour: number, minute: number) => questFacts(w.ctx, { ...w.services, calendarTick: () => BigInt(Math.round((day + dayProgressAtClockTime(hour, minute)) * AUTHORITY_TICKS_PER_DAY)) }, w.identity);
     expect([at(3, 6, 0).minuteOfDay, at(3, 12, 0).minuteOfDay, at(3, 22, 30).minuteOfDay]).toEqual([360, 720, 22 * 60 + 30]);

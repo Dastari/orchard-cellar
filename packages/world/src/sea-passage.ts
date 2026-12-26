@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import { positionCollides, type CollisionMap, type ContentRegistry } from '@orchard/sim';
-import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, crewPassage, crewPlace, crewPlaces, crewShip, passageEnd, passageFare, passageNow, passageOf, passagePlace, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { WorldReducerContext } from './index.js';
@@ -32,10 +32,10 @@ export function boardPassage(db: Db, registry: ContentRegistry, who: Identity, f
   if (!now.waiting || now.end !== end) throw new Error('passage_away');
   const taken = new Set([...db.passage_rider.iter()].filter(rider => rider.passage === passage.id).map(({ place }) => place)), place = Array.from({ length: passage.places }, (_, one) => one).find(one => !taken.has(one));
   if (place === undefined) throw new Error('passage_full');
-  const wallet = db.player_wallet.identity.find(who), price = BigInt(passage.price);
+  const wallet = db.player_wallet.identity.find(who), price = BigInt(passageFare(passage, end));
   if (wallet === null || wallet.balanceBronze < price) throw new Error('passage_too_dear');
   if (price > 0n) db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - price });
-  db.passage_rider.insert({ identity: who, passage: passage.id, toEnd: 1 - end, place, paid: passage.price });
+  db.passage_rider.insert({ identity: who, passage: passage.id, toEnd: 1 - end, place, paid: Number(price) });
   return riderAt(passage, now, place);
 }
 /** Goes ashore again before it leaves, and has the money back. */
@@ -79,6 +79,19 @@ export function ashore(passage: SeaPassage, end: 0 | 1, ground: CollisionMap): P
   return at(0, 0);
 }
 
+/** A harbour on this side of a sea crossing, for crew too far out to reach any bank. */
+export function rescueHarbour(registry: ContentRegistry, spaceId: number, ground: CollisionMap): Place | null {
+  for (const route of seaPassages(registry)) {
+    if (route.craft !== 'ship' || passageEnd(route, 0).spaceId === passageEnd(route, 1).spaceId) continue;
+    for (const end of [0, 1] as const) {
+      if (passageEnd(route, end).spaceId !== spaceId) continue;
+      const bank = ashore(route, end, ground);
+      if (!positionCollides(bank, ground)) return bank;
+    }
+  }
+  return null;
+}
+
 export interface PassageServices {
   readonly position: (who: Identity) => (Place & { readonly facing: string }) | null;
   /** Carries somebody along on deck. */ readonly carry: (who: Identity, to: Place & { readonly facing: string }) => void;
@@ -103,6 +116,7 @@ export function tickPassages(db: Db, registry: ContentRegistry, tick: bigint, { 
       // A passage that is closed while somebody rides puts them ashore where it begins.
       const closed = [...registry.seas.values()].flatMap(({ passages }) => passages).find(({ id }) => id === rider.passage), end = closed?.ends[0], spaceId = closed === undefined ? undefined : registry.spaces.get(closed.legs[0]!.space)?.spaceId;
       if (here !== null && end !== undefined && spaceId !== undefined) land(rider.identity, { spaceId, x: end.at[0] * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: end.at[1] * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 });
+      else if (here !== null) overboard(rider.identity);
       continue;
     }
     const now = passageNow(passage, Number(tick));

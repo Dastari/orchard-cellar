@@ -1,22 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { TRADES } from './content/definitions.js';
+import wood from '../../assets/content/tall-wood.json' with { type: 'json' };
+import moor from '../../assets/content/high-moor.json' with { type: 'json' };
+import { TRADES, parseContentDefinition } from './content/definitions.js';
 import { runtimeRecipeIdsUnlockedByBook } from './content/runtime.js';
 import { plainTradeRecipe, recipeAtGrid, recipeShownByTrade, recipesShownByTrades, recipesToFind, recipeWayHints, recipeWays, tradesBegun } from './recipe-ways.js';
-import { RECIPES_WITHOUT_A_WAY } from './recipe-ways.open.js';
+import { LANDMARK_PATTERNS, TROPHIES } from './recipe-sources.js';
 
 const registry = bootstrapContentRegistry(), ways = recipeWays(registry);
 const qualityOf = (id: string) => registry.items.get(registry.recipes.get(`recipe:${id}`)!.output.item)!.quality;
 
 describe('ways to learn a recipe', () => {
-  it('leaves no recipe without a way, but for the open ones, and their list only gets shorter', () => {
-    const none = [...ways].flatMap(([id, found]) => found.length === 0 ? [id.slice('recipe:'.length)] : []).sort();
-    // A new recipe needs a way: a trade, a book somebody sells, a quest. Never add it to the list of the open ones.
-    expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual([]);
-    // A recipe that got a way leaves the list.
-    expect(RECIPES_WITHOUT_A_WAY.filter((id) => !none.includes(id))).toEqual([]);
-    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(8);
+  it('has a source for every recipe, including those waiting for the northern lands', () => {
+    // The packet is offline. Check its actual places and the bosses that drop the trophy materials.
+    // These sources must never be added to live hints before the land and encounters are loaded.
+    const northern = new Set<string>();
+    for (const row of [...wood, ...moor]) {
+      if (row.kind !== 'place') continue;
+      const place = parseContentDefinition('place', row);
+      if (place.kind !== 'place' || place.retired || place.space !== 'space:northern_lands') continue;
+      const pattern = LANDMARK_PATTERNS[place.id.slice('place:'.length)];
+      if (pattern) northern.add('recipe:' + pattern);
+    }
+    for (const [enemy, pattern] of Object.entries(TROPHIES)) {
+      const boss = registry.enemies.get('enemy:' + enemy), recipe = registry.recipes.get('recipe:' + pattern);
+      if (!boss || boss.retired || boss.rank !== 'boss' || recipe?.recipeKind !== 'shaped') continue;
+      if (boss.drops?.some(drop => drop.minimum > 0 && drop.chanceBasisPoints === 10000 && recipe.pattern.flat().includes(drop.item))) northern.add(recipe.id);
+    }
+    for (const recipe of registry.recipes.values()) {
+      if (recipe.retired) continue;
+      const sourced = Boolean(ways.get(recipe.id)?.length) || northern.has(recipe.id);
+      expect(sourced, 'Give each new recipe a reachable source. Add a lesson, a sold book, a drawing or another route checked by recipeWays.').toBe(true);
+    }
   });
 
   it('never names a book that does not teach the recipe', () => {
@@ -84,12 +100,8 @@ describe('what the workbench may show as something still to find', () => {
   });
 
   it('never names a recipe nobody can find', () => {
-    // Of somebody who has begun every trade, so that there are recipes without a way among them.
     const all = new Set([...registry.recipes.values()].map(({ output }) => output.item.slice('item:'.length))), named = recipesToFind(registry, all, new Set());
     expect(named.filter((id) => ways.get(`recipe:${id}`)!.length === 0)).toEqual([]);
-    const lost = RECIPES_WITHOUT_A_WAY.filter((id) => { const recipe = registry.compiled.recipes[id]; return recipe?.trade !== undefined && recipeAtGrid(recipe.station); });
-    expect(lost.length).toBeGreaterThan(0);
-    expect(named.filter((id) => lost.includes(id))).toEqual([]);
   });
 
   it('gives a hint for a way that has one, and names the book with its seller', () => {

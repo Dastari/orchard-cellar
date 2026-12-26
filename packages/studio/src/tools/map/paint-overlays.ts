@@ -17,8 +17,35 @@ export function paintTileCorner(view: PaintView, tileX: number, tileY: number, e
   const lift = terrain === null ? 0 : terrainProjectedDepthForElevation(terrain, level);
   return { x: viewport.x + (tileX * TILE_SIZE_PIXELS - camera.x) * camera.zoom, y: viewport.y + (tileY * TILE_SIZE_PIXELS - lift - camera.y) * camera.zoom, size: TILE_SIZE_PIXELS * camera.zoom };
 }
+// Under an upper deck the lower surface is still there, but the hand cannot change it.
+export function hatchGround(context: CanvasRenderingContext2D, view: PaintView, upper: PaintView, tiles: readonly MapPoint[]): void {
+  const { viewport } = view;
+  // Leave the floor at full brightness while dimming the surface below it.
+  context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height);
+  for (const { tileX, tileY } of tiles) {
+    const { x, y, size } = paintTileCorner(upper, tileX, tileY);
+    context.rect(x, y, size, size);
+  }
+  context.clip('evenodd'); drawPaintDusk(context, viewport, .32); context.restore();
+  if (!tiles.length) return;
+  context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height); context.clip();
+  context.beginPath();
+  for (const { tileX, tileY } of tiles) {
+    const { x, y, size } = paintTileCorner(view, tileX, tileY);
+    if (x > viewport.x + viewport.width || y > viewport.y + viewport.height || x + size < viewport.x || y + size < viewport.y) continue;
+    for (let offset = size / 2; offset < 2 * size; offset += size / 2) {
+      const start = Math.max(0, offset - size), end = Math.min(size, offset);
+      context.moveTo(x + start, y + end); context.lineTo(x + end, y + start);
+    }
+  }
+  context.globalAlpha = .55;
+  context.lineWidth = 3; context.strokeStyle = PAINT_MARKS.known.shade; context.stroke();
+  context.lineWidth = 1; context.strokeStyle = PAINT_MARKS.known.line; context.stroke();
+  context.restore();
+}
+
 /** Tiles as one shape: a light wash and a line around it, with a dark edge so it reads on snow and on night. */
-export function drawPaintTiles(context: CanvasRenderingContext2D, view: PaintView, tiles: readonly MapPoint[], mark: PaintMark, options: { readonly elevation?: number; readonly pulse?: number; readonly dash?: boolean } = {}): void {
+export function drawPaintTiles(context: CanvasRenderingContext2D, view: PaintView, tiles: readonly MapPoint[], mark: PaintMark, options: { readonly elevation?: number; readonly pulse?: number; readonly dash?: boolean; readonly outline?: boolean } = {}): void {
   const { viewport } = view, look: Look = PAINT_MARKS[mark], inside = new Set(tiles.map(({ tileX, tileY }) => key(tileX, tileY)));
   context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height); context.clip();
   const lines: [number, number, number, number][] = [];
@@ -26,14 +53,14 @@ export function drawPaintTiles(context: CanvasRenderingContext2D, view: PaintVie
   for (const { tileX, tileY } of tiles) {
     const { x, y, size } = paintTileCorner(view, tileX, tileY, options.elevation);
     if (x > viewport.x + viewport.width || y > viewport.y + viewport.height || x + size < viewport.x || y + size < viewport.y) continue;
-    context.fillRect(x, y, size, size);
+    if (!options.outline) context.fillRect(x, y, size, size);
     const level = options.elevation ?? (view.terrain === null ? 0 : terrainElevationAt(view.terrain, tileX, tileY));
     const open = (dx: number, dy: number) => !inside.has(key(tileX + dx, tileY + dy)) || options.elevation === undefined && view.terrain !== null && terrainElevationAt(view.terrain, tileX + dx, tileY + dy) !== level;
     if (open(0, -1)) lines.push([x, y, x + size, y]); if (open(0, 1)) lines.push([x, y + size, x + size, y + size]);
     if (open(-1, 0)) lines.push([x, y, x, y + size]); if (open(1, 0)) lines.push([x + size, y, x + size, y + size]);
   }
   for (const [width, ink] of [[4, look.shade], [2, look.line]] as const) {
-    context.lineWidth = width; context.strokeStyle = ink; context.lineCap = 'square'; context.setLineDash(options.dash && width === 2 ? [6, 5] : []); context.beginPath();
+    context.lineWidth = options.outline ? width / 2 : width; context.strokeStyle = ink; context.lineCap = 'square'; context.setLineDash(options.dash && width === 2 ? [6, 5] : []); context.beginPath();
     for (const [x0, y0, x1, y1] of lines) { context.moveTo(Math.round(x0), Math.round(y0)); context.lineTo(Math.round(x1), Math.round(y1)); } context.stroke();
   }
   context.restore();

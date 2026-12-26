@@ -70,13 +70,17 @@ function goesAfter(ctx: Context, services: TownServices, law: TownLawDefinition,
   const parted = deckParts(npc, one, env.ground(npc.spaceId, '')), beside = !parted && apart(npc, one) <= BESIDE_TILES;
   // Some places know of everybody who is inside. Everywhere else whoever gets out of sight is lost.
   const known = registry.privateAreas.get(ctx.db.trespass.identity.find(one.identity)?.area as `private_area:${string}`)?.withoutWitness === true;
-  if (known || (!parted && apart(npc, one) <= 1) || (looksAtTick(npc.id, tick) && watch.notices(npc, alarmedSenses(law.senses.people), [one], undefined, COVER.behindLow).seen !== undefined)) Object.assign(state, { seenTick: tick, x: one.x, y: one.y });
+  // A close visitor can still be on the far side of a wall. Only finish
+  // the escort while the owner can actually see them.
+  const seen = known || (!parted && (beside || looksAtTick(npc.id, tick))
+    && watch.notices(npc, alarmedSenses(law.senses.people), [one], undefined, COVER.behindLow).seen !== undefined);
+  if (seen) Object.assign(state, { seenTick: tick, x: one.x, y: one.y });
   const lost = tick - state.seenTick, home: Site = { spaceId: npc.spaceId, x: state.homeX, y: state.homeY };
   if (lost >= second(chase.searchSeconds) || tick - state.sinceTick >= second(chase.giveUpSeconds) || (npc.spaceId === TOPSIDE_SPACE_ID && apart(npc, home) > LEASH_TILES)) {
     if (!strikes) say(ctx, law, npc, 'giveUp', tick);
     turnBack(state, tick); return standing(npc);
   }
-  if (beside && lost <= second(1)) {
+  if (beside && seen) {
     if (state.besideTick === 0n) state.besideTick = tick;
     if (strikes) {
       if (tick < state.blowTick || tick - state.besideTick < second(RAISE_SECONDS)) return standing(npc, facingOf(npc, one));

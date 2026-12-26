@@ -1,5 +1,158 @@
 [
   {
+    "id": "dialogue:ashguard_brigida",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_brigida}",
+        "body": "Between me and the straw, facing me. A Recruit needs 100 standing and Combat 8 to become a Guard.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_garci",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_garci}",
+        "body": "Anyone can take a white slip. Yellow’s for old hands, and the more you take in a day, the thinner my purse gets.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_judocus",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_judocus}",
+        "body": "Looking for a post? Take a contract from {first:npc:ashguard_garci} at the board. Come back when it’s paid.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "membership",
+            "label": "May I see my entry?",
+            "nextNodeId": "membership"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "membership",
+        "speaker": "{name:npc:ashguard_judocus}",
+        "body": "Leave and you lose your bed, Strength and access. You keep Taunt. A Recruit can return freely. A Guard must face three guards and start over with triple standing. Other guilds ask you to wait a real day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_polonia",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_polonia}",
+        "body": "I count you out and I count you back. Work is on the board inside.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_toribio",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:ashguard_toribio",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_toribio}",
+        "body": "What do you need? Let me see the old one before you buy another.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "May I see your stock?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:ashguard_toribio}",
+        "body": "Try it for size.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:bakery_baker",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -1936,6 +2089,156 @@
             "label": "Back.",
             "nextNodeId": "greeting"
           },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_anka",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:lodge_anka",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_anka}",
+        "body": "Keep the shaft. Only the feather’s gone.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "May I see your stock?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:lodge_anka}",
+        "body": "Draw it once. You’ll know.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_fedorko",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_fedorko}",
+        "body": "A place at the table? Take two. The dog will want one.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "ask",
+            "label": "Who reads tracks?",
+            "nextNodeId": "ask"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "ask",
+        "speaker": "{name:npc:lodge_fedorko}",
+        "body": "{first:npc:lodge_senko}. Ask about the clay. If you want work, try {first:npc:lodge_todda}.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_senko",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_senko}",
+        "body": "Leave your boots on. The floor will tell me where you’ve been.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "membership",
+            "label": "How do I stand?",
+            "nextNodeId": "membership"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "membership",
+        "speaker": "{name:npc:lodge_senko}",
+        "body": "Leave and the bunk goes to someone else. A Scout may come straight back. A Tracker owes four watches on different days. Other guilds wait a day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_todda",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_todda}",
+        "body": "One tally at a time. The hounds can count.",
+        "mode": "dialogue",
+        "choices": [
           {
             "id": "leave",
             "label": "Goodbye.",
@@ -5165,6 +5468,132 @@
           {
             "id": "leave",
             "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_barn",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_barn}",
+        "body": "An apple one side, a pear the other. The crates ride level that way. We pay for the walk to the Willowharbour landing.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_cook",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_cook}",
+        "body": "We put the plain fare out first. When the boat comes in, we share a pot of orchard tea.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_general_store",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_general_store}",
+        "body": "We buy orchard tea from the inn. If there’s a load waiting at the Willowharbour ferry, you can bring it here for pay.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_picker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_picker}",
+        "body": "A pear comes away with a little turn. If you have to pull, leave it a day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_porter",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_porter}",
+        "body": "I cross at Bell Lake. Take the lane east, then head north round the hill. Mind the woods on your way.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:yarrow_sorter",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:yarrow_sorter}",
+        "body": "The bruised fruit stays here. Nobody wants a wet pack halfway to the ferry.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Safe travels.",
             "nextNodeId": null
           }
         ]

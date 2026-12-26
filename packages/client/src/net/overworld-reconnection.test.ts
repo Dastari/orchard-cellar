@@ -498,7 +498,7 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(connection.disconnect).not.toHaveBeenCalled();
   });
 
-  it('waits for persisted cellar excavation before enabling movement after a rejoin', async () => {
+  it.each([0, 22])('waits for the cellar and its excavation after a rejoin (seed %i)', async seed => {
     const network = create(); await flush();
     const connection = connections[0]!;
     connection.table('ownCurrentHomestead').rows = [{ spaceId: 30_000, residenceSpaceId: 30_001, sizeTier: 0 }];
@@ -510,8 +510,19 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.gameplayReady).toBe(false);
     expect(connection.reducers.setMovement).not.toHaveBeenCalled();
     connection.subscriptions[3]?.applied(); await flush();
+    expect(network.gameplayReady).toBe(false);
+    const cave = { spaceId: 30_000, seed };
+    const table = connection.table('ownCellarCave');
+    table.rows = [cave];
+    table.inserted.forEach(callback => callback({ event: { id: 'cellar' } }, cave));
+    await flush();
+    expect(network.view().homesteads.get(cave.spaceId)).toMatchObject({ caveSeed: seed });
     expect(network.gameplayReady).toBe(true);
     expect(network.view().cellarExcavations.get('44')).toMatchObject({ spaceId: 30_002, tileX: 8 });
+    table.rows = [];
+    table.deleted.forEach(callback => callback({ event: { id: 'upstairs' } }, cave));
+    await flush();
+    expect(network.view().homesteads.get(cave.spaceId)).not.toHaveProperty('caveSeed');
   });
 
   it('detaches reporting and retries a failed connection handshake with a fresh account session', async () => {

@@ -43,11 +43,30 @@ describe('the page of rules', () => {
     const { screen, items, press } = table(), shop = of('shop')[0]! as Extract<(typeof DEFINITIONS)[number], { kind: 'shop' }>, id = shop.offers[0]!.item, was = items.definitions.get(id)!; screen.show(shop.id); press(`rules.price.${id}.more`); press(`rules.offer.${shop.offers[1]!.item}.away`);
     expect(items.changes.map(diff => diff.id).sort()).toEqual([id, shop.id].sort()); expect(was.kind).toBe('item');
   });
+  it('keeps the draft and never offers to undo a rival publication received before our refusal', async () => {
+    const { screen, people, press, publish, back } = table();
+    const enemy = of('enemy')[0]!;
+    let refuse!: (error: Error) => void;
+    publish.mockReturnValueOnce(new Promise<undefined>((_, reject) => { refuse = reject; }));
+    screen.show(enemy.id); press('rules.fact.health.more');
+    const draft = people.definitions.get(enemy.id);
+    screen.toggle('publish'); press('rules.publish.return');
+    await vi.waitFor(() => expect(publish).toHaveBeenCalledOnce());
+    people.model.receiveHead(createItemsContentHeadSnapshot(DEFINITIONS, 5n));
+    screen.goLive.arrived();
+    expect(screen.goLive.sending).toBe(true);
+    refuse(new Error('revision_conflict'));
+    await vi.waitFor(() => expect(screen.goLive.sending).toBe(false));
+    expect(screen.goLive.error).toContain('Somebody else');
+    expect(screen.goLive.undoable).toBeNull();
+    expect(back).not.toHaveBeenCalled();
+    expect(people.definitions.get(enemy.id)).toEqual(draft);
+  });
   it.each([false, true])('undo after returning to the game, history missing at press = %s (BUG-252)', async missing => {
     const { screen, people, press, publish, restore, back, show, root, nameOf } = table(), fact = RULE_FACTS.enemy![0]!, enemy = of('enemy')[0]! as Extract<(typeof DEFINITIONS)[number], { kind: 'enemy' }>; screen.show(enemy.id); press(`rules.fact.${fact.path}.more`); const made = people.definitions.get(enemy.id)!; screen.toggle('publish'); press('rules.publish.return');
     await vi.waitFor(() => expect(publish).toHaveBeenCalledOnce()); expect(back).not.toHaveBeenCalled(); expect(screen.goLive.undoable).toBeNull();
     const live = (health: number, revision: bigint) => createItemsContentHeadSnapshot(DEFINITIONS.map(entry => entry.id === enemy.id ? { ...enemy, health } : entry), revision), set = (health: number) => JSON.stringify({ upserts: [{ id: enemy.id, kind: 'enemy', json: JSON.stringify(contentDefinitionTransportValue({ ...enemy, health })) }], deletes: [] });
-    people.model.receiveHead(live(enemy.health + 5, 5n)); screen.goLive.arrived(); expect(back).toHaveBeenCalledOnce(); expect(made).toMatchObject({ health: enemy.health + 5 });
+    people.model.receiveHead(live(enemy.health + 5, 5n)); screen.goLive.arrived(); await vi.waitFor(() => expect(back).toHaveBeenCalledOnce()); expect(made).toMatchObject({ health: enemy.health + 5 });
     // Before the list of changes has come there is nothing to press.
     expect(show().some(({ id }) => id === 'rules.news.undo')).toBe(false);
     people.model.receiveHistory([{ revision: 5n, parentRevision: 4n, contentHash: '', changeSetJson: set(enemy.health + 5), inverseChangeSetJson: set(enemy.health), actor: 'a1', occurredAt: '2026-12-25T03:00:00.000Z', note: 'Stronger' }]);
@@ -61,7 +80,28 @@ describe('the page of rules', () => {
       expect(screen.news?.words).toContain('history');
       return;
     }
-    press('rules.news.undo'); await vi.waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ revision: 5n, expectedRevision: 5n, note: 'Stronger taken back' }))); people.model.receiveHead(live(enemy.health, 6n)); screen.goLive.arrived(); expect(back).toHaveBeenCalledOnce(); expect(screen.news?.words).toContain('as it was before');
+    press('rules.news.undo'); await vi.waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ revision: 5n, expectedRevision: 5n, note: 'Stronger taken back' }))); people.model.receiveHead(live(enemy.health, 6n)); screen.goLive.arrived(); await vi.waitFor(() => expect(screen.goLive.sending).toBe(false)); expect(back).toHaveBeenCalledOnce(); expect(screen.news?.words).toContain('as it was before');
+    const inverse = { ...people.model.history()[0]!, revision: 6n, parentRevision: 5n, changeSetJson: set(enemy.health), inverseChangeSetJson: set(enemy.health + 5), note: 'Stronger taken back' };
+    people.model.receiveHistory([inverse]);
+    expect(screen.goLive.undoable?.again).toBe(true);
+    press('rules.news.undo');
+    await vi.waitFor(() => expect(restore).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 6n, expectedRevision: 6n, note: 'Stronger' })));
+    people.model.receiveHead(live(enemy.health + 5, 7n));
+    people.model.receiveHistory([{ ...inverse, revision: 7n, parentRevision: 6n, changeSetJson: set(enemy.health + 5), inverseChangeSetJson: set(enemy.health) }]);
+    screen.goLive.arrived();
+    await vi.waitFor(() => expect(screen.goLive.undoable?.again).toBe(false));
+    const shown = screen.goLive.undoable!;
+    screen.goLive.select(6n, 7n);
+    press(`rules.fact.${fact.path}.more`);
+    const draft = people.definitions.get(enemy.id);
+    people.model.receiveHead(live(enemy.health + 15, 8n));
+    screen.goLive.undo(shown);
+    expect(screen.news?.words).toContain('Somebody else');
+    await screen.goLive.takeBack(people, 6n, 'Earlier');
+    expect(screen.goLive.error).toContain('Somebody else');
+    expect(people.model.snapshot().dirty).toBe(true);
+    expect(people.definitions.get(enemy.id)).toEqual(draft);
+    expect(restore).toHaveBeenCalledTimes(2);
     expect(nameOf).not.toHaveBeenCalled(); screen.toggle('before'); expect(show().some(({ id }) => id?.startsWith('rules.before.'))).toBe(true); expect(nameOf).toHaveBeenCalledWith('a1');
   });
   it('finds a name in every group, not only in the one that is open', () => {

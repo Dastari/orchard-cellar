@@ -5,6 +5,7 @@ import {
   type WorkBoard,
 } from '../../sim/src/living/shortage-contracts.js';
 
+import { uiManyOf } from '@orchard/ui/game';
 import { AUTHORITY_HZ } from '@orchard/sim';
 import type { Offer, Reply } from '../../sim/src/living/shortage-contracts.js';
 
@@ -18,10 +19,15 @@ export function within(minutes: number): string {
 }
 /** A job in plain words: what it is about, and from where to where. */
 export function jobWords(offer: Offer, name: (id: string) => string): { readonly title: string; readonly way: string } {
-  const goods = `${offer.quantity} ${name(offer.item)}`, to = name(offer.destination);
+  const count = (item: string) => {
+    const label = name(item), many = offer.freight ? uiManyOf(offer.quantity, label) : label;
+    return `${offer.quantity} ${offer.freight ? many.charAt(0).toUpperCase() + many.slice(1) : label}`;
+  };
+  const goods = count(offer.item) + (offer.freight?.also ? ' + ' + count(offer.freight.also) : '');
+  const to = name(offer.destination);
   if (offer.status === 'returning') return { title: goods, way: `Back to ${to}` };
   const way = offer.pickupSite ? `From ${name(offer.pickupSite)} to ${to}` : { delivery: 'Bring to ', gathering: 'Find it, and bring it to ', manufacturing: 'Make it for ', construction: 'Build it at ' }[offer.kind] + to;
-  return { title: goods, way };
+  return { title: goods, way: offer.freight ? way + '. Take the Bell Lake ferry. Watch for danger in the woods.' : way };
 }
 
 export function readWorkNotice(notice: string, revision: number) {
@@ -54,5 +60,5 @@ export function boardAction(offers: readonly Offer[], reply: Reply) {
       o.shortageId === reply.shortageId && o.revision === reply.revision && o.actions.includes(reply.action),
   );
   if (!offer) throw Error('Check the current offer');
-  return offer.pickupSite ? fishActions[reply.action] : workAction(reply);
+  return offer.pickupSite && !offer.freight ? fishActions[reply.action] : workAction(reply);
 }

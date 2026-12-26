@@ -109,3 +109,14 @@ describe('the tables of the world', () => {
     for (const name of Object.keys(MAP_CHANGE_TABLES)) expect(found).toContain(name);
   });
 });
+
+it('checks only the selected land, including both portal ends and private return locations', () => {
+  const db = world({
+    player_position: [fine, { ...fine, spaceId: 1 }], world_chest: [whole],
+    homestead: [ROWS.homestead], farm_parcel: [ROWS.farm_parcel],
+    space_portal: [{ ...ROWS.space_portal, toSpace: 1, toTileX: x, toTileY: y }],
+    rogue_run_member: [ROWS.rogue_run_member, { ...ROWS.rogue_run_member, returnSpaceId: 1 }],
+  });
+  const harmed = harmOfNewIsland(GRASS, island([AT]), () => thingsOnTheIsland(db, registry, 1), registry, undefined, 1);
+  expect(harmed.map(row => row.table).sort()).toEqual(['player_position', 'rogue_run_member', 'space_portal']);
+});

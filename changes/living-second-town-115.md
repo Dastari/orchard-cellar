@@ -1,0 +1,1 @@
+Six neighbours have moved into Yarrow Fold, beyond the Bell Lake ferry. Look on the work board for paid trips carrying apples and pears to Willowharbour or orchard tea back to the Fold. If you leave the job, the village porter will see it through.

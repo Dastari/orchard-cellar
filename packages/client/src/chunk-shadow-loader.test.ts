@@ -96,3 +96,17 @@ it('uses batched getMany cache reads for warm installs and repairs corrupt entri
  expect(cache.put).toHaveBeenCalledWith(manifest.chunks[1]!.contentHash,blobs[1]!,manifest.spaceId);
  expect(loader.store.pinnedReady).toBe(true);
 });
+
+it('pins the dense northern shore without increasing the island budget or either view radius', () => {
+  const { manifest } = runtimeChunkFixture();
+  const chunks = Array.from({ length: 25 }, (_, index) => ({
+    ...manifest.chunks[0]!, cx: index % 5, cy: Math.floor(index / 5), byteLength: 743_000,
+  }));
+  const view = (spaceId: number) => new ChunkShadowLoader({ ...manifest, width: 320, height: 320, spaceId, chunks }, vi.fn()).store;
+  const island = view(0), north = view(1);
+  expect(island.maxBytes).toBe(16 * 1024 * 1024);
+  expect(() => island.pinView(64, 64, 255, 255)).toThrow('chunk_pins_exceed_budget');
+  north.pinView(64, 64, 255, 255);
+  expect(north.pinnedKeys).toHaveLength(25);
+  expect([north.maxChunks, north.maxBytes]).toEqual([25, 18 * 1024 * 1024]);
+});

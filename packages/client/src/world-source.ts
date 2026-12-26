@@ -400,6 +400,16 @@ export class WorldSource {
       this.#pending = undefined;
       return undefined;
     }
+    // A collision or spawn check can run before the first frame on this store.
+    // The provisional pin used the square upper bound, including empty rows
+    // south of a rectangular land. Re-pin before asking for any collision heads.
+    const previous = this.#rect, { width, height } = store.manifest;
+    if (previous && (previous.cx + previous.columns > Math.ceil(width / WORLD_CHUNK_SIZE)
+      || previous.cy + previous.rows > Math.ceil(height / WORLD_CHUNK_SIZE))) {
+      const x = (previous.cx + previous.columns / 2) * WORLD_CHUNK_SIZE;
+      const y = (previous.cy + previous.rows / 2) * WORLD_CHUNK_SIZE;
+      this.setView({ minX: x, maxX: x, minY: y, maxY: y });
+    }
     const rect = this.#rect ?? pinnedRect(store);
     if (rect === undefined) return undefined;
     const failed = this.#failed;

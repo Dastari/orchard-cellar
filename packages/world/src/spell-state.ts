@@ -16,7 +16,7 @@ export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'fe
   // On a player: harder skin, a mirror for shots, given away by a blow out of the mist.
   'stoneskin', 'mirrored', 'revealed',
   // A hard blow: it reels for a moment (blow-state.ts).
-  'staggered',
+  'staggered', 'taunted',
   // Of quiet tools: somebody sleeps, and somebody drags a sleeper (quiet-tools.ts).
   'asleep', 'dragging', 'stung',
   // On a place: a dome, mist, burning grass.
@@ -110,4 +110,10 @@ export function enemyPace(db: Db, npcId: bigint, tick: bigint): number {
 export function enemySteps(db: Db, npcId: bigint, tick: bigint): boolean {
   const pace = BigInt(enemyPace(db, npcId, tick));
   return (tick * pace) % 100n < pace;
+}
+
+/** Only choose from the encounter's eligible targets. A challenge never reveals a bystander. */
+export function challengedBy<P extends { identity: Context['sender'] }>(db: Db, npc: bigint, eligible: readonly (P | null)[], tick: bigint): P | undefined {
+  const challenge = spellState(db, npcSubject(npc), 'taunted', tick);
+  return challenge ? eligible.find(player => player?.identity.isEqual(challenge.owner)) ?? undefined : undefined;
 }

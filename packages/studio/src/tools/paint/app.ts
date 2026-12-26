@@ -1,5 +1,5 @@
 import { gameCanOpen, gameToolsWindow } from './embedded-tools.js';
-import { loadStudioSpatialArt, loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_JOBS, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
+import { loadGeneratedAssetRegistry, loadStudioSpatialArt, loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_JOBS, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
@@ -15,6 +15,7 @@ import type { MapHost } from '@orchard/engine/developer-mode';
 import type { ContentRegistry, MapPoint } from '@orchard/sim';
 import { MapPaintSession } from './session.js';
 import { quietRows } from './belongings.js';
+import type { Published } from './published.js';
 import { contentNews, type ContentPage } from './content-publish.js';
 import { StudioPictures } from './pictures.js';
 import { StudioFinder } from './finder.js';
@@ -45,6 +46,7 @@ export interface GameMapFrame {
   readonly hash: string;
   readonly at: { tileX: number; tileY: number };
   readonly zoom: number;
+  readonly published?: Published;
   readonly drafts: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   back(): void;
   /** Shows a draft on this screen only and goes back to playing. Absent where nobody plays. */
@@ -58,6 +60,7 @@ export class StudioFrameApp {
   /** Whether the last frame was drawn with everything it wanted: pictures for the owner wait for this. */
   get settled(): boolean { return this.#awake && this.#mounted !== null && !this.#stale && this.pictures.pending === 0 && this.map !== null && liveMapObjectAssetsReady(this.map.session.document); }
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
+  #resumed = false;
   #contentKey = ''; #shownKey = ''; #mounted: UiElement | null = null; #stale = false; #disposed = false; #unbind: (() => void) | null = null; #registrySource: unknown = null;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale, readonly game?: GameMapFrame) {
@@ -116,6 +119,15 @@ export class StudioFrameApp {
     if (!this.game || view?.contentHead) {
       // Names, rooms and rules stand on the drafts of the items and of the people, so all of them hear of the world.
       this.items.live(); this.talk.live(); this.people.live(); this.quests.live(); this.names.live(); this.roomEditor.live(); this.rules.live();
+      if (this.game && !this.#resumed) {
+        const last = this.game.published?.content;
+        if (last) {
+          const page = this.#pages.find(page => page.name === last.page);
+          const draft = last.draft === 'rules' ? this.rules.rules : this[last.draft].session;
+          if (page && draft) page.goLive.resume(draft, last);
+        }
+        this.#resumed = true;
+      }
       this.#asked();
     }
     // The world moves all the time; the page is only built anew when something it says has changed.
@@ -171,8 +183,12 @@ export class StudioFrameApp {
     return pointed !== null;
   }
   /** What went live a while ago from a page that is not open now, with the press that takes it back. */
+  get #pages(): readonly ContentPage[] { return [this.items, this.talk, this.people, this.quests, this.names, this.roomEditor, this.rules]; }
   #lately(): UiElement[] {
-    const pages: readonly ContentPage[] = [this.items, this.talk, this.people, this.quests, this.names, this.roomEditor, this.rules], page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage ? pages.find(({ news, goLive }) => goLive.undoRefused || (news?.state === 'ready' && goLive.undoable)) : undefined;
+    const last = this.game?.published?.content;
+    const page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage
+      ? this.#pages.find(({ name, news, goLive }) => (!last || name === last.page) && (goLive.undoRefused || (news?.state === 'ready' && goLive.undoable)))
+      : undefined;
     if (this.game && this.tools && this.root.viewport.width < 1040) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
     if (this.game && this.screen === 'map' && this.#pointed) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(UI_STUDIO_JOBS + 6), top: uiFixed(34) } }, [pointedWindow(this, this.#pointed)])];
     return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable?.note ?? page.news!.words })])] : [];
@@ -188,6 +204,13 @@ export class StudioFrameApp {
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
     interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.showPainted(paintedLook()); renderer.showForest(forestLook(() => controller.liveAdapter())); renderer.asLive(controller.liveAdapter()?.view().mapDocument); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
     const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
+    void loadGeneratedAssetRegistry().then(({ assetsById, revision }) => {
+      const ids = new Map(Object.entries(assetsById).map(([id, name]) => [name, Number(id)]));
+      session.treePicture = assetName => {
+        const assetId = ids.get(assetName);
+        return assetId === undefined ? undefined : { assetName, assetId, revision };
+      };
+    }).catch(() => undefined);
     // Whoever comes from the game points at something first.
     if (this.game) session.chooseJob('look');
     // Only what is small enough to read whole; trees and animals come with the camera.

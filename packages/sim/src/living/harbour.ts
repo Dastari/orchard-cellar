@@ -62,10 +62,14 @@ export const villageHomes = [
 export function islandDoors(registry: ContentRegistry, spaceId: number) {
   const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
   const island = [...registry.spaces.values()].find((s) => s.spaceId === 0 && !s.retired);
-  if (!space || !island) return null;
+  return space && island ? outsideDoors(registry, space.id, island.id) : null;
+}
+
+/** One pair of portals joining the room to a particular outdoor space. */
+export function outsideDoors(registry: ContentRegistry, room: string, land: string) {
   const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
-  const inbound = portals.filter((p) => p.toSpace === space.id && p.fromSpace === island.id);
-  const outbound = portals.filter((p) => p.fromSpace === space.id && p.toSpace === island.id);
+  const inbound = portals.filter((p) => p.toSpace === room && p.fromSpace === land);
+  const outbound = portals.filter((p) => p.fromSpace === room && p.toSpace === land);
   if (inbound.length !== 1 || outbound.length !== 1) return null;
   return { enter: inbound[0]!, exit: outbound[0]! };
 }

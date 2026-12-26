@@ -32,6 +32,7 @@
     "./living/towns": "./src/living/towns.ts",
     "./world-chunk": "./src/world-chunk.ts",
     "./terrain-pictures": "./src/terrain-pictures.ts",
+    "./forest-path": "./src/forest-path.ts",
     "./chunk-runtime": "./src/chunk-runtime.ts",
     "./chunk-authority-mode": "./src/chunk-authority-mode.ts",
     "./farm-snapshot": "./src/farm-snapshot.ts",

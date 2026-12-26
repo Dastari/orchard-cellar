@@ -23,4 +23,5 @@ if [[ ${1:-} == make ]]; then
       fs.writeFileSync(path, JSON.stringify(all.sort((a,b) => a.id < b.id ? -1 : 1)));
     }
     fs.writeFileSync(file, JSON.stringify(spaces.sort((a, b) => a.id < b.id ? -1 : 1)));' "$copy/packages/assets/content/spaces.json" "$land/land.json"
+  if [[ ${LAND_CROSSING:-0} == 1 ]]; then node --import tsx scripts/release-map/northern-packet.ts apply; fi
 else cd "$copy"; exec bash scripts/travel-world.sh "$@"; fi

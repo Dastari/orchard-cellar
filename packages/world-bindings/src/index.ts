@@ -445,6 +445,7 @@ import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCampHistoryRow from "./own_camp_history_table";
+import OwnCellarCaveRow from "./own_cellar_cave_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSheetsRow from "./own_character_sheets_table";
@@ -468,6 +469,7 @@ import OwnFarmhandsRow from "./own_farmhands_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
+import OwnForestPathsRow from "./own_forest_paths_table";
 import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
 import OwnGuildsRow from "./own_guilds_table";
@@ -1852,6 +1854,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCampHistoryRow),
+  ownCellarCave: __table({
+    name: 'own_cellar_cave',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCellarCaveRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [
@@ -2013,6 +2022,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFishingCastRow),
+  ownForestPaths: __table({
+    name: 'own_forest_paths',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnForestPathsRow),
   ownFriends: __table({
     name: 'own_friends',
     indexes: [

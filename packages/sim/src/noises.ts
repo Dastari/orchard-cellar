@@ -33,10 +33,35 @@ export function hearsPlaced<T extends Vec2Fixed & { readonly spaceId: number }>(
 export const whoHears = <T extends Vec2Fixed & { readonly spaceId: number }>(noise: PlacedNoise, listeners: Iterable<T>, around: NoiseAround<T>): T[] =>
   [...listeners].filter(listener => hearsPlaced(noise, listener, around));
 
-const HARD_GROUND: ReadonlySet<string> = new Set(['paving', 'highland', 'ridge', 'coastal_cliff', 'dirt_ridge']);
-const HUSHED_GROUND: ReadonlySet<string> = new Set(['beach', 'desert', 'desert_shore', 'oasis', 'volcanic_ash', 'black_beach']);
-/** The sound of a step by the biome underfoot. Null is a room, and rooms have boards. */
-export const biomeGround = (biome: string | null | undefined): StepGround => biome === null ? 'boards' : HARD_GROUND.has(biome ?? '') ? 'hard' : HUSHED_GROUND.has(biome ?? '') ? 'hushed' : 'soft';
+/** A material has one contact sound and one reach, for the walker and every listener. */
+const FOOTSTEPS = [
+  [/water|river|ocean|pond|ford|^sea$/u, 'splash', 'soft'],
+  [/carpet|rug/u, 'step_rug', 'carpet'],
+  [/black_?(?:sand|beach)/u, 'step_black_sand', 'hushed'],
+  [/^oak_bridge$/u, 'step_oak', 'boards'],
+  [/^stone_bridge$/u, 'step_slab', 'hard'],
+  [/board|deck|plank/u, 'step_board', 'boards'],
+  [/moss/u, 'step_moss', 'hushed'],
+  [/snow|ice|frost|frozen/u, 'snow', 'hushed'],
+  [/^(grass|meadow|plains|lawn|lush|sunny|shade|.*turf)$/u, 'step_grass', 'soft'],
+  [/wood|indoor|^floor$/u, 'wood_hit', 'boards'],
+  [/sand|beach|shore|^desert$|dune|ash|oasis/u, 'sand', 'hushed'],
+  [/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt|ridge|brick|cobble|cliff|highland|slab|setts/u, 'stone', 'hard'],
+  [/path|dirt|gravel|clay/u, 'sand', 'soft'],
+] as const;
+const leaves = { recording: 'leaves', ground: 'soft' } as const;
+type Footstep = { readonly recording: typeof FOOTSTEPS[number][1] | 'leaves'; readonly ground: StepGround };
+const contacts = new Map<string, Footstep>();
+export function footstep(surface: string): Footstep {
+  const known = contacts.get(surface);
+  if (known) return known;
+  const row = FOOTSTEPS.find(([pattern]) => pattern.test(surface));
+  const contact = row ? { recording: row[1], ground: row[2] } : leaves;
+  if (contacts.size < 256) contacts.set(surface, contact);
+  return contact;
+}
+export const biomeGround = (biome: string | null | undefined): StepGround => biome === null ? 'boards' : footstep(biome ?? '').ground;
+
 
 /** How long a blow or a jump can be heard. The last action stays on the row of a player long after it is over. */
 export const DEED_TICKS = 10n;

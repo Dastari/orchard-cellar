@@ -1,3 +1,4 @@
+import { caveSight } from './cave-sight.js';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
@@ -67,6 +68,8 @@ export interface PointLight {
   /** Hangs in the air before whatever stands there and glows by itself, so nothing shades it: a door of light in front
    * of a cliff, whose lamp would otherwise sit inside the rock. */
   readonly open?: boolean;
+  /** Minimum personal sight, independent of lamps and their shadows. */
+  readonly sight?: boolean;
   /** Light worked out beforehand. It takes the place of colour and falloff; radius and position only say where it can be seen. */
   readonly field?: LightField;
 }
@@ -134,7 +137,7 @@ interface SteadyElevationCache {
 
 function lightProfileKey(light: PointLight): number {
   const profile = light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : light.profile === 'streetlamp' ? 3 : 0;
-  return profile + (light.open ? 4 : 0);
+  return profile + (light.open ? 4 : 0) + (light.sight ? 8 : 0);
 }
 
 function quantizeLight(light: PointLight): QuantizedLight {
@@ -769,6 +772,7 @@ export class TileLightmap {
         southFacePixels: Uint8Array | null,
         receiverFaceRgb: Uint8ClampedArray | null,
       ) => {
+        if (light.sight) return;
         if (light.field !== undefined) {
           mergeLightField(light.field, minTileX * LIGHT_TEXELS_PER_TILE, minTileY * LIGHT_TEXELS_PER_TILE, width, height, receiverPixels, southFacePixels, receiverFaceRgb);
           return;
@@ -951,6 +955,12 @@ export class TileLightmap {
           for (const q of elevationLights) {
             applyLight(receiverPixels, usedSteadyCache ? null : this.haloPixels, q.source, layer, southFacePixels, receiverFaceRgb);
           }
+        }
+        for (const { source } of elevationLights) if (source.sight) {
+          const x = (source.worldX / 16 - minTileX) * LIGHT_TEXELS_PER_TILE, y = (source.worldY / 16 - minTileY) * LIGHT_TEXELS_PER_TILE;
+          const radius = source.radiusTiles * LIGHT_TEXELS_PER_TILE;
+          caveSight(receiverPixels, width, height, x, y, radius, source, southFacePixels);
+          if (receiverFaceRgb) caveSight(receiverFaceRgb, width, height, x, y, radius, source);
         }
         if (retainReceiverFields) this.elevationReceiverRevisions.set(elevation, this.receiverRevisionValue);
         this.lastLightsByElevation.set(elevation, elevationLights);

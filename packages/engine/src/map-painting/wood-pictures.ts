@@ -7,14 +7,14 @@ import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { pictureOutline } from '../picture-outline.js';
 import type { TerrainArray } from '../terrain-array.js';
-import { TILE_PIXELS, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_WAY, paintWoodRoof, paintWoodSquare, woodSquareKey, type PaintedWood, type WoodPicture, type WoodSet, type WoodSquareInput } from '@orchard/terrain-painter/wood';
+import { TILE_PIXELS, WOOD_COVERED, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_WAY, paintWoodRoof, paintWoodSquare, woodSquareKey, type PaintedWood, type WoodPicture, type WoodSet, type WoodSquareInput } from '@orchard/terrain-painter/wood';
 import type { PictureFit, SquarePlace } from './ground-pictures.js';
 
 export const WOOD_PAINTER = 'wood';
 export const WOOD_SLOT = 'forest';
 /** Nobody walks there, so no trunk has to keep a way open. */
 const WET: ReadonlySet<string> = new Set(['water', 'freshwater', 'oasis_water', 'waterfall', 'lava']);
-const KNOWN: ReadonlySet<string> = new Set([...WOOD_KINDS, WOOD_WAY]);
+const KNOWN: ReadonlySet<string> = new Set([...WOOD_KINDS, WOOD_WAY, WOOD_COVERED]);
 /** How far the trees of a square can stand from it, in tiles: at its sides, north of it and south of it. */
 const REACH = { side: 9, north: 8, south: 17 } as const, HIGHEST = 15;
 

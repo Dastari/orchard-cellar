@@ -1,11 +1,13 @@
 import {
-  AUTHORITY_TICKS_PER_DAY as day,
+  AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day,
   FIRST_HOMESTEAD_SPACE_ID,
   TILE_SIZE_FIXED as tile,
   dayProgressAtClockTime,
   type ContentRegistry,
 } from '@orchard/sim';
 import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/living/towns';
+import { tradeRoute, openTrade, freightPost, localTable, workTrade } from './town-trade.js';
+import type { InnState } from './inn-orders.js';
 import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
 import { placeKey, type Place } from './inn-company.js';
@@ -193,6 +195,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
       town,
       jobs,
       roster,
+      freight: tradeRoute(registry, town),
       revision: JSON.stringify(town),
       streets: people.map(({ member, home }) => ({ id: member.id, home })),
     };
@@ -253,6 +256,15 @@ export function settleTownTick(ctx: Context, compiled: Compiled, calendar: bigin
   return closePayroll(ctx, compiled, calendar, roster, openPayroll(ctx, compiled, calendar));
 }
 
+export function payAttendance(job: { payBronze: number; start: number; end: number }, pay: { ticks: number; paid: number }, business: Account, wallet: Account) {
+  const earned = Number((BigInt(job.payBronze) * BigInt(++pay.ticks)) / BigInt(job.end - job.start));
+  const delta = earned - pay.paid;
+  if (!Number.isSafeInteger(wallet.bronze + delta) || delta < 0 || delta > business.bronze) throw Error('Invalid wage transfer');
+  business.bronze -= delta;
+  wallet.bronze += delta;
+  pay.paid = earned;
+}
+
 function closePayroll(
   ctx: Context,
   compiled: Compiled,
@@ -262,7 +274,14 @@ function closePayroll(
 ) {
   const { town, jobs } = compiled;
   const table = ctx.db.town_payroll;
-  if (calendar <= BigInt(state.last)) return state;
+  if (calendar <= BigInt(state.last)) {
+    // Purchases and freight settle on the authority clock, even between calendar ticks.
+    if (compiled.freight && exists) {
+      const raw = JSON.stringify(state);
+      if (table.town.find(town.id)?.state !== raw) table.town.update({ town: town.id, state: raw });
+    }
+    return state;
+  }
   const time = Number(calendar % BigInt(day));
   state.last = String(calendar);
   for (const { job, post, key, workers } of jobs) {
@@ -289,13 +308,9 @@ function closePayroll(
     const business = state.businesses.find((b) => b.key === townKey(town.id, 'business', job.business))!;
     if (business.bronze < job.payBronze - pay.paid) continue;
     const wallet = state.wallets.find((w) => w.key === townKey(town.id, 'resident', String(id)))!;
-    const earned = Number((BigInt(job.payBronze) * BigInt(++pay.ticks)) / BigInt(job.end - job.start));
-    const delta = earned - pay.paid;
-    if (!Number.isSafeInteger(wallet.bronze + delta)) throw new Error('Wallet overflow');
-    business.bronze -= delta;
-    wallet.bronze += delta;
+    payAttendance(job, pay, business, wallet);
     pay.worker = wallet.key;
-    pay.paid = earned;
+
   }
   const next = { town: town.id, state: JSON.stringify(state) };
   if (exists) table.town.update(next);
@@ -488,6 +503,7 @@ export function tickTownResidents(
   hooks: ResidentHooks = {},
   mode: 'additional' | 'rehearsal' = 'rehearsal',
   lead: CalendarLead = calendar - authority,
+  current?: () => InnState,
 ) {
   const defaults = !compiled || mode === 'additional';
   if (compiled && defaults) checkAdditionalTowns(registry, compiled);
@@ -495,6 +511,7 @@ export function tickTownResidents(
     raining: !!hooks.raining,
     hot: !!hooks.hot,
     ...(hooks.climate && { climate: hooks.climate }),
+    ...(hooks.ferryBusy && { ferryBusy: hooks.ferryBusy }),
   };
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
@@ -564,13 +581,34 @@ export function tickTownResidents(
       : []),
     ...(compiled ?? []).map((c) => {
       const payroll = openPayroll(ctx, c, calendar);
-      const local = defaults ? weather : hooks;
-      return {
-        compiled: c,
-        payroll,
-        hooks: local,
-        rows: c.roster(time, availability(local), payroll.state.funded),
-      };
+      let local = defaults ? weather : hooks;
+      const route = c.freight, inn = current?.();
+      if (route && current && inn?.economy && (!inn.trade || inn.trade.town === route.town)) {
+        if (!inn.trade) { inn.trade = openTrade(route); inn.revision++; }
+        local = { ...local, ...localTable(route, payroll.state, current) };
+      }
+      const rows = c.roster(time, availability(local), payroll.state.funded);
+      if (route && inn?.trade?.town === route.town) {
+        const trade = inn.trade;
+        const carrier = rows.find(a => a.member.id === route.porter)!;
+        carrier.plan.trail = route.trail;
+        const target = freightPost(trade);
+        if (target && carrier.job) {
+          carrier.plan.post = target;
+          // Stick to this leg until a scheduled break. A distant meal can
+          // otherwise turn a worker around halfway through each crossing.
+          if (time >= carrier.plan.start) carrier.plan.called = true;
+        }
+        if (authority % BigInt(AUTHORITY_HZ) === 0n && islandAvailable) {
+          const till = payroll.state.businesses.find(b => b.key === route.till)!;
+          const wallet = payroll.state.wallets.find(w => w.key === townKey(route.town, 'resident', String(route.porter)))!;
+          const working = (role: string) => rows.some(({ plan, member }) => plan.role === role &&
+            time >= plan.start && time < plan.end && physical(ctx, member.id, plan.post));
+          workTrade(registry, inn, trade, Number(authority), Number(calendar), till, wallet, working,
+            p => present(p, carrier.plan.post), !!trade.kitchen && !!townServiceWorker(ctx, registry, 'cook', calendar));
+        }
+      }
+      return { compiled: c, payroll, hooks: local, rows };
     }),
   ];
   const portals = new Map<number, ReturnType<typeof ctx.db.space_portal.id.find>>();

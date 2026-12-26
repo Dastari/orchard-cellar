@@ -72,7 +72,7 @@ export class WorkDesk {
     const { registry } = this.network.view().content, { position } = data, { notice, offers } = this.board.work, { supper, tick } = this, live = this.live();
     const { stores, news } = townStores(notice, registry);
     return { title: supper ? supper.innName : 'Willowharbour', standing: this.network.ownLocalStanding().find(row => row.holder === 'willowharbour')?.word ?? 'Stranger',
-      jobs: [...live].sort((a, b) => Number(b.issuer === speaker) - Number(a.issuer === speaker)).map(offer => workJob(offer, registry, tick, offer.status === 'open' && this.aside.has(offer.shortageId))),
+      jobs: [...live].sort((a, b) => Number(b.issuer === speaker) - Number(a.issuer === speaker)).map(offer => workJob(offer, registry, tick, offer.status === 'open' && this.aside.has(offer.shortageId), position)),
       supper: supper && workSupper(supper, speaker), cart: position.spaceId === 0 ? workCart(this.network.shipment, this.near('stable')) : null,
       places: workPlaces(registry, place => this.near(place) || place === 'kitchen' && position.spaceId === INN), stores, news: [...news, ...(live.length < offers.length ? ['The time of a job has run out. Look again for new work.'] : [])], busy: this.busy, said: this.said };
   }

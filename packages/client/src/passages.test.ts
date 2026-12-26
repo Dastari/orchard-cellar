@@ -3,7 +3,8 @@ import { HEADING_TURN, SHIP_DATA } from '@orchard/sim/sailing';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { crewPlaces, passageEnd, passageNow, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { describe, expect, it } from 'vitest';
-import { BEFORE_CREW, PassageClock, aboardAt, balloonSights, coins, crewAboard, ferryPose, passageCrafts, passageHeight, passageOffer } from './passages.js';
+import { BEFORE_CREW, PassageClock, aboardAt, balloonSights, coins, crewAboard, ferryPose, passageCrafts, passageHeight, offerRank, passageOffer } from './passages.js';
+import { WorldInteractionRegistry } from './world-interactions.js';
 
 const content = bootstrapContentRegistry(), packet = seaPassages(content)[0]!, rest = packet.waits * AUTHORITY_HZ, go = packet.takes * AUTHORITY_HZ;
 const rider = (some = {}) => ({ identity: { toHexString: () => 'a' }, passage: packet.id, toEnd: 1, place: 0, ...some });
@@ -63,6 +64,18 @@ describe('what one is offered at the quay', () => {
   it('names the way, the fare and the time while the ferry lies there', () => {
     const offer = passageOffer(content, null, at(0), 0, 0)!;
     expect(offer.kind).toBe('board'); expect(offer.prompt).toContain(packet.ends[1].name); expect(offer.prompt).toContain(coins(packet.price)); expect(offer.prompt).toContain('0:25');
+  });
+  it('leaves E to a ship of ones own at the quay: the ferry is offered where it lies, and its notice stands behind everything else', () => {
+    const stand = at(0), ship = { x: stand.x + 2 * TILE_SIZE_FIXED, y: stand.y }, chosen = (tick: number, ships: readonly (typeof ship)[], friend = false) => {
+      const all = new WorldInteractionRegistry<null>(), offer = passageOffer(content, null, stand, 0, tick)!, activate = () => undefined;
+      all.register('passage', () => [{ kind: 'ferry', stableId: 'passage', x: offer.x, y: offer.y, prompt: offer.prompt, ...offerRank(offer, stand, ships), activate }]);
+      all.register('ship', () => ships.map(spot => ({ kind: 'boat' as const, stableId: 'own ship', ...spot, prompt: null, activate })));
+      if (friend) all.register('friend', () => [{ kind: 'player', stableId: 'a friend', x: stand.x + TILE_SIZE_FIXED, y: stand.y, prompt: null, activate }]);
+      return all.resolve(null, stand.x, stand.y)?.stableId;
+    };
+    expect([0, rest + 20].map(tick => chosen(tick, []))).toEqual(['passage', 'passage']); expect([0, rest + 20].map(tick => chosen(tick, [ship]))).toEqual(['own ship', 'own ship']);
+    // Two who travel together stand side by side: the ferry goes before trading while it is here, and only then.
+    expect([0, rest + 20].map(tick => chosen(tick, [], true))).toEqual(['passage', 'a friend']);
   });
   it('says when it comes back, right to the tick', () => {
     for (const end of [0, 1] as const) for (let tick = 0; tick < (rest + go) * 2; tick += 97) {

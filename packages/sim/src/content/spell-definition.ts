@@ -29,6 +29,7 @@ export const SPELL_KINDS = {
   /** Strikes everyone in a ring at once. */
   burst: ['damageCenti', 'targets', 'reachPixels'],
   /** Keeps enemies in a ring where they stand. */
+  trap: ['holdTicks', 'durationTicks', 'reachPixels', 'dexterity', 'constitution'],
   snare: ['holdTicks', 'targets', 'reachPixels'],
   /** Takes the next blows on a player. */
   ward: ['healCenti', 'durationTicks'],
@@ -60,6 +61,7 @@ export const SPELL_KINDS = {
   boon: ['targets', 'radiusTiles'],
   /** Creatures in a ring forget their quarrel until somebody hurts them. The undead do not listen. */
   calm: ['holdTicks', 'targets', 'reachPixels'],
+  taunt: ['durationTicks'],
   /** Mist over a place: nobody sees who stands in it. */
   veil: ['reachPixels', 'durationTicks'],
   /** Every blow on a player does less for a while. */
@@ -77,6 +79,7 @@ export type SpellKind = keyof typeof SPELL_KINDS;
 
 /** Every number a row may give. Damage, Health and Mana are in hundredths, times in ticks of 1/20 second. */
 export const SPELL_NUMBERS = [
+  /** Minimum attributes to set a trap. */ 'dexterity', 'constitution',
   /** On the one hit, plus this much for each point of Intelligence. */ 'damageCenti', 'damagePerIntCenti',
   /** After the hit: this much, this often. */ 'burnCenti', 'burns', 'burnEveryTicks',
   /** To each enemy the bolt jumps to. */ 'jumpCenti',

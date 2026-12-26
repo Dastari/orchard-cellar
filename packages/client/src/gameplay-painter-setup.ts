@@ -1,3 +1,4 @@
+import { paintFarmCave } from './farm-cave-scene.js';
 import { sightCircle } from './exploration.js';
 import { roomAmbient } from '@orchard/engine/room-things';
 import { windowsLitAt } from '@orchard/engine/window-lights';
@@ -184,6 +185,17 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
+  // Personal sight follows the viewer even with empty hands. A lamp still
+  // lights the way for everybody, in both basic and dynamic lighting.
+  if (activeSpaceDefinition.caveSeed) {
+    if (!debugEntitiesHidden && terrain.delveGround?.farm) {
+      paintFarmCave(terrain, context, cameraX, cameraY, scale, lightVisible, enqueueWorldDepth, pointLights);
+    }
+    pointLights.push(projectedLight({
+      worldX: localX, worldY: localTerrainContactY - 5, receiverDirectionWorldY: localTerrainContactY,
+      radiusTiles: 3.4, color: { r: 126, g: 126, b: 126 }, profile: 'steady', sight: true,
+    }, localTerrainContactY));
+  }
   const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
   const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
     ? celestialLightingAtTick(input.skyTick ?? renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, (input.skyTick ?? renderWeatherTick) === renderWeatherTick ? alpha : 0)

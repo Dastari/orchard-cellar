@@ -4,7 +4,7 @@ import { passageEnd, passageNow, seaPassages } from '@orchard/sim/sea-passage';
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import { memoryTable } from './memory-table.fixture.js';
-import { ashore, boardPassage, crewAt, joinCrew, leavePassage, tickPassages, type CrewedShip } from './sea-passage.js';
+import { ashore, boardPassage, crewAt, joinCrew, leavePassage, rescueHarbour, tickPassages, type CrewedShip } from './sea-passage.js';
 
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 type Db = Parameters<typeof boardPassage>[0];
@@ -55,4 +55,43 @@ it('takes friends along on a ship that somebody steers, as many as it has places
   db.passage_rider.identity.delete(who(3)); ships.set(7n, ship); tick(1n); expect(place).toMatchObject(crewAt(ship, 0));
   ships.set(7n, { ...ship, x: 90_000, spaceId: 3 }); tick(2n); expect(place).toMatchObject(crewAt({ ...ship, x: 90_000, spaceId: 3 }, 0)); const moved = carry.mock.calls.length; tick(3n); expect(carry.mock.calls.length).toBe(moved);
   ships.clear(); tick(4n); expect(overboard).toHaveBeenCalledExactlyOnceWith(who(1)); expect(db.passage_rider.identity.find(who(1))).toBeNull();
+});
+
+it('recovers a rider when a passage disappears altogether', () => {
+  const { db, tick, overboard } = world();
+  boardPassage(db, registry, who(1), quay(0), 5n);
+  tick(one - 50n, { ...registry, seas: new Map() });
+  expect(overboard).toHaveBeenCalledExactlyOnceWith(who(1));
+  expect(db.passage_rider.identity.find(who(1))).toBeNull();
+});
+
+it('keeps a berth through disconnection and gets a penniless passenger back without a refund exploit', () => {
+  const island = registry.spaces.get('space:island')!;
+  const spaces = new Map(registry.spaces);
+  spaces.set('space:test_port', { ...island, id: 'space:test_port', spaceId: 1 });
+  const seas = new Map(registry.seas);
+  const sea = seas.get('sea:home_waters')!;
+  const line = sea.passages[0]!;
+  seas.set(sea.id, { ...sea, passages: [{ ...line, legs: [line.legs[0]!, { ...line.legs[0]!, space: 'space:test_port' }] }] });
+  const both = { ...registry, spaces, seas };
+  const { db, tick, land, coins } = world(BigInt(passage.price));
+  const far = { ...quay(1), spaceId: 1 };
+  boardPassage(db, both, who(1), quay(0), 5n);
+  expect(coins()).toBe(0n);
+  // Passage rows persist while the browser is away. Only the authority advances.
+  tick(one - 2n, both);
+  expect(db.passage_rider.identity.find(who(1))?.toEnd).toBe(1);
+  tick(one, both);
+  expect(land).toHaveBeenCalledWith(who(1), far);
+  boardPassage(db, both, who(1), far, one + 1n);
+  expect(db.passage_rider.identity.find(who(1))?.paid).toBe(0);
+  leavePassage(db, both, who(1), one + 2n);
+  expect(coins()).toBe(0n);
+  boardPassage(db, both, who(1), far, one + 3n);
+  tick(one * 2n, both);
+  expect(land).toHaveBeenLastCalledWith(who(1), quay(0));
+  expect(rescueHarbour(both, 0, open)).toEqual(quay(0));
+  expect(rescueHarbour(both, 1, open)).toEqual(far);
+  expect(rescueHarbour(both, 2, open)).toBeNull();
+  expect(rescueHarbour(both, 1, { ...open, blocked: open.blocked.slice().fill(1) })).toBeNull();
 });

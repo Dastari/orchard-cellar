@@ -9,6 +9,7 @@ import { blob47FrameIndexFor } from './tilemap.js';
 
 /** What the ground cache needs to know of a Delve room besides its rock. */
 export interface DelveGround {
+  readonly farm?: import('@orchard/sim/cave-systems').FarmCave;
   readonly theme: DelveRoomLayout['theme'];
   /** 0 dry, 1 shallow, 2 deep. */
   readonly liquid: Uint8Array;

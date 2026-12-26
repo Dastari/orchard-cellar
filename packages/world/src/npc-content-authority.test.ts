@@ -140,6 +140,7 @@ describe('active NPC runtime authority', () => {
       { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
     ).outputText;
     let registry = activeRegistry;
+    const openBoard = vi.fn();
     const updateNpc = vi.fn();
     const insertDialogue = vi.fn();
     const clearStash = vi.fn();
@@ -153,13 +154,13 @@ describe('active NPC runtime authority', () => {
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
       'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'favourTick', 'isQuestOwnNpcId',
-      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'deckBetween', 'childAsleep', 'keeperAsleep', 'gameHour', 'cropCalendarTick', code,
+      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'deckBetween', 'childAsleep', 'keeperAsleep', 'gameHour', 'cropCalendarTick', 'openBoard', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
       clearStash, statistic, Error, remember, () => 9n, (id: bigint) => id === 77n,
-      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, () => false, sim.childAsleep, sim.keeperAsleep, () => hour, () => 0n,
+      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, () => false, sim.childAsleep, sim.keeperAsleep, () => hour, () => 0n, openBoard,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
     let there: Omit<typeof npc, 'wanderDirection'> & { wanderDirection: string } = npc;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
@@ -172,6 +173,7 @@ describe('active NPC runtime authority', () => {
     } };
 
     interact(ctx, { npcId: npc.id });
+    expect(openBoard).toHaveBeenCalledExactlyOnceWith(ctx, registry, renamed.id);
     expect(updateNpc).toHaveBeenCalledOnce();
     expect(insertDialogue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({socialGreeting: 'Good to see you again.'}));
     expect(remember).toHaveBeenCalledExactlyOnceWith(ctx, 9n, {kind: 'dialogue_open', npcId: npc.id, dialogueId: 'willow_storekeeper'});
@@ -210,12 +212,14 @@ describe('active NPC runtime authority', () => {
 
     for (const unavailable of [registryWithNpc(true), registryWithNpc('missing')]) {
       registry = unavailable;
+      openBoard.mockClear();
       updateNpc.mockClear();
       insertDialogue.mockClear();
       remember.mockClear();
       clearStash.mockClear();
       statistic.mockClear();
       expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable');
+      expect(openBoard).not.toHaveBeenCalled();
       expect(updateNpc).not.toHaveBeenCalled();
       expect(insertDialogue).not.toHaveBeenCalled();
       expect(remember).not.toHaveBeenCalled();

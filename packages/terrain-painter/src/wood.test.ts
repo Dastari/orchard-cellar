@@ -135,3 +135,11 @@ describe('forest painter', () => {
     expect(Math.min(...pieces.map(({ foot = 0 }) => foot))).toBe(0);
   });
 });
+
+it('packs floor and the strip of trees behind it while retaining the closed roof', () => {
+  const tree = (x: number, y: number) => x >= 0 && x < 16 && y >= 0 && y < 16;
+  const square = paint(flat(0, 0, (x, y) => !tree(x, y) ? null : x < 8 && (y === 6 || y === 7) ? 'covered' : 'pine'))!;
+  expect(square.pieces.filter(p => p.layer === 'trail').reduce((n, p) => n + p.w * p.h, 0)).toBe(9 * 6);
+  expect(square.pieces.some(p => p.layer === 'stand' && p.x <= 5 && p.x + p.w > 5 && p.y <= 6 && p.y + p.h > 6)).toBe(true);
+  expect(paint(flat(0, 0, (x, y) => tree(x, y) ? 'pine' : null))!.pieces.some(p => p.layer === 'trail')).toBe(false);
+});

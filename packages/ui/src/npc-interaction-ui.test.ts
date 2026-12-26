@@ -11,7 +11,7 @@ import type { OverworldUiItemArt } from './overworld-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiKitArt } from './kit/components/art.js';
 import type { UiElementKey } from './kit/runtime/element.js';
-import { NpcInteractionUi, dialogueChoiceIsAvailable, dialogueChoiceRewardTooltip, npcInteractionFrame, type NpcInteractionModel, type NpcInteractionCallbacks } from './npc-interaction-ui.js';
+import { contractNote, NpcInteractionUi, dialogueChoiceIsAvailable, dialogueChoiceRewardTooltip, npcInteractionFrame, type NpcInteractionModel, type NpcInteractionCallbacks } from './npc-interaction-ui.js';
 const registry = bootstrapContentRegistry();
 let art: UiKitArt;
 const itemArt: Record<string, LoadedAsset> = {};
@@ -404,6 +404,23 @@ describe('what a person says for a quest', () => {
     const page = { speaker: 'Bram, quietly', body: 'From Ada?', answers: [
         { id: 'sealed', label: 'Here it is, unread.', final: true }, { id: 'open', label: 'I have read it.', lacks: 'You cannot read', final: false }, { id: 'later', label: 'Later.', tone: 'decline', final: false },
     ] };
+    it('gives the wait for full pay in hours or minutes', () => {
+        const minute = 60_000_000n;
+        expect(contractNote('Half pay', 421n * minute, minute)).toBe('Half pay · Full pay again in 7 h');
+        expect(contractNote('Done', 41n * minute, minute)).toBe('Done · Full pay again in 40 min');
+        expect(contractNote('Done', minute, minute)).toBe('Done');
+    });
+    it('keeps paid and available contracts in the posted order on the board', () => {
+        const slips = [
+            { id: 'notice/ashguard_shore', label: 'White · Ash Shore', sign: 'done', note: 'Done today' },
+            { id: 'quest/ashguard_roost/a', label: 'White · Skull Roost', sign: 'offer' },
+            { id: 'quest/ashguard_road/c', label: 'Yellow · Shore and Roost', sign: 'complete' },
+        ];
+        const { ui } = fixture({ npcId: BigInt(registry.npcs.get('npc:ashguard_garci')!.runtimeId), dialogueId: 'ashguard_garci', nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: slips } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        const lines = ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
+        expect(lines.slice(0, 3)).toEqual(slips.map(slip => 'dialogue:' + slip.id));
+    });
     it('puts what one came back for first, then what is new, before orders and work', () => {
         const { ui } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu: [menu[1]!, { id: 'quest/oats/wait', label: 'About the oats' }, menu[0]!] } });
         ui.root.key({ key: 'Enter' }); ui.root.arrange();
@@ -517,4 +534,14 @@ it('shows a local word beside speech and preserves personal greetings', () => {
     expect(node(ui, 'dialogue.speech').label).toMatch(/^Thanks for the help\./u);
     ui.update({ ...model, standing: undefined });
     expect(shownCell(ui, 'dialogue.standing')).toBe(false);
+});
+
+it('reads a letter on paper and closes it by key without choosing a dialogue answer', () => {
+    const questTalk = { nodeId: 'note', menu: [], page: { speaker: 'A note', letter: true, body: 'A short page.', answers: [] } };
+    const { ui, callbacks } = fixture({ nodeId: questTalk.nodeId, questTalk });
+    expect(node(ui, 'talk.letter').rect.width).toBeGreaterThan(0);
+    expect(ui.windowTop).not.toBeNull();
+    ui.root.key({ key: 'Escape' });
+    expect(callbacks.closeDialogue).toHaveBeenCalledTimes(1);
+    expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
 });

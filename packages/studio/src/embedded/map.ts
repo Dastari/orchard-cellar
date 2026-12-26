@@ -5,16 +5,21 @@ import { loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
 import type { EmbeddedTool, MapHost } from '@orchard/engine/developer-mode';
 import { StudioShellController } from '../shell/controller.js';
 import { StudioFrameApp, type GameMapFrame } from '../tools/paint/app.js';
+import type { Published } from '../tools/paint/published.js';
 import { keepDesk, type Desk } from './desk.js';
 import { liveMap, type LiveGame } from './map-live.js';
 
 // A return to play keeps the draft, and so does a line that broke and came back for the same account on the
 // same page. It lives in memory only: nothing is shared with a different account or a later visitor to this browser.
 const visits = new WeakMap<LiveGame['connection'], Map<string, string>>(), accounts = new Map<string, Map<string, string>>();
-export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['drafts'] {
+const publications = new WeakMap<Map<string, string>, Published>();
+export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['drafts'] & { published: Published } {
   const account = connection.identity?.toHexString(), kept = visits.get(connection) ?? (account === undefined ? undefined : accounts.get(account)) ?? new Map<string, string>();
   visits.set(connection, kept); if (account !== undefined) accounts.set(account, kept);
+  const published = publications.get(kept) ?? {};
+  publications.set(kept, published);
   return {
+    published,
     getItem: key => kept.get(key) ?? null,
     setItem: (key, value) => { kept.set(key, value); },
     removeItem: key => { kept.delete(key); },
@@ -55,7 +60,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
   };
   const app: StudioFrameApp = new StudioFrameApp(canvas, shell, path => app.wake(path), 1, {
     spatial, kit: first.art, registry: first.registry, hash: first.hash,
-    drafts, get at() { return (visit ?? first).at; }, get zoom() { return (visit ?? first).zoom; }, back,
+    drafts, published: drafts.published, get at() { return (visit ?? first).at; }, get zoom() { return (visit ?? first).zoom; }, back,
     tryContent: draft => { app.content?.settle(); return visit?.tryContent?.(draft) ?? false; },
   });
   const { root } = app;

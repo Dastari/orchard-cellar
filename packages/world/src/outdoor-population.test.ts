@@ -15,7 +15,7 @@ import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
-  const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
+  const names=['landIsOpen','npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
     'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','metAt','fightGround','callOutdoorHelper','growArena','campLevel','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','wakeAfterKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
@@ -53,7 +53,7 @@ function effectTable(){
     by_identity:{filter:(id:Identity)=>rows.filter(row=>(row.identity as Identity).isEqual(id))}};
 }
 function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstrapContentRegistry()){
-  const unit=sim.TILE_SIZE_FIXED,width=832,blocked=new Uint8Array(width*width),elevations=Array<number>(width*width).fill(0);
+  const unit=sim.TILE_SIZE_FIXED,width=832,blocked=new Uint8Array(width*width),elevations=new Int16Array(width*width);
   for(const camp of sim.HEARTH_ENCOUNTERS)for(let y=camp.tileY-camp.radiusTiles-3;y<=camp.tileY+camp.radiusTiles+3;y++)
     for(let x=camp.tileX-camp.radiusTiles-3;x<=camp.tileX+camp.radiusTiles+3;x++)elevations[y*width+x]=camp.elevation;
   const collision={width,height:width,blocked,elevations,obstacles:[]};
@@ -74,8 +74,11 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),MISSED_OUTDOOR_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
+  const searches=new Map<bigint,bigint>();
+  let calendar=0n;
+  const api=production({...sim,cropCalendarTick:()=>calendar,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),OUTDOOR_SEARCH_TICKS:searches,MISSED_OUTDOOR_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
+    publishedRuntime:()=>({staticView:{onPath:()=>true}}),
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},mapThingsNear:()=>[],
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},
     collisionForSpace:(_ctx:unknown,_space:number,_actor:unknown,rows?:{chunkScope:Set<string>})=>{if(rows)scopeKeys.push(...rows.chunkScope);collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
@@ -83,7 +86,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     updateWorldNpc:(_ctx:unknown,row:Row)=>db.world_npc.id.update(row),console:{warn:()=>{}},
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
     resolveDefendedPlayerHit:(_ctx:unknown,_identity:unknown,_tick:unknown,_origin:unknown,damageCenti:number)=>({damageCenti,vigourCenti:0}),
-    enemyPace:()=>100,enemyHeld:()=>false,isAsleep:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
+    challengedBy:()=>undefined,enemyPace:()=>100,enemyHeld:()=>false,isAsleep:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
     recordWhenKnown:(_ctx:unknown,_who:unknown,kind:string)=>counted.push(kind),protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),
@@ -92,7 +95,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const noises:object[]=[];
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}),{noises:noises as never});
-  return {noises,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeKeys,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {clock:(hour:number)=>{calendar=BigInt(Math.round(sim.AUTHORITY_TICKS_PER_DAY*sim.dayProgressAtClockTime(hour)));},noises,searches,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeKeys,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -228,9 +231,50 @@ describe('outdoor population authority',()=>{
     const later={tick:101n,left:2};
     expect(find(9n,later)).toBeNull();expect(later.left).toBe(2);
     expect(find(11n,later)).toBeNull();expect(later.left).toBe(1);
-    expect(find(10n,later,npc.x+u)).toBeNull();expect(later.left).toBe(0);
+    expect(find(10n,later,npc.x+u)).toBeNull();expect(later.left).toBe(1);
     const retry={tick:100n+BigInt(sim.AUTHORITY_HZ),left:2};
     expect(find(9n,retry)).toBeNull();expect(retry.left).toBe(1);
+  });
+  it('bounds new searches for a single foe even when its target moves (BUG-234)',()=>{
+    const f=fixture(),definition=sim.HEARTH_ENCOUNTERS[0]!,u=f.unit;
+    const npc={id:99n,x:678.5*u,y:206.5*u,homeX:676.5*u,homeY:203.5*u};
+    for(let y=202;y<=208;y++)f.collision.blocked[y*832+677]=1;
+    const budget={tick:100n,left:2};
+    for(let n=0;n<5;n++){
+      budget.tick=100n+BigInt(n);
+      f.api.outdoorReturnWaypoint(npc,definition,f.policy(),f.collision,{x:676.5*u,y:(203.5+n)*u},budget);
+    }
+    expect(budget.left).toBe(1);
+    budget.tick=105n;
+    expect(f.api.outdoorReturnWaypoint(npc,definition,f.policy(),f.collision,undefined,budget)).not.toBeNull();
+    expect(budget.left).toBe(0);
+  });
+  it.each(['charge','bolt','dive','pulse','burst'] as const)('checks the same trunk for %s, arrows and thrown stones (BUG-234)',pattern=>{
+    for(const covered of [false,true]){
+      const f=fixture(true); f.spawn();
+      const definition=sim.HEARTH_ENCOUNTERS[0]!,u=f.unit,id=8_900_000_000_000n;
+      const npc={...f.db.world_npc.id.find(id)!,x:674.5*u,y:205.5*u};
+      f.db.world_npc.id.update(npc);
+      const target={...f.player,x:678.5*u,y:npc.y};
+      f.db.player_position.identity.update(target);
+      const stats=f.db.player_stats.identity.find(target.identity)!;
+      f.db.player_stats.identity.update({...stats,healthCenti:10000});
+      const attack={...sim.commitEnemyAttack(pattern,1n,100n,npc,target,5*u),npcId:id,targetIdentity:target.identity,lastProcessedTick:100n,
+        elevation:definition.elevation,damageCenti:1000,hitIdentities:[],spaceId:0,chunkX:42,chunkY:12};
+      f.db.enemy_attack.insert(attack);
+      const left=676*u;
+      if(covered)(f.collision.obstacles as sim.CollisionObstacle[]).push({left,right:left+u-1,top:204*u,bottom:207*u-1});
+      expect(sim.shotObstructed(target,npc,f.collision)).toBe(covered);
+      const stone=sim.lureLanding(npc,target,{nearestTiles:1,farthestTiles:6},f.collision);
+      expect(covered?stone!.x<left:stone!.x===target.x).toBe(true);
+      for(let n=1;n<=attack.tellTicks+attack.activeTicks;n++){
+        const row=f.db.enemy_attack.npcId.find(id);
+        if(!row||row.activeTicks===0)break;
+        f.api.stepCommittedRogueAttack(f.ctx,f.db.world_npc.id.find(id),row,100n+BigInt(n),f.collision,{players:[target],policy:f.policy(),definition});
+      }
+      expect(Number(f.db.player_stats.identity.find(target.identity)?.healthCenti)<10000).toBe(!covered);
+      if(covered)expect(Number(f.db.world_npc.id.find(id)?.x)).toBeLessThan(left);
+    }
   });
   it('can step out of a footprint but cannot go deeper into it (BUG-234)',()=>{
     const f=fixture(),u=f.unit,definition=sim.HEARTH_ENCOUNTERS[0]!,from={x:678.5*u,y:206.5*u};
@@ -495,6 +539,17 @@ describe('a camp that looks and listens',()=>{
   const at=(f:F,x:number,y:number,more:Row={})=>({...f.player,x:x*f.unit,y:y*f.unit,...more});
   const run=(f:F,from:number,to:number,player:Row)=>{f.db.player_position.identity.update(player as never);for(let tick=from;tick<=to;tick++)f.tick(BigInt(tick),[f.db.player_position.identity.find(player.identity) as never]);};
 
+  it('rests a scout stranded behind a wall without a path search at an empty camp (BUG-234)',()=>{
+    const {f,enemy}=basaltCamp(),home=npc(f,enemy);
+    f.db.world_npc.id.update({...home,x:719.5*f.unit});
+    f.collision.blocked[205*832+717]=1;
+    for(let tick=100n;tick<620n;tick++)f.tick(tick,[]);
+    expect(f.searches.size).toBe(0);
+    expect(npc(f,enemy).x).toBe(719.5*f.unit);
+    f.tick(620n,[]);
+    expect(npc(f,enemy)).toMatchObject({x:home.x,y:home.y,moving:false});
+    expect(f.searches.size).toBe(0);
+  });
   it('never notices somebody who stands still behind it, however near and however bright the day',()=>{
     const {f,enemy}=basaltCamp();expect(npc(f,enemy).x).toBe(715.5*f.unit);
     run(f,100,1100,at(f,715.5,203.5));
@@ -547,6 +602,15 @@ describe('a camp that looks and listens',()=>{
     const {f}=basaltCamp();run(f,100,400,at(f,715.5,203.5,{moving:true,low:true}));
     expect(f.db.npc_doubt.rows.size+f.db.enemy_alarm.rows.size).toBe(0);
   });
+  it('remembers the final visible step between looks, never the next step behind a rock (BUG-234)',()=>{
+    const {f,enemy}=basaltCamp();f.wake(basalt);
+    const last=at(f,715.5,208.5),hidden=at(f,718.5,208.5,{low:true});
+    run(f,100,101,at(f,715.5,209.5));run(f,102,102,last);
+    const rock={left:716*f.unit,top:204*f.unit,right:718*f.unit-1,bottom:211*f.unit};
+    (f.collision.obstacles as sim.CollisionObstacle[]).push(rock);
+    run(f,103,110,hidden);
+    expect(f.db.enemy_alarm.npcId.find(enemy)).toMatchObject({x:last.x,y:last.y});
+  });
   it('searches where it lost somebody, gives up after a minute and forgets',()=>{
     const {f,enemy}=basaltCamp();f.wake(basalt);const player=at(f,715.5,209.5);
     run(f,100,101,player);expect(f.camp(basalt).activated).toBe(true);
@@ -583,6 +647,60 @@ describe('a camp that new content has changed (BUG-250)',()=>{
   const one=()=>content(camp=>({...camp,members:camp.members.slice(0,1)}));
   const people=(f:ReturnType<typeof fixture>)=>[...f.db.outdoor_enemy_profile.by_encounter.filter(id)].map(({npcId})=>f.db.world_npc.id.find(npcId));
   const run=(f:ReturnType<typeof fixture>,from:bigint,to:bigint,players:readonly (typeof f.player)[]=[])=>{for(let tick=from;tick<=to;tick++)f.tick(tick,players);};
+  it('opens an island dock without waking or reading the camps of another land',()=>{
+    const registry=content(camp=>({...camp,spaceId:1}));
+    const dock=sim.runtimeHearthFerryNetwork(registry)!.destinations.find(row=>row.requiresOutdoorEncounters)!;
+    const f=fixture(false,false,registry);
+    expect(f.api.landIsOpen(f.ctx,dock.id)).toBe(false);
+    const reads=vi.spyOn(f.db.outdoor_encounter.id,'find');
+    const profiles=vi.spyOn(f.db.outdoor_enemy_profile.by_encounter,'filter');
+    f.spawn();
+    for(let tick=21n;tick<=60n;tick++)f.tick(tick);
+    // The fixture map has only Cinderwake. Also stand up the road camps of the full island.
+    for(const row of sim.activeHearthEncounterDefinitions(registry))if(row.spaceId===0&&!f.db.outdoor_encounter.rows.has(row.id))
+      f.db.outdoor_encounter.insert({id:row.id});
+    expect(profiles).not.toHaveBeenCalledWith(id);
+    expect(f.api.landIsOpen(f.ctx,dock.id)).toBe(true);
+    expect(reads).not.toHaveBeenCalledWith(id);
+    expect(people(f)).toHaveLength(0);
+  });
+  it('leaves even an already populated land asleep after a content change',()=>{
+    const f=fixture();f.spawn();
+    const bodies=people(f).map(row=>row!.id);
+    const encounters=vi.spyOn(f.db.outdoor_encounter.id,'find');
+    const profiles=vi.spyOn(f.db.outdoor_enemy_profile.by_encounter,'filter');
+    const npcs=vi.spyOn(f.db.world_npc.id,'find');
+    f.publish(content(camp=>({...camp,spaceId:1})));
+    const harbour=sim.HEARTH_ISLANDS.willowharbour.arrival;
+    run(f,21n,220n,[{...f.player,x:harbour.tileX*f.unit,y:harbour.tileY*f.unit}]);
+    expect(encounters).not.toHaveBeenCalledWith(id);
+    expect(profiles).not.toHaveBeenCalledWith(id);
+    for(const body of bodies)expect(npcs).not.toHaveBeenCalledWith(body);
+  });
+  it('lets somebody on a path walk past a quiet group but still answers a blow',()=>{
+    const f=fixture(false,false,content(camp=>({...camp,roles:['off_road']})));
+    f.spawn();run(f,21n,120n,[f.player]);
+    expect(f.db.enemy_alarm.rows.size).toBe(0);
+    f.hurt();run(f,121n,220n,[f.player]);
+    expect(f.db.enemy_alarm.rows.size).toBeGreaterThan(0);
+  });
+  it('changes watches out of sight without paying a second generation or shortening a cooldown',()=>{
+    for(const [role,open,closed] of [['night_watch',22,12],['day_watch',12,22]] as const){
+      const f=fixture(false,false,content(camp=>({...camp,roles:[role]})));
+      f.clock(closed);f.spawn();expect(people(f)).toHaveLength(0);
+      f.clock(open);f.tick(40n,[]);expect(people(f)).toHaveLength(2);
+      const seed=f.camp().worldSeed;
+      f.clock(closed);f.tick(60n,[{...f.player,x:f.player.x+20*f.unit}]);expect(people(f)).toHaveLength(2);
+      f.tick(80n,[]);expect(people(f)).toHaveLength(0);
+      expect(f.camp().phase).toBe('resting');
+      f.clock(open);f.tick(100n,[]);expect(people(f)).toHaveLength(2);
+      expect(f.camp()).toMatchObject({generation:1n,worldSeed:seed});
+      f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',respawnAfterTick:2000n});
+      f.clock(closed);f.tick(800n,[]);f.clock(open);f.tick(1000n,[]);
+      expect(f.camp()).toMatchObject({phase:'completed',generation:1n});
+      f.tick(2000n,[]);expect(f.camp().generation).toBe(2n);
+    }
+  });
   it('gets its new number as soon as nobody is near, more or fewer',()=>{
     for(const [next,count] of [[three(),3],[one(),1]] as const){
       const f=fixture();f.spawn();const others=f.db.world_npc.rows.size-2;f.publish(next);run(f,21n,60n);

@@ -33,8 +33,8 @@ export class DeckHand {
   cancel(): void { this.#from = null; }
   raise(by: number): void { const next = (this.height ?? 0) + by; this.height = next < 1 ? null : Math.min(HIGHEST, next); this.refresh(); }
   /** The deck whose picture lies under the pointer, or the height that is being painted: the pointer means the tile up there. */
-  plane(at: (plane?: number) => MapPoint | null): MapPoint | null {
-    if (this.busy) return at(this.#level); if (this.height !== null && (this.mode === 'floor' || this.mode === 'wall')) return at(this.height);
+  plane(at: (plane?: number) => MapPoint | null, editing = true): MapPoint | null {
+    if (this.busy) return at(this.#level); if (editing && this.height !== null && this.mode !== 'bridge') return at(this.height);
     for (const height of [...new Set((this.session.document.decks ?? []).map(deck => deck.height))].sort((a, b) => b - a)) { const tile = at(height); if (tile !== null && this.#heightAt(tile) === height) return tile; }
     return at();
   }
@@ -42,7 +42,7 @@ export class DeckHand {
   /** The height of a deck right beside this tile, when it is higher than the land here. */
   #beside(tile: MapPoint): number | null { const land = this.session.elevationAt(tile); return ([[0, -1], [0, 1], [-1, 0], [1, 0]] as const).map(([dx, dy]) => this.#heightAt({ tileX: tile.tileX + dx, tileY: tile.tileY + dy })).find(height => height !== null && height > land) ?? null; }
   press(tile: MapPoint): void {
-    const { session } = this; session.news = null; this.#level = this.#heightAt(tile) ?? this.height ?? this.#beside(tile) ?? session.elevationAt(tile); session.hover = tile;
+    const { session } = this; session.news = null; this.#level = this.height ?? this.#heightAt(tile) ?? this.#beside(tile) ?? session.elevationAt(tile); session.hover = tile;
     if (this.mode === 'bridge') { this.#fromBridge(tile); return; }
     this.#from = tile; this.refresh();
   }
@@ -52,7 +52,13 @@ export class DeckHand {
     const key = JSON.stringify([mode, this.look, this.carries, this.#level, from.tileX, from.tileY, hover.tileX, hover.tileY]);
     if (this.#known?.document !== document || this.#known.key !== key) {
       const { bears } = CARRIES[this.carries]!, picture = (name: string) => { const assetId = pictures.ids.get(name); if (assetId === undefined) throw new Error(`there is no picture ${name}`); return { assetId, revision: pictures.revision }; };
-      this.#known = { document, key, stroke: mode === 'way' ? turnDeckEnd(document, from, hover) : paintDeck(document, paintBox(from, hover), { ink: mode as 'floor' | 'wall' | 'gone', height: this.#level, look: this.look, ...(bears === undefined ? {} : { bears }) }, picture) };
+      const tiles = mode === 'way' ? [from, hover] : paintBox(from, hover);
+      const different = this.height !== null && tiles.some(tile => {
+        const height = this.#heightAt(tile);
+        return height !== null && height !== this.#level;
+      });
+      this.#known = { document, key, stroke: different ? { ok: false, why: 'A deck at another height is here. Choose its height first.' }
+        : mode === 'way' ? turnDeckEnd(document, from, hover) : paintDeck(document, tiles, { ink: mode as 'floor' | 'wall' | 'gone', height: this.#level, look: this.look, ...(bears === undefined ? {} : { bears }) }, picture) };
     }
     return this.#known.stroke;
   }

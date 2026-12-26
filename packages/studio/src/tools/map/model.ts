@@ -833,7 +833,7 @@ export class MapEditorModel {
     return true;
   }
 
-  async publish(): Promise<void> {
+  async publish(newLooks: readonly string[] = []): Promise<void> {
     this.reconcileLiveHead();
     if (this.#conflictRevision !== null) throw new Error('live_map_conflict');
     if (this.#publishing !== null) throw new Error('map_publish_in_progress');
@@ -852,7 +852,8 @@ export class MapEditorModel {
     });
     this.#publishing = publishing;
     try {
-      await adapter.publishMap(document, deltaJson, publishing.baseRevision);
+      if (newLooks.length) await adapter.publishMap(document, deltaJson, publishing.baseRevision, newLooks);
+      else await adapter.publishMap(document, deltaJson, publishing.baseRevision);
     } catch (error: unknown) {
       if (this.#publishing === publishing) this.#publishing = null;
       this.reconcileLiveHead();

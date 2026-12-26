@@ -75,3 +75,16 @@ describe('the player\'s book', () => {
     expect(screen.root.entries().find(({ element }) => element.id === 'look.undo')!.element.disabled).toBe(true);
   });
 });
+
+it('shows a guild’s own ranks and benefits on its Standing page', () => {
+  const screen = player();
+  screen.open('standing');
+  screen.update({ ...model, standing: [{ name: 'Ashguard', word: 'Recruit', icon: 'item:hearth_common_shield',
+    ranks: ['Recruit', 'Guard'], hint: '70 standing', friendBenefit: 'Your bed' }] });
+  screen.setBounds({ x: 0, y: 0, width: 640, height: 360 }, 640, 360);
+  screen.root.arrange();
+  const entries = screen.root.entries().map(({ element }) => element);
+  expect(entries.filter(e => e.id.startsWith('standing.word.')).map(e => e.label)).toEqual(['Recruit', 'Guard']);
+  expect(entries.find(e => e.id === 'standing.note.Your standing')?.label).toBe('70 standing');
+  expect(entries.find(e => e.id === 'standing.note.Open to you')?.label).toBe('Your bed');
+});

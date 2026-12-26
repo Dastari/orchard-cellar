@@ -11,7 +11,7 @@ import { chooseInQuestTalk, endTalksOfTheGone, keepQuestTalksOnTime, questTalkSh
 
 const base = bootstrapContentRegistry();
 /** The letter goes between two people of the game, and asks for wood instead of roses. */
-const [ada, bram] = [...base.npcs.values()].filter(({ dialogue }) => dialogue !== undefined);
+const [ada, bram] = [base.npcs.get('npc:bakery_baker'), base.npcs.get('npc:bakery_old_baker')];
 const written = JSON.stringify(sealedLetter).replaceAll('npc:ada', ada!.id).replaceAll('npc:bram', bram!.id).replaceAll('item:rose', 'item:wood').replaceAll('item:coin', 'item:stone');
 const letter = parseContentDefinition('quest', JSON.parse(written));
 const registry: ContentRegistry = { ...base, quests: new Map([...base.quests, [letter.id, letter]]) } as ContentRegistry;
@@ -43,11 +43,12 @@ describe('quest talk in the world', () => {
     const union = base.guilds.get('guild:farmers')!, keeper = base.npcs.get('npc:willow_storekeeper')!, speaker = new Speaker(base).to(keeper), { world } = speaker;
     joinPlayerGuild(world.ctx, base, world.identity, union.id, true);
     const row = [...world.db['player_guild']!.rows.values()][0]!; world.db['player_guild']!.id.update({ ...row, standing: union.ranks[1]!.requiredStanding } as never);
-    const offer = speaker.shown.menu.find(({ id }) => id.startsWith('quest/union_first_basket/'))!;
-    expect(speaker.say(offer.id)).toBeNull();
-    expect(speaker.shown.page!.body).toContain(`(To be called ${union.ranks[1]!.name} you also need farming level ${union.ranks[1]!.requiredLevel}. You are at level 0.)`);
+    const offer = () => speaker.shown.menu.find(({ id }) => id.startsWith('quest/union_first_basket/'))!;
+    expect(offer().note).toBe('Farming 8 · You have 0');
     world.experience.set('farming', 100_000_000n);
-    expect(speaker.shown.page!.body).toContain('level 8. You have it.)');
+    expect(offer().note).toBe('Farming 8');
+    expect(speaker.say(offer().id)).toBeNull();
+    expect(speaker.shown.page!.body).not.toContain('To be called');
     expect(speaker.say('a')).toBeNull(); expect(speaker.shown.page!.body).not.toContain('level');
   });
 

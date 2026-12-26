@@ -24,6 +24,7 @@ export interface WoodSquare {
 type Ask<V> = (x: number, y: number) => V;
 export function roofOf(set: WoodSet): WoodPicture;
 export function woodSquare(input: {
+  readonly covered?: Ask<boolean>; readonly entrance?: Ask<boolean>;
   readonly x0: number; readonly y0: number; readonly level: Ask<number>; readonly tree: Ask<number>; readonly under: Ask<number>; readonly walk: Ask<boolean>;
   readonly set: { readonly sets: Readonly<Record<string, WoodSet>> }; readonly kind: Ask<string>; readonly roof: Readonly<Record<string, WoodPicture>>;
 }): WoodSquare;

@@ -4,7 +4,7 @@ import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './te
 import {
   activateEconomy,
   consumeMeal,
-  FERRY_ORDER,
+  FERRY_ORDER, FERRY_WAGE,
   isFerryOrder,
   consumeTea,
   haul,
@@ -71,6 +71,7 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 }
 
 export interface InnState {
+  trade?: import('./town-trade.js').Trade;
   economy?: Economy;
   /** Which meal, and how many times guests off the ferry have asked for fish in it. */
   ferry?: { readonly openTick: number; readonly asked: number };
@@ -84,7 +85,7 @@ export interface InnState {
   farm: ProductionState;
   cooked: number;
   served: number;
-  /** Total served when a partial batch was left at the last closing. */
+  /** Total served when fish was left at the last closing (a whole batch: at the last supper). */
   servedAtClosing?: number;
   fireStart: number | null;
   last: DeliveryReceipt | null;
@@ -170,24 +171,25 @@ function ferryGuests(s: InnState, tick: number) {
   }
   if (!window || tick < window.openTick || tick >= window.serviceEndTick) return;
   const boats = Math.floor((tick - window.openTick) / REAL_QUARTER_TICKS), asked = s.ferry?.openTick === window.openTick ? s.ferry.asked : 0;
-  if (boats <= asked || s.cooked === 0 || s.fish.jobs.length > 0 || s.fireStart !== null || s.fish.bins[0]!.units < 3 || s.fish.accounts[0]!.bronze < 30) return;
+  if (boats <= asked || s.cooked === 0 || s.fish.jobs.length > 0 || s.fireStart !== null || s.fish.bins[0]!.units < 3 || s.fish.accounts[0]!.bronze < FERRY_WAGE) return;
   s.ferry = { openTick: window.openTick, asked: boats };
   s.fish = applyDelivery(s.fish, tick, {
-    town, kind: 'offer', request: 'offer', job: FERRY_ORDER + s.revision, payer: 'inn', source: 'landing', destination: 'kitchen', quantity: 3, wage: 30,
+    town, kind: 'offer', request: 'offer', job: FERRY_ORDER + s.revision, payer: 'inn', source: 'landing', destination: 'kitchen', quantity: 3, wage: FERRY_WAGE,
   }).state;
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
-  // Keep the next sitting's stock. Only clear a partial batch at
-  // supper if nobody bought from it since the preceding closing.
+  // Keep the next sitting's stock. At supper the house eats a partial batch that
+  // nobody bought from since the preceding closing. A whole batch waits a full day,
+  // from one supper to the next, so that a player has time to serve it.
   const end = s.service?.window.serviceEndTick;
   if (end !== undefined && s.fish.tick < end && tick >= end) {
-    const partial = s.cooked === 1 || s.cooked === 2;
-    if (partial && (s.service?.mealSlot ?? 2) === 2 && s.servedAtClosing === s.served) {
+    const supper = (s.service?.mealSlot ?? 2) === 2, whole = s.cooked === 3;
+    if (supper && s.cooked > 0 && s.cooked <= 3 && s.servedAtClosing === s.served) {
       s.served += s.cooked;
       s.cooked = 0;
     }
-    if (partial && s.cooked > 0) s.servedAtClosing = s.served;
-    else delete s.servedAtClosing;
+    if (s.cooked === 0 || s.cooked > 3) delete s.servedAtClosing;
+    else if (supper || !whole) s.servedAtClosing = s.served;
   }
   for (const ledger of [s.fish, s.farm.ledger]) {
     compact(ledger);
@@ -233,7 +235,7 @@ function review(s: InnState, registry: ContentRegistry, tick: number) {
       source: 'landing',
       destination: 'kitchen',
       quantity: 3,
-      wage: 30,
+      wage: FERRY_WAGE,
     }).state;
   }
   ferryGuests(s, tick);

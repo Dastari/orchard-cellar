@@ -1,3 +1,4 @@
+import { openQuest, questOpenWords, questSeals, sealQuest } from '@orchard/sim/quest-engine';
 import {
   ContentBuildMemory,
   bootstrapContentDefinitions,
@@ -422,9 +423,20 @@ export class ItemsToolModel {
 
   persistDraft(): void {
     if (this.#persistence === null) return;
-    if (this.#localIds().length === 0) this.#persistence.remove(ITEMS_TOOL_DRAFT_KEY);
+    // A restored draft can refer to letters the world already keeps. New private
+    // words have no such reference yet, so that quest stays on this desk only.
+    const saved = new Map(this.#upserts);
+    for (const [id, entry] of saved) {
+      if (entry.kind !== 'quest' || !questOpenWords(entry).length) continue;
+      const base = this.liveDefinition(id);
+      const known = base?.kind === 'quest' && !questSeals(base).length ? sealQuest(base) : null;
+      const sealed = !questSeals(entry).length ? sealQuest(entry) : null;
+      if (sealed && known?.letters.seal === sealed.letters.seal) saved.set(id, sealed.quest);
+      else saved.delete(id);
+    }
+    if (!saved.size && !this.#deletes.size) this.#persistence.remove(ITEMS_TOOL_DRAFT_KEY);
     else this.#persistence.save(ITEMS_TOOL_DRAFT_KEY, serializeDraft(
-      this.#baseRevision, this.#baseContentHash, this.#upserts, this.#deletes,
+      this.#baseRevision, this.#baseContentHash, saved, this.#deletes,
     ));
   }
 
@@ -435,7 +447,12 @@ export class ItemsToolModel {
     const draft = parseDraft(encoded, this.#kinds);
     this.#upserts.clear();
     this.#deletes.clear();
-    for (const definition of draft.upserts) this.#upserts.set(definition.id, definition);
+    for (const definition of draft.upserts) {
+      const base = this.liveDefinition(definition.id);
+      const known = definition.kind === 'quest' && base?.kind === 'quest' && !questSeals(base).length ? sealQuest(base) : null;
+      this.#upserts.set(definition.id, definition.kind === 'quest' && known
+        ? openQuest(definition, seal => seal === known.letters.seal ? known.letters.words : undefined) : definition);
+    }
     for (const id of draft.deletes) {
       if (this.#upserts.has(id)) throw new Error('invalid_items_draft');
       this.#deletes.add(id);
