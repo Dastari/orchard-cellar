@@ -4,10 +4,11 @@ import { LureThrows, lurePoint, lureRings, RING_TICKS, type LureRow, type LureSc
 
 const SIZE = 40, pebble = bootstrapContentRegistry().items.get('item:pebble')!.lure!;
 const at = (x: number, y: number) => ({ x: x * TILE, y: y * TILE });
+const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [], groundAt: () => 'stone', raining: false });
 const row = (more: Partial<LureRow> = {}): LureRow => ({ id: 1n, own: false, item: 'pebble', spaceId: 0, fromX: 10 * TILE, fromY: 10 * TILE, ...at(15, 10), deck: false, thrownTick: 100n, landsTick: 110n, ...more });
-function thrown(rows: LureRow[]) {
+function thrown(rows: LureRow[], canThrow = () => true) {
   const throwAt = vi.fn(), sound = vi.fn();
-  return { throwAt, sound, lures: new LureThrows({ rows: () => rows, lureOf: kind => kind === 'pebble' ? pebble : undefined, nameOf: () => 'Pebble', throwAt, sound }) };
+  return { throwAt, sound, lures: new LureThrows({ canThrow, rows: () => rows, lureOf: kind => kind === 'pebble' ? pebble : undefined, nameOf: () => 'Pebble', throwAt, sound }) };
 }
 function picture() {
   const fills: number[][] = [], context = { fillRect: (...box: number[]) => { fills.push(box); }, save: () => undefined, restore: () => undefined, fillStyle: '', globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
@@ -20,6 +21,15 @@ describe('a pebble in the hand', () => {
     expect([lures.prompt('pebble'), lures.prompt('wood')]).toEqual(['[F] Throw the pebble', null]);
     expect([lures.use('wood', at(1, 1)), lures.use('pebble', at(15, 10)), lures.use('pebble', null)]).toEqual([false, true, true]);
     expect(throwAt.mock.calls).toEqual([[at(15, 10)]]);
+  });
+  it('offers no prompt, aim or throw without permission, but still hears nearby pebbles', () => {
+    const { lures, throwAt, sound } = thrown([row({ own: false })], () => false), { scene } = picture();
+    expect(lures.prompt('pebble')).toBeNull();
+    expect(lures.drawAim(scene(0), 'pebble', at(10, 10), at(15, 10), { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) })).toBe(false);
+    expect(lures.use('pebble', at(15, 10))).toBe(false);
+    expect(throwAt).not.toHaveBeenCalled();
+    lures.listen(from(14, 110n));
+    expect(sound).toHaveBeenCalledOnce();
   });
   it('shows the way it would fly up to eight tiles, and none before a wall', () => {
     const map: CollisionMap = { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) }, { lures } = thrown([]), { fills, scene } = picture();
@@ -39,7 +49,6 @@ describe('a pebble in the air', () => {
   });
 });
 describe('the clack', () => {
-  const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [], groundAt: () => 'stone', raining: false });
   it('is heard once, six tiles round, and by the one who threw it from any distance', () => {
     const { lures, sound } = thrown([row()]); lures.listen(from(20, 109n)); expect(sound).not.toHaveBeenCalled();
     lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'pebble_stone' });
