@@ -604,6 +604,7 @@ export const DelveRunState = __t.object("DelveRunState", {
   won: __t.bool(),
   chooser: __t.option(__t.identity()),
   roomTick: __t.u64(),
+  planSeed: __t.option(__t.u32()),
 });
 export type DelveRunState = __Infer<typeof DelveRunState>;
 
