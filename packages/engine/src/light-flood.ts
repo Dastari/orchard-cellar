@@ -2,7 +2,7 @@
  * bilinear composited. The flood itself remains integer and allocation-free. */
 export const LIGHT_BANDS = 255;
 /** Fraction of direct streetlamp light reflected into a prop's shadow (BUG-277). */
-const STREETLAMP_REFLECTED_SHARE = 1 / 5;
+const STREETLAMP_REFLECTED_SHARE = 1 / 3;
 const REFLECTED_BANDS = Uint8Array.from({ length: LIGHT_BANDS + 1 },
   (_, band) => Math.round(band * STREETLAMP_REFLECTED_SHARE));
 export const LIGHT_OPEN = 0;
