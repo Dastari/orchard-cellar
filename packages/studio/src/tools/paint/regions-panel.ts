@@ -1,17 +1,31 @@
 import { mapRegionTileCount, type MapRegion, type MapRegionKind } from '@orchard/sim';
 import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import type { MapScreen } from './map-screen.js';
+import { PrivatePanel, type PrivateRule } from './private-panel.js';
 import { KIND_WORDS, REGION_SHAPES } from './regions.js';
 import { regionMiddle, regionTree } from './regions-edit.js';
 
 const WIDE = 212, wide = { width: 'grow' } as const, number = (value: number) => value.toLocaleString('en-GB');
 const line = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 
+const held = new Map<string, PrivateRule>(); let desk: PrivatePanel | null = null;
+export const mapPrivateLine = (id: string) => held.get(id)?.line ?? 'yellow' as const;
+export function mapPrivateDesk(screen: MapScreen): PrivatePanel {
+  const { regions: hand, app } = screen, { studio } = ui;
+  desk ??= new PrivatePanel(() => { const region = hand.region!, rule = held.get(region.id) ?? { name: region.name, line: 'yellow' as const, guests: [], never: [], owners: [], answer: 'guard' as const }, registry = app.registry, all = [...registry?.npcs.values() ?? []];
+    return { rule, writable: true, tall: app.root.viewport.height - 130, needsOut: true, seen: 'A stranger sees the line and the sign.',
+      place: [studio.word({ id: 'map.region.ground', label: 'On the ground', chosen: region.deck !== true, onPress: () => { hand.lift(false); } }), studio.word({ id: 'map.region.deck', label: 'Up on a deck', chosen: region.deck === true, onPress: () => { hand.lift(true); } })],
+      guilds: () => [...registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => [...registry?.quests.values() ?? []].map(({ id, title }) => ({ id, name: title })), invitations: () => [], people: () => all.map(({ id, displayName }) => ({ id, name: displayName })),
+      change: (_name, next) => { held.set(region.id, next); app.refresh(); }, leave: () => hand.choose(region.id), pointOut: () => undefined, wayOut: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); }, remove: () => hand.remove(), refresh: () => app.refresh() }; });
+  return desk;
+}
+
 /** A place stands a step further in than its region. */
 const step = (depth: number, row: UiElement): UiElement => depth < 2 ? row : ui.flex({ direction: 'row', width: 'grow', shrink: 0 }, [ui.flex({ width: uiFixed(10) }), row]);
 
 /** The names of the land: a list to choose from, and what can be done with the chosen one. */
 export function regionsPanel(screen: MapScreen): UiElement {
+  if (screen.regions.region?.kind === 'private' && !screen.regions.merging && !screen.regions.naming) return mapPrivateDesk(screen).window();
   const { regions: hand, app } = screen, { studio } = ui, { regions, region, naming } = hand, tree = regionTree(regions), count = new Map(regions.map(entry => [entry.id, mapRegionTileCount(entry)]));
   for (const { region: { id, parentId, kind } } of tree) if (kind === 'region' && parentId !== undefined) count.set(parentId, count.get(parentId)! + count.get(id)!);
   const room = Math.max(2, Math.floor((app.root.viewport.height - (naming ? 222 : region?.kind === 'private' ? 242 : 196)) / 20)), press = (entry: MapRegion) => () => { hand.choose(entry.id); };

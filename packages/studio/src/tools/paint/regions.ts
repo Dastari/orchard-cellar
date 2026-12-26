@@ -3,7 +3,8 @@ import { privateLandWithoutWayOut } from '@orchard/engine';
 import { deckView } from '@orchard/engine/deck-view';
 import { CanvasTextEditor } from '@orchard/ui/studio';
 import { drawPaintRegions, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
-import { REGION_COLOURS } from '../map/spatial-colours.js';
+import { mapPrivateLine } from './regions-panel.js';
+import { PRIVATE_LINE_COLOURS, REGION_COLOURS } from '../map/spatial-colours.js';
 import { deckOver, eraseRegions, landWithoutRegion, levelOf, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
 import { paintBox, paintLine, type MapPaintSession } from './session.js';
 
@@ -107,7 +108,7 @@ export class RegionHand {
 
   // ---------- how it looks ----------
   draw(context: CanvasRenderingContext2D, view: PaintView, document: MapDocumentV3 = this.session.document, quiet = false): void {
-    const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color }) => color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
+    const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color, kind, id }) => kind === 'private' ? PRIVATE_LINE_COLOURS[mapPrivateLine(id)].line : color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'region' ? stroke.shown : grids.region, colors, chosen });
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'place' ? stroke.shown : grids.place, colors, chosen });
     // Both levels show at once, each at its own height. While one of them is painted the other is only an outline.
