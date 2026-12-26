@@ -61,6 +61,7 @@ function setup() {
       town_routine: { key: absent, insert: () => {} },
       town_payroll: { town: absent, insert: (r: { town: string }) => payroll.push(r.town) },
       inn_supply: { town: absent, insert: (r: { town: string }) => inns.push(r.town) },
+      area_pursuit: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: absent },
     },
