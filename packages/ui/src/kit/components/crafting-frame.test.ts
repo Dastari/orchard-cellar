@@ -4,11 +4,13 @@ import { UiRoot } from '../runtime/root.js';
 import { uiCraftingFrame, type UiCraftingSnapshot } from './crafting-frame.js';
 import { uiLabInventory } from '../lab/inventory-mock.js';
 import { createCanvas } from '@napi-rs/canvas';
-import { itemDefinition } from '@orchard/sim';
+import { itemDefinition, type ContainerSnapshot } from '@orchard/sim';
 import type { UiElement } from '../runtime/element.js';
 import type { UiRect } from '../../geometry.js';
 import { uiTestArt, uiTestAsset } from '../lab/testing/art.js';
 import { uiItemFrame, uiSlotIconRect } from './inventory.js';
+import { uiNeedNameLines } from './trade-bench.js';
+import { measurePixelText } from '../../pixel-ui.js';
 import { paintLookSlotFace, paintLookSlotOver } from './slot-look.js';
 
 it('retains recipe search while updating locks, forwards Shift craft and keeps ghosts out of authority', () => {
@@ -44,12 +46,12 @@ it('retains recipe search while updating locks, forwards Shift craft and keeps g
 const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
 /** The bench window on a screen, with the lab's backpack. */
 function bench(snapshot: UiCraftingSnapshot, [width, height, touch = false]: readonly [number, number, boolean?], more: { readonly recipeFilter?: string } = {}) {
-  const { controller } = uiLabInventory({ activate: vi.fn() }), calls = { onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn(), onMake: vi.fn(), onLook: vi.fn(), onClose: vi.fn() };
+  const { controller, model } = uiLabInventory({ activate: vi.fn() }), calls = { onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn(), onMake: vi.fn(), onLook: vi.fn(), onClose: vi.fn() };
   const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller, crafting: snapshot, ...calls, ...more });
   const root = new UiRoot({ scale: 1 }); root.resize(width, height); root.mount(frame); frame.setCraftingViewport(width, height, touch); root.arrange(); root.arrange();
   const node = (id: string) => { root.arrange(); return root.entries().find(({ element }) => element.id === id)?.element; }, labels = () => { root.arrange(); return root.entries().map(({ element }) => element.label); };
   const press = (id: string, shiftKey = false) => { root.focus.set(node(id)!, 'keyboard'); root.key({ key: 'Enter', shiftKey }); root.arrange(); };
-  return { frame, root, controller, ...calls, node, labels, press, dispose: () => { root.dispose(); controller.dispose(); } };
+  return { frame, root, controller, model, ...calls, node, labels, press, dispose: () => { root.dispose(); controller.dispose(); } };
 }
 const PLANKS = { id: 'planks', label: 'Wooden Planks', status: 'ready' as const, output: { itemKind: 'plank', quantity: 4 }, pattern: ['wood'], ingredients: [{ itemKind: 'wood', name: 'Wood', need: 1, have: 13 }] };
 
@@ -193,6 +195,11 @@ it('shows what the laid out things make, until the player picks a line, and make
   for (const type of ['down', 'up'] as const) one.root.pointer({ type, point: { x: rect.x + 30, y: rect.y + 8 }, button: 0, pointerId: 1 }); one.root.arrange();
   expect(one.onLook).toHaveBeenLastCalledWith('planks'); expect(says()).toBe('Enough for 13'); one.onCraft.mockClear();
   one.press('crafting.make'); expect(one.onMake).toHaveBeenLastCalledWith('planks', 1); expect(one.onCraft).not.toHaveBeenCalled();
+  // Whatever lies there is what it needs, one of each place, and a short reason stands on the strip only.
+  (one.model.containers as Record<string, ContainerSnapshot>)['crafting'] = { id: 'crafting', capacity: 10, slots: [{ itemKind: 'string', quantity: 3 }, { itemKind: 'leather', quantity: 1 }, { itemKind: 'string', quantity: 2 }] };
+  one.frame.updateCrafting({ ...laid, selected: 'planks', making: 'pouch', output: { itemKind: 'string_pouch', quantity: 1 }, requirement: 'Needs a Workbench' });
+  expect(one.root.entries().filter(({ element }) => element.kind === 'bench-need').map(({ element }) => element.label)).toEqual(['2 strings, you have 5', '1 leather, you have 1']);
+  expect(says()).toBe('Needs a Workbench'); expect(one.labels().filter(label => label === 'Needs a Workbench')).toHaveLength(1);
   // As soon as something else is laid out, that comes first again.
   one.frame.updateCrafting({ ...laid, selected: 'planks', making: 'sticks', output: { itemKind: 'stick', quantity: 4 } }); expect(says()).toMatch(/^Ready: .*Stick$/u);
   one.dispose();
@@ -202,4 +209,10 @@ it('makes one piece from what Place has laid out, and many from the bag as well'
   const one = bench({ recipes: [PLANKS], selected: 'planks', pattern: ['wood'], output: { itemKind: 'plank', quantity: 4 }, making: 'planks' }, [1280, 720]);
   one.press('crafting.make'); expect(one.onCraft).toHaveBeenLastCalledWith(false); expect(one.onMake).not.toHaveBeenCalled();
   one.press('crafting.make-all'); expect(one.onMake).toHaveBeenLastCalledWith('planks', 13); one.dispose();
+});
+
+it('writes the name of a need on two lines where one would cut it', () => {
+  const room = measurePixelText('Wooden', 1, 'body') + 4;
+  expect(uiNeedNameLines('Stick', room)).toEqual(['Stick']); expect(uiNeedNameLines('Wooden Planks', room)).toEqual(['Wooden', 'Planks']);
+  expect(uiNeedNameLines('Wooden Planks', 200)).toEqual(['Wooden Planks']); expect(uiNeedNameLines('Block of Rough Old Stone', room)).toHaveLength(2);
 });

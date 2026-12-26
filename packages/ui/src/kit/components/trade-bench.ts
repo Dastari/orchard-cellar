@@ -1,6 +1,6 @@
 import type { ItemStack } from '@orchard/sim';
 import type { LoadedAsset } from '../../assets.js';
-import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import type { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -79,6 +79,11 @@ const LIST = 156, PIECE = 208, GAP = 8, FRAME_WIDTH = 34, FRAME_HEIGHT = 48, BOD
 const LEAST = 320, PAGE = 260, PAGE_HEIGHT = 330;
 
 const shortOf = (piece: UiTradeBenchPiece) => piece.needs.find(need => need.carried < need.needed);
+/** The name of a need in the room beside its count: on two lines where one would cut it. */
+export function uiNeedNameLines(name: string, width: number): readonly string[] {
+  const lines = wrapPixelText(name, width, 1, 'body');
+  return lines.length <= 2 ? lines : [lines[0]!, fitPixelText(lines.slice(1).join(' '), width, 1, 'body')];
+}
 export function uiBenchPieceState(piece: UiTradeBenchPiece): UiRecipeState { return piece.unknown ? 'unknown' : piece.locked ? 'locked' : piece.pieces > 0 ? 'ready' : 'missing'; }
 function stateOf(piece: UiTradeBenchPiece): { readonly state: UiStatusState; readonly text: string } {
   if (piece.unknown) return { state: 'locked', text: 'You do not know this yet' };
@@ -115,7 +120,9 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       const count = `${part.carried} / ${part.needed}`, width = measurePixelText(count, 1, 'bold'), end = r.x + r.width;
       paintUiKitIcon(context, art, enough ? 'check' : 'warn', end - 10, r.y + 4, enough ? ground.good : ground.warn);
       drawPixelText(context, art.pixel, count, end - 13, r.y + 6, { font: 'bold', color: enough ? ground.good : ground.warn, align: 'right' });
-      drawPixelText(context, art.pixel, fitPixelText(part.name, Math.max(0, r.width - 37 - width), 1, 'body'), r.x + 20, r.y + 6, { color: ground.text });
+      // Beside the pattern there is little room, and a name must not be cut.
+      const lines = uiNeedNameLines(part.name, Math.max(0, r.width - 37 - width));
+      lines.forEach((line, index) => drawPixelText(context, art.pixel, line, r.x + 20, r.y + (lines.length === 1 ? 6 : 1 + index * 10), { color: ground.text }));
     } });
   const quiet = (value: string, tone: 'muted' | 'text' = 'muted', layout?: UiStyle): UiElement => {
     const text = uiText(value, { wrap: true, layout: { alignSelf: 'stretch', ...layout } }); text.setProps({ ink: UI_GROUNDS.smoked[tone] }); return text;
@@ -155,6 +162,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const listFoot = uiFlex({ direction: 'row', gap: 4, alignSelf: 'stretch', shrink: 0 });
   const buttons = [binding, bagButton, place, makeAll, makeOne, forge, back, byHand];
   const show = (element: UiElement, visible: boolean) => element.setStyle({ visible, display: visible ? 'stack' : 'none' });
+  // Only a bench with a pattern has places to lay things on.
+  if (!pattern) show(place, false);
   const row = (children: readonly UiElement[], justify: 'end' | 'start' = 'end') => uiFlex({ direction: 'row', gap: 4, justify, align: 'center', alignSelf: 'stretch', shrink: 0 }, children);
   const patternTitle = uiHeading('Pattern');
   const patternSide = pattern ? uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [patternTitle, pattern.slots]) : null;
@@ -179,8 +188,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       ...(piece.gives.length > 0 ? [quiet(piece.gives.join('\n'))] : [])];
     // A low screen has room for two needs only without the heading, and the lines speak for themselves.
     return [...(shape === 'low' ? [] : [uiHeading('It needs', { icon: 'list' })]), ...piece.needs.map(need), ...(gives.length ? [uiHeading('You get', { icon: 'collect' }), ...gives] : []),
-      // A long reason does not fit on the strip.
-      ...(piece.locked ? [quiet(piece.locked)] : [])];
+      // A long reason does not fit on the strip. Under goods laid out by hand a short one would only stand there twice.
+      ...(piece.locked && (!model.laid || shape !== 'wide' || measurePixelText(piece.locked, 1, 'bold') > PIECE - 32) ? [quiet(piece.locked)] : [])];
   };
   const factsOf = (piece: UiTradeBenchPiece | null): UiElement[] => !piece || piece.unknown ? [] : [
     ...(piece.tradeBook ? [uiFact({ name: `${piece.tradeBook.name} book`, value: `${piece.tradeBook.made} of ${piece.tradeBook.total}` })] : []),
