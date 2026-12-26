@@ -1134,6 +1134,21 @@ export const LiveMapWords = __t.object("LiveMapWords", {
 });
 export type LiveMapWords = __Infer<typeof LiveMapWords>;
 
+export const LockCrack = __t.object("LockCrack", {
+  identity: __t.identity(),
+  lock: __t.string(),
+  cracks: __t.u8(),
+  struckTick: __t.u64(),
+});
+export type LockCrack = __Infer<typeof LockCrack>;
+
+export const LockCrackView = __t.object("LockCrackView", {
+  lock: __t.string(),
+  cracks: __t.u8(),
+  struckTick: __t.u64(),
+});
+export type LockCrackView = __Infer<typeof LockCrackView>;
+
 export const MagicCast = __t.object("MagicCast", {
   id: __t.u64(),
   owner: __t.identity(),
@@ -1635,6 +1650,9 @@ export type OwnLetter = __Infer<typeof OwnLetter>;
 
 export const OwnLetters = __t.object("OwnLetters", {});
 export type OwnLetters = __Infer<typeof OwnLetters>;
+
+export const OwnLockCrack = __t.object("OwnLockCrack", {});
+export type OwnLockCrack = __Infer<typeof OwnLockCrack>;
 
 export const OwnMailChoice = __t.object("OwnMailChoice", {});
 export type OwnMailChoice = __Infer<typeof OwnMailChoice>;
