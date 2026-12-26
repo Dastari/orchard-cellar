@@ -98,6 +98,7 @@ import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, de
 import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { area_pursuit } from './private-answers.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { askForGood, clearGood, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
@@ -4147,7 +4148,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
-  trespass, area_welcome,
+  trespass, area_welcome, area_pursuit,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -27490,14 +27491,18 @@ function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow
   const landing=outdoorRecoveryPosition(ctx,policy,collision,{tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED},campRecoveryAt(activeHearthEncounterDefinitions(contentRegistry(ctx)),
     {spaceId:player.spaceId,tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED}));
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
+  wakeAfterKnockout(ctx,player,tick,policy.spaceId,landing);
+}
+/** Whoever has fallen wakes up somewhere else, with some of their health and all of their things. */
+function wakeAfterKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,spaceId:number,landing:{readonly x:number;readonly y:number}):void {
   pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
-  teleportPlayer(ctx,player,policy.spaceId,landing.x,landing.y);
+  teleportPlayer(ctx,player,spaceId,landing.x,landing.y);
   const stats=advancePlayerStats(ctx,player.identity,tick),resolved=resolvedStatsForRow(ctx,stats,player.identity,tick);
   ctx.db.player_stats.identity.update({...stats,healthCenti:Math.max(1,Math.ceil(resolved.maxHealthCenti*.35)),
     vigourCenti:Math.max(stats.vigourCenti,Math.ceil(resolved.maxVigourCenti*.25)),healthRemainder:0,vigourRemainder:0,regenTick:tick});
   combatRecovery(ctx,player.identity,tick,tick+60n);clearStatuses(ctx.db,player.identity);
-  wakeUnseen(ctx,contentRegistry(ctx),{identity:player.identity,spaceId:policy.spaceId},tick);
+  wakeUnseen(ctx,contentRegistry(ctx),{identity:player.identity,spaceId:spaceId},tick);
   // A knockout slows Vigour recovery for a while. A content pack without the effect
   // must still recover the player, so its absence is not an error here.
   if(runtimeEffectDefinition(contentRegistry(ctx),'winded')!==null)
@@ -33128,6 +33133,20 @@ const townServices: TownServices = {
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
   // Nobody is trusted yet. What raises it comes later, and is asked here.
   trust: () => 0,
+  strike: (ctx, one, from, permille, door) => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, identity = one.identity;
+    if (triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick)) return;
+    const before = advancePlayerStats(ctx, identity, tick), whole = resolvedStatsForRow(ctx, before, identity, tick).maxHealthCenti;
+    noteFight(ctx, identity, tick);
+    // A shield, armour and a step aside help here as in any other fight.
+    const hit = resolveDefendedPlayerHit(ctx, identity, tick, from, Math.round(whole * permille / 1_000));
+    if (hit.damageCenti > 0) cancelFishingCastFor(ctx, identity, tick);
+    // Nobody falls who could not wake up anywhere.
+    const healthCenti = Math.max(door === null ? 1 : 0, before.healthCenti - hit.damageCenti);
+    ctx.db.player_stats.identity.update({ ...before, healthCenti, vigourCenti: hit.vigourCenti, healthRemainder: 0, regenTick: tick });
+    const player = ctx.db.player_position.identity.find(identity);
+    if (healthCenti === 0 && door !== null && player !== null) wakeAfterKnockout(ctx, player, tick, door.spaceId, door);
+  },
   areas: {
     guest: (ctx, identity) => ({
       everywhere: ctx.db.passage_rider.identity.find(identity) !== null,

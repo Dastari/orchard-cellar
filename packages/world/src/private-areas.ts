@@ -1,9 +1,10 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
+  answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, mayBeThere, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
   type AreaGuest, type ContentRegistry, type PrivateAreaDefinition, type TownLawDefinition, type Trespass, type TrespassStage, type Welcome,
 } from '@orchard/sim';
 import { gameHour, second, type TownServices, type TownTick } from './town-law.js';
+import { isPursued } from './private-answers.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -50,6 +51,8 @@ function welcomeNow(ctx: Context, services: AreaServices, registry: ContentRegis
 const rowOf = (identity: Identity, now: Trespass, seenBy: bigint): Row => ({ identity, area: now.area, stage: now.stage, sinceTick: now.sinceTick, dueTick: now.dueTick, asked: now.asked, seenBy });
 const factOf = (row: Row | null): Trespass | null => row === null ? null : { ...row, stage: row.stage as TrespassStage };
 const looksFor = (ctx: Context, identity: Identity): boolean => { const stage = ctx.db.town_sought.identity.find(identity)?.stage; return stage !== undefined && stage !== 'sitting'; };
+/** By the watch, or by the people of the place. */
+const isSought = (ctx: Context, identity: Identity): boolean => looksFor(ctx, identity) || isPursued(ctx, identity);
 
 /** One tick: who is inside, who has gone, whose time is over. It returns everybody who is where they should not be. */
 export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void): readonly Trespasser[] {
@@ -58,16 +61,21 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
   const rule = law.trespass, grace = second(rule.closingSeconds), hour = gameHour(env.calendarTick), hourBefore = gameHour(env.calendarTick > grace ? env.calendarTick - grace : 0n), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
   for (const [index, one] of env.players.entries()) {
     here.add(one.identity.toHexString());
-    const row = ctx.db.trespass.identity.find(one.identity), turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
-    if ((private_ || one.spaceId === TOPSIDE_SPACE_ID) && (turn % WELCOME_TICKS === 0n || ctx.db.area_welcome.identity.find(one.identity) === null)) welcomeNow(ctx, services.areas, registry, one.identity);
+    let row = ctx.db.trespass.identity.find(one.identity);
+    const turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
+    const kept = ctx.db.area_welcome.identity.find(one.identity), before = welcomeOf(kept);
+    if ((private_ || one.spaceId === TOPSIDE_SPACE_ID) && (turn % WELCOME_TICKS === 0n || kept === null)) welcomeNow(ctx, services.areas, registry, one.identity);
     if (row === null ? !private_ || turn % LOOK_TICKS !== 0n : row.stage === 'left' && tick < row.dueTick && (!private_ || turn % LOOK_TICKS !== 0n)) continue;
-    const spot = { ...feetOf(one), deck: private_ && env.up(one) }, known = ctx.db.area_welcome.identity.find(one.identity);
+    const spot = { ...feetOf(one), deck: private_ && env.up(one) };
     const closedFor = (welcome: Welcome) => private_ ? closedAreasAt(registry, regions, spot, hour, welcome) : [];
-    let closed = closedFor(welcomeOf(known));
+    let closed = closedFor(welcomeOf(ctx.db.area_welcome.identity.find(one.identity)));
     // What was kept may be some seconds old. Before anybody becomes a trespasser it is worked out again.
     if (closed.length > 0 && (row === null || row.stage === 'left' || row.stage === 'away' || turn % LOOK_TICKS === 0n)) closed = closedFor(welcomeNow(ctx, services.areas, registry, one.identity));
-    const area = closed.find(({ id }) => id === row?.area) ?? closed[0] ?? null;
-    const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared: area !== null && areaIsOpen(area, hourBefore), seen: false, sought: looksFor(ctx, one.identity), answer: 'guard' });
+    const area = closed.find(({ id }) => id === row?.area) ?? closed[0] ?? null, welcome = welcomeOf(ctx.db.area_welcome.identity.find(one.identity));
+    // A yellow line that turns red under somebody gives them time to go as well.
+    if (row !== null && area !== null && row.stage !== 'closing' && row.stage !== 'struck' && row.stage !== 'left' && answerTo(area, welcome) === 'strike' && answerTo(area, before) !== 'strike') row = null;
+    const spared = area !== null && (areaIsOpen(area, hourBefore) || (kept !== null && (mayBeThere(area, hour, before) || (row === null && answerTo(area, welcome) !== answerTo(area, before)))));
+    const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared, seen: false, sought: isSought(ctx, one.identity), answer: 'guard' });
     if (row?.stage === 'called' && next.row?.stage !== 'called' && area === null) callOff(one.identity);
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
     if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));
@@ -92,10 +100,10 @@ export const minds = (registry: ContentRegistry, area: PrivateAreaDefinition, np
   guard || area.minds === 'anybody' || (area.minds === 'own' && belongs(registry, area, npcId)));
 export const belongs = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint): boolean => area.belongs.some(npc => registry.npcs.get(npc)?.runtimeId === String(npcId));
 /** Somebody who cares is sure of them. It returns what that person says. */
-export function seenInside(ctx: Context, law: TownLawDefinition, tick: bigint, { one, area }: Trespasser, npc: Npc): 'leave' | 'intruder' | null {
-  const row = ctx.db.trespass.identity.find(one.identity), next = stepTrespass(law.trespass, factOf(row), { tick, rate: AUTHORITY_HZ, area: area.id, spared: false, seen: true, sought: looksFor(ctx, one.identity), answer: answerTo(area, welcomeOf(ctx.db.area_welcome.identity.find(one.identity))) });
+export function seenInside(ctx: Context, law: TownLawDefinition, tick: bigint, { one, area }: Trespasser, npc: Npc, guard = false): 'leave' | 'intruder' | 'throwOut' | 'strike' | null {
+  const row = ctx.db.trespass.identity.find(one.identity), next = stepTrespass(law.trespass, factOf(row), { tick, rate: AUTHORITY_HZ, area: area.id, spared: false, seen: true, sought: isSought(ctx, one.identity), answer: guard ? 'guard' : answerTo(area, welcomeOf(ctx.db.area_welcome.identity.find(one.identity))) });
   if (next.row !== null && next.says !== undefined) keep(ctx, rowOf(one.identity, next.row, npc.id));
-  return next.says === 'leave' || next.says === 'intruder' ? next.says : null;
+  return next.says === undefined || next.says === 'closing' ? null : next.says;
 }
 /** Called for being there, and still there. */
 export const isLedOut = (ctx: Context, identity: Identity): boolean => ctx.db.trespass.identity.find(identity)?.stage === 'called';

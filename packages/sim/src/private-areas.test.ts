@@ -65,6 +65,15 @@ describe('where one may be', () => {
     expect(answerTo(area, who({ business: new Set([smith]) }))).toBe('throw_out');
     expect(areaLine('strike')).toBe('red'); expect(areaLine('throw_out')).toBe('yellow'); expect(areaLine('guard')).toBe('yellow');
   });
+  it('knows of somebody without a witness only where one comes in through a door', () => {
+    const mark = (places: readonly object[]) => () => parsePrivateAreaDefinition(written({ places, belongs: ['npc:willow_smith'], withoutWitness: true }));
+    expect(mark([{ space: 'space:willow_smith' }])().withoutWitness).toBe(true);
+    for (const place of [{ region: 'yard' }, { land: [[5, 3, 4]] }, { space: 'space:willow_smith', room: 'smith' }, { space: 'space:willow_smith', area: 'corner' }]) expect(mark([place]), JSON.stringify(place)).toThrow(/door/u);
+    expect(() => parsePrivateAreaDefinition(written({ places: [{ space: 'space:willow_smith' }], withoutWitness: true }))).toThrow(/know/u);
+    const cell = { id: 'space:cell', kind: 'space', portals: [{ fromSpace: 'space:cell', toSpace: 'space:island' }] }, issues = (space: object) => privateAreaIssues([space as never, mark([{ space: 'space:cell' }])()]).map(({ path }) => path);
+    expect(issues(cell)).toContain('withoutWitness'); expect(issues({ ...cell, portals: [...cell.portals, { fromSpace: 'space:island', toSpace: 'space:cell' }] })).not.toContain('withoutWitness');
+    expect(all.filter(({ withoutWitness, answer }) => withoutWitness === true || answer === 'strike'), 'the owner chooses each of them').toEqual([]);
+  });
   it('needs a real step over the line', () => {
     const line = 180 / 16, near = (pixels: number) => ({ spaceId: STORE, x: 20 * TILE_SIZE_FIXED, y: Math.round((line + pixels / 16) * TILE_SIZE_FIXED) });
     expect(privateAreasAt(registry, [], near(2)).length).toBe(1); expect(privateAreasAt(registry, [], near(6)).length).toBe(2);
@@ -141,6 +150,13 @@ describe('what happens there', () => {
     expect(stepTrespass(rule, unseen, now(461, { seen: true }))).toMatchObject({ row: { stage: 'asked', asked: 2 }, says: 'leave' });
   });
   it('counts one time and not two for somebody who goes from one closed area into the next', () => expect(stepTrespass(rule, asked(), now(100, { area: 'private_area:b', seen: true })).row).toMatchObject({ area: 'private_area:b', asked: 1, stage: 'asked' }));
+  it('ends in the answer of the place: a guard, its own people, or an attack without a word before it', () => {
+    const last = asked({ asked: 2, dueTick: 100n, stage: 'unseen' }), says = (answer: TrespassNow['answer'], before: Trespass | null = last) => { const { row, says } = stepTrespass(rule, before, now(500, { seen: true, answer })); return [row?.stage, says]; };
+    expect(says('guard')).toEqual(['called', 'intruder']); expect(says('throw_out')).toEqual(['thrown', 'throwOut']); expect(says('strike')).toEqual(['struck', 'strike']);
+    expect(says('throw_out', null)).toEqual(['asked', 'leave']); expect(says('strike', null)).toEqual(['struck', 'strike']);
+    expect(stepTrespass(rule, null, now(500, { answer: 'strike' })).row?.stage, 'nobody has seen them').toBe('unseen'); expect(stepTrespass(rule, null, now(500, { answer: 'strike', spared: true, seen: true })).row?.stage).toBe('closing');
+    for (const stage of ['thrown', 'struck'] as const) { expect(stepTrespass(rule, { ...last, stage }, now(600, { sought: true, seen: true })).row?.stage).toBe(stage); expect(stepTrespass(rule, { ...last, stage }, now(600)).row?.stage).toBe('unseen'); }
+  });
   it('starts again after it was forgotten', () => { const left = asked({ stage: 'left', dueTick: 500n, asked: 2 }); expect(stepTrespass(rule, left, now(499, { seen: true })).says).toBe('intruder'); expect(stepTrespass(rule, left, now(500, { seen: true }))).toMatchObject({ says: 'leave', row: { asked: 1 } }); });
   it('is what the law of the town says', () => expect(townLawOf(registry)!.trespass).toMatchObject({ askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10 }));
 });
