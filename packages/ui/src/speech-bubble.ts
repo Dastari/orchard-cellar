@@ -1,13 +1,18 @@
 import { drawArt } from './art-density.js';
-import { drawPixelText, type PixelUi } from './pixel-ui.js';
+import { drawPixelText, measurePixelText, type PixelUi } from './pixel-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import { uiAssetFrame, type UiSkin } from './skin.js';
 
-const CELL_WIDTH = 6;
-const LINE_HEIGHT = 9;
+const LINE_HEIGHT = 10;
 const HORIZONTAL_PADDING = 8;
-const VERTICAL_PADDING = 7;
+const TOP_PADDING = 7, BOTTOM_PADDING = 6;
+const MINIMUM_WIDTH = 33;
+// Columns of the drawing: a 24 pixels wide frame in the middle of a 32 pixels wide picture. The light lines of the tail begin in
+// column 8 and end in column 17, so an edge may only be stretched from a column outside of those.
+const FRAME_LEFT = 4, FRAME_RIGHT = 28, CAP = 4, TAIL_LEFT = 8, TAIL_WIDTH = 11, PLAIN_LEFT = 7, PLAIN_RIGHT = 20;
+/** How far a tail stands out of its frame. */
+const TAIL_REACH = 5;
 export const SPEECH_BUBBLE_LIFETIME_MICROS = 6_000_000n;
 
 export type SpeechBubbleDirection = 'down' | 'up' | 'left' | 'right';
@@ -58,16 +63,29 @@ export function wrapSpeechText(text: string, maximumCharacters: number): readonl
   return lines.length > 0 ? lines : [''];
 }
 
+/** The words in as few lines as they need, the lines as even as they can be, and a frame that fits them. */
 export function speechBubbleLayout(
   body: string,
   maximumCharacters = 24,
 ): SpeechBubbleLayout {
-  const lines = wrapSpeechText(body, maximumCharacters);
+  let lines = wrapSpeechText(body, maximumCharacters), widest = widestLine(lines);
+  // A narrower wrap with the same number of lines leaves no single word alone on the last one. No word is broken for it.
+  const longestWord = Math.max(...body.split(/\s+/).map((word) => word.length));
+  for (let maximum = maximumCharacters - 1; maximum >= longestWord && lines.length > 1; maximum -= 1) {
+    const narrower = wrapSpeechText(body, maximum), width = widestLine(narrower);
+    if (narrower.length > lines.length) break;
+    if (width < widest) { lines = narrower; widest = width; }
+  }
+  const width = Math.max(MINIMUM_WIDTH, widest + HORIZONTAL_PADDING * 2);
   return {
     lines,
-    width: Math.max(48, Math.max(...lines.map((line) => line.length)) * CELL_WIDTH + HORIZONTAL_PADDING * 2),
-    height: lines.length * LINE_HEIGHT + VERTICAL_PADDING * 2,
+    // Odd, so that the tail, which is eleven pixels wide, stands exactly in the middle.
+    width: width % 2 === 0 ? width + 1 : width,
+    height: lines.length * LINE_HEIGHT + TOP_PADDING + BOTTOM_PADDING,
   };
+}
+function widestLine(lines: readonly string[]): number {
+  return Math.max(...lines.map((line) => measurePixelText(line)));
 }
 
 /** Intersects the direction to an off-screen speaker with an inset viewport. */
@@ -136,107 +154,72 @@ function bubbleAsset(skin: UiSkin, kind: SpeechBubbleKind): LoadedAsset {
   return skin.speechBubbleBeige;
 }
 
-/** Draws the complete highlighted downward-tail frame as one continuous
- * shape. The tail section replaces (rather than overlays) the lower edge, so
- * its outline remains joined to the bubble exactly as authored. */
-function drawAuthoredDownFrame(
-  context: CanvasRenderingContext2D,
-  asset: LoadedAsset,
-  rect: UiRect,
-): void {
+/** The authored frame stretched to `rect`. With the tail, that replaces (rather than overlays) the lower edge in the
+ * middle, so its outline remains joined to the bubble exactly as authored, and it hangs 5px below the rect. */
+function drawAuthoredFrame(context: CanvasRenderingContext2D, asset: LoadedAsset, rect: UiRect, tailed: boolean): void {
   const frame = uiAssetFrame(asset);
   if (frame === null) return;
-  // The reviewed 24x31 source is centred in its 32x32 generated frame.
-  const sourceX = frame.x + 4;
-  const sourceY = frame.y;
-  const top = 4;
-  const lowerBodyHeight = 5;
-  const middleHeight = Math.max(0, rect.height - top - lowerBodyHeight);
-  const tailLeft = Math.round(rect.x + rect.width / 2) - 4;
-  const tailWidth = 10;
-  const drawBand = (
-    sourceBandY: number,
-    sourceBandHeight: number,
-    targetY: number,
-    targetHeight: number,
-  ): void => {
-    if (targetHeight <= 0) return;
-    const leftFillX = rect.x + 4;
-    const leftFillWidth = Math.max(0, tailLeft - leftFillX);
-    const rightFillX = tailLeft + tailWidth;
-    const rightFillWidth = Math.max(0, rect.x + rect.width - 4 - rightFillX);
-    drawArt(context, asset.image, sourceX, sourceY + sourceBandY, 4, sourceBandHeight,
-      rect.x, targetY, 4, targetHeight);
-    if (leftFillWidth > 0) drawArt(
-      context,
-      asset.image,
-      sourceX + 4,
-      sourceY + sourceBandY,
-      1,
-      sourceBandHeight,
-      leftFillX,
-      targetY,
-      leftFillWidth,
-      targetHeight,
-    );
-    drawArt(context, asset.image, sourceX + 5, sourceY + sourceBandY, tailWidth, sourceBandHeight,
-      tailLeft, targetY, tailWidth, targetHeight);
-    if (rightFillWidth > 0) drawArt(
-      context,
-      asset.image,
-      sourceX + 15,
-      sourceY + sourceBandY,
-      1,
-      sourceBandHeight,
-      rightFillX,
-      targetY,
-      rightFillWidth,
-      targetHeight,
-    );
-    drawArt(context, asset.image, sourceX + 20, sourceY + sourceBandY, 4, sourceBandHeight,
-      rect.x + rect.width - 4, targetY, 4, targetHeight);
+  const { x, width } = rect, right = x + width;
+  const tail = Math.round(x + (width - TAIL_WIDTH) / 2);
+  const band = (from: number, height: number, y: number, stretched = height): void => {
+    if (stretched <= 0) return;
+    const piece = (column: number, wide: number, at: number, across = wide): void => {
+      if (across > 0) drawArt(context, asset.image, frame.x + column, frame.y + from, wide, height, at, y, across, stretched);
+    };
+    piece(FRAME_LEFT, CAP, x);
+    if (tailed) {
+      piece(PLAIN_LEFT, 1, x + CAP, tail - x - CAP);
+      piece(TAIL_LEFT, TAIL_WIDTH, tail);
+      piece(PLAIN_RIGHT, 1, tail + TAIL_WIDTH, right - CAP - tail - TAIL_WIDTH);
+    } else piece(PLAIN_LEFT, 1, x + CAP, width - CAP * 2);
+    piece(FRAME_RIGHT - CAP, CAP, right - CAP);
   };
   context.imageSmoothingEnabled = false;
-  drawBand(0, top, rect.y, top);
-  drawBand(4, 17, rect.y + top, middleHeight);
-  drawBand(21, 10, rect.y + rect.height - lowerBodyHeight, 10);
+  band(0, 4, rect.y);
+  band(4, 17, rect.y + 4, rect.height - 9);
+  band(21, tailed ? 10 : 5, rect.y + rect.height - 5);
 }
 
-/** The authored speech frame for `tone` stretched to `rect`, its tail on the `direction` side (the down tail
- * hangs 5px below the rect). Shared by the kit's world speech so both draw the same bubble. */
-export function drawSpeechBubbleFrame(context: CanvasRenderingContext2D, asset: LoadedAsset, rect: UiRect, direction: SpeechBubbleDirection): void {
-  drawAuthoredFrame(context, asset, rect, direction);
+/** Outline, light line and paper of the drawings, for the tails that have none of their own. */
+const TAIL_COLORS: Readonly<Record<SpeechBubbleTone, readonly [string, string, string]>> = {
+  white: ['#161a2e', '#dbe7ee', '#b3c4d6'],
+  red: ['#2a0a1e', '#ee6a56', '#c0323c'],
+  purple: ['#24103c', '#c97acb', '#93449f'],
+  green: ['#0a2028', '#4fb552', '#1f7a45'],
+  blue: ['#10163c', '#45a9ea', '#2470bd'],
+  yellow: ['#36121a', '#ffd96a', '#f7b636'],
+  beige: ['#26101c', '#f6cb86', '#e0a35c'],
+};
+/** A tail on the upper edge or on a side, where the frame is thin: rows of half a pixel from the tip inwards. */
+function drawThinTail(context: CanvasRenderingContext2D, rect: UiRect, direction: 'up' | 'left' | 'right', tone: SpeechBubbleTone): void {
+  const [outline, light, paper] = TAIL_COLORS[tone];
+  context.save();
+  // The upper edge of the drawing lies half a pixel below the top of its picture.
+  if (direction === 'up') context.translate(rect.x + rect.width / 2, rect.y + .5 - TAIL_REACH);
+  else if (direction === 'left') context.transform(0, 1, 1, 0, rect.x - TAIL_REACH, rect.y + rect.height / 2);
+  else context.transform(0, 1, -1, 0, rect.x + rect.width + TAIL_REACH, rect.y + rect.height / 2);
+  const row = (index: number, half: number, color: string): void => {
+    if (half > 0) { context.fillStyle = color; context.fillRect(-half, index / 2, half * 2, .5); }
+  };
+  // The last three rows open the edge of the frame: outline and two rows of light.
+  for (let index = 0; index < TAIL_REACH * 2 + 3; index += 1) {
+    const half = (index + 1) / 2;
+    if (index < TAIL_REACH * 2) row(index, half, outline);
+    row(index, half - .5, light);
+    row(index, half - 1, paper);
+  }
+  context.restore();
+}
+
+/** The authored speech frame stretched to `rect`, its tail 5px outside of the rect on the `direction` side. The frame itself
+ * always stands upright, with its thick edge below. */
+export function drawSpeechBubbleFrame(context: CanvasRenderingContext2D, asset: LoadedAsset, rect: UiRect, direction: SpeechBubbleDirection, tone: SpeechBubbleTone): void {
+  drawAuthoredFrame(context, asset, rect, direction === 'down');
+  if (direction !== 'down') drawThinTail(context, rect, direction, tone);
 }
 /** Light text on the saturated bubbles, dark ink on the white and beige ones. */
 export function speechBubbleInk(kind: SpeechBubbleKind): string {
   return kind === 'shout' || kind === 'tell' || kind === 'guild' || kind === 'thought' ? '#fff1cf' : '#3f2d25';
-}
-
-function drawAuthoredFrame(
-  context: CanvasRenderingContext2D,
-  asset: LoadedAsset,
-  rect: UiRect,
-  direction: SpeechBubbleDirection,
-): void {
-  if (direction === 'down') {
-    drawAuthoredDownFrame(context, asset, rect);
-    return;
-  }
-  context.save();
-  if (direction === 'up') {
-    context.translate(0, rect.y * 2 + rect.height);
-    context.scale(1, -1);
-    drawAuthoredDownFrame(context, asset, rect);
-  } else if (direction === 'right') {
-    context.translate(rect.x, rect.y + rect.height);
-    context.rotate(-Math.PI / 2);
-    drawAuthoredDownFrame(context, asset, { x: 0, y: 0, width: rect.height, height: rect.width });
-  } else {
-    context.translate(rect.x + rect.width, rect.y);
-    context.rotate(Math.PI / 2);
-    drawAuthoredDownFrame(context, asset, { x: 0, y: 0, width: rect.height, height: rect.width });
-  }
-  context.restore();
 }
 
 export function drawSpeechBubble(
@@ -248,14 +231,10 @@ export function drawSpeechBubble(
   kind: SpeechBubbleKind,
   direction: SpeechBubbleDirection,
 ): void {
-  const asset = bubbleAsset(skin, kind);
-  drawAuthoredFrame(context, asset, rect, direction);
-  layout.lines.forEach((line, index) => drawPixelText(
-    context,
-    fonts,
-    line,
-    rect.x + rect.width / 2,
-    rect.y + VERTICAL_PADDING + index * LINE_HEIGHT,
-    { align: 'center', color: speechBubbleInk(kind) },
-  ));
+  drawSpeechBubbleFrame(context, bubbleAsset(skin, kind), rect, direction, speechBubbleTone(kind));
+  drawSpeechBubbleWords(context, fonts, rect, layout, kind);
+}
+export function drawSpeechBubbleWords(context: CanvasRenderingContext2D, fonts: PixelUi, rect: UiRect, layout: SpeechBubbleLayout, kind: SpeechBubbleKind): void {
+  layout.lines.forEach((line, index) => drawPixelText(context, fonts, line, rect.x + rect.width / 2, rect.y + TOP_PADDING + index * LINE_HEIGHT,
+    { align: 'center', color: speechBubbleInk(kind) }));
 }
