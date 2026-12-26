@@ -36,7 +36,7 @@ export class KnownRecipesMemo {
     for (const trade of before === null ? [] : trades.filter((each) => !before.has(each))) {
       const others = new Set(recipesShownByTrades(registry, new Set([...made].filter((kind) => tradesBegun(registry, new Set([kind])).every((each) => each !== trade)))));
       const fresh = this.view.ids.filter((id) => !learned.has(id) && !others.has(id)).length;
-      if (fresh > 0) this.tell(`${TRADE_NAMES[trade]}: your recipe book shows ${fresh} more ${fresh === 1 ? 'recipe' : 'recipes'}`);
+      if (fresh > 0) this.tell(`${TRADE_NAMES[trade]}: ${fresh} more ${fresh === 1 ? 'recipe stands' : 'recipes stand'} in your list`);
     }
     return this.view;
   }
