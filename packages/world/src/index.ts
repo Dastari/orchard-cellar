@@ -9923,12 +9923,13 @@ export const ownNightShop = spacetimedb.view(
   (view) => ownNightShopRows(view as unknown as WorldReducerContext),
 );
 
-/** The lock the caller works at. */
+/** Pebbles landing near the caller. */
 export const nearLures = spacetimedb.view(
   { name: 'near_lures', public: true }, t.array(nearLureRow),
   (view) => nearLureRows(view as unknown as WorldReducerContext),
 );
 
+/** The lock the caller works at. */
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
   (view) => ownTownLockRows(view as unknown as WorldReducerContext),
@@ -27838,9 +27839,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(watchful&&camp.phase==='active'&&!camp.activated&&hurt&&!near&&tick>=camp.lastNearbyTick+600n){
       camp={...camp,phase:'returning',returnStartedTick:tick};ctx.db.outdoor_encounter.id.update(camp);
     }
-    // Nobody near, and no pebble landed there: a camp at rest needs no step. Whoever still looks for a noise first walks home.
+    // Nobody near, and no pebble or chest to hear: a camp at rest needs no step. Whoever still looks for a noise first walks home.
     if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))
-      &&!watch.clacks.some(place=>place.spaceId===definition.spaceId&&outdoorInsideCamp(definition,place,6))) {
+      &&!watch.campNoises.some(place=>place.spaceId===definition.spaceId&&outdoorInsideCamp(definition,place,place.reach/TILE_SIZE_FIXED))) {
       if(tick<(SLEEPING_CAMPS.get(definition.id)??0n))continue;
       if(campWatchers(ctx,definition,camp.generation,tick).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
     }

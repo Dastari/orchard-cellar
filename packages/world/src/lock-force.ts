@@ -33,7 +33,7 @@ export function strikeLock(ctx: Context, town: TownServices, services: ForceServ
   services.spendVigour(ctx, tool, FORCE_VIGOUR_CENTI, tick);
   const cracks = cracksNow(before, id, tick) + 1, at = goodPoint(lock);
   services.wear(ctx, forceWear(Math.min(cracks, force.blows), force.blows));
-  makeNoiseOf(ctx.db, ctx.sender, { spaceId: position.spaceId, ...at }, force.noiseTiles * TILE_SIZE_FIXED, tick);
+  makeNoiseOf(ctx.db, ctx.sender, { spaceId: position.spaceId, ...at }, force.noiseTiles * TILE_SIZE_FIXED, tick, true);
   ctx.db.player_position.identity.update({ ...position, facing: directionFromAim(at.x - position.x, at.y - position.y) ?? position.facing, actionKind: blowAction('light', true), actionStartedTick: tick });
   // What is open has no cracks any more, or the first blow of the next day would open it.
   const open = cracks >= force.blows, row = { identity: ctx.sender, lock: id, cracks: open ? 0 : cracks, struckTick: tick };
