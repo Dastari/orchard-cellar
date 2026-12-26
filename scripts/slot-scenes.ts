@@ -1,0 +1,36 @@
+import type { Stage, Traveller } from './travel-connected.js';
+
+/** The bar, the bag and the touch controls in the running game, with spells and scrolls that rest by the world's clock. `SLOTS_AT=x,y` is where the player stands. */
+const [x, y] = (process.env['SLOTS_AT'] ?? '394,404').split(',').map(Number) as [number, number], tag = Date.now().toString(36).slice(-4);
+const BAR = [['sword', 1], ['iron_pickaxe', 1], ['iron_axe', 1], null, null, null, ['mend_scroll', 5], ['wisp_scroll', 12], ['apple', 32], null] as const;
+const SPELLS = [['magic_ways_blink|blink', 3], ['magic_wisp_mend|mend', 4], ['magic_wisp_ward|ward', 5]] as const;
+
+async function ready(stage: Stage, name: string, screen: Parameters<Stage['join']>[1], hours: number): Promise<Traveller> {
+  const who = await stage.join(`${name}${tag}`, screen, undefined, screen === 'large' ? page => page.addInitScript(`localStorage.setItem('orchard.interface.size', '3')`) : undefined); await who.look(3); await who.lever('coins', '', 1_234_567); await who.lever('bag', 'staff_orb', 1, 0);
+  for (const [slot, row] of BAR.entries()) if (row) await who.lever('hotbar', row[0], row[1], slot);
+  for (const [slot, [item, count]] of ([['moon_powder', 24], ['wood', 99], ['stone', 64], ['coal', 40], ['iron_ore', 17], ['apple', 8], ['egg', 12], ['calm_scroll', 3], ['iron_hoe', 1], ['watch', 1]] as const).entries()) await who.lever('bag', item, count, slot + 1);
+  for (const [spell, slot] of SPELLS) await who.lever('spell', spell, 1, slot);
+  for (let nth = 0; ; nth += 1) try { await who.to(x, y); break; } catch (error) { if (nth > 8 || !String(error).includes('stale')) throw error; }
+  await who.light(hours); await who.settled(); await stage.sleep(1200); return who;
+}
+/** Presses the key of a spell or a scroll and points at the ground beside the player. */
+async function cast(stage: Stage, who: Traveller, digit: string): Promise<void> { await who.key(digit); await stage.sleep(250); await who.point(1, 1); await stage.sleep(900); }
+
+export const SLOT_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** The bar and the bag by day and at night. */
+  async slots(stage) {
+    for (const [name, hours] of [['day', 12], ['night', 23]] as const) {
+      const who = await ready(stage, name === 'day' ? 'Ada' : 'Bo', 'large', hours); await who.shot(`bar-${name}`);
+      await who.key('KeyI'); await stage.sleep(900); await who.shot(`bag-${name}`); await who.key('Escape');
+    }
+  },
+  /** Three spells and two scrolls that rest at different times, then every quarter of a second for a while. */
+  async rests(stage) {
+    const who = await ready(stage, 'Cy', 'large', 12); for (const digit of ['Digit6', 'Digit5', 'Digit4']) await cast(stage, who, digit);
+    await who.film('rest', Array.from({ length: 48 }, (_, index) => index * 250));
+  },
+  /** The same on a phone, upright and on its side. */
+  async slotsphone(stage) {
+    for (const [name, screen] of [['side', 'phone'], ['tall', 'tall']] as const) { const who = await ready(stage, name === 'side' ? 'Di' : 'Eli', screen, 12); await who.shot(`phone-${name}`); }
+  },
+};
