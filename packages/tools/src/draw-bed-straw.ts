@@ -39,7 +39,7 @@ export function strawMat(seed: number): readonly (readonly number[])[] {
   // Room for the stem, and the dark side of the mat: below and to the right.
   for (let y = 17; y < 22; y++) for (let x = 12; x < 20; x++) if (((x - 15.5) / 4) ** 2 + ((y - 19.2) / 2.2) ** 2 < 1) px[y]![x] = y < 19 ? 1 : 2;
   for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { if (px[y]![x]! < 0) continue;
-    const below = y === 31 || px[y + 1]![x]! < 0, right = x === 31 || px[y]![x + 1]! < 0; if (below && inside(x, y)) px[y]![x] = px[y]![x]! > 3 ? 2 : 1; else if (right && px[y]![x]! > 2) px[y]![x] -= 1; }
+    const below = y === 31 || px[y + 1]![x]! < 0, right = x === 31 || px[y]![x + 1]! < 0; if (below && inside(x, y)) px[y]![x] = px[y]![x]! > 3 ? 2 : 1; else if (right && px[y]![x]! > 2) px[y]![x] = px[y]![x]! - 1; }
   return px;
 }
 
