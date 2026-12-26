@@ -476,9 +476,9 @@ function looksAfter(ctx: Context, law: TownLawDefinition, env: TownTick, registr
     }
   }
   const doubt = ctx.db.npc_doubt.npcId.find(npc.id);
-  // Indoors a doubt is about somebody in the room, and `watchRooms` looks after it.
+  // Indoors a doubt about another place is about somebody in the room, and `watchRooms` looks after it. One about the own place is from waking.
   const mate = doubt === null ? undefined : asleep.find(one => one.spaceId === npc.spaceId && Math.hypot(one.x - doubt.x, one.y - doubt.y) <= TILE_SIZE_FIXED);
-  if (doubt === null || mate === undefined && npc.spaceId !== TOPSIDE_SPACE_ID) return null;
+  if (doubt === null || mate === undefined && npc.spaceId !== TOPSIDE_SPACE_ID && (doubt.x !== npc.x || doubt.y !== npc.y)) return null;
   if (mate === undefined) {
     if (tick >= doubt.dueTick) { ctx.db.npc_doubt.npcId.delete(npc.id); return null; }
     return standing((['down', 'left', 'up', 'right'] as const)[Number((tick + npc.id) / second(1.5) % 4n)]!);
