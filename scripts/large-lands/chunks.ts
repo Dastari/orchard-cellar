@@ -15,6 +15,7 @@ import { landPublication, landTerrain, placedInLand } from './land-chunks.js';
 import { readPlan, wildOfZones, type Box } from './plan.js';
 import { quayContent } from './quay-content.js';
 import { checkQuay, QUAY } from './north-quay.js';
+import { checkShore, checkShoreWindows } from './check-shore.js';
 import { thingsOnLand } from './things.js';
 
 const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
@@ -58,6 +59,8 @@ writeFileSync(join(out, 'land.json'), JSON.stringify(north ?? { width, height, k
 const byHash = new Map(manifest.chunks.map((head, index) => [head.contentHash, blobs[index]!])), runtime = assembleChunkLiveIslandRuntime(manifest, (hash) => byHash.get(hash), registry), counts = new Map<string, number>();
 if (north && runtime.complete) {
   checkQuay(runtime.ground, runtime.water);
+  checkShore(runtime.ground);
+  checkShoreWindows(manifest);
   const names = worldChunkMapRegions(manifest);
   for (const [x, y] of [[QUAY.tileX, QUAY.tileY], [658, 986], [667, 986]] as const) {
     if (mapRegionAt(names, x, y, 'region')?.name !== 'The South Shore') throw Error('Missing South Shore name');

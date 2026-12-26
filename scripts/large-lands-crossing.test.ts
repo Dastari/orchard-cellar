@@ -1,9 +1,12 @@
+import { houseDoors, stepRounds, type WalkingPerson } from '../packages/world/src/people-rounds.js';
+import { site } from '../packages/world/src/resident-route.js';
+import { residentPillow } from '../packages/client/src/gameplay-residents.js';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { selectPacket } from './release-map/northern-packet.js';
 import { expect, it } from 'vitest';
-import { bootstrapContentDefinitions, bootstrapContentRegistry, buildContentRegistry, TILE_SIZE_FIXED as T } from '@orchard/sim';
+import { bootstrapContentDefinitions, bootstrapContentRegistry, buildContentRegistry, roomPlanCollisionForSpace, TILE_SIZE_FIXED as T } from '@orchard/sim';
 import { questOpenWords, questSeals } from '../packages/sim/src/content/quest-letters.js';
 import { knockoutPlaces } from '../packages/sim/src/land-camps.js';
 import { localStanding, standingRules, standingWord } from '../packages/sim/src/local-standing.js';
@@ -50,8 +53,8 @@ it('keeps private stores on their own shore and leaves the public pier and road 
   for (let y = 975; y <= 986; y++) expect(at(1, 658, y)).toEqual([]);
 });
 
-it('only offers sealed errands from the people already at the quay', () => {
-  expect(crossingRows.quests).toHaveLength(2);
+it('only offers sealed errands from residents on the shore', () => {
+  expect(crossingRows.quests).toHaveLength(12);
   for (const { id, giver } of crossingRows.quests) {
     expect(crossingRows.npcs.find(row => row.id === giver)?.questGiver).toContain(id);
     const quest = [...registry.quests.values()].find(row => row.id === id)!;
@@ -94,4 +97,63 @@ it('keeps the quay’s warning local and earns trust by both errands', () => {
   expect(standingWord(rule, known.score)).toBe('Known');
   const friend = localStanding(rule, 3, known, { kind: 'quest', id: crossingRows.quests[1]!.id });
   expect(standingWord(rule, friend.score)).toBe('Friend');
+});
+
+it('keeps the ten other residents and all of their work on shore, covering every hour exactly once', () => {
+  expect(crossingRows.npcs).toHaveLength(13);
+  const jobs = new Set(crossingRows.npcs.map((row) => row.id));
+  expect(jobs.size).toBe(13);
+  for (const person of crossingRows.npcs) {
+    expect(base.npcs.has(person.id as `npc:${string}`)).toBe(false);
+    expect(person.home.spaceId).toBe(1);
+    expect(person.rounds.some((r) => r.act === 'work')).toBe(true);
+    expect(person.rounds.find((r) => r.act === 'sleep')!.spaceId).toBeGreaterThan(1);
+    for (let h = 0; h < 24; h++) {
+      expect(person.rounds.filter(({ from, to }) => (from < to ? h >= from && h < to : h >= from || h < to))).toHaveLength(1);
+    }
+  }
+  for (const area of areas) {
+    expect(area.belongs.length).toBeGreaterThan(0);
+    for (const id of area.belongs) expect(jobs.has(id)).toBe(true);
+  }
+  for (const q of crossingRows.quests) {
+    expect(q.stages!.some(stage => stage.goals.some(goal => goal.kind === 'statistic'))).toBe(false);
+    for (const required of q.prerequisites ?? []) expect(crossingRows.quests.some((quest) => quest.id === required)).toBe(true);
+  }
+});
+
+it('walks from each shore door to a separate pillow and back to the same land in the morning', () => {
+  const doors = houseDoors(registry), pillows = new Set<string>();
+  for (const { id } of crossingRows.npcs) {
+    const npc = registry.npcs.get(id as `npc:${string}`)!;
+    const rest = npc.rounds!.find(row => row.act === 'sleep')!;
+    const bedroom = rest.spaceId!, room = roomPlanCollisionForSpace(registry, bedroom)!;
+    const door = doors(bedroom)!;
+    expect(door.enter.from).toEqual(site(1, npc.home.tileX, npc.home.tileY));
+    const quarters = privateAreasAt(registry, [], door.enter.to);
+    expect(quarters).toHaveLength(1);
+    expect(quarters[0]!.belongs).toContain(id);
+    expect(privateAreasAt(registry, [], door.exit.to)).toEqual([]);
+    let walker: WalkingPerson = { ...door.enter.from, id: BigInt(npc.runtimeId), facing:'down', moving:false, wanderDirection:'stand' };
+    for (const hour of [rest.from, rest.to]) {
+      for (let tick=0n; tick<1500n; ++tick) {
+        const next = stepRounds(npc, walker, {tick,hour,map:room,stride:42,watched:()=>true,doors});
+        if (!next) break;
+        walker = {...walker,...next};
+        if (hour === rest.to && walker.spaceId === 1) break;
+      }
+      if (hour === rest.to) expect(walker).toMatchObject(door.exit.to);
+      else {
+        expect(walker).toMatchObject({ spaceId: bedroom, wanderDirection:'sleep',moving:false });
+        const pillow = residentPillow(registry, bedroom, walker.x*16/T,walker.y*16/T);
+        expect(pillow).not.toBeNull();
+        pillows.add(JSON.stringify([bedroom,pillow]));
+      }
+    }
+  }
+  expect(pillows.size).toBe(13);
+  for (const room of crossingRows.spaces) {
+    expect(base.spaces.has(room.id as `space:${string}`)).toBe(false);
+    for (const item of room.roomPlan.things) expect(registry.recipes.has(item.object.replace('object:', 'recipe:') as `recipe:${string}`),item.object).toBe(true);
+  }
 });
