@@ -62,6 +62,8 @@ export function stepGround(place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, 
 export const DEED_TICKS = 10n;
 /** What hands and feet are doing, as the loudest noise of the moment. */
 export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | 'actionStartedTick'>, running: boolean, tick: bigint): NoiseKind {
+  // A hammer on the anvil and a saw go on for as long as the work does. Needle, spoon and knife are quiet.
+  if (player.actionKind === 'work_hammer' || player.actionKind === 'work_saw') return 'work';
   const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
   if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
   if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
@@ -87,6 +89,11 @@ export interface Watch {
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
+/** What makes a noise and does not stand on the row of the player. Whoever leaves it out hears none of it. */
+export interface LoudDeeds {
+  readonly castsOf?: (identity: Player['identity']) => Iterable<{ readonly release: bigint }>;
+  readonly ridesHorse?: (identity: Player['identity']) => boolean;
+}
 /** Whether somebody speaks a spell: as long as it gathers, and half a second after it goes off. What burns on after that is no voice of theirs. */
 export function casts(rows: Iterable<{ readonly release: bigint }>, tick: bigint): boolean {
   for (const { release } of rows) if (release === 0n || tick < release + DEED_TICKS) return true;
@@ -95,7 +102,7 @@ export function casts(rows: Iterable<{ readonly release: bigint }>, tick: bigint
 
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
 export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null,
-  /** The casts of somebody. Without it nobody here speaks a spell. */ castsOf: (identity: Player['identity']) => Iterable<{ readonly release: bigint }> = () => []): Watch {
+  loud: LoudDeeds = {}): Watch {
   const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
@@ -142,11 +149,11 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     if (seen === undefined) {
       const place = at(player.spaceId)?.place, input = ctx.db.player_input.identity.find(player.identity);
       const hidden = ctx.db.player_cover.identity.find(player.identity), rain = place?.raining === true;
-      const steps = noiseReach(noiseOf(player, input?.sprinting === true, tick), {
-        ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)), rain,
-      });
+      const ground = place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256));
+      const kind = player.moving && loud.ridesHorse?.(player.identity) === true ? 'gallop' : noiseOf(player, input?.sprinting === true, tick);
+      const steps = noiseReach(kind, { ground, rain });
       const rustle = hidden !== null && tick < hidden.rustlesUntil ? noiseReach('rustle', { rain }) : 0;
-      const spell = casts(castsOf(player.identity), tick) ? noiseReach('spell', { rain }) : 0;
+      const spell = casts(loud.castsOf?.(player.identity) ?? [], tick) ? noiseReach('spell', { rain }) : 0;
       known.set(key, seen = { cover: hidden?.cover ?? 0, lit: carriesLight(player), noise: Math.max(steps, rustle, spell) });
     }
     return seen;

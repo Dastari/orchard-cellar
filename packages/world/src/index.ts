@@ -31960,7 +31960,10 @@ export const stepWorld = spacetimedb.reducer(
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit,
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
       };
-    }, identity => ctx.db.magic_cast.by_owner.filter(identity));
+    }, {
+      castsOf: identity => ctx.db.magic_cast.by_owner.filter(identity),
+      ridesHorse: identity => { const mount = mountedNpcFor(ctx, identity); return mount !== null && runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'horse'; },
+    });
     watch.settleCovers();
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);

@@ -108,7 +108,7 @@ export class OthersHeard {
     const ground = from.groundAt(Math.floor(other.x / TILE_SIZE_FIXED), Math.floor(other.y / TILE_SIZE_FIXED), other.deck);
     if (mount === null && track.stride < SWIM_STRIDE && /water|river|sea|ocean/u.test(ground)) return;
     track.stride = 0;
-    const gait: Gait = other.low ? 'low' : ticks > 0 && moved / ticks >= RUN_TILES_PER_TICK ? 'run' : 'walk';
+    const gait: Gait | 'gallop' = mount === 'horse' ? 'gallop' : other.low ? 'low' : ticks > 0 && moved / ticks >= RUN_TILES_PER_TICK ? 'run' : 'walk';
     this.noise(other, from, gait, groundLoudness(ground), { action: 'step', kind: mount ?? ground, gain: mount === null ? .72 : 1.14 });
   }
 

@@ -26,7 +26,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   const position = table<Row>(row => row.identity.toString()), cover = table<Row>(row => row.identity.toString());
   const input = table<Row>(row => row.identity.toString());
   const doubt = table<{ npcId: bigint; seen: boolean; dueTick: bigint }>(row => row.npcId.toString());
-  const lamps: object[] = [], spells = new Map<string, { readonly release: bigint }[]>();
+  const lamps: object[] = [], spells = new Map<string, { readonly release: bigint }[]>(), riders = new Set<string>();
   const ctx = { db: {
     spell_state: { by_space: { filter: () => [] }, id: { find: () => null } }, player_position: { identity: position.index }, player_input: { identity: input.index },
     player_cover: { identity: cover.index, insert: cover.insert }, npc_doubt: { npcId: doubt.index, insert: doubt.insert },
@@ -42,11 +42,11 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
     input.held.set(name, { identity, sprinting: more['running'] === true });
   };
   const tick = (now: bigint, npc?: object) => {
-    const watch = watchTick(ctx, registry, now, [...position.held.values()] as never, () => place, identity => spells.get(identity.toString()) ?? []);
+    const watch = watchTick(ctx, registry, now, [...position.held.values()] as never, () => place, { castsOf: identity => spells.get(identity.toString()) ?? [], ridesHorse: identity => riders.has(identity.toString()) });
     watch.settleCovers();
     return npc === undefined ? null : watch.look({ id: 5n, spaceId: 0, x: tiles(8), y: tiles(8), facing: 'down', ...npc } as never, shy, false);
   };
-  return { add, tick, writes, lamps, spells, position: position.held, cover: cover.held, doubt: doubt.held };
+  return { add, tick, writes, lamps, spells, riders, position: position.held, cover: cover.held, doubt: doubt.held };
 }
 /** Looks on until the animal is sure, and says how many ticks that took. */
 function ticksUntilSure(world: ReturnType<typeof field>, limit = 400): number | null {
@@ -199,6 +199,18 @@ it('hears a spell six tiles away, while it gathers and for a moment after it goe
   expect([mood(5.5, [{ release: 95n }]), mood(5.5, [{ release: 90n }])]).toEqual(['doubt', 'calm']);
   expect(mood(5.5, [gathers], 100n, { raining: true })).toBe('calm');
 });
+it('hears a horse eight tiles away at its one pace, and nothing of a rider who stands', () => {
+  const mood = (distance: number, moving: boolean, rides = true) => {
+    const world = field({ radiance: 0 }); world.add('a', 8, 8 + distance, { moving }); if (rides) world.riders.add('a');
+    return world.tick(100n, { facing: 'up' })?.mood;
+  };
+  // This animal hears half as far again as people do.
+  expect([mood(11, true), mood(13, true), mood(11, false), mood(11, true, false)]).toEqual(['doubt', 'calm', 'calm', 'calm']);
+});
+it('hears a hammer and a saw as long as the work lasts, and no needle', () => {
+  const at = (actionKind: string) => noiseOf({ moving: false, low: false, actionKind, actionStartedTick: 0n }, false, 900n);
+  expect(['work_hammer', 'work_saw', 'work_stitch', 'work_stir', 'work_scrape', 'work_turn'].map(at)).toEqual(['work', 'work', 'still', 'still', 'still', 'still']);
+});
 it('leaves no spell so short that a watcher misses it', () => {
   // A watcher listens every fifth tick; the row of a cast stands while it gathers and at least two ticks after.
   for (const spell of registry.spells.values()) if (spell.spellKind !== 'blink') expect(spell.castTicks + 2, spell.id).toBeGreaterThanOrEqual(LOOK_EVERY_TICKS);
@@ -216,7 +228,7 @@ describe('the world', () => {
     const module = readFileSync(new URL('./watching.ts', import.meta.url), 'utf8');
     for (const name of ['player_cover', 'npc_doubt']) expect(module).toContain(`table({ name: '${name}' }, {`);
   });
-  it('tells the watchers who speaks a spell', () => { expect(source).toContain('}, identity => ctx.db.magic_cast.by_owner.filter(identity));\n    watch.settleCovers();'); });
+  it('tells the watchers who speaks a spell and who rides', () => { expect(source).toContain('castsOf: identity => ctx.db.magic_cast.by_owner.filter(identity),\n      ridesHorse: identity => {'); });
   it('asks for free hands and feet before anybody walks low', () => {
     expect(source).toMatch(/const mayWalkLow = input !== null && !mounted[\s\S]{0,120}!handsOccupiedFor\(ctx, row\.identity\)/u);
     // Taking a thing, a lock and hiding all need somebody who stands still and low, for longer than two seconds.

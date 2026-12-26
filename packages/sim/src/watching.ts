@@ -57,7 +57,7 @@ export const shroudStep = (cover: number): 0 | 1 | 2 | 3 => cover < 30 ? 0 : cov
 export type Gait = 'still' | 'low' | 'walk' | 'run';
 /** Reach in tiles on grass or earth. */
 export const NOISE_TILES = {
-  still: 0, low: 1, walk: 3, run: 6, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
+  still: 0, low: 1, walk: 3, run: 6, gallop: 8, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
   crate: 8, call: 8, quiet_blow: 3, work: 10, fight: 10, shout: 14,
 } as const;
 export type NoiseKind = keyof typeof NOISE_TILES;
@@ -69,7 +69,7 @@ export const STEP_GROUND: Readonly<Record<StepGround, number>> = { soft: 1, boar
 
 /** How far a noise reaches, in fixed units. Rain halves it outdoors. */
 export function noiseReach(kind: NoiseKind, around: { readonly ground?: StepGround; readonly rain?: boolean; readonly mailPieces?: number } = {}): number {
-  const steps = kind === 'low' || kind === 'walk' || kind === 'run';
+  const steps = kind === 'low' || kind === 'walk' || kind === 'run' || kind === 'gallop';
   let tiles: number = NOISE_TILES[kind];
   if (steps) tiles = (tiles + Math.min(2, (around.mailPieces ?? 0) / 2)) * STEP_GROUND[around.ground ?? 'soft'];
   if (around.rain === true) tiles /= 2;

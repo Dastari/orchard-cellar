@@ -49,7 +49,10 @@ describe('the steps of others', () => {
     ears.observe([other({ x: tiles(40) })], ear()); ears.observe([other({ x: tiles(1), authorityTick: 101n })], ear());
     expect(heard).toEqual([]);
   });
-  it('are hooves under a rider', () => { expect(along(2, RUN, { mountOf: () => 'horse' })[0]).toMatchObject({ action: 'step', kind: 'horse' }); });
+  it('are hooves under a rider, eight tiles far', () => {
+    expect(along(7.5, RUN, { mountOf: () => 'horse' })[0]).toMatchObject({ action: 'step', kind: 'horse' });
+    expect(along(8.5, RUN, { mountOf: () => 'horse' })).toEqual([]);
+  });
   it('are silent from somebody who stands', () => { expect(along(1, 0, {}, { moving: false })).toEqual([]); });
 });
 
