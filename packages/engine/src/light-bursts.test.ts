@@ -111,14 +111,15 @@ it('starts anew when another hour comes together with other casters', () => {
   expect(shown).toEqual(anew);
 });
 
-/** Goes through a morning at 60 pictures a second, with a day of so many minutes, and tells how the shadow of one tree moves. */
+/** Sample the same number of frames per degree at each day length. */
 function morningOf(minutes: number, transition: Omit<GeometryTransition, 'clock'>): { most: number; longest: number; swaps: number } {
   let now = 0, ticks = 0, most = 0, longest = 0, still = 0, last: Uint8ClampedArray | null = null;
   const scene = new CelestialReceiverScene(4, undefined, undefined, { ...transition, clock: () => { ticks += .001; return now + ticks; } });
   const tree: DirectionalCaster[] = [{ owner: 1, worldX: 300, worldY: 200, baseHeightSubunits: 0, heightSubunits: 10, footprint: { left: -4, top: -3, right: 4, bottom: 2 }, contact: false }];
   const degree = minutes * 60 / 360 * 1000;
-  for (let frame = 0; frame < degree * 9 / 1000 * 60; frame++) {
-    now += 1000 / 60;
+  const framesPerDegree = 150, frameMs = degree / framesPerDegree;
+  for (let frame = 0; frame < framesPerDegree * 9; frame++) {
+    now += frameMs;
     const clockHours = 8 + now / 60000 / minutes * 24, sky = { ...celestialLightingAtCalendar({ continuousDay: 45 + clockHours / 24, clockHours, lunarProgress: 0, lunarIllumination: 1 }), diffuse: { r: 0, g: 0, b: 0 } };
     // Only the shadow is looked at: the light itself stays as it is at eight.
     const noon = { ...sky, sun: { ...sky.sun, illumination: { r: 255, g: 255, b: 255 } }, moon: { ...sky.moon, intensity: 0, illumination: { r: 0, g: 0, b: 0 } } };
@@ -128,13 +129,13 @@ function morningOf(minutes: number, transition: Omit<GeometryTransition, 'clock'
     last = pixels.slice();
     // The first degrees measure how fast the sun goes.
     if (now < degree * 4) continue;
-    still = change === 0 ? still + 1 : 0; longest = Math.max(longest, still / 60); most = Math.max(most, change / 255);
+    still = change === 0 ? still + 1 : 0; longest = Math.max(longest, still * frameMs / 1000); most = Math.max(most, change / 255);
   }
   return { most, longest, swaps: scene.diagnostics.geometrySwaps };
 }
 
 it('lets shadows glide with the sun, without a jump and without standing still, however long the day is', () => {
-  for (const minutes of [15, 30]) {
+  for (const minutes of [15, 30, 200]) {
     const { most, longest } = morningOf(minutes, GAMEPLAY_GEOMETRY_TRANSITION);
     // No point of the ground gets lighter or darker by more than a sixteenth of the sun at once.
     expect(most, `${minutes} minutes`).toBeLessThan(.07);

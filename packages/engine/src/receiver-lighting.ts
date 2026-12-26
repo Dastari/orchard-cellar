@@ -202,8 +202,8 @@ interface PendingGeometry {
   /** Planes displayed when mask preparation finished; each gets a next target. */
   planes: CoveragePlane[] | null; plane: number; caster: number; cleared: boolean;
 }
-/** No fade is longer than this, in milliseconds. */
-const MOST_GLIDE = 20_000;
+/** A 200-minute day takes about 33 seconds per degree. Still bound a pause or a suspended tab. */
+const MOST_GLIDE = 40_000;
 const EMPTY_CASTERS: readonly DirectionalCaster[] = [];
 
 /** Retain static receiver planes independently of interpolated actor placement.
