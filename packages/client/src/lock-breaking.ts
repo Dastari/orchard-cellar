@@ -55,10 +55,10 @@ export class LockBreaking {
   }
   prompt(view: BreakingView): string | null {
     const at = this.target(view); if (at === null) return null;
-    const { lock, force, cracks } = at, strength = view.strength(), left = force.blows - cracks;
-    // Said before the first blow, not after it.
-    if (strength < force.strength) return `Too strong for you. You need Strength ${force.strength} to break the ${lock.name.toLowerCase()}, and you have ${strength}`;
-    return cracks === 0 ? `[F] Break the ${lock.name.toLowerCase()} open. It is loud` : `[F] Strike again. ${left} more ${left === 1 ? 'blow' : 'blows'}`;
+    const { force, cracks } = at, strength = view.strength(), left = force.blows - cracks;
+    // Said before the first blow, not after it. The hint for the other key stands before this one and names the chest.
+    if (strength < force.strength) return `[F] Too strong for you: Strength ${force.strength}, you have ${strength}`;
+    return cracks === 0 ? '[F] Break it open. It is loud' : `[F] Strike again. ${left} more ${left === 1 ? 'blow' : 'blows'}`;
   }
   /** Strikes once. False when no chest is there to break, so that the key does what it always does. */
   use(view: BreakingView): boolean {

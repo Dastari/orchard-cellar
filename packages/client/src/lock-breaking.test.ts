@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, goodPoint, realDay, townLawOf, type LockCracks } from '@orchard/sim';
 import { crackLines, LockBreaking, SPLINTER_TICKS, type BreakingView } from './lock-breaking.js';
 import type { TownRecord } from './town-law.js';
+import { worldActionPrompt } from './world-action-prompt.js';
 
 const registry = bootstrapContentRegistry(), chest = townLawOf(registry)!.locked.find(({ loot, lock }) => loot !== undefined && lock === 'iron')!, NOW = 1_790_000_000_000_000n;
 function beside(start: Partial<BreakingView> = {}) {
@@ -15,11 +16,13 @@ function beside(start: Partial<BreakingView> = {}) {
 }
 describe('a chest and a great hammer', () => {
   it('says before the first blow what F does and that it is loud, and counts down after it', () => {
-    const it = beside(); expect(it.breaking.prompt(it.view())).toBe(`[F] Break the ${chest.name.toLowerCase()} open. It is loud`);
+    const it = beside(); expect(it.breaking.prompt(it.view())).toBe('[F] Break it open. It is loud');
     it.struck(1, 980n); expect(it.breaking.prompt(it.view())).toBe('[F] Strike again. 2 more blows'); it.struck(2, 980n); expect(it.breaking.prompt(it.view())).toBe('[F] Strike again. 1 more blow');
   });
   it('says what is missing to whoever is too weak, and does not strike', () => {
-    const it = beside(); it.weak(); expect(it.breaking.prompt(it.view())).toContain('You need Strength 12'); expect(it.breaking.prompt(it.view())).toContain('you have 11');
+    const it = beside(); it.weak(); const said = it.breaking.prompt(it.view()); expect(said).toBe('[F] Too strong for you: Strength 12, you have 11');
+    // It is still read where E offers something too.
+    expect(worldActionPrompt('[E] Try the chest', said)).toBe(`[E] Try the chest  ${said}`);
     expect(it.breaking.use(it.view())).toBe(true); expect(it.strike).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
   });
   it('strikes once a second, and leaves the key alone with another tool, from afar, on a horse and at an open chest', () => {
