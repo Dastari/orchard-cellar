@@ -1246,8 +1246,8 @@
     "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
-      "tileX": 29,
-      "tileY": 14
+      "tileX": 21,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -1343,8 +1343,8 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 65530,
-      "tileX": 20,
-      "tileY": 14
+      "tileX": 21,
+      "tileY": 21
     },
     "facing": "down",
     "ai": {
@@ -1531,8 +1531,8 @@
     "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
-      "tileX": 31,
-      "tileY": 14
+      "tileX": 24,
+      "tileY": 21
     },
     "facing": "down",
     "ai": {
@@ -1719,8 +1719,8 @@
     "familyName": "Leman",
     "home": {
       "spaceId": 65524,
-      "tileX": 33,
-      "tileY": 24
+      "tileX": 20,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -1809,8 +1809,8 @@
     "familyName": "Morgen",
     "home": {
       "spaceId": 65521,
-      "tileX": 20,
-      "tileY": 13
+      "tileX": 22,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -1995,8 +1995,8 @@
     "familyName": "Eriksen",
     "home": {
       "spaceId": 65530,
-      "tileX": 22,
-      "tileY": 14
+      "tileX": 23,
+      "tileY": 21
     },
     "facing": "down",
     "ai": {
