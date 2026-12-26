@@ -1,3 +1,0 @@
-- Whoever stands still on the low walk stays low. It used to end after two seconds.
-- The people of Willowharbour see hands on their counter. Before, the counter itself hid whoever took something from it.
-- A guard who is called finds the way from every end of the town, also into the rooms and up to a counter.

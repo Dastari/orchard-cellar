@@ -210,6 +210,7 @@
       "item:cottage_plans",
       "item:river_house_plans",
       "item:rope_walk_plans",
+      "item:tide_house_plans",
       "item:square_house_plans",
       "item:inn_plans",
       "item:smithy_plans",
@@ -740,7 +741,16 @@
       "item:furniture_square_pear_picture",
       "item:furniture_square_tart_counter",
       "item:furniture_square_tile_hearth",
-      "item:furniture_square_town_model"
+      "item:furniture_square_town_model",
+      "item:furniture_tide_blanket_window",
+      "item:furniture_tide_dial",
+      "item:furniture_tide_dinghy_bed",
+      "item:furniture_tide_galley_stove",
+      "item:furniture_tide_goose",
+      "item:furniture_tide_gull_window",
+      "item:furniture_tide_hatch_dining_table",
+      "item:furniture_tide_mug_wall",
+      "item:furniture_tide_thwart_bench"
     ],
     "reducers": [
       "placeHearthFurniture",

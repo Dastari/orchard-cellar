@@ -1,3 +1,0 @@
-- **Ten children live in Willowharbour.** From three in the afternoon until eight in the evening they are outside: on the quay with the gulls, on a post beside the boats, at the well, under the big trees, in the orchard. They run, sit, talk and hop about, and each of them has a face, clothes and words of their own.
-- At eight they run home, each to their own house and their own bed. Look for them after dark, and you find them asleep.
-- Nothing ever happens to a child. Nobody can hurt one or take anything from one, and no enemy ever sees one.

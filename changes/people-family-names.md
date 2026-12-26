@@ -1,2 +1,0 @@
-- Select somebody in town and the frame tells you their full name: Nell Swigg, Mara Versluijs, Fin Profett. Above their heads everybody keeps the name people call them.
-- For authors: a person can have a family name. A text says it with `{family:npc:…}`, and the page of names in Cellar Studio renames a whole family in one step.

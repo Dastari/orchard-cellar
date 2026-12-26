@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_raven_wraps",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....001100.....",
+        "....02344320....",
+        "....05346370....",
+        "....89999998....",
+        "....8aab9ab8....",
+        "...8caab9abd8...",
+        "..889eab9ea988..",
+        ".8fa3fabca73cc8.",
+        "8fd88f788f788cc8",
+        "8c8.8ea88aa8.8c8",
+        "8a8.8eb88ca8.858",
+        "28..8f788f78..58",
+        "28..8aa88fa8..88",
+        "8...8ab88ea8...8",
+        "....8ff88fg8....",
+        ".....88..88....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#2a1626",
+    "2": "#f2dcfd",
+    "3": "#2a1448",
+    "4": "#fff3d6",
+    "5": "#d0a0ec",
+    "6": "#c3a17c",
+    "7": "#7341a4",
+    "8": "#090814",
+    "9": "#0f0e1e",
+    "a": "#50536c",
+    "b": "#33344e",
+    "c": "#b3b8c4",
+    "d": "#1e1e34",
+    "e": "#7b8094",
+    "f": "#a068cc",
+    "g": "#4a2678"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_wraps.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_wraps.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
