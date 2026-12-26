@@ -21,6 +21,7 @@ import {
   type LootDrop,
   type Modifier,
 } from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { legacySlotCellTable, playerCellDependencies, type LegacySlotRow } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -74,9 +75,10 @@ function fixture(options: {
     world_clock: { id: { find: () => clock } },
     player_container_cell: legacySlotCellTable(new Map([[0, selected]]), sender),
     world_resource: { id: { find: () => pool, update: () => { writes.push('pool'); } } },
-    world_seed: { id: { find: () => ({ seed: 123 }) } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 123 }) } },
   } };
   const dependencies = {
+    chance, chanceNumber,
     ...playerCellDependencies, selectedSlotCell,
     SenderError: Error,
     requireAuthorizedSender: () => { if (!state.authorized) throw new Error('unauthorized'); },

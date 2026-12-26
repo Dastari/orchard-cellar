@@ -23,7 +23,7 @@ function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProf
   const played = new Map(rows.map(row => [row.id, row])), content = bootstrapContentRegistry();
   const balances = new Map<string, unknown>([...content.balances, ['balance:travel_walk_permille', { value: walk }]]);
   const registry = { ...content, balances, combatAbilities: played } as unknown as ContentRegistry;
-  const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id'), spell_state: table('id') };
+  const db = { chance_key: { id: { find: () => null } }, enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id'), spell_state: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
   db.player_position.insert(player as Row);
   db.world_npc.insert({ id: 5n, health: 100, x: 0, y: 0, homeX: 0, homeY: 0, spaceId: 0, chunkX: 0, chunkY: 0, facing: 'down', moving: false, wanderDirection: 'alert' });

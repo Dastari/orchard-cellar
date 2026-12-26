@@ -1,3 +1,4 @@
+import { chance, chanceNumber } from './chance.js';
 import * as campChanges from './camp-changes.js';
 import * as decks from './decks.js';
 import {readFileSync} from 'node:fs';
@@ -62,7 +63,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const scoped=()=>({by_chunk:{filter:(scope:unknown)=>{scopeQueries.push(scope);return [];}}});
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
-    membership:table('identity'),world_seed:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
+    membership:table('identity'),world_seed:table('id'),chance_key:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
     inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable(),
     player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),enemy_fight:table('npcId'),player_skill_track:effectTable(),player_container_cell:{by_identity:{filter:()=>[]}},enemy_patch:table('id'),spell_state:table('id'),world_placeable:scoped()};
   const sender=Identity.fromString('a'.repeat(64));
@@ -73,7 +74,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
+  const api=production({...sim,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},mapThingsNear:()=>[],
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},

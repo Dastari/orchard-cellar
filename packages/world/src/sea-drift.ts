@@ -1,3 +1,4 @@
+import { chance, type ChanceDb } from './chance.js';
 import { table, t } from 'spacetimedb/server';
 import { rollLoot, runtimeMaxStack, type CollisionMap, type ContentRegistry } from '@orchard/sim';
 import { positionCollides } from '@orchard/sim/movement';
@@ -17,7 +18,7 @@ export const sea_drift = table({ name: 'sea_drift', public: true, indexes: [{ ac
   id: t.u64().primaryKey().autoInc(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(), x: t.i32(), y: t.i32(),
   kind: t.string(), /** Dives left in a wreck; 1 for goods. */ left: t.u8(), sinksAtTick: t.u64(), /** When the crew beside a wreck comes up next; 0 while nobody dives. */ diveTick: t.u64(),
 });
-type Db = Pick<WorldReducerContext['db'], 'sea_drift' | 'ship_outfit' | 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'>;
+type Db = Pick<WorldReducerContext['db'], 'sea_drift' | 'ship_outfit' | 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'> & ChanceDb;
 interface Boat { readonly id: bigint; readonly kind: string }
 interface Place { readonly spaceId: number; readonly x: number; readonly y: number }
 export interface SeaHour { readonly weather: WeatherMode; readonly calendarTick: bigint; readonly tick: bigint }
@@ -43,7 +44,7 @@ function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly
 export function sailPastDrift(db: Db, registry: ContentRegistry, boat: Boat, beam: number, state: Pick<Sailing, 'x' | 'y' | 'heading' | 'speed'>, from: Place, water: CollisionMap, { weather, calendarTick, tick }: SeaHour): void {
   const sea = seaOf(registry, from.spaceId);
   if (sea === null) return;
-  const seed = ['sea.drift', boat.id, tick] as const, room = db.ship_hold.boatId.find(boat.id);
+  const seed = chance(db, ['sea.drift', boat.id, tick]), room = db.ship_hold.boatId.find(boat.id);
   for (const row of [...db.sea_drift.by_space.filter(from.spaceId)]) {
     if (row.sinksAtTick <= tick) { db.sea_drift.id.delete(row.id); continue; }
     if (room === null || !driftInReach(row.kind, state, beam, row)) continue;

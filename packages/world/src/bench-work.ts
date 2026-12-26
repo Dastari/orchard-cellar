@@ -1,7 +1,8 @@
+import { chance } from './chance.js';
 import {
   BENCH_SHOWS_END_TICKS, BENCH_STATE, BENCH_WORK_REACH, benchLuck, benchMotion, benchWorkTerms, craftingStationWithinReach, lastGrade, LIQUOR_TAG, luckyRecipe,
   madeLabel, makePiece, itemContainerContentResolver, placeableObjectDefinition, quickMoveItemStack, recipeIngredientStacks, soakedGrade, SOAKED_TAG, soakGrades, soakPlaces, soakState, statelessRoll, takeGoods, TILE_SIZE_FIXED,
-  type BenchLook, type CarriedContainers, type ContentRegistry, type RecipeDefinition, type SoakPlace,
+  type BenchLook, type CarriedContainers, type ContentRegistry, type RecipeDefinition, type SkillCheckSeedPart, type SoakPlace,
 } from '@orchard/sim';
 import { SenderError, table, t } from 'spacetimedb/server';
 
@@ -119,7 +120,7 @@ function finishPiece(deps: BenchWorkDependencies, ctx: WorldReducerContext, row:
   deps.as(ctx, row.identity);
   const ranks = deps.ranks(ctx, row.identity), terms = benchWorkTerms(registry, recipe, ranks), content = itemContainerContentResolver(registry), { carried, keep } = deps.carried(ctx);
   let throws = 0;
-  const lucky = luckyRecipe(recipe, benchLuck(terms, () => statelessRoll([row.identity.toHexString(), row.recipeId, now.toString(), throws++, 'bench.luck'], 100)));
+  const lucky = luckyRecipe(recipe, benchLuck(terms, () => statelessRoll(chance(ctx.db, [row.identity.toHexString(), row.recipeId, now.toString(), throws++, 'bench.luck']), 100)));
   let came = lucky, piece = makePiece(carried, lucky, content, registry, ranks);
   // Without room for the extra one, the ordinary piece still goes in the bag.
   if (!piece.ok && lucky !== recipe) { came = recipe; piece = makePiece(carried, recipe, content, registry, ranks); }
@@ -191,7 +192,7 @@ export function takeFromVat(deps: BenchWorkDependencies, ctx: WorldReducerContex
   const hide = tagged(SOAKED_TAG), jug = tagged(LIQUOR_TAG), back = place.liquor - (grade?.liquor ?? 0);
   // The dice were thrown when the hide went in, so taking it out twice changes nothing.
   const lucky = grade !== null && benchLuck({ ...benchWorkTerms(registry, grade.recipe, deps.ranks(ctx, ctx.sender)), spare: [] },
-    () => statelessRoll([ctx.sender.toHexString(), placeableId.toString(), index, place.since, 'vat.luck'], 100)).extra > 0;
+    () => statelessRoll(chance(ctx.db, [ctx.sender.toHexString(), placeableId.toString(), index, place.since, 'vat.luck']), 100)).extra > 0;
   const label = grade === null ? undefined : madeLabel(registry, grade.recipe, [], deps.ranks(ctx, ctx.sender)), named = label === undefined ? {} : { label };
   const filled = (extra: number): CarriedContainers | null => {
     let after = carried;
@@ -213,7 +214,7 @@ export function takeFromVat(deps: BenchWorkDependencies, ctx: WorldReducerContex
 }
 
 /** How the pieces of one order come out, each with its own dice. */
-export function piecesOf(registry: ContentRegistry, recipe: RecipeDefinition, ranks: Readonly<Record<string, number>>, seed: readonly string[]): () => RecipeDefinition {
+export function piecesOf(registry: ContentRegistry, recipe: RecipeDefinition, ranks: Readonly<Record<string, number>>, seed: readonly SkillCheckSeedPart[]): () => RecipeDefinition {
   const terms = benchWorkTerms(registry, recipe, ranks);
   let throws = 0;
   return () => luckyRecipe(recipe, benchLuck(terms, () => statelessRoll([...seed, throws++, 'bench.luck'], 100)));
