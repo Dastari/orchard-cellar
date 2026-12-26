@@ -110,6 +110,10 @@ describe('inside', () => {
     set(record({ area: back.id, stage: 'asked', seenBy: 8n, dueTick: 1500n })); expect(areas.sign(view({ tick: 1300 }))).toMatchObject({ says: 'Somebody sees you. Please leave', left: 1 });
     set(record({ area: back.id, stage: 'called', seenBy: 7n })); expect(areas.sign(view())).toMatchObject({ says: 'A guard is looking for you', seen: true });
   });
+  it('silences the everyday words of the people round one, from the moment somebody has seen one until it is over', () => {
+    const { areas, set } = screen(undefined), at = (stage: string) => { set(record({ area: back.id, stage })); return areas.noticed(); };
+    expect(areas.noticed()).toBe(false); expect(['asked', 'called', 'thrown', 'struck'].map(at)).toEqual([true, true, true, true]); expect(['unseen', 'closing', 'left', 'away', ''].map(at)).toEqual([false, false, false, false, false]);
+  });
   it('tells whoever was inside at closing time to go, and that is no accusation', () => {
     const { areas, set } = screen(record({ area: shop.id, stage: 'closing', dueTick: 1300n })); expect(areas.sign(view({ hour: NIGHT }))).toEqual({ kind: 'asked', place: `Closed: ${shop.name}`, says: 'They are closing. Time to go', seen: false, left: 1 });
     set(record({ area: back.id, stage: 'closing', dueTick: 1400n })); expect(areas.sign(view())!.says).toBe('Time to go');
