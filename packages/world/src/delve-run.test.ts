@@ -67,6 +67,20 @@ function delve(names: readonly string[], chart = '', ground = '') {
 }
 
 describe('a run of several through the Delve', () => {
+  it('lets through a door from as far as the game offers it, and no farther', () => {
+    for (const [away, opens] of [[2, true], [2.4, true], [2.5, true], [2.6, false]] as const) {
+      const f = delve(['ada']), ada = f.people[0]!; f.set({ phase: 'doors' }); (f.services as unknown as { insertRogueExits: (ctx: unknown, run: Row) => void }).insertRogueExits(null, f.run());
+      const exit = [...f.db.rogue_room_exit.rows.values()].find(row => row['destinationKind'] !== 'home')!;
+      f.stand(ada, exit['tileX'] as number, (exit['tileY'] as number) + away - .2); // stand() puts the feet at .7 of a tile, a door is measured from its middle
+      const go = (): boolean => throughDelveDoor(f.ctxOf(ada), f.services, exit['slot'] as number);
+      if (opens) { expect(go(), `${away} tiles away`).toBe(true); expect(f.run()['roomNumber']).toBe(1); } else expect(go).toThrow('descent_door_out_of_range');
+    }
+    // The offer of the game is measured by the same number, for the words on the ground and for the sign over the door.
+    const client = readFileSync(new URL('../../client/src/overworld-main.ts', import.meta.url), 'utf8');
+    expect(client).toMatch(/dx \* dx \+ dy \* dy <= ROGUE_DOOR_REACH_FIXED \*\* 2\) candidates\.push\(\{\s*kind: 'rogue_door'/u);
+    expect(client).toContain('near(exit.tileX, exit.tileY, ROGUE_DOOR_REACH_FIXED / TILE_SIZE_FIXED)');
+  });
+
   it('brings friends to the one who waits at the fire, and takes one chart for all of them', () => {
     const f = delve(['ada', 'ben', 'cas'], 'ice');
     expect(f.db.rogue_run.rows.size).toBe(1); expect(f.db.delve_member.rows.size).toBe(3); expect(f.removed).toEqual(['delve_chart_ice']);

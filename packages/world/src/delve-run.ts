@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
+  AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_DOOR_REACH_FIXED, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
   delveBlocked, delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveSealsLit, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrick, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
   generateDelveExits, generateDelveRoom, generateDelveWave, isDelveRoomKind, isDelveTrap, playerHitboxBounds, rollLoot, tileTargetWithinFixedReach,
   useDelveFixture as turnFixture, writeDelveMarks, type DelveRoomKind, type DelveRoomNow, type RogueTilePoint,
@@ -232,7 +232,7 @@ export function throughDelveDoor(ctx: Context, s: DelveServices, slot: number): 
   const { run, state, tick } = requireRun(ctx, s), position = ctx.db.player_position.identity.find(ctx.sender);
   const exit = ctx.db.rogue_room_exit.id.find(`${run.id}:${run.roomNumber}:${slot}`);
   if (run.phase !== 'doors' || exit === null || position === null || position.spaceId !== run.spaceId) throw new SenderError('descent_door_not_ready');
-  if (!tileTargetWithinFixedReach(position.x, position.y, exit, 2 * TILE)) throw new SenderError('descent_door_out_of_range');
+  if (!tileTargetWithinFixedReach(position.x, position.y, exit, ROGUE_DOOR_REACH_FIXED)) throw new SenderError('descent_door_out_of_range');
   // The way home is for whoever goes through it. The others decide for themselves.
   if (exit.destinationKind === 'home') { leaveDelve(ctx, s, run, ctx.sender); return true; }
   const far = presentOf(ctx, run.id).some(({ identity }) => {
