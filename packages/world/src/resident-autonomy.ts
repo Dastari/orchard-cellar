@@ -43,6 +43,7 @@ export type ResidentPurchase = {
   npcId: bigint;
   tick: number;
   activity: 'meal' | 'drink';
+  urgent: boolean;
   destination: Site;
 };
 export type SocialPeer = Site & {
@@ -99,7 +100,7 @@ export interface ResidentHooks {
   /** Cross-island ferry network used for off-duty enterprise commutes and return paths. */
   ferry?: ResidentFerryCrossing | null;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
-  canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
+  canBuy?: (npcId: bigint, activity: 'meal' | 'drink', urgent: boolean) => boolean;
   consume?: (
     request: ResidentPurchase,
   ) => { consumed: true; receipt: string } | { consumed: false; reason: string };
@@ -334,6 +335,7 @@ export function settleAttendance(
         npcId,
         tick,
         activity: action,
+        urgent: p.urgent.includes(routines[action][0]),
         destination,
       });
       if (!result?.consumed || !result.receipt)
@@ -523,7 +525,7 @@ export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: A
     // Visits wait until a break or the end of the shift.
     if (n === 'purpose' || n === 'belonging' || n === 'enjoyment') return false;
     if (n !== 'satiety' && n !== 'hydration') return true;
-    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
+    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink', true) ?? true);
   });
 }
 
@@ -651,18 +653,18 @@ export function chooseTrip(
     service: [post],
     visit,
   };
+  const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   const available = (id: Activity) =>
     (a.retry[id] ?? 0) <= p.tick &&
     destinations[id]?.length &&
     (id !== 'care' || careAvailable(p, hooks, npc.id, a)) &&
-    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
+    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id, needed(id)) ?? true));
   const exposed = hooks.raining || hooks.cold;
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
   if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id, a)) choices.unshift('service');
-  const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   // A remote post can be several game hours from a dining place. Allow
   // the walk back before the urgent threshold, with the same purchase gate.
   const commute = (id: Activity) =>

@@ -429,6 +429,23 @@
           "ticks": 70
         }
       }
+    },
+    "force": {
+      "iron": {
+        "strength": 12,
+        "blows": 3,
+        "noiseTiles": 10
+      },
+      "brass": {
+        "strength": 15,
+        "blows": 5,
+        "noiseTiles": 12
+      },
+      "steel": {
+        "strength": 18,
+        "blows": 8,
+        "noiseTiles": 14
+      }
     }
   },
   {

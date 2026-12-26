@@ -1,0 +1,1 @@
+In winter, one helping of hay now lasts an animal the whole day, even on longer days. Villagers who urgently need food or water can have a plain meal or drink when neither they nor a neighbour can pay.
