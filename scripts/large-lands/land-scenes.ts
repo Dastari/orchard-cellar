@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { questSeals, sealQuest } from '../../packages/sim/src/content/quest-letters.js';
 import { readQuestFolder } from '../quest-letters.js';
+import { shoreTrial } from './shore-trial.js';
 import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, dayProgressAtClockTime } from '../../packages/sim/src/index.js';
 import type { WorldChunkManifest } from '../../packages/sim/src/world-chunk.js';
 import type { Stage, Traveller } from '../travel-connected.js';
@@ -16,6 +17,7 @@ async function stands(stage: Stage, who: Traveller, x: number, y: number): Promi
 }
 
 export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  'shore-trial': shoreTrial,
   /** Run on both sides of land-publish. Count all fetched squares from a fresh
    * browser through arrival, then leave one islander in play for the tick log. */
   async 'land-willow'(stage) {
@@ -75,22 +77,25 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
   async 'land-publish'(stage) {
     const registry = bootstrapContentRegistry();
     const letters = process.env['LAND_LETTERS'];
-    if ([...registry.quests.values()].some(q => q.giver.startsWith('npc:shore_'))) {
+    const staged = [...registry.quests.values()].filter(q => q.giver.startsWith('npc:shore_'));
+    if (staged.length) {
       if (!letters) throw Error('LAND_LETTERS must name the private shore quest folder');
       const privateQuests = await readQuestFolder(letters);
-      const rows = [...registry.quests.values()].filter(q => q.giver.startsWith('npc:shore_')).map(q => {
+      const rows = staged.map(q => {
         const written = privateQuests.find(other => other.id === q.id);
         if (!written || !questSeals(q).includes(sealQuest(written)!.letters.seal)) throw Error('shore letters do not match');
         return { kind: 'quest', json: JSON.stringify(written) };
       });
-      if (rows.length !== 2) throw Error('missing shore errands');
       await stage.keepLetters(JSON.stringify(rows));
     }
     const from = folder(), manifestJson = await readFile(join(from, 'manifest.json'), 'utf8'), manifest = JSON.parse(manifestJson) as WorldChunkManifest, { reducers, procedures } = stage.owner.world.connection, own = join(stage.chunkDir, String(manifest.spaceId)); await mkdir(own, { recursive: true });
     for (let at = 0; at < manifest.chunks.length; at += 8) await Promise.all(manifest.chunks.slice(at, at + 8).map(async ({ contentHash }) => { const file = join(from, `${contentHash}.bin`); await reducers.stageWorldChunkBlob({ bytes: new Uint8Array(await readFile(file)) }); await cp(file, join(own, `${contentHash}.bin`)); }));
     const pictures = join(from, 'pictures'), painted = (await readdir(pictures).catch(() => [])).filter((name) => /^[0-9a-f]{64}\.png$/u.test(name));
     for (let at = 0; at < painted.length; at += 32) await reducers.stageTerrainPictures({ pictures: await Promise.all(painted.slice(at, at + 32).map(async (name) => new Uint8Array(await readFile(join(pictures, name))))) });
-    const began = Date.now(), { contentHash } = [...stage.owner.db.worldChunkShadow.iter()].find((row) => row.spaceId === 0n)!;
+    // A correction to the residents can postdate the island's shadow.
+    const head = [...stage.owner.db.contentHead.iter()].find(row => row.packId === 'live');
+    const contentHash = head?.contentHash ?? registry.contentHash;
+    const began = Date.now();
     await procedures.publishLandChunks({ manifestJson, contentHash, expectedRevision: revisionOf(stage) }); console.log(`published in ${Date.now() - began} ms`);
     for (const name of painted) for (const place of ['0', '1']) await cp(join(pictures, name), join(stage.chunkDir, place, name.replace('.png', '.bin')));
   },

@@ -50,8 +50,8 @@ it('keeps private stores on their own shore and leaves the public pier and road 
   for (let y = 975; y <= 986; y++) expect(at(1, 658, y)).toEqual([]);
 });
 
-it('only offers sealed errands from the people already at the quay', () => {
-  expect(crossingRows.quests).toHaveLength(2);
+it('only offers sealed errands from residents on the shore', () => {
+  expect(crossingRows.quests).toHaveLength(12);
   for (const { id, giver } of crossingRows.quests) {
     expect(crossingRows.npcs.find(row => row.id === giver)?.questGiver).toContain(id);
     const quest = [...registry.quests.values()].find(row => row.id === id)!;
@@ -94,4 +94,27 @@ it('keeps the quay’s warning local and earns trust by both errands', () => {
   expect(standingWord(rule, known.score)).toBe('Known');
   const friend = localStanding(rule, 3, known, { kind: 'quest', id: crossingRows.quests[1]!.id });
   expect(standingWord(rule, friend.score)).toBe('Friend');
+});
+
+it('keeps the ten other residents and all of their work on shore, covering every hour exactly once', () => {
+  expect(crossingRows.npcs).toHaveLength(13);
+  const jobs = new Set(crossingRows.npcs.map((row) => row.id));
+  expect(jobs.size).toBe(13);
+  for (const person of crossingRows.npcs) {
+    expect(base.npcs.has(person.id as `npc:${string}`)).toBe(false);
+    expect(person.home.spaceId).toBe(1);
+    expect(person.rounds.some((r) => r.act === 'work')).toBe(true);
+    expect(person.rounds.find((r) => r.act === 'sleep')!.stops[0]).toMatchObject({ tileX: person.home.tileX, tileY: person.home.tileY });
+    for (let h = 0; h < 24; h++) {
+      expect(person.rounds.filter(({ from, to }) => (from < to ? h >= from && h < to : h >= from || h < to))).toHaveLength(1);
+    }
+  }
+  for (const area of areas) {
+    expect(area.belongs.length).toBeGreaterThan(0);
+    for (const id of area.belongs) expect(jobs.has(id)).toBe(true);
+  }
+  for (const q of crossingRows.quests) {
+    expect(q.stages!.some(stage => stage.goals.some(goal => goal.kind === 'statistic'))).toBe(false);
+    for (const required of q.prerequisites ?? []) expect(crossingRows.quests.some((quest) => quest.id === required)).toBe(true);
+  }
 });
