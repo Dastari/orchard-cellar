@@ -60,7 +60,7 @@ describe('the sign over the own head', () => {
   });
   it('says with waves and in words how far one is heard', () => {
     const said = (count: number) => { const sign = ownSign({ low: true, shroud: 1 }, tiles(count), () => true)!; return [sign.waves, sign.label]; };
-    expect([0, .5, 1.6, 4, 10].map(said)).toEqual([[0, 'Harder to see, not to be heard'], [1, 'Harder to see, heard 1 tile away'], [1, 'Harder to see, heard 2 tiles away'],
+    expect([0, .5, 1.6, 4, 10].map(said)).toEqual([[0, 'Harder to see, not to be heard'], [1, 'Harder to see, heard 0.5 tiles away'], [1, 'Harder to see, heard 1.6 tiles away'],
       [2, 'Harder to see, heard 4 tiles away'], [3, 'Harder to see, heard 10 tiles away']]);
   });
   it('comes up by itself after a loud deed', () => { expect(ownSign({ low: false, shroud: 0 }, tiles(10, true), () => true)).toEqual({ icon: 'watch_eye_0', waves: 3, label: 'Plain to see, heard 10 tiles away' }); });

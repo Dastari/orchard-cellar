@@ -13,7 +13,7 @@ const shy = { sightTiles: 6, sightDegrees: 240, hearingPermille: 1_500 };
 const DAY = skyRadiance(authorityTickAtDayProgress(0n, .25));
 
 /** A flat square of grass with the tables the watching reads, and a count of everything it writes. */
-function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'], decks = undefined as WatchedPlace['collision']['decks'], carried = undefined as WatchedPlace['carried'] } = {}) {
+function field({ paintedGround = undefined as WatchedPlace['paintedGround'], radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'], decks = undefined as WatchedPlace['collision']['decks'], carried = undefined as WatchedPlace['carried'] } = {}) {
   const writes = vi.fn();
   const table = <Row extends object>(key: (row: Row) => string, rows: Row[] = []) => {
     const held = new Map(rows.map(row => [key(row), row]));
@@ -36,7 +36,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   } } as never;
   const grid = new Uint8Array(32 * 32);
   for (const tile of blocked) grid[tile] = 1;
-  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow', ...(carried === undefined ? {} : { carried }) };
+  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow', ...(paintedGround && { paintedGround }), ...(carried === undefined ? {} : { carried }) };
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
     const identity: { toString: () => string } = { toString: () => name, toHexString: () => name, isEqual: (other: object) => other.toString() === name } as never;
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
@@ -280,6 +280,20 @@ it('leaves no spell so short that a watcher misses it', () => {
   // A watcher listens every fifth tick; the row of a cast stands while it gathers and at least two ticks after.
   for (const spell of registry.spells.values()) if (spell.spellKind !== 'blink') expect(spell.castTicks + 2, spell.id).toBeGreaterThanOrEqual(LOOK_EVERY_TICKS);
 });
+it('listens at the feet across a painted edge, at the reach of each recording', () => {
+  for (const surface of [...MAP_BIOME_IDS, ...FARM_LAND_GROUNDS, 'wood', 'boardwalk', 'carpet', 'oak_bridge', 'stone_bridge', 'stone']) {
+    const { ground } = footstep(surface);
+    const reach = noiseReach('low', { ground }) * shy.hearingPermille / 1_000;
+    for (const offset of [-1, 1]) {
+      const world = field({ paintedGround: (_, y) => y === 7 ? ground : undefined });
+      world.add('a', 8, 8, { moving: true, low: true });
+      // Behind the watcher, so sight cannot help it.
+      const result = world.tick(100n, { y: tiles(8) + reach + offset });
+      expect(result?.mood, surface).toBe(offset < 0 ? 'doubt' : 'calm');
+    }
+  }
+});
+
 it('knows the ground by its biome, and boards indoors', () => {
   for (const biome of [...MAP_BIOME_IDS, ...FARM_LAND_GROUNDS]) {
     expect(stepGround({ biomeAt: () => biome }, 0, 0), biome).toBe(footstep(biome).ground);

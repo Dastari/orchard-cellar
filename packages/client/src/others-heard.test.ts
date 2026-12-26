@@ -31,6 +31,11 @@ describe('the steps of others', () => {
     expect([heard(2.5, WALK), heard(3.5, WALK), heard(5.5, RUN), heard(6.5, RUN)]).toEqual([true, false, true, false]);
     expect([heard(.8, WALK / 2, { low: true }), heard(1.5, WALK / 2, { low: true })]).toEqual([true, false]);
   });
+  it('samples the deck under the feet when the sprite extends into the next tile', () => {
+    // The anchor has passed y = -1, but the feet are still on row -2.
+    const heard = along(1, WALK, { groundAt: (_, y, up) => y === -2 && up ? 'oak_bridge' : 'water' }, { deck: true });
+    expect(soundFor(heard[0]!)).toBe('step_oak');
+  });
   it('come at the pace of the feet, once for each stride and not for each picture', () => {
     const run = along(2, RUN).length, walk = along(2, WALK).length;
     expect(walk).toBeGreaterThanOrEqual(8); expect(walk).toBeLessThanOrEqual(10);

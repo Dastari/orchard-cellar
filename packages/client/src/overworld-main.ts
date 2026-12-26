@@ -60,7 +60,7 @@ import { HUD_SHORTCUTS, touchControlLayout, TOUCH_ACTION_KEY_CODES } from '@orch
 import type { OverworldUiItemArt, UiRect } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
-import { biomeGround, chaptersInGrimoires, climbTile, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode, ropeFoot } from '@orchard/sim';
+import { chaptersInGrimoires, climbTile, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode, ropeFoot } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
@@ -277,7 +277,7 @@ import {
 import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace, checkSpaceLandAction } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
-import { floorOf } from '@orchard/sim';
+import { deckSurface, floorOf } from '@orchard/sim';
 import { bridgeSurface, footSurface, GameAudioEvents, picksFlower } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, SailingMusicSignal, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
@@ -338,7 +338,7 @@ import {
 import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAt, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { deckLyingMapY, deckView } from '@orchard/engine/deck-view';
 import { deckTileKey } from '@orchard/sim/map-decks';
-import { arrivesUp, belowDecks, biomeWalked, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
+import { arrivesUp, belowDecks, biomeWalked, footTile, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
 import { levelOf } from './painter-level.js';
 import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
 import { LocalProjectileTracker } from './local-projectile-flight.js';
@@ -2980,7 +2980,7 @@ const musicCombat = new CombatMusicSignal();
 const musicSailing = new SailingMusicSignal();
 /** The bush or tall grass at a place outdoors, as the world sees it. */
 function plantUnderfoot(snapshot: OverworldView, foot: { readonly x: number; readonly y: number }): 'bush' | 'tall_grass' | null {
-  const records = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords(snapshot) : null;
+  const records = topsideMapRecords(snapshot);
   return records === null ? null : plantAt(records, foot);
 }
 const watchMarks = new WatchMarks(), watchCalls = new WatchCalls();
@@ -3989,7 +3989,8 @@ function update(): void {
     const ride = localMount(snapshot);
     if (ride !== null) seaLine.approach(snapshot.content.registry, { spaceId: activeSpaceDefinition.spaceId, ...predicted.position });
     const terrain = renderTerrainFor(snapshot);
-    const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
+    const [tileX, tileY] = footTile(predicted.position);
+    const plant = plantUnderfoot(snapshot, predicted.position);
     const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY, predicted.deck === true);
     const alarm = townAlarm.watch(snapshot.worldSpeech, tick, performance.now(), { spaceId: activeSpaceDefinition.spaceId, x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED, registry: snapshot.content.registry });
     if (alarm !== null) setToast(alarm, 'info', 240);
@@ -3997,7 +3998,7 @@ function update(): void {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
       registry: snapshot.content.registry,
       biome, ground, season: calendar.season,
-      low: lastLow, plant: plantUnderfoot(snapshot, predicted.position), climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
+      low: lastLow, plant, climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
       sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
@@ -4017,7 +4018,7 @@ function update(): void {
     const standsAt = String(climbTile(predicted.position));
     if (ownPlace !== undefined) ownHeard = ownNoise.observe(ownPlace, {
       tick, running: lastSprinting, ridesHorse: ride !== null && runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'horse', picksLock: (network.ownTownLock()?.lock ?? '') !== '', raining: weather.raining,
-      ground: biomeGround(activeSpaceDefinition.environment === 'outdoor' ? terrainBiomeAt(terrain, tileX, tileY) : null),
+      surface: ground, space: activeSpaceDefinition.spaceId, plant,
       casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
       threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
     }, performance.now());
@@ -5435,8 +5436,7 @@ function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: 
   if (activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined) return { biome, ground: 'stone' };
   const tile = terrainIndexAt(terrain, tileX, tileY);
   return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? floorOf(snapshot.content.registry, activeSpaceDefinition.spaceId, tileX, tileY)
-    // Below a deck one walks on the ground, whatever the deck is made of.
-    : (up || worldCollision.decks === undefined || deckAt(worldCollision, tileX, tileY) === undefined ? bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? (up ? 'stone_bridge' : undefined) : undefined)
+    : deckSurface(topsideMapRecords(snapshot)?.objects, worldCollision, tileX, tileY, up)
       ?? footSurface(biome, terrain.cellParts?.get(tile)) };
 }
 

@@ -1,5 +1,5 @@
 import { soundFor, type WorldSound } from '@orchard/engine/audio/recorded';
-import { footstep, surfaceGround, AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, goodPoint, hearsNoise, lockForce, noiseReach, PRY_ACTION, reachesGood, TILE_SIZE_FIXED, townLawOf, wildChest, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
+import { footTile, footstep, surfaceGround, AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, goodPoint, hearsNoise, lockForce, noiseReach, PRY_ACTION, reachesGood, TILE_SIZE_FIXED, townLawOf, wildChest, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
 import { parseBlowAction, weaponKindOf } from '@orchard/sim/weapon-kinds';
 import { blowSounds, blowView } from './blow-trails.js';
@@ -115,7 +115,7 @@ export class OthersHeard {
     if (moved > SNAP || mount === 'boat' || from.aloft(other.id)) { track.stride = 0; return; }
     track.stride += moved;
     if (track.stride < (mount === null ? STRIDE : HOOF_STRIDE)) return;
-    const ground = from.groundAt(Math.floor(other.x / TILE_SIZE_FIXED), Math.floor(other.y / TILE_SIZE_FIXED), other.deck);
+    const ground = from.groundAt(...footTile(other), other.deck);
     if (mount === null && track.stride < SWIM_STRIDE && footstep(ground).recording === 'splash') return;
     track.stride = 0;
     const gait: Gait | 'gallop' = mount === 'horse' ? 'gallop' : other.low ? 'low' : ticks > 0 && moved / ticks >= RUN_TILES_PER_TICK ? 'run' : 'walk';
