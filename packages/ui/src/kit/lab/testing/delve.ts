@@ -22,7 +22,7 @@ export const delveTestModel: DelveStageModel = {
   run: { roomNumber: 5, roomKind: 'combat', theme: 'volcanic', phase: 'reward', wave: 1, maximumWaves: 2, currency: 144 },
   offers: [['quick_hands', 'rare', 186], ['fletchers_eye', 'common', 160], ['heavy_blows', 'legendary', 576]].map(([upgradeId, rarity, magnitudePermille], slot) => ({ slot, upgradeId: String(upgradeId), rarity: String(rarity), magnitudePermille: Number(magnitudePermille), cost: 0 })),
   owned: owned.map(([upgradeId, magnitudePermille, stacks]) => ({ upgradeId, magnitudePermille, stacks })),
-  clear: { ribbonRight: 153, ribbonBottom: 33, mapLeft: 510, mapBottom: 116, bars: { x: 172, y: 293, w: 68, h: 25 }, chipsRight: 390, taken: [{ x: 171, y: 325, w: 297, h: 27 }, { x: 8, y: 328, w: 76, h: 24 }, { x: 529, y: 329, w: 102, h: 23 }] }, record: null, wins: 0, recent: true, tentOf: 'Marlow',
+  clear: { ribbonRight: 153, ribbonBottom: 33, mapLeft: 510, mapBottom: 116, bars: { x: 172, y: 293, w: 68, h: 25 }, taken: [{ x: 171, y: 325, w: 297, h: 27 }, { x: 8, y: 328, w: 76, h: 24 }, { x: 529, y: 329, w: 102, h: 23 }] }, record: null, wins: 0, recent: true, tentOf: 'Marlow',
   goes: ['gear_hearth_rare_sword', 'gear_hearth_rare_bow', 'arrow'], stays: ['wood', 'stone', 'fiber'],
 };
 const files = new Map<string, Promise<CanvasImageSource>>();
