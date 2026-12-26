@@ -18,32 +18,33 @@ export class RegionWalk {
   #regions: readonly MapRegion[] | null = null; #land: Land | null = null; #x = NaN; #y = NaN; #steps = 0; #title: string | undefined; #arrival: RegionArrival | null = null;
   readonly #shown = new Map<string, number>();
 
-  /** `water`: whether the tile is open water. Cheap between two tiles, so it may be asked in every frame. */
-  step(regions: readonly MapRegion[], tileX: number, tileY: number, water: () => boolean, now: number): RegionHere {
-    if (regions.length === 0) { this.#regions = null; this.#land = null; this.#title = undefined; this.#arrival = null; return { arrival: null }; }
-    const painted = regions !== this.#regions; if (painted || tileX !== this.#x || tileY !== this.#y) this.#walk(regions, tileX, tileY, water, now, painted);
-    return { ...(this.#title === undefined ? {} : { title: this.#title }), arrival: this.#arrival };
+  /** `water`: the charted name of open water, when known. A sea can exist before anyone has named a region on shore. */
+  step(regions: readonly MapRegion[], tileX: number, tileY: number, water: () => string | undefined, now: number): RegionHere {
+    if (regions.length === 0) { this.#regions = null; this.#land = null; this.#title = undefined; this.#arrival = null; const title = water(); return title ? { title, arrival: null } : { arrival: null }; }
+    const painted = regions !== this.#regions; if (painted || tileX !== this.#x || tileY !== this.#y) this.#walk(regions, tileX, tileY, now, painted);
+    const title = this.#title ?? water();
+    return { ...(title === undefined ? {} : { title }), arrival: this.#arrival };
   }
 
-  #walk(regions: readonly MapRegion[], tileX: number, tileY: number, water: () => boolean, now: number, painted: boolean): void {
+  #walk(regions: readonly MapRegion[], tileX: number, tileY: number, now: number, painted: boolean): void {
     const at = (x: number, y: number): Land => ({ region: mapRegionAt(regions, x, y, 'region'), place: mapRegionAt(regions, x, y, 'place') });
     // Somebody who arrives by ship, stone or door is there at once.
     const old = this.#land, jumped = Math.abs(tileX - this.#x) > 8 || Math.abs(tileY - this.#y) > 8, land = at(tileX, tileY); this.#regions = regions; this.#x = tileX; this.#y = tileY;
-    if (old === null) { this.#settle(regions, land, water); return; }
+    if (old === null) { this.#settle(regions, land); return; }
     const same = land.region?.id === old.region?.id && land.place?.id === old.place?.id;
-    if (same) { this.#steps = 0; if (painted) this.#settle(regions, land, water); return; }
+    if (same) { this.#steps = 0; if (painted) this.#settle(regions, land); return; }
     if (!jumped && !painted && ++this.#steps < REGION_STEPS) {
       // The side one came from is still near: the region for a region, the place for a place.
       const left = land.region?.id !== old.region?.id ? (near: Land) => near.region?.id === old.region?.id : (near: Land) => near.place?.id === old.place?.id;
       for (const [dx, dy] of [[REGION_DEPTH, 0], [-REGION_DEPTH, 0], [0, REGION_DEPTH], [0, -REGION_DEPTH]] as const) if (left(at(tileX + dx, tileY + dy))) return;
     }
-    this.#settle(regions, land, water); if (painted && !jumped) return;
+    this.#settle(regions, land); if (painted && !jumped) return;
     const entered = land.place !== null && land.place.id !== old.place?.id ? land.place : land.region !== null && land.region.id !== old.region?.id ? land.region : null; if (entered === null) return;
     const last = this.#shown.get(entered.id); if (last !== undefined && now - last < REGION_QUIET_MS) return;
     this.#shown.set(entered.id, now); if (land.region !== null) this.#shown.set(land.region.id, now);
     const above = regions.find(({ id }) => id === entered.parentId)?.name; this.#arrival = { id: entered.id, title: entered.name, at: now, ...(above ? { above } : {}) };
   }
-  #settle(regions: readonly MapRegion[], land: Land, water: () => boolean): void {
-    this.#regions = regions; this.#land = land; this.#steps = 0; this.#title = land.place?.name ?? land.region?.name ?? (water() ? 'The sea' : undefined);
+  #settle(regions: readonly MapRegion[], land: Land): void {
+    this.#regions = regions; this.#land = land; this.#steps = 0; this.#title = land.place?.name ?? land.region?.name;
   }
 }

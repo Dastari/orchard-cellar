@@ -8244,8 +8244,10 @@ function renderFrame(alpha = 1): void {
   // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
   const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ? (() => {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
-    const land = regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted), { registry } = snapshot.content;
-    const zone = zoneWalk.step((x, y) => zoneAt(registry, TOPSIDE_SPACE_ID, x, y), tileX, tileY, renderStarted, ({ levels }) => zoneIsDangerous(levelBalance(registry), levels, ownFighterLevel(snapshot, renderStarted)));
+    // The chart names the home waters. A destination on another coast need not be the name of its sea.
+    const land = regionWalk.step(landRegions(), tileX, tileY, () => localAuthority.spaceId === TOPSIDE_SPACE_ID
+      && terrainBiomeAt(terrain, tileX, tileY) === 'water' ? seaHere(snapshot)?.name : undefined, renderStarted), { registry } = snapshot.content;
+    const zone = zoneWalk.step((x, y) => zoneAt(registry, localAuthority.spaceId, x, y), tileX, tileY, renderStarted, ({ levels }) => zoneIsDangerous(levelBalance(registry), levels, ownFighterLevel(snapshot, renderStarted)));
     return { ...land, arrival: joinArrivals(land.arrival, zone) };
   })() : null;
   const dangerAt = snapshot.rogueRun !== null || localAuthority === undefined ? null

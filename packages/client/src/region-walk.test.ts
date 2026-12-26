@@ -8,7 +8,7 @@ const LAND: readonly MapRegion[] = [{ id: 'isle', name: '', kind: 'island', rows
   { id: 'camp', name: 'The Camp', kind: 'place', parentId: 'west', rows: rows(4, 4, 11, 11) }, { id: 'quay', name: 'The Quay', kind: 'region', parentId: 'port', rows: rows(60, 0, 79, 39) }];
 function walk(regions = LAND) {
   const follower = new RegionWalk(); let now = 1000;
-  return { to: (x: number, y: number, water = false) => { now += 250; return follower.step(regions, x, y, () => water, now); }, wait: (ms: number) => { now += ms; } };
+  return { to: (x: number, y: number, water = false) => { now += 250; return follower.step(regions, x, y, () => water ? 'The sea' : undefined, now); }, wait: (ms: number) => { now += ms; } };
 }
 
 describe('walking over named land', () => {
@@ -31,4 +31,11 @@ describe('walking over named land', () => {
     const w = walk(); expect(w.to(50, 20)).toEqual({ arrival: null }); expect(w.to(15, 20).title).toBe('West'); expect(w.to(50, 20).title).toBeUndefined();
   });
   it('arrives on narrow land after some steps', () => { const w = walk([...LAND, { id: 'spit', name: 'The Spit', kind: 'region', parentId: 'isle', rows: rows(40, 10, 59, 11) }]); w.to(38, 10); let title: string | undefined; for (let x = 39; x < 58; x += 1) title = w.to(x, 10).title; expect(title).toBe('The Spit'); });
+});
+
+it('names charted water without a painted region and leaves uncharted water blank', () => {
+  const walk = new RegionWalk();
+  expect(walk.step([], 398, 80, () => 'Home Waters', 1)).toEqual({ title: 'Home Waters', arrival: null });
+  expect(walk.step([], 670, 1092, () => undefined, 2)).toEqual({ arrival: null });
+  expect(walk.step(LAND, 15, 20, () => 'Home Waters', 3).title).toBe('West');
 });
