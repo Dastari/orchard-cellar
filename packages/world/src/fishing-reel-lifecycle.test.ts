@@ -94,7 +94,7 @@ function fixture(options: {
     ensurePlayerStats: () => ({ str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }),
     activePlayerModifiers: () => [],
     resolveStats: () => ({ attributes: { dex: 1 } }), resolveStatsWithProfile,
-    fishingHour: () => HOUR, cropCalendarTick: () => 0n, weighCatch: (_ctx: unknown, _registry: unknown, _identity: unknown, _drops: unknown, seed: readonly unknown[]) => { weighed.push(seed); },
+    fishingHour: () => HOUR, cropCalendarTick: () => 0n, calendarLead: () => 0n, dayMinutesOf: () => 46, weighCatch: (_ctx: unknown, _registry: unknown, _identity: unknown, _drops: unknown, seed: readonly unknown[]) => { weighed.push(seed); },
     resolveFishingLoot: (...input: Parameters<typeof resolveFishingLoot>) => {
       catchModifiers.push(...input[4]!); hours.push(input[7]); seeds.push(input[1]);
       return { drops: options.drops ?? [{ itemKind: 'raw_fish', quantity: 1 }] };

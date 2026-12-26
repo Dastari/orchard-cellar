@@ -1,4 +1,4 @@
-import { calendarAt, tickAtCalendar, type CalendarPace } from './calendar-pace.js';
+import { calendarAt, DAY_MINUTES, dayMinutesOf, tickAtCalendar, type CalendarPace } from './calendar-pace.js';
 import {
   AUTHORITY_TICKS_PER_DAY,
   DAYS_PER_SEASON,
@@ -8,6 +8,7 @@ import {
   dayProgressAtClockTime,
 } from './time.js';
 import { legacyRainForWeatherMode, rainForWeatherMode, type WeatherMode } from './weather.js';
+import { showersOfDay } from './showers.js';
 import type { GrowthEnvironment } from './content/stateful-components.js';
 export interface ObjectEnvironmentEpoch {
   readonly atTick: bigint;
@@ -31,6 +32,8 @@ function weatherBoundaries(ticksPerDay: number): readonly bigint[] {
 const DAY = BigInt(AUTHORITY_TICKS_PER_DAY);
 const SEASON = DAY * BigInt(DAYS_PER_SEASON);
 const WEATHER_BOUNDARIES = weatherBoundaries(AUTHORITY_TICKS_PER_DAY);
+/** A longer day has other showers: the first wet and the first dry step of each. */
+const showerBoundaries = (season: number, dayMinutes: number): readonly bigint[] => showersOfDay(season, dayMinutes).flatMap(({ from, until }) => [BigInt(from), BigInt(until + 1)]);
 
 const LEGACY_DAY = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
 const LEGACY_SEASON = LEGACY_DAY * BigInt(LEGACY_DAYS_PER_SEASON);
@@ -45,7 +48,7 @@ function resolveIntervals(
   dayTicks: bigint,
   seasonTicks: bigint,
   boundaries: readonly bigint[],
-  rainFn: (mode: WeatherMode, calendarTick: bigint) => boolean,
+  rainFn: (mode: WeatherMode, calendarTick: bigint, dayMinutes: number) => boolean,
   paces: readonly CalendarPace[] = [],
 ): readonly ObjectEnvironmentInterval[] {
   if (through <= from) return [];
@@ -60,17 +63,19 @@ function resolveIntervals(
     const epoch = [...ordered].reverse().find(row => row.atTick <= sampleTick);
     if (epoch === undefined) throw new Error('object_environment_history_missing');
     const paced = changed !== undefined && sampleTick >= changed ? paces.filter(row => row.atTick <= sampleTick) : null;
+    const dayMinutes = paced === null ? DAY_MINUTES : dayMinutesOf(paced);
     const calendar = calendarAt(paced ?? epoch.calendarOffset, sampleTick);
     const safeCalendar = calendar < 0n ? 0n : calendar;
-    const dayStart = safeCalendar / dayTicks * dayTicks;
-    const boundary = boundaries.map(tick => dayStart + tick).find(tick => tick > safeCalendar) ?? dayStart + dayTicks;
+    const dayStart = safeCalendar / dayTicks * dayTicks, season = Number((safeCalendar / seasonTicks) % BigInt(SEASONS.length));
+    const edges = dayMinutes === DAY_MINUTES ? boundaries : showerBoundaries(season, dayMinutes);
+    const boundary = edges.map(tick => dayStart + tick).find(tick => tick > safeCalendar) ?? dayStart + dayTicks;
     const nextEpoch = ordered.find(row => row.atTick > sampleTick)?.atTick ?? through + 1n;
     const weatherEnd = paced === null || safeCalendar !== calendar ? sampleTick + (boundary - safeCalendar) : tickAtCalendar(paced, boundary);
     const nextPace = paces.find(row => row.atTick > sampleTick)?.atTick ?? through + 1n;
     const end = [through, nextEpoch - 1n, nextPace - 1n, weatherEnd - 1n].reduce((a, b) => a < b ? a : b);
     result.push({ throughTick: end, environment: { ...local,
-      season: SEASONS[Number((safeCalendar / seasonTicks) % BigInt(SEASONS.length))]!,
-      raining: rainFn(epoch.weatherMode, safeCalendar) } });
+      season: SEASONS[season]!,
+      raining: rainFn(epoch.weatherMode, safeCalendar, dayMinutes) } });
     cursor = end;
   }
   return result;
