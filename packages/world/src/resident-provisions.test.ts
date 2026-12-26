@@ -118,3 +118,32 @@ it('keeps market-priced fare strictly self-funded and preserves 1-bronze mutual 
   expect(wealthy).toMatchObject({ bronze: 7, spent: 3 });
   expect(cash.bronze).toBe(before - 7);
 });
+
+it('serves urgent staples without recording a sale when no household can pay', () => {
+  const s = openInn(registry);
+  const e = activateEconomy(s);
+  tendProvisions(e, registry, 0);
+  const h = household(e, 'visitor');
+  const donor = household(e, 'donor');
+  transfer(s.fish.accounts[0]!, donor, 3);
+  expect(buyStaple(s, h.id, 'meal', 1, 1, true)?.consumed).toBe(true);
+  expect(donor.bronze).toBe(2);
+  const accounts = [...s.fish.accounts, ...s.farm.ledger.accounts, ...e.merchant.accounts, ...e.households];
+  const before = accounts.map(a => a.bronze);
+  expect(before.reduce((sum, n) => sum + n, 0)).toBe(550);
+  expect(canBuyStaple(e, h.id, 'meal')).toBe(false);
+  expect(buyStaple(s, h.id, 'meal', 2)).toBeUndefined();
+  expect(buyStaple(s, h.id, 'meal', 2, 2, true)).toBeUndefined();
+  for (const [tick, kind] of [[2, 'meal'], [3, 'drink']] as const) {
+    expect(canBuyStaple(e, h.id, kind, true)).toBe(true);
+    const result = buyStaple(s, h.id, kind, tick, 1, true);
+    expect(JSON.parse(result!.receipt)).toMatchObject({ payer: null, bronze: 0 });
+    expect(buyStaple(s, h.id, kind, tick, 1, true)).toBeUndefined();
+  }
+  expect(h).toMatchObject({ spent: 0, meals: 2, drinks: 1, sponsored: 1 });
+  expect(accounts.map(a => a.bronze)).toEqual(before);
+  expect(e.provisions).toMatchObject({ meal: 126, drink: 159, sold: 1 });
+  e.provisions!.meal = 0;
+  expect(canBuyStaple(e, h.id, 'meal', true)).toBe(false);
+  expect(buyStaple(s, h.id, 'meal', 4, 1, true)).toBeUndefined();
+});
