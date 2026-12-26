@@ -98,6 +98,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Some special recipes require learned knowledge or a skill. Their requirement still applies, as do nearby stations and materials.',
     'Take the result to craft one item. Shift-click the result repeats while materials and storage allow. If the result is unavailable, read the requirement below the grid.',
     'New farmers begin with basic wooden-tool and workbench patterns in their guide. Books, plans and discoveries add more patterns as you explore.',
+    'Make something in a trade, such as a hat for tailoring, and your guide shows all the ordinary patterns of that trade.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Workbench: stand nearby to make items that need this station.' }] },
   { title: 'Tools and repair', entries: [
     'Use an axe for trees, a pickaxe for ore, a hoe for soil, a watering can for crops, and a rod for fishing.',

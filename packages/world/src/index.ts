@@ -79,6 +79,7 @@ import {
   type GrimoireServices,
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
+import { recipeBookShows } from './known-recipes.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questBusiness, questFacts, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
@@ -22262,8 +22263,7 @@ export const fillCraftingRecipe = spacetimedb.reducer(
   (ctx, { recipeId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const identityHex = ctx.sender.toHexString();
-    if (ctx.db.player_known_recipe.id.find(`${identityHex}:${recipeId}`) === null) {
+    if (!recipeBookShows(ctx.db, ctx.sender, contentRegistry(ctx), recipeId)) {
       throw new SenderError('recipe_not_found');
     }
     const inventory = loadPlayerInventory(ctx, ctx.sender);

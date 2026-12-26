@@ -104,9 +104,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -164,9 +161,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -199,9 +193,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -371,9 +362,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -441,9 +429,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -500,9 +485,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -598,9 +580,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -654,9 +633,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -921,9 +897,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -984,9 +957,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1013,9 +983,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1120,9 +1087,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1154,9 +1118,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1190,9 +1151,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1225,9 +1183,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1259,9 +1214,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1321,9 +1273,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1355,9 +1304,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1435,9 +1381,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1469,9 +1412,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1564,9 +1504,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1626,9 +1563,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1659,9 +1593,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1701,9 +1632,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1742,9 +1670,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1782,9 +1707,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1856,9 +1778,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1884,9 +1803,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -1947,9 +1863,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -1988,9 +1901,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2023,9 +1933,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2065,9 +1972,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2105,9 +2009,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2231,9 +2132,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2384,9 +2282,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2438,9 +2333,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2472,9 +2364,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2548,9 +2437,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2589,9 +2475,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2629,9 +2512,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2694,9 +2574,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2734,9 +2611,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2819,9 +2693,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2849,9 +2720,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -2878,9 +2746,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -2998,9 +2863,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3066,9 +2928,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3093,9 +2952,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3163,9 +3019,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3407,9 +3260,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3477,9 +3327,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3511,9 +3358,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3547,9 +3391,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3581,9 +3422,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3708,9 +3546,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3740,9 +3575,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3782,9 +3614,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3817,9 +3646,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3859,9 +3685,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -3893,9 +3716,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3934,9 +3754,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -3988,9 +3805,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4214,9 +4028,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4320,9 +4131,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4354,9 +4162,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4443,9 +4248,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4477,9 +4279,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4643,9 +4442,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4703,9 +4499,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4735,9 +4528,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4771,9 +4561,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4805,9 +4592,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4841,9 +4625,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4875,9 +4656,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -4917,9 +4695,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4952,9 +4727,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -4981,9 +4753,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -5091,9 +4860,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -5386,9 +5152,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5535,9 +5298,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5576,9 +5336,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5611,9 +5368,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5645,9 +5399,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -5721,9 +5472,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -5856,9 +5604,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5912,9 +5657,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -5946,9 +5688,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -5982,9 +5721,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -6011,9 +5747,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -23384,9 +23117,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23472,9 +23202,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23526,9 +23253,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -23687,9 +23411,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23739,9 +23460,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23779,9 +23497,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -23821,9 +23536,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23857,9 +23569,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -23953,9 +23662,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -23993,9 +23699,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -24090,9 +23793,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -24137,9 +23837,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -25724,9 +25421,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -25825,9 +25519,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -25866,9 +25557,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -25900,9 +25588,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -25959,9 +25644,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -25990,9 +25672,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26110,9 +25789,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26137,9 +25813,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26179,9 +25852,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26213,9 +25883,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26249,9 +25916,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26428,9 +26092,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26504,9 +26165,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26538,9 +26196,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26677,9 +26332,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26706,9 +26358,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26743,9 +26392,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26778,9 +26424,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26812,9 +26455,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26849,9 +26489,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26883,9 +26520,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -26919,9 +26553,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -26948,9 +26579,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27035,9 +26663,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27092,9 +26717,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27133,9 +26755,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27167,9 +26786,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27203,9 +26819,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27233,9 +26846,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27262,9 +26872,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27295,9 +26902,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27320,9 +26924,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27404,9 +27005,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27486,9 +27084,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27515,9 +27110,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27551,9 +27143,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27586,9 +27175,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27616,9 +27202,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27643,9 +27226,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27678,9 +27258,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27720,9 +27297,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -27760,9 +27334,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27831,9 +27402,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -27959,9 +27527,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28234,9 +27799,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28301,9 +27863,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28470,9 +28029,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28511,9 +28067,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28545,9 +28098,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28586,9 +28136,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28645,9 +28192,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28674,9 +28218,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28710,9 +28251,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28745,9 +28283,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28774,9 +28309,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28906,9 +28438,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -28940,9 +28469,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -28976,9 +28502,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29010,9 +28533,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29129,9 +28649,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29164,9 +28681,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29198,9 +28712,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29300,9 +28811,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29397,9 +28905,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29437,9 +28942,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29542,9 +29044,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29596,9 +29095,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29623,9 +29119,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29658,9 +29151,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29775,9 +29265,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29804,9 +29291,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29840,9 +29324,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29874,9 +29355,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29911,9 +29389,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -29945,9 +29420,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -29981,9 +29453,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30016,9 +29485,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30050,9 +29516,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30092,9 +29555,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30126,9 +29586,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30162,9 +29619,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30197,9 +29651,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30227,9 +29678,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30256,9 +29704,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30292,9 +29737,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30326,9 +29768,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30388,9 +29827,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30422,9 +29858,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30458,9 +29891,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30492,9 +29922,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30558,9 +29985,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30722,9 +30146,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30779,9 +30200,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30814,9 +30232,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -30952,9 +30367,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -30981,9 +30393,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31017,9 +30426,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31046,9 +30452,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31131,9 +30534,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31233,9 +30633,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31268,9 +30665,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31310,9 +30704,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31344,9 +30735,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31386,9 +30774,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31426,9 +30811,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31468,9 +30850,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31502,9 +30881,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31543,9 +30919,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31602,9 +30975,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31637,9 +31007,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31670,9 +31037,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31702,9 +31066,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31773,9 +31134,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31807,9 +31165,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31843,9 +31198,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -31915,9 +31267,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -31952,9 +31301,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32109,9 +31455,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32185,9 +31528,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32212,9 +31552,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32247,9 +31584,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32289,9 +31623,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32323,9 +31654,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32368,9 +31696,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32436,9 +31761,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32470,9 +31792,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32576,9 +31895,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32604,9 +31920,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32634,9 +31947,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32670,9 +31980,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32704,9 +32011,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32746,9 +32050,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32780,9 +32081,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32848,9 +32146,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32882,9 +32177,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -32939,9 +32231,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -32995,9 +32284,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33036,9 +32322,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33070,9 +32353,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33258,9 +32538,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33293,9 +32570,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33324,9 +32598,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33360,9 +32631,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33394,9 +32662,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33430,9 +32695,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33465,9 +32727,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33499,9 +32758,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33559,9 +32815,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33588,9 +32841,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33624,9 +32874,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33658,9 +32905,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33694,9 +32938,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33728,9 +32969,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33835,9 +33073,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33899,9 +33134,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -33932,9 +33164,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -33974,9 +33203,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34015,9 +33241,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34055,9 +33278,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34147,9 +33367,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34253,9 +33470,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34381,9 +33595,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34443,9 +33654,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34483,9 +33691,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34525,9 +33730,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34566,9 +33768,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34606,9 +33805,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34672,9 +33868,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34723,9 +33916,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34757,9 +33947,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34793,9 +33980,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34828,9 +34012,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34857,9 +34038,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34893,9 +34071,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -34925,9 +34100,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -34986,9 +34158,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35020,9 +34189,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35155,9 +34321,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35180,9 +34343,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35222,9 +34382,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35249,9 +34406,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35357,9 +34511,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35417,9 +34568,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35451,9 +34599,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:janes_gardening_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35512,9 +34657,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35548,9 +34690,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35582,9 +34721,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35798,9 +34934,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35827,9 +34960,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35863,9 +34993,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35892,9 +35019,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35920,9 +35044,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -35956,9 +35077,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -35986,9 +35104,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36014,9 +35129,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36056,9 +35168,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36090,9 +35199,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36131,9 +35237,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36314,9 +35417,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36426,9 +35526,6 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36466,9 +35563,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.anvil"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36546,9 +35640,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36581,9 +35672,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36613,9 +35701,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36688,9 +35773,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36717,9 +35799,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
@@ -36771,9 +35850,6 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "unlockHint": {
-      "book": "item:marlow_book"
-    },
     "recipeKind": "shaped",
     "pattern": [
       [
@@ -36805,9 +35881,6 @@
     },
     "stationRequirement": {
       "objectTag": "station.workbench"
-    },
-    "unlockHint": {
-      "book": "item:marlow_book"
     },
     "recipeKind": "shaped",
     "pattern": [
