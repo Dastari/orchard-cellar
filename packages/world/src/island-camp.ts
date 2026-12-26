@@ -208,7 +208,9 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   for (const chunk of islandChunks({ tileX: tileX - 9, tileY: tileY - 9 }, 19)) {
     for (const actor of ctx.db.player_position.by_chunk.filter([...chunk])) {
       if (Math.abs(actor.x / TILE_SIZE_FIXED - tileX) > 4 || Math.abs(actor.y / TILE_SIZE_FIXED - tileY) > 4) continue;
-      if (pitchOnPlayer(registry, centre, actor)) throw new SenderError(actor.identity.isEqual(ctx.sender) ? 'camp_step_back' : 'camp_player');
+      if (ctx.db.player_public.identity.find(actor.identity)?.online !== true) continue;
+      // Only the local preview knows which other characters are actually in view.
+      if (pitchOnPlayer(registry, centre, actor)) throw new SenderError(actor.identity.isEqual(ctx.sender) ? 'camp_step_back' : 'camp_occupied');
     }
     for (const row of ctx.db.world_placeable.by_chunk.filter([...chunk])) {
       if (row.carriedBy === undefined && Math.abs(row.tileX - tileX) <= 9 && Math.abs(row.tileY - tileY) <= 9) neighbours.push(row);
@@ -249,7 +251,8 @@ export function lendTools(ctx: Context, services: CampServices): void {
     for (const chunk of islandChunks({ tileX: x - 1, tileY: y - 1 }, 6)) {
       for (const player of ctx.db.player_position.by_chunk.filter([...chunk])) {
         const px = Math.floor(player.x / TILE_SIZE_FIXED), py = Math.floor(player.y / TILE_SIZE_FIXED);
-        if (Math.abs(px - x) <= 3 && Math.abs(py - y) <= 3) taken.add(px + ',' + py);
+        if (Math.abs(px - x) <= 3 && Math.abs(py - y) <= 3
+          && ctx.db.player_public.identity.find(player.identity)?.online === true) taken.add(px + ',' + py);
       }
     }
     const near = (x: number, y: number) => Math.abs(x - tileX) <= 15 && Math.abs(y - tileY) <= 15;

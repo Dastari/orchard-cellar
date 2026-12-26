@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   besideLoan, bootstrapContentRegistry, campAccess, outdoorSeats, pitchOnPlayer, pitchPieces, placedObjectObstacles,
   placeableWorkedAt, planOutdoorSeating, positionCollides, PUBLIC_TOOLS, publicToolId, runtimeObjectFootprintTiles,
-  TILE_SIZE_FIXED as T, type CollisionMap, type Direction,
+  FIXED_UNITS_PER_PIXEL as pixel, movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED as T, type CollisionMap, type Direction,
 } from './index.js';
 import type { FarmGround } from './farm-land-chunks.js';
 
@@ -28,6 +28,25 @@ describe('working around solid loans', () => {
     for (const at of [stand(12, 12), stand(11, 14), stand(12, 14), stand(13, 14)]) {
       expect(positionCollides(at, map)).toBe(false);
       expect(pitchOnPlayer(registry, centre, at)).toBe(false);
+    }
+  });
+  it('lets a returning player walk out of a new tent or public bench without walking deeper into it', () => {
+    const bench = { ...centre, id: publicToolId(1), kind: 'workbench', definitionId: 'object:workbench', open: false };
+    const benchFeet = placedObjectObstacles(registry, [bench]).flat();
+    const tent = boxes[kit.findIndex(row => row.kind === 'camp_tent')]!;
+    for (const [feet, floor] of [[tent, map], [benchFeet, { ...map, obstacles: benchFeet }]] as const) {
+      const box = feet[0]!;
+      // The saved feet now overlap the north edge by four pixels.
+      let at = { x: Math.floor((box.left + box.right) / 2), y: box.top + PLAYER_HITBOX_FOOT_OFFSET + 4 * pixel };
+      for (let i = 0; i < 4; i++) {
+        expect(positionCollides(at, floor)).toBe(true);
+        expect(movementPositionAllowed(at, { ...at, y: at.y + pixel }, floor)).toBe(false);
+        const next = { ...at, y: at.y - pixel };
+        expect(movementPositionAllowed(at, next, floor)).toBe(true);
+        at = next;
+      }
+      expect(positionCollides(at, floor)).toBe(false);
+      expect(movementPositionAllowed(at, { ...at, y: at.y + pixel }, floor)).toBe(false);
     }
   });
   it('checks clicks and facing from every clear side, including both ends of a bench', () => {

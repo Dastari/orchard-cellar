@@ -35,14 +35,16 @@ export class CampPreview {
   #last = '';
   #reason: PitchRefusal | null = null;
   at(tile: IslandTile, position: { x: number; y: number }, source: FarmChunkSource,
-    view: OverworldView, regions: readonly MapRegion[]): PitchRefusal | null {
+    view: OverworldView, regions: readonly MapRegion[], visible: (id: string) => boolean): PitchRefusal | null {
     if (!tileTargetWithinFixedReach(position.x, position.y, tile, 8 * TILE_SIZE_FIXED)) return 'camp_out_of_reach';
     const { registry } = view.content, { tileX, tileY } = tile;
     if (pitchOnPlayer(registry, tile, position)) return 'camp_step_back';
     for (const other of view.players) {
-      if (other.spaceId === TOPSIDE_SPACE_ID && other.identity.toHexString() !== view.identityHex
-        && Math.abs(other.x / TILE_SIZE_FIXED - tileX) <= 4 && Math.abs(other.y / TILE_SIZE_FIXED - tileY) <= 4
-        && pitchOnPlayer(registry, tile, other)) return 'camp_player';
+      if (other.spaceId !== TOPSIDE_SPACE_ID || Math.abs(other.x / TILE_SIZE_FIXED - tileX) > 4
+        || Math.abs(other.y / TILE_SIZE_FIXED - tileY) > 4) continue;
+      const id = other.identity.toHexString();
+      if (id === view.identityHex || view.profiles.get(id)?.online !== true) continue;
+      if (pitchOnPlayer(registry, tile, other)) return !other.shroud && !other.deck && visible(id) ? 'camp_player' : 'camp_occupied';
     }
     const stamp = [source.manifest.sourceHash, registry.contentHash, view.identityHex, tileX, tileY,
       view.npcs.revision, view.portals.revision, view.homesteads.revision, view.placeables.revision, view.chests.revision,

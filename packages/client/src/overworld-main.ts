@@ -2372,6 +2372,7 @@ const NO_EXITS: OverworldView['rogueRoomExits'] = new KeyedStore();
 const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches || readReducedMotion(),
   open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
 const campPreview = new CampPreview();
+const campVisitorVisible = (id: string) => latestTargetableEntities.some(({ target }) => target.kind === 'player' && target.id === id);
 let campRefusal: PitchRefusal | null = 'camp_needs_ground';
 const bedroll = new NoticeCard<{ key: string }, 'sleep' | 'pack'>(kitArt, 'camp-bed', 'Your camp',
   () => 'Sleep to leave the world and rest. Pack up to take your things with you.',
@@ -7816,7 +7817,7 @@ function renderFrame(alpha = 1): void {
     const store = network.chunkTerrainStore;
     if (campSelected) {
       if (store && predicted && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && !network.ownPosition()?.deck) {
-        campRefusal = campPreview.at(interactionTarget, predicted.position, store, snapshot, landRegions());
+        campRefusal = campPreview.at(interactionTarget, predicted.position, store, snapshot, landRegions(), campVisitorVisible);
       }
       drawFarmPlot(context, { plot: farmPlotRound(interactionTarget.tileX, interactionTarget.tileY), allowed: campRefusal === null },
         (x, y) => projectionAt(x * 16 + 8, (y + 1) * 16 - 0.001), cameraX, cameraY, scale, '#90ed83');
@@ -9804,7 +9805,7 @@ window.addEventListener('keydown', (event) => {
         setToast(PITCH_WORDS.camp_needs_ground, 'failure', 90);
         return;
       }
-      const reason = campPreview.at(site, predicted.position, source, snapshot, landRegions());
+      const reason = campPreview.at(site, predicted.position, source, snapshot, landRegions(), campVisitorVisible);
       pack.use(site, reason, (tile, message) => showResult(network.changeIslandCamp(tile), message),
         message => setToast(message, 'failure', 90));
       return;

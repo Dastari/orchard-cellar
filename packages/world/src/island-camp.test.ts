@@ -5,7 +5,7 @@ vi.mock('spacetimedb/server', () => {
 });
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
-import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, TILE_SIZE_FIXED } from '@orchard/sim';
+import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
 import { memoryTable } from './memory-table.fixture.js';
 import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, type CampServices } from './island-camp.js';
 
@@ -15,6 +15,8 @@ const registry = bootstrapContentRegistry();
 function world() {
   const chunk = { by_chunk: (row: Record<string, unknown>) => [row['spaceId'], row['chunkX'], row['chunkY']] };
   const db = {
+    player_public: memoryTable('identity'), world_npc: memoryTable('id', chunk), world_resource: memoryTable('id', chunk),
+    world_item: memoryTable('id', chunk), world_clock: memoryTable('id'), station_fire: memoryTable('placeableId'),
     player_position: memoryTable('identity', chunk), blocked_tool: memoryTable('slot'), world_chunk_shadow: memoryTable('spaceId'), homestead: memoryTable('spaceId'),
     space_portal: memoryTable('kind'), world_chest: memoryTable('id', chunk), world_soil: memoryTable('id', chunk), world_hive: memoryTable('id', chunk),
     player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id', chunk),
@@ -42,7 +44,42 @@ function world() {
   return { db, as, piece, services, returns };
 }
 
+function standing(identity: typeof visitor, x: number, y: number) {
+  return { identity, spaceId: 0, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .875) * TILE_SIZE_FIXED,
+    chunkX: Math.floor(x / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(y / SURVIVAL_CHUNK_TILES) };
+}
+
 describe('island loans', () => {
+  it('opens the chosen tool site as soon as its visitor logs out without moving', () => {
+    const { db, as, services } = world();
+    db.space_portal.insert({ kind: 'marlow_tent_enter', fromSpace: 0, fromTileX: 300, fromTileY: 300 });
+    db.player_position.insert(standing(visitor, 300, 302));
+    db.player_public.insert({ identity: visitor, online: true });
+    lendTools(as(), services);
+    expect(db.world_placeable.id.find(publicToolId(27))).toBeNull();
+    db.player_public.id.update({ identity: visitor, online: false });
+    lendTools(as(), services);
+    expect(db.world_placeable.id.find(publicToolId(27))).toMatchObject({ tileX: 300, tileY: 302 });
+    expect(db.blocked_tool.all()).toHaveLength(0);
+  });
+
+  it('keeps occupied ground clear while a visitor is present and accepts the same pitch after logout', () => {
+    const { db, as, services } = world();
+    changeCamp(as(), services, true);
+    db.world_clock.insert({ id: 0, authorityTick: 1n });
+    db.player_position.insert(standing(owner, 480, 363));
+    db.player_public.insert({ identity: owner, online: true });
+    db.player_position.insert({ ...standing(visitor, 478, 360), shroud: 3 });
+    db.player_public.insert({ identity: visitor, online: true });
+    const pitch = () => changeCamp(as(), services, false, { tileX: 480, tileY: 360 });
+    expect(pitch).toThrow('camp_occupied');
+    expect(db.island_camp.all()).toHaveLength(0);
+    db.player_public.id.update({ identity: visitor, online: false });
+    pitch();
+    expect(db.island_camp.all()).toHaveLength(1);
+    expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
+  });
+
   it('fits the full catalogue outside the real doors and reserved farmyard, and never replaces existing tools', () => {
     const { db, as, services } = world();
     for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
