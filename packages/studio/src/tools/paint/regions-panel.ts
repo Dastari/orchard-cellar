@@ -1,22 +1,23 @@
-import { mapRegionTileCount, type MapRegion, type MapRegionKind } from '@orchard/sim';
+import { areaLine, mapRegionTileCount, type MapRegion, type MapRegionKind } from '@orchard/sim';
 import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import type { MapScreen } from './map-screen.js';
-import { PrivatePanel, type PrivateRule } from './private-panel.js';
+import { PrivatePanel } from './private-panel.js';
+import { freshPrivateRow, privateChoices, privateRowsOf } from './private-rows.js';
 import { KIND_WORDS, REGION_SHAPES } from './regions.js';
 import { regionMiddle, regionTree } from './regions-edit.js';
 
 const WIDE = 212, wide = { width: 'grow' } as const, number = (value: number) => value.toLocaleString('en-GB');
 const line = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 
-const held = new Map<string, PrivateRule>(); let desk: PrivatePanel | null = null;
-export const mapPrivateLine = (id: string) => held.get(id)?.line ?? 'yellow' as const;
+let desk: PrivatePanel | null = null;
+const rowOn = (screen: MapScreen, id: string) => privateRowsOf(screen.app.talk.session).find(({ places }) => places.some(place => 'region' in place && place.region === id));
+export const mapPrivateLine = (screen: MapScreen | null, id: string) => { const row = screen ? rowOn(screen, id) : undefined; return areaLine(row?.answer ?? 'guard'); };
 export function mapPrivateDesk(screen: MapScreen): PrivatePanel {
-  const { regions: hand, app } = screen, { studio } = ui;
-  desk ??= new PrivatePanel(() => { const region = hand.region!, rule = held.get(region.id) ?? { name: region.name, line: 'yellow' as const, guests: [], never: [], owners: [], answer: 'guard' as const }, registry = app.registry, all = [...registry?.npcs.values() ?? []];
-    return { rule, writable: true, tall: app.root.viewport.height - 130, needsOut: true, seen: 'A stranger sees the line and the sign.',
+  const { regions: hand, app } = screen, { studio } = ui; let pointing = false;
+  desk ??= new PrivatePanel(() => { const region = hand.region!, session = app.talk.session, row = rowOn(screen, region.id) ?? freshPrivateRow(session?.definitions ?? new Map(), region.name, [{ region: region.id }], []);
+    return { row, writable: true, tall: app.root.viewport.height - 130, needsOut: true, pointing, ...privateChoices(app, session),
       place: [studio.word({ id: 'map.region.ground', label: 'On the ground', chosen: region.deck !== true, onPress: () => { hand.lift(false); } }), studio.word({ id: 'map.region.deck', label: 'Up on a deck', chosen: region.deck === true, onPress: () => { hand.lift(true); } })],
-      guilds: () => [...registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => [...registry?.quests.values() ?? []].map(({ id, title }) => ({ id, name: title })), invitations: () => [], people: () => all.map(({ id, displayName }) => ({ id, name: displayName })),
-      change: (_name, next) => { held.set(region.id, next); app.refresh(); }, leave: () => hand.choose(region.id), pointOut: () => undefined, wayOut: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); }, remove: () => hand.remove(), refresh: () => app.refresh() }; });
+      change: (name, next, more) => { session?.change(name, [next], { more }); app.refresh(); }, leave: () => hand.choose(region.id), pointOut: () => { pointing = !pointing; app.refresh(); }, wayOut: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); }, remove: () => hand.remove(), refresh: () => app.refresh() }; });
   return desk;
 }
 

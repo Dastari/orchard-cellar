@@ -108,7 +108,7 @@ export class RegionHand {
 
   // ---------- how it looks ----------
   draw(context: CanvasRenderingContext2D, view: PaintView, document: MapDocumentV3 = this.session.document, quiet = false): void {
-    const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color, kind, id }) => kind === 'private' ? PRIVATE_LINE_COLOURS[mapPrivateLine(id)].line : color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
+    const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color, kind, id }) => kind === 'private' ? PRIVATE_LINE_COLOURS[mapPrivateLine((globalThis as { mapTrial?: { frame: { map: never } } }).mapTrial?.frame.map ?? null, id)].line : color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'region' ? stroke.shown : grids.region, colors, chosen });
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'place' ? stroke.shown : grids.place, colors, chosen });
     // Both levels show at once, each at its own height. While one of them is painted the other is only an outline.

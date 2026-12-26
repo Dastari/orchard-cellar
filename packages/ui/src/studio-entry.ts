@@ -34,6 +34,8 @@ export {
 export { selectAtlasFrame, type AtlasFrame } from './sprite.js';
 export { CanvasTextEditor } from './kit/runtime/text-editor.js';
 export type { UiPoint, UiRect } from './geometry.js';
+/** World content for a viewport: the line of a private area, the same one that players see. */
+export { paintPrivateLine } from './kit/components/private-sign.js';
 export { uiIconFileName, type UiIconName, type UiIconAsset } from './skin.js';
 
 // Studio tokens, tool icon choices and the map viewport's spatial art.

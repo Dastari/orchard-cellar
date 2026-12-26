@@ -1,7 +1,7 @@
 import { TILE_SIZE_PIXELS, type MapPoint, type SpaceContentDefinition } from '@orchard/sim';
 import type { RoomShape } from '@orchard/sim/room-plan';
 import { terrainElevationAt, terrainProjectedDepthForElevation, type TerrainArray } from '@orchard/engine';
-import type { UiRect } from '@orchard/ui/studio';
+import { paintPrivateLine, type UiRect } from '@orchard/ui/studio';
 import { MAP_SPATIAL_COLOURS, PAINT_MARKS, PRIVATE_LINE_COLOURS, REGION_COLOURS } from './spatial-colours.js';
 
 /** Marks that stand on the map while painting: what the hand covers, what stays, what no tile can draw. */
@@ -188,20 +188,13 @@ export function drawRoomPlanOverlay(
 }
 
 export type PrivateLineLook = keyof typeof PRIVATE_LINE_COLOURS;
-/** One stretch of the line around a private area, from corner to corner: dashes for yellow, teeth for red, so that nobody needs the colour to tell them apart. */
-export function drawPrivateStretch(context: CanvasRenderingContext2D, line: PrivateLineLook, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale: number): void {
-  const { line: face, light, shade } = PRIVATE_LINE_COLOURS[line], along = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y), length = (along ? Math.abs(to.x - from.x) : Math.abs(to.y - from.y)) / scale, step = line === 'yellow' ? 8 : 6;
-  const many = Math.max(1, Math.floor((length + (line === 'yellow' ? 2 : 0)) / step)), first = (length - (many * step - (line === 'yellow' ? 2 : 0))) / 2;
-  context.save(); context.translate(Math.min(from.x, to.x), Math.min(from.y, to.y)); context.scale(scale, scale); if (!along) context.transform(0, 1, 1, 0, 0, 0);
-  if (line === 'yellow') for (let dash = 0; dash < many; dash += 1) { const x = first + dash * step; context.fillStyle = shade; context.fillRect(x - .5, -2, step - 1, 4); context.fillStyle = face; context.fillRect(x, -1.5, step - 2, 3); context.fillStyle = light; context.fillRect(x, -1.5, step - 2, 1); }
-  else for (const [grow, ink] of [[.75, shade], [0, face]] as const) { context.fillStyle = ink; for (let tooth = 0; tooth < many; tooth += 1) { const x = first + tooth * step; context.beginPath(); context.moveTo(x - grow, 2 + grow); context.lineTo(x + step / 2, -3 - grow * 1.6); context.lineTo(x + step + grow, 2 + grow); context.closePath(); context.fill(); } }
-  context.restore();
-}
-/** The line as a small picture beside its name. */
-export const PRIVATE_SAMPLE = Object.freeze({ width: 34, height: 10, density: 3 });
+/** One stretch of the line as the game draws it, in device dots. */
+export function drawPrivateLine(context: CanvasRenderingContext2D, line: PrivateLineLook, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale: number, mark: boolean): void { context.save(); paintPrivateLine(context, from, to, scale, mark, line === 'red' ? 'attacked' : 'asked'); context.restore(); }
+/** The line as a small picture beside what it means. */
+export const PRIVATE_SAMPLE = Object.freeze({ width: 36, height: 12, density: 2 });
 export function paintPrivateSample(canvas: HTMLCanvasElement, line: PrivateLineLook): void {
   const { width, height, density } = PRIVATE_SAMPLE; canvas.width = width * density; canvas.height = height * density;
-  const context = canvas.getContext('2d'); if (context) drawPrivateStretch(context, line, { x: density, y: density * 5.5 }, { x: density * (width - 1), y: density * 5.5 }, density);
+  const context = canvas.getContext('2d'); if (context) drawPrivateLine(context, line, { x: density, y: density * height / 2 }, { x: density * (width - 1), y: density * height / 2 }, density, false);
 }
 /** The tiles of the private areas of a room or of the land: a wash in the colour of their line, the chosen one stronger and with an edge. */
 export function drawPrivateTiles(context: CanvasRenderingContext2D, view: PaintView, line: PrivateLineLook, tiles: readonly MapPoint[], chosen: boolean): void {

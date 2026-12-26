@@ -30,8 +30,7 @@ import type { StudioFrameApp } from './app.js';
 import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { freshWord, plainName, without, type ContentSession } from './content-session.js';
 import type { RoomCamera } from './room-picture.js';
-import { PrivatePanel, type PrivatePanelHost } from './private-panel.js';
-import { drawPrivateRoom, privateList, PRIVATE_SHAPES } from './private-rooms.js';
+import { drawPrivateRoom, PRIVATE_SHAPES } from './private-rooms.js';
 import { PrivateRooms } from './private-rooms-hand.js';
 import { checkRoomPlanSpace, furnitureHasRecipe, isCheckedFurniture, isGuildOrPublicSpace, reversePortalFor, type RoomCheckResult, type RoomFault } from './rooms-check.js';
 import { fitRoomCamera, RoomStageRenderer } from './rooms-stage.js';
@@ -133,7 +132,6 @@ export class RoomsScreen implements ContentPage {
   #checkCache: { space: SpaceContentDefinition; registry: ContentRegistry; guild: boolean; result: RoomCheckResult } | null = null;
 
   readonly privacy: PrivateRooms = new PrivateRooms(this);
-  readonly privatePanel = new PrivatePanel((): PrivatePanelHost => this.privacy.host());
 
   constructor(readonly app: StudioFrameApp) {
     this.goLive = new ContentGoLive(this);
@@ -867,10 +865,7 @@ export class RoomsScreen implements ContentPage {
       return ui.window({ id: 'rooms.panel', title: 'Doors', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
     }
 
-    if (this.job === 'private') {
-      if (this.privacy.chosen !== null) return this.privatePanel.window();
-      return ui.window({ id: 'rooms.panel', title: 'Private', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children: privateList({ rows: this.privacy.areas(space), tall: listHeight, writable: this.writable, empty: 'Everybody may be everywhere in here.', onChoose: id => this.privacy.choose(id), onNew: () => this.privacy.create() }) });
-    }
+    if (this.job === 'private') return this.privacy.window(space, listHeight);
 
     // Check job
     children.push(
@@ -911,7 +906,7 @@ export class RoomsScreen implements ContentPage {
     } else if (this.job === 'private') {
       const { privacy } = this;
       parts.push(...PRIVATE_SHAPES.map(({ id, name }) => studio.hand({ id: `rooms.private.${id}`, label: name, picture: { glyph: id }, chosen: privacy.shape === id, onPress: () => { privacy.shape = id; app.refresh(); } })), studio.gap(),
-        ui.flex({ gap: 0 }, [ui.text(privacy.chosen === null ? 'Choose an area, or make a new one.' : 'Paint where strangers should not be.', { role: 'header' }), studio.quiet('"The whole room" takes the room you press next.')]));
+        ui.flex({ gap: 0 }, [ui.text(privacy.chosen === null ? 'Choose an area, or make a new one.' : privacy.wholeRoom ? 'Press a room.' : 'Paint where strangers should not be.', { role: 'header' }), studio.quiet('"The whole room" takes the room you press next.')]));
     } else if (this.job === 'furniture' || this.job === 'lamps') {
       parts.push(
         studio.hand({ id: 'rooms.away', label: 'Take away', picture: { icon: 'cross' }, chosen: this.erase, onPress: () => { this.erase = !this.erase; app.refresh(); } }),
