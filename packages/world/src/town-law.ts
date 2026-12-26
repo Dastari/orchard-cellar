@@ -1,3 +1,4 @@
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
@@ -78,7 +79,7 @@ export interface TownServices {
   readonly areas: AreaServices;
 }
 export interface TownTick {
-  readonly tick: bigint; readonly calendarTick: bigint; readonly players: readonly Position[]; readonly watch: Watch;
+  readonly tick: bigint; readonly calendarTick: bigint; /** What the calendar is ahead of the clock of the world. */ readonly lead: CalendarLead; readonly players: readonly Position[]; readonly watch: Watch;
   readonly ground: (spaceId: number, definition: string) => CollisionMap | null;
   /** On a deck, and not below it or in a boat. Each level has its own private areas. */
   readonly up: (one: Position) => boolean;
@@ -90,6 +91,7 @@ export interface TownTick {
 export const second = (count: number): bigint => BigInt(Math.round(count * AUTHORITY_HZ));
 export const nowOf = (ctx: Context): bigint => ctx.timestamp.microsSinceUnixEpoch;
 export const tickOf = (ctx: Context): bigint => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+/** Everything in the law that takes a while is real time: a second to a player is a second. Only opening hours and hours of duty are the game's. */
 export const gameHour = (calendarTick: bigint): number => Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
 export const lawOf = (ctx: Context, services: TownServices): { readonly registry: ContentRegistry; readonly law: TownLawDefinition } => {
   const registry = services.registry(ctx), law = townLawOf(registry);

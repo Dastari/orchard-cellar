@@ -1,3 +1,4 @@
+import { calendarAt } from '@orchard/sim/calendar-pace';
 import { table, t } from 'spacetimedb/server';
 import {
   answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, mayBeThere, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
@@ -58,7 +59,8 @@ const isSought = (ctx: Context, identity: Identity): boolean => looksFor(ctx, id
 export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void): readonly Trespasser[] {
   const registry = services.registry(ctx), { tick } = env, found: Trespasser[] = [];
   if (registry.privateAreas.size === 0) return found;
-  const rule = law.trespass, grace = second(rule.closingSeconds), hour = gameHour(env.calendarTick), hourBefore = gameHour(env.calendarTick > grace ? env.calendarTick - grace : 0n), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
+  // So many real seconds ago: the hour of that moment, however long a day is.
+  const rule = law.trespass, grace = second(rule.closingSeconds), before = calendarAt(env.lead, tick > grace ? tick - grace : 0n), hour = gameHour(env.calendarTick), hourBefore = gameHour(before > 0n ? before : 0n), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
   for (const [index, one] of env.players.entries()) {
     here.add(one.identity.toHexString());
     let row = ctx.db.trespass.identity.find(one.identity);

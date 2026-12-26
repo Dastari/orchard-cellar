@@ -52,6 +52,8 @@ export interface GameplayPainterInputs {
   readonly weatherVisualTick: number;
   readonly lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number; } | null;
   readonly renderWeatherTick: bigint;
+  /** The calendar tick of the sun, the moon, the lamps and the lit windows, when somebody looks at a day of another length. Absent: that of the world. */
+  readonly skyTick?: bigint;
   readonly renderWeather: import("@orchard/sim").WeatherVisualState;
   readonly alpha: number;
   /** Gather light sources into pointLights. Every lighting mode uses them; Basic draws hard-edged pools (BUG-061). */
@@ -105,7 +107,7 @@ export interface GameplayPainterInputs {
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;
   readonly renderAuthorityTick: bigint;
   readonly cropAutomaticallyWateredForSnapshot: (snapshot: Pick<OverworldView, "placeables" | "content">, spaceId: number, tileX: number, tileY: number) => boolean;
-  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => bigint;
+  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => import("@orchard/sim/calendar-pace").CalendarLead;
   readonly cropGreenhouseProtectedForSnapshot: (snapshot: Pick<OverworldView, "homesteads" | "placeables" | "content">, spaceId: number) => boolean;
   readonly liveItemContentDefinition: (snapshot: OverworldView, itemKind: string) => import("@orchard/sim").ItemContentDefinition | null;
   readonly projectileDisplay: Map<bigint, SampledProjectile>;
