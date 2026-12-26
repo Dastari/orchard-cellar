@@ -87,8 +87,15 @@ export interface Watch {
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
+/** Whether somebody speaks a spell: as long as it gathers, and half a second after it goes off. What burns on after that is no voice of theirs. */
+export function casts(rows: Iterable<{ readonly release: bigint }>, tick: bigint): boolean {
+  for (const { release } of rows) if (release === 0n || tick < release + DEED_TICKS) return true;
+  return false;
+}
+
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
-export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null): Watch {
+export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null,
+  /** The casts of somebody. Without it nobody here speaks a spell. */ castsOf: (identity: Player['identity']) => Iterable<{ readonly release: bigint }> = () => []): Watch {
   const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
@@ -138,10 +145,9 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       const steps = noiseReach(noiseOf(player, input?.sprinting === true, tick), {
         ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)), rain,
       });
-      known.set(key, seen = {
-        cover: hidden?.cover ?? 0, lit: carriesLight(player),
-        noise: hidden !== null && tick < hidden.rustlesUntil ? Math.max(steps, noiseReach('rustle', { rain })) : steps,
-      });
+      const rustle = hidden !== null && tick < hidden.rustlesUntil ? noiseReach('rustle', { rain }) : 0;
+      const spell = casts(castsOf(player.identity), tick) ? noiseReach('spell', { rain }) : 0;
+      known.set(key, seen = { cover: hidden?.cover ?? 0, lit: carriesLight(player), noise: Math.max(steps, rustle, spell) });
     }
     return seen;
   };
