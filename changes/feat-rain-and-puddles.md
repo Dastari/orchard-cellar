@@ -1,5 +1,0 @@
-- Rain can be seen now: light, steady or a downpour, with bright drops, splashes on the ground, on bridges and on roofs, and rings on water.
-- The ground gets wet when it rains. Paths grow darker and shine at their edges, a few puddles fill, and everything dries again a few hours after the rain.
-- Roofs, bridges and jetties are darker while they are wet.
-- Clouds throw large, soft shadows that wander slowly over the land.
-- With the light set to Basic the ground stays dry, for computers that need it.

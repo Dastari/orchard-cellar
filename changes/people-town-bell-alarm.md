@@ -1,1 +1,0 @@
-- The town bell of Willowharbour can now call the town: eight strokes to and fro, heard in every street and house, and the bell swings with them. The watch does not ring it yet.

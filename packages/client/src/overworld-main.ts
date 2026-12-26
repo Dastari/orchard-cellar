@@ -189,7 +189,7 @@ import { protocolPondTies } from './render-protocol-ponds.js';
 import { gameplayDiagnostics } from './gameplay-diagnostic-snapshot.js';
 
 import { GameplayCelestialPass } from './gameplay-celestial-pass.js';
-import { GameplayLightingPresentation, renderWithGameplayLightingFallback } from './gameplay-lighting-presentation.js';
+import { GameplayLightingPresentation, LightingRecovery, renderWithGameplayLightingFallback } from './gameplay-lighting-presentation.js';
 import { debugKey } from './debug-keys.js';
 import { sortGameplayWorldDepthItems } from './gameplay-painter.js';
 import { createGameplayRenderer } from './gameplay-renderer.js';
@@ -496,6 +496,7 @@ const lightmap = new TileLightmap();
 const atlasPresentation = new GameplayLightingPresentation();
 const celestialPass = new GameplayCelestialPass();
 let lightingFailure: string | null = null;
+const lightingRecovery = new LightingRecovery();
 let lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number } | null = null;
 function releaseDynamicLighting(): void {
   lightmap.reset(); celestialPass.resetRenderer();
@@ -6873,6 +6874,12 @@ function drawDetectedBuriedOre(
   return count > 0 ? 1 : 0;
 }
 
+/** What decides how much light there is to work out: the zoom, the space, sixteen tiles of way and the hour. */
+function lightingPlace(): string {
+  const { x, y } = predicted?.position ?? { x: 0, y: 0 }, part = 16 * TILE_SIZE_FIXED;
+  const hour = Math.floor(lightingPreview?.clockHours ?? clockMinutesAtDayProgress(authorityDayProgress(calendarTickForSnapshot(latestSnapshot))) / 60);
+  return `${worldZoom} ${observedSpaceId} ${Math.floor(x / part)},${Math.floor(y / part)} ${hour}`;
+}
 function render(alpha = 1): void {
   renderWithGameplayLightingFallback(alpha, renderFrame, () => lightingEffectsDisabled,
     (reason) => { lightingFailure = reason; });
@@ -6900,6 +6907,7 @@ function renderFrame(alpha = 1): void {
   if (touchControlsBlocked() || industry.targeting) spellCaster.disarm();
   const showDonation = touchControls.available && canDonateApples();
   const previousQuality = lightingQuality.effective;
+  if (lightingRecovery.due(lightingFailure ?? atlasPresentation.failure, previousQuality, lightingPlace(), renderStarted)) { lightingFailure = null; atlasPresentation.reset(); }
   atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure, () => prewarmDynamicLightingStep(snapshot));
   const frameLightingModel = atlasPresentation.model;
   lightingEffectsDisabled = lightingQuality.effective === 'basic';

@@ -81,12 +81,16 @@ describe('nothing that has to stay open is ever closed', () => {
 
 describe('nobody is led from one closed place into the next', () => {
   it('ends every way out where one may stand, at every hour at which the place is closed', () => {
-    const doors = new Map([...registry.spaces.values()].filter(space => space.retired !== true).flatMap(space => space.portals ?? []).filter(door => door.toSpace === 'space:island').map(door => [door.fromSpace, door]));
+    const doors = [...registry.spaces.values()].filter(space => space.retired !== true).flatMap(space => space.portals ?? []);
+    /** Every door to the land that a house has, also by way of its other floors. */
+    const outside = (from: string): readonly (typeof doors)[number][] => {
+      const rooms = [from]; for (const room of rooms) for (const door of doors) if (door.fromSpace === room && door.toSpace !== 'space:island' && !rooms.includes(door.toSpace)) rooms.push(door.toSpace);
+      return doors.filter(door => door.toSpace === 'space:island' && rooms.includes(door.fromSpace));
+    };
     for (const area of all) for (const place of area.places) {
-      const door = 'space' in place ? doors.get(place.space) : undefined;
-      const spot = area.out !== undefined ? tile(area.out.space === undefined ? LAND : registry.spaces.get(area.out.space)!.spaceId, area.out.tileX, area.out.tileY) : door === undefined ? null : tile(LAND, door.toTileX, door.toTileY);
-      expect(spot, area.id).not.toBeNull();
-      for (const hour of hours) if (!areaIsOpen(area, hour)) expect(closed(spot!, hour), `${area.id} at ${hour}`).toEqual([]);
+      const spots = area.out !== undefined ? [tile(area.out.space === undefined ? LAND : registry.spaces.get(area.out.space)!.spaceId, area.out.tileX, area.out.tileY)] : 'space' in place ? outside(place.space).map(door => tile(LAND, door.toTileX, door.toTileY)) : [];
+      expect(spots.length, area.id).toBeGreaterThan(0);
+      for (const spot of spots) for (const hour of hours) if (!areaIsOpen(area, hour)) expect(closed(spot, hour), `${area.id} at ${hour}`).toEqual([]);
     }
   });
   it('forgets nobody who has a bed in Willowharbour: every bedroom there is private', () => {

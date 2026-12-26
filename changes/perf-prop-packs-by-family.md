@@ -1,1 +1,0 @@
-- The first visit to a land loads much less: a square of the map asks only for the families of pictures that stand on it, not for every newer picture of the game.

@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, noiseOf, noiseReach, shroudStep, skyRadiance, TILE_SIZE_FIXED, type NoiseKind, type SeenMove } from '@orchard/sim';
+import { authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, carriedLamp, deckLayer, LOOK_EVERY_TICKS, noiseOf, noiseReach, shroudStep, skyRadiance, TILE_SIZE_FIXED, type NoiseKind, type SeenMove } from '@orchard/sim';
 import type { StandingNoise } from './noises.js';
 import { stepGround, watchTick, type WatchedPlace } from './watching.js';
 
@@ -12,7 +12,7 @@ const shy = { sightTiles: 6, sightDegrees: 240, hearingPermille: 1_500 };
 const DAY = skyRadiance(authorityTickAtDayProgress(0n, .25));
 
 /** A flat square of grass with the tables the watching reads, and a count of everything it writes. */
-function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'], decks = undefined as WatchedPlace['collision']['decks'] } = {}) {
+function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'], decks = undefined as WatchedPlace['collision']['decks'], carried = undefined as WatchedPlace['carried'] } = {}) {
   const writes = vi.fn();
   const table = <Row extends object>(key: (row: Row) => string, rows: Row[] = []) => {
     const held = new Map(rows.map(row => [key(row), row]));
@@ -35,7 +35,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   } } as never;
   const grid = new Uint8Array(32 * 32);
   for (const tile of blocked) grid[tile] = 1;
-  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow' };
+  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow', ...(carried === undefined ? {} : { carried }) };
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
     const identity: { toString: () => string } = { toString: () => name, toHexString: () => name, isEqual: (other: object) => other.toString() === name } as never;
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
@@ -87,6 +87,18 @@ describe('the cover of a player', () => {
     expect(shroudStep(night.cover.get('near')!['cover'] as number)).toBe(0);
     expect(night.cover.get('far')).toMatchObject({ cover: 50 });
     expect(night.cover.get('bearer')).toMatchObject({ cover: 0 });
+  });
+  it('falls away beside somebody who goes about with a lantern, on their own level only and behind no wall', () => {
+    const lantern = registry.items.get('item:lantern')!.light!, wall = deckLayer([{ id: 'wall', tileX: 2, tileY: 6, height: 4, rows: Array.from({ length: 4 }, () => '.........'), ends: [] }]);
+    const cover = (bearer: { x: number; y: number; deck?: boolean }, more: Record<string, unknown> = {}, blocked: readonly number[] = []): unknown => {
+      const night = field({ radiance: 0, decks: wall, blocked, carried: () => [carriedLamp({ ...bearer, x: tiles(bearer.x), y: tiles(bearer.y) }, lantern)] });
+      night.add('thief', 8, 14, more); for (let tick = 0n; tick < 3n; tick += 1n) night.tick(tick); return night.cover.get('thief')!['cover'];
+    };
+    expect([cover({ x: 9, y: 14 }), cover({ x: 20, y: 14 })]).toEqual([expect.any(Number), 50]); expect(cover({ x: 9, y: 14 }) as number).toBeLessThan(30);
+    expect(cover({ x: 11, y: 14 }) as number).toBeLessThan(50); expect(cover({ x: 11, y: 14 }, {}, [14 * 32 + 9, 13 * 32 + 9, 15 * 32 + 9])).toBe(50);
+    // Up on the wall it lights whoever is up there, and not the street.
+    expect(cover({ x: 8, y: 8, deck: true }, { y: tiles(10.5) })).toBe(50);
+    expect(cover({ x: 8, y: 8, deck: true }, { y: tiles(8), x: tiles(7), deck: true }) as number).toBeLessThan(30);
   });
   it('grows in a bush, and in tall grass only for the low; the leaves rustle on the way in and out', () => {
     const grown = (assetName: string): WatchedPlace['map'] => ({

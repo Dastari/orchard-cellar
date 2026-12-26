@@ -5,8 +5,8 @@
     "schemaVersion": 1,
     "name": "Willowharbour",
     "edge": {
-      "left": 96,
-      "top": 360,
+      "left": 95,
+      "top": 334,
       "right": 222,
       "bottom": 478
     },
@@ -125,8 +125,186 @@
           {
             "tileX": 167,
             "tileY": 405
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 155,
+            "tileY": 350
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 97,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
           }
         ],
+        "visits": {
+          "after": 52,
+          "first": 1
+        },
         "rest": {
           "space": "space:willow_watch_room",
           "tileX": 4,
@@ -169,6 +347,77 @@
           {
             "tileX": 151,
             "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
           },
           {
             "tileX": 151,
@@ -275,12 +524,97 @@
             "tileY": 398
           }
         ],
+        "visits": {
+          "after": 21,
+          "first": 0
+        },
         "rest": {
           "space": "space:willow_watch_room",
           "tileX": 11,
           "tileY": 7
         }
       }
+    ],
+    "visits": [
+      [
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 31
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 9,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_upper",
+          "tileX": 30,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_guests",
+          "tileX": 22,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 6,
+          "tileY": 10
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 42,
+          "tileY": 11
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 32,
+          "tileY": 32
+        }
+      ],
+      [
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 16,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 15,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 25,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_beds",
+          "tileX": 14,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 7,
+          "tileY": 19
+        }
+      ]
     ],
     "chase": {
       "walkPermille": 530,
@@ -952,8 +1286,8 @@
         "name": "Old Camp Chest",
         "lock": "iron",
         "space": "space:island",
-        "x": 1880,
-        "y": 5726,
+        "x": 1368,
+        "y": 6382,
         "loot": "loot:wild_chest_iron"
       },
       {
@@ -985,11 +1319,11 @@
       },
       {
         "id": "wild_headwater",
-        "name": "Chest on the Hill",
+        "name": "Chest on the Shore",
         "lock": "brass",
         "space": "space:island",
-        "x": 2200,
-        "y": 5710,
+        "x": 1368,
+        "y": 5758,
         "loot": "loot:wild_chest_brass"
       },
       {

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { renderOperationCounters, resetRenderOperationCounters } from '@orchard/ui';
+import { describe, expect, it, vi } from 'vitest';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
-import { DirectionalShadowCache, groundedSpriteCaster, projectDirectionalCaster, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
-import { CelestialReceiverScene, resolveReceiverLight } from './receiver-lighting.js';
+import { ACTIVE_MASK_BUDGETS, DirectionalShadowCache, groundedSpriteCaster, projectDirectionalCaster, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
+import { CelestialReceiverScene, LevelsGivenWay, resolveReceiverLight } from './receiver-lighting.js';
 
 const skyAt = (clockHours: number, lunarIllumination = 1) => celestialLightingAtCalendar({ clockHours, continuousDay: 3.5, lunarProgress: 0, lunarIllumination });
 const column: DirectionalCaster = { owner: 'tree', worldX: 100, worldY: 100, baseHeightSubunits: 0, heightSubunits: 8,
@@ -29,6 +30,60 @@ describe('directional shadow geometry and receiver resolve', () => {
     expect(cache.builds).toBe(1);
     cache.reset(); expect(cache.bytes).toBe(0);
   });
+  it('gives one shape to equal outlines, whatever picture they come from and however wide they stand', () => {
+    const cache = new DirectionalShadowCache(), sun = skyAt(9).sun;
+    const wall = (footprint: DirectionalCaster['footprint'], gap = false): DirectionalCaster => ({ ...column, footprint,
+      silhouette: { width: 4, height: 4, opaque: new Uint8Array(16).fill(1).map((one, i) => gap && i === 5 ? 0 : one), anchorX: 2, anchorY: 4 } });
+    const first = cache.get(wall(column.footprint), sun, 0, 4);
+    expect(cache.get(wall({ left: -8, top: -16, right: 8, bottom: 0 }), sun, 0, 4)).toBe(first);
+    expect(cache.get(wall(column.footprint, true), sun, 0, 4)).not.toBe(first);
+    expect(cache.builds).toBe(2);
+  });
+
+  it('draws a crowded view that needs more than one budget, and lets go of it once it is out of sight', () => {
+    const cache = new DirectionalShadowCache(64 * 1024), scene = new CelestialReceiverScene(4, cache);
+    const crowd = (count: number, first = 0) => Array.from({ length: count }, (_, i): DirectionalCaster => ({ ...column, owner: `${first + i}`, worldX: i * 16, heightSubunits: 8 + (first + i) / 16 }));
+    scene.prepare(skyAt(12), crowd(60)); scene.rasterize(0, 0, 40, 40, 0, 4);
+    const { builds, bytes } = cache;
+    expect(bytes).toBeGreaterThan(cache.budgetBytes); expect(bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
+    scene.prepare(skyAt(12), crowd(60)); scene.rasterize(0, 0, 40, 40, 0, 4); expect(cache.builds).toBe(builds);
+    for (let sweep = 0; sweep < 20_000; sweep++) cache.get(column, skyAt(12).sun, 0, 4);
+    cache.get({ ...column, heightSubunits: 5 }, skyAt(12).sun, 0, 4); expect(cache.bytes).toBeLessThanOrEqual(cache.budgetBytes);
+    expect(scene.diagnostics.shadowsLeftOut).toBe(0); scene.prepare(skyAt(12), crowd(400)); scene.rasterize(0, 0, 40, 40, 0, 4); expect(scene.diagnostics.shadowsLeftOut).toBeGreaterThan(0);
+    expect(scene.retainedMaskBytes - cache.bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
+  });
+
+  it('draws every level of a view whose levels together need more than the shapes may take', () => {
+    const cache = new DirectionalShadowCache(64 * 1024), scene = new CelestialReceiverScene(4, cache), sky = skyAt(12);
+    const crowd = Array.from({ length: 12 }, (_, i): DirectionalCaster => ({ ...column, owner: `${i}`, worldX: i * 16, heightSubunits: 60 + i / 16 }));
+    const draw = (on: CelestialReceiverScene, level: number) => on.rasterize(0, 0, 160, 60, level * 4, 4).pixels;
+    scene.prepare(sky, crowd); resetRenderOperationCounters(); const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (let sweep = 0; sweep < 2; sweep++) for (let level = 0; level < 12; level++) {
+      const alone = new CelestialReceiverScene(4); alone.prepare(sky, crowd);
+      expect(draw(scene, level)).toEqual(draw(alone, level));
+      expect(scene.retainedMaskBytes - cache.bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
+    }
+    // It is counted, and said once and not in every frame.
+    expect(renderOperationCounters.shadowLevelsGivenWay).toBeGreaterThan(2); expect(warn).toHaveBeenCalledTimes(1); warn.mockRestore();
+  });
+  it('draws as much as the gate of the castle needs in the low sun, and no level gives way', () => {
+    const scene = new CelestialReceiverScene(4), cache = new DirectionalShadowCache(), gate = new CelestialReceiverScene(4, cache), sky = skyAt(16);
+    const crowd = Array.from({ length: 117 }, (_, i): DirectionalCaster => ({ ...column, owner: `${i}`, worldX: i * 8, heightSubunits: 60 + i / 16 }));
+    gate.prepare(sky, crowd); resetRenderOperationCounters();
+    const sweep = () => Array.from({ length: 8 }, (_, level) => gate.rasterize(0, 0, 160, 60, level * 4, 4).pixels), first = sweep();
+    // Measured on the map: 49.1 MB in full HD, at four in the afternoon.
+    const megabytes = (gate.retainedMaskBytes - cache.bytes) / 1024 / 1024; expect(megabytes).toBeGreaterThan(49.1); expect(megabytes).toBeLessThan(51);
+    const { builds } = cache; expect(sweep()).toEqual(first); expect(cache.builds).toBe(builds); expect(renderOperationCounters.shadowLevelsGivenWay).toBe(0);
+    scene.prepare(sky, crowd); expect(first[7]).toEqual(scene.rasterize(0, 0, 160, 60, 28, 4).pixels);
+  });
+  it('says that levels give way only when it happens more than once a second, and then once a minute', () => {
+    let now = 0; const said: number[] = [], watch = new LevelsGivenWay(() => now, () => said.push(now));
+    for (now = 0; now < 10_000; now += 1_000) watch.note();
+    expect(said).toEqual([]);
+    for (now = 20_000; now < 90_000; now += 500) watch.note();
+    expect(said).toEqual([20_500, 80_500]);
+  });
+
   it('grounds contact and directional geometry on the body rather than transparent anchor padding', () => {
     const opaque = new Uint8Array(16); opaque.fill(1, 0, 8);
     const caster = groundedSpriteCaster({ owner: 'padded-tree', worldX: 20, worldY: 100, baseHeightSubunits: 4,

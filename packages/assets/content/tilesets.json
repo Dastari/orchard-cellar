@@ -7776,7 +7776,8 @@
           },
           "compatibleFamilies": [
             "fortress_walk_open",
-            "fortress_walk_span"
+            "fortress_walk_span",
+            "fortress_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk",
@@ -7817,7 +7818,8 @@
           },
           "compatibleFamilies": [
             "fortress_walk",
-            "fortress_walk_span"
+            "fortress_walk_span",
+            "fortress_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_open",
@@ -7858,10 +7860,53 @@
           },
           "compatibleFamilies": [
             "fortress_walk",
-            "fortress_walk_open"
+            "fortress_walk_open",
+            "fortress_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_span",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_floor",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_floor"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_floor"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk",
+            "fortress_walk_open",
+            "fortress_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_floor",
             "runs": []
           }
         },
@@ -7899,7 +7944,8 @@
           },
           "compatibleFamilies": [
             "fortress_walk_open_snow",
-            "fortress_walk_span_snow"
+            "fortress_walk_span_snow",
+            "fortress_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_snow",
@@ -7940,7 +7986,8 @@
           },
           "compatibleFamilies": [
             "fortress_walk_snow",
-            "fortress_walk_span_snow"
+            "fortress_walk_span_snow",
+            "fortress_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_open_snow",
@@ -7981,10 +8028,53 @@
           },
           "compatibleFamilies": [
             "fortress_walk_snow",
-            "fortress_walk_open_snow"
+            "fortress_walk_open_snow",
+            "fortress_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_fortress_walk_span_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "fortress_walk_floor_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:fortress_walk_floor_snow"
+            ],
+            "assetIds": [
+              "prop_fortress_walk_floor_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "fortress_walk_snow",
+            "fortress_walk_open_snow",
+            "fortress_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_fortress_walk_floor_snow",
             "runs": []
           }
         },
@@ -8022,7 +8112,8 @@
           },
           "compatibleFamilies": [
             "palace_walk_open",
-            "palace_walk_span"
+            "palace_walk_span",
+            "palace_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_palace_walk",
@@ -8063,7 +8154,8 @@
           },
           "compatibleFamilies": [
             "palace_walk",
-            "palace_walk_span"
+            "palace_walk_span",
+            "palace_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_open",
@@ -8104,10 +8196,53 @@
           },
           "compatibleFamilies": [
             "palace_walk",
-            "palace_walk_open"
+            "palace_walk_open",
+            "palace_walk_floor"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_span",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_floor",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_floor"
+            ],
+            "assetIds": [
+              "prop_palace_walk_floor"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk",
+            "palace_walk_open",
+            "palace_walk_span"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_floor",
             "runs": []
           }
         },
@@ -8145,7 +8280,8 @@
           },
           "compatibleFamilies": [
             "palace_walk_open_snow",
-            "palace_walk_span_snow"
+            "palace_walk_span_snow",
+            "palace_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_snow",
@@ -8186,7 +8322,8 @@
           },
           "compatibleFamilies": [
             "palace_walk_snow",
-            "palace_walk_span_snow"
+            "palace_walk_span_snow",
+            "palace_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_open_snow",
@@ -8227,10 +8364,53 @@
           },
           "compatibleFamilies": [
             "palace_walk_snow",
-            "palace_walk_open_snow"
+            "palace_walk_open_snow",
+            "palace_walk_floor_snow"
           ],
           "sheet": {
             "assetId": "prop_palace_walk_span_snow",
+            "runs": []
+          }
+        },
+        {
+          "id": "palace_walk_floor_snow",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:palace_walk_floor_snow"
+            ],
+            "assetIds": [
+              "prop_palace_walk_floor_snow"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "palace_walk_snow",
+            "palace_walk_open_snow",
+            "palace_walk_span_snow"
+          ],
+          "sheet": {
+            "assetId": "prop_palace_walk_floor_snow",
             "runs": []
           }
         },

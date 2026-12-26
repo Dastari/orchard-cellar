@@ -20,8 +20,7 @@ import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldA
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawHorseInShafts, drawShafts } from '@orchard/engine/horse-cart-view';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
-import { playerLightPosition } from '@orchard/engine/lighting';
-import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
+import { carriedPointLight } from './carried-light.js';
 import { playerJumpPose } from '@orchard/engine/player-jump';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
@@ -164,29 +163,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         && localOffHandLight.lit !== false)
       : display?.equippedLit ?? player.equippedLit);
     if (inLightView && equippedLight !== undefined && equippedLit) {
-      const [lightX, lightY] = playerLightPosition(x, y);
       // Lantern Watch: only set while the player sails.
-      const radiusTiles = equippedLight.radiusTiles + (local ? input.lanternWatchTiles ?? 0 : 0);
-      const flicker = equippedLight.profile === 'flicker'
-        ? deterministicFlameFlicker(
-            BigInt(`0x${id.slice(0, 16)}`),
-            visualTickClock.renderTick,
-          )
-        : { radiusOffset: 0, strengthPerMille: 1000 };
-      pointLights.push(projectedLight({
-        worldX: lightX,
-        worldY: lightY,
-        receiverDirectionWorldY: y,
-        radiusTiles: radiusTiles + flicker.radiusOffset,
-        steady: { radiusTiles, strengthPerMille: 1000 },
-        color: {
-          r: equippedLight.color[0],
-          g: equippedLight.color[1],
-          b: equippedLight.color[2],
-        },
-        strengthPerMille: flicker.strengthPerMille,
-        profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady',
-      }, terrainContactY));
+      pointLights.push(projectedLight(carriedPointLight(equippedLight, x, y, BigInt(`0x${id.slice(0, 16)}`), visualTickClock.renderTick, local ? input.lanternWatchTiles ?? 0 : 0), terrainContactY));
     }
     if (!inView || input.passing?.(id) === true) continue;
     const mount = offline ? null : mountForRider(id);

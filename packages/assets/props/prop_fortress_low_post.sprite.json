@@ -1,0 +1,63 @@
+{
+  "name": "prop_fortress_low_post",
+  "category": "props",
+  "size": [
+    10,
+    18
+  ],
+  "anchor": [
+    5,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "..000000..",
+        ".02222220.",
+        ".02222220.",
+        ".02222220.",
+        ".02222220.",
+        ".02222220.",
+        ".01111110.",
+        "0411111140",
+        "0411111140",
+        "0411111140",
+        "0411111140",
+        "0411111140",
+        "0411111140",
+        "0222222220",
+        "0333333330",
+        "0333333330",
+        "0333333330",
+        ".00000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "castle",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#110f17",
+    "1": "#8b8276",
+    "2": "#aca38f",
+    "3": "#6b635e",
+    "4": "#1a1820"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_fortress_low_post.hd2.png",
+  "sourcePath": "packages/assets/detail/castle/prop_fortress_low_post.hd2.png"
+}

@@ -1,1 +1,0 @@
-- Developer tools, page World: "How long is a day" shows on your own screen how a day of 46, 200, 450 or any other number of minutes looks. Sun, moon, shadows, lamps and lit windows follow it. It is only a look: the world, its shops and crops and everybody else keep their time, and one press or a reload ends it.
