@@ -1,6 +1,6 @@
 import { drawSpellPool } from '@orchard/engine/spell-lights';
 import type { PointLight } from '@orchard/engine/lighting';
-import { COVERED_SHELF, FIXED_UNITS_PER_PIXEL as UNIT, PLAYER_HITBOX_FOOT_OFFSET, TOWER_SHELF, TILE_SIZE_FIXED as TILE,
+import { SHELF_VISIT, COVERED_SHELF, FIXED_UNITS_PER_PIXEL as UNIT, PLAYER_HITBOX_FOOT_OFFSET, TOWER_SHELF, TILE_SIZE_FIXED as TILE,
   positionCollides, roomHolds, shelfLock, type CollisionMap, type ContentRegistry, type Vec2Fixed } from '@orchard/sim';
 import { drawWorldResident, npcLook } from './gameplay-residents.js';
 import type { TownPerson, TownRecord, TownScene } from './town-law.js';
@@ -12,7 +12,7 @@ type ShelfScene = Pick<TownScene, 'context' | 'cameraX' | 'cameraY' | 'scale' | 
 
 /** A place for light only. Nothing is added to the list of residents or targets. */
 export function wizardPlace(registry: ContentRegistry, map: CollisionMap, own: Vec2Fixed, people: Iterable<TownPerson>, players: Iterable<Visitor>) {
-  const cellar = registry.spaces.get(TOWER_SHELF.space), room = cellar?.roomPlan?.rooms.find(part => part.id === 'work_room');
+  const cellar = registry.spaces.get(TOWER_SHELF.space), room = cellar?.roomPlan?.rooms.find(part => part.id === SHELF_VISIT.room);
   if (!cellar || !room) return null;
   const here = (at: Visitor) => at.spaceId === cellar.spaceId && roomHolds(room, at.x / UNIT, at.y / UNIT);
   const wizard = registry.npcs.get(TOWER_SHELF.owner), present = [...people].filter(here);

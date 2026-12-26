@@ -1,5 +1,6 @@
 /** Locks and picks: a small game of timing. A pin climbs while one holds, and stays if one lets go of it in the light band. Pure rules, all numbers from content. */
 import type { TownGood, TownLawDefinition, TownLock, TownLockKind, TownPick } from './content/town-law-definition.js';
+import { TOWER_VISIT } from './private-areas.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { TILE_SIZE_FIXED } from './state.js';
 
@@ -25,6 +26,7 @@ export function pickNoise(law: TownLawDefinition, pick: TownPick, way: 'slip' | 
   return Math.round(tenths * (oiled && law.picking.oil !== undefined ? law.picking.oil.noisePermille / 1_000 : 1) * TILE_SIZE_FIXED / 10);
 }
 /** The marked bookcase in the work room is a fitting, not a chest of town goods. */
+export const SHELF_VISIT = { ...TOWER_VISIT, room: 'work_room' } as const;
 export const TOWER_SHELF = {
   id: 'tower_shelf', name: 'Marked shelf', lock: 'brass', space: 'space:mage_tower_cellar', x: 302, y: 118, owner: 'npc:tower_library',
 } as const satisfies TownLock;

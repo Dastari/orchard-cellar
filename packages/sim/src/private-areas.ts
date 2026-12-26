@@ -29,7 +29,22 @@ const rowsHold = (rows: readonly (readonly number[])[], tileX: number, tileY: nu
 });
 /** One area as far as it lies in one space. `edge`: how far over its line a point has to be, in pixels. */
 interface Part { readonly area: PrivateAreaDefinition; readonly holds: (x: number, y: number, deck: boolean, edge: number) => boolean }
-interface Index { readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]>; readonly land: readonly Part[] }
+// Households normally ask twice and walk up to their visitor. Some hosts can
+// send a visitor straight to a front door, even from an upper floor.
+export const TOWER_VISIT = {
+  front: 'space:mage_tower_ground',
+  farewell: 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.',
+} as const;
+interface HouseVisit {
+  readonly front: `space:${string}`;
+  readonly warning: string;
+  readonly farewell: string;
+}
+export const HOUSE_VISITS: ReadonlyMap<string, HouseVisit> = new Map([
+  ['private_area:tower_observatory', { ...TOWER_VISIT, warning: 'Ahem. The observatory is private.' }],
+]);
+
+interface Index { readonly hosts: ReadonlyMap<number, ReadonlySet<`npc:${string}`>>; readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]>; readonly land: readonly Part[] }
 const indexes = new WeakMap<ContentRegistry, Index>();
 function partIn(area: PrivateAreaDefinition, space: SpaceContentDefinition, place: { readonly room?: string; readonly area?: string }): Part | null {
   const plan = space.roomPlan;
@@ -61,10 +76,24 @@ function indexOf(registry: ContentRegistry): Index {
       const space = registry.spaces.get(place.space), part = space === undefined ? null : partIn(area, space, place);
       if (part !== null) spaces.set(space!.spaceId, [...spaces.get(space!.spaceId) ?? [], part]);
     }
-    indexes.set(registry, index = { spaces, regions, land });
+    // Check an invitation on both sides of the door. Index once, never search
+    // through rooms or NPCs for passers-by.
+    const hosts = new Map<number, Set<`npc:${string}`>>();
+    for (const [id, parts] of spaces) {
+      const owners = parts.flatMap(({ area }) => HOUSE_VISITS.has(area.id) ? area.belongs : []);
+      if (owners.length) hosts.set(id, new Set(owners));
+    }
+    const inside = new Map(hosts);
+    for (const space of registry.spaces.values()) for (const portal of space.portals ?? []) {
+      const from = registry.spaces.get(portal.fromSpace), to = registry.spaces.get(portal.toSpace);
+      const owners = to && inside.get(to.spaceId);
+      if (from && owners) hosts.set(from.spaceId, new Set([...hosts.get(from.spaceId) ?? [], ...owners]));
+    }
+    indexes.set(registry, index = { spaces, regions, land, hosts });
   }
   return index;
 }
+export const visitingHosts = (registry: ContentRegistry, spaceId: number) => indexOf(registry).hosts.get(spaceId);
 const NONE: readonly PrivateAreaDefinition[] = Object.freeze([]);
 /** All private areas a point lies in. `regions` are the painted ones of the map, for whoever is on the land. */
 export function privateAreasAt(registry: ContentRegistry, regions: readonly MapRegion[], spot: AreaSpot, edge = AREA_EDGE_PIXELS): readonly PrivateAreaDefinition[] {

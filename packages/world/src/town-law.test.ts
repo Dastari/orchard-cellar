@@ -992,6 +992,16 @@ describe('people who see to it themselves', () => {
       expect(until(it, () => place(it) === STREET)).toBe(true); expect(it.hears('leadOut')).toBe(true);
       it.step(5); expect(it.sought()).toBeUndefined(); expect(it.name()).toMatchObject({ ledBy: SMITH, ledToCell: false, warnedUntil: 0n, dearerUntil: 0n }); expect(it.deeds()).toEqual([]); expect(it.purseNow()).toBe(100_000n); expect(it.blows).toEqual([]); expect(it.inside()).toBeUndefined();
     });
+    it('cannot finish an escort through a wall even within arm’s reach', () => {
+      const it = house({ answer: 'throw_out' });
+      it.mount(true);
+      expect(until(it, () => it.pursuit()?.['besideTick'] !== undefined && it.pursuit()?.['besideTick'] !== 0n)).toBe(true);
+      it.person(SMITH, SMITHY, 15, 22, 'down');
+      it.stand({ x: tiles(15.5), y: tiles(24) });
+      it.shut(15, 23); it.mount(false); it.step(10);
+      expect(place(it)).toBe(SMITHY);
+      expect(it.pursuit()?.['besideTick']).toBe(0n);
+    });
     it('and walk back to where they stood, and then their day is their own again', () => {
       const it = house({ answer: 'throw_out' }), at = () => it.guard(SMITH); it.stand({ x: tiles(15.5), y: tiles(20.6) }); const { x, y } = at();
       expect(until(it, () => place(it) === STREET)).toBe(true); expect([at()['x'], at()['y']]).not.toEqual([x, y]); expect(it.pursuit()).toMatchObject({ stage: 'back' }); expect(it.owns()).toContain(SMITH);
@@ -1241,6 +1251,52 @@ describe('away from the town watch', () => {
     expect(until(it, () => place(it) === STREET)).toBe(true);
     expect(it.name()).toMatchObject({ ledBy: bob, warnedUntil: 0n, dearerUntil: 0n });
     expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+  });
+  it('leaves a quiet visitor behind the owner alone and keeps the watcher private', () => {
+    const it = town();
+    it.person(bob, farmhouse, 4, 7, 'up');
+    it.stand({ spaceId: farmhouse, x: tiles(4.5), y: tiles(8.5), low: true });
+    it.step(700);
+    expect(ownPrivateAreasRows(it.ctx)[0]).toMatchObject({ stage: 'unseen', seenBy: 0n });
+    expect(it.said()).toEqual([]);
+    expect(it.pursuit(bob)).toBeUndefined();
+    expect(place(it)).toBe(farmhouse);
+  });
+  it('does not carry a warning from one household into the next', () => {
+    const it = town();
+    it.person(bob, farmhouse, 4, 7, 'down');
+    it.stand({ spaceId: farmhouse, x: tiles(4.5), y: tiles(8.5), low: false });
+    it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+    it.stand({ spaceId: STREET }); it.step(10);
+    it.person(wizard, observatory, 13, 14, 'down');
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5) }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: wizard });
+    expect(it.said()).toContain('Ahem. The observatory is private.');
+  });
+  it('requires a fresh sighting when the way out becomes safe', () => {
+    const it = town(); it.mount(true);
+    it.person(wizard, observatory, 13, 14, 'down');
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false });
+    it.step(700);
+    expect(it.pursuit(wizard)).toBeUndefined();
+    expect(place(it)).toBe(observatory);
+    it.shut(13, 16);
+    it.stand({ low: true, y: tiles(18.5) }); it.mount(false); it.step(100);
+    expect(place(it)).toBe(observatory);
+    it.person(wizard, observatory, 13, 14, 'down');
+    it.stand({ low: false, y: tiles(15.5) });
+    expect(until(it, () => place(it) === STREET)).toBe(true);
+    expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+  });
+  it('checks offers from the landing and never at a distant home', () => {
+    const it = town(), offers = vi.fn(() => true);
+    Object.assign(it.services.areas, { offers });
+    it.stand({ spaceId: farmhouse, x: tiles(10.5), y: tiles(8.5) });
+    it.step(200); expect(offers).not.toHaveBeenCalled();
+    it.stand({ spaceId: bootstrap.spaces.get('space:mage_tower_second')!.spaceId });
+    it.step(100);
+    expect(ownPrivateAreasRows(it.ctx)[0]?.welcome).toContain('private_area:tower_observatory');
   });
   it('lets the wizard cough once, then takes a lingering visitor outside', () => {
     const it = town(); it.person(wizard, observatory, 13, 14, 'down');

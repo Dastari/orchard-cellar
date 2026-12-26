@@ -1,0 +1,1 @@
+Your smoked glass now shows how far a step carries on the ground you hear, from rugs to raised bridges. It also picks up the rustle when you slip into a bush. A warning in one home no longer counts against you in another.

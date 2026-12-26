@@ -2,7 +2,7 @@ import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { HOUSE_VISITS, SHELF_VISIT, paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -322,8 +322,9 @@ export class TownLawClient {
   private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
     if (!npcId) return;
     if (where === 'outside' && view.registry.npcs.get(TOWER_SHELF.owner)?.runtimeId === String(npcId)) return;
-    const wizard = view.registry.npcs.get('npc:tower_observatory')?.runtimeId === String(npcId);
-    const body = where === 'outside' && wizard ? 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.'
+    const visit = [...HOUSE_VISITS].find(([id]) => view.registry.privateAreas.get(id as `private_area:${string}`)?.belongs
+      .some(host => view.registry.npcs.get(host)?.runtimeId === String(npcId)))?.[1];
+    const body = where === 'outside' && visit ? visit.farewell
       : where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
       : where === 'outside' ? 'Here we are. Stay outside until you are welcome again.'
       : 'Your time is up. You are free to go.';
@@ -366,7 +367,7 @@ export class TownLawClient {
         letter: true, speaker: 'A note to the morning watch', answers: [],
         body: 'Please turn the jars a quarter turn each morning. The blue one likes the window. Keep the green one well away from the tea. If the empty one starts humming, hum back. It generally stops.',
       } : {
-        speaker: guardName(view, people, npcId), body: 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.',
+        speaker: guardName(view, people, npcId), body: SHELF_VISIT.farewell,
         answers: [{ id: 'shelf:done', label: 'I understand.', final: false }],
       } } };
     }
