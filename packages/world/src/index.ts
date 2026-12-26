@@ -584,7 +584,7 @@ import {
   runtimeHearthLobbyDefinition,
   playerHitboxBounds, collisionTileIsBlocked,
   playerInteractionOrigin,
-  positionCollides,
+  positionCollides, movementPositionAllowed,
   tileTargetBounds,
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
@@ -27716,8 +27716,13 @@ function outdoorInsideCamp(definition:HearthEncounterDefinition,point:{x:number;
 }
 function outdoorMovementAllowed(policy:CombatRegionPolicy,definition:HearthEncounterDefinition,
   from:Standing,to:Standing,collision:CollisionMap):boolean {
-  if(!outdoorInsideCamp(definition,to,2)||positionCollides(to,collision)
-    ||combatElevationAt(collision,to.x,to.y,to.deck)!==definition.elevation||combatSegmentObstructed(from,to,collision))return false;
+  if(!outdoorInsideCamp(definition,to,2)||combatElevationAt(collision,to.x,to.y,to.deck)!==definition.elevation)return false;
+  if(positionCollides(to,collision)||combatSegmentObstructed(from,to,collision)) {
+    // A footprint may have appeared under a saved position. Only a short step
+    // reducing overlap is legal. This exception is never used for a blow.
+    if((to.x-from.x)**2+(to.y-from.y)**2>TILE_SIZE_FIXED**2||!positionCollides(from,collision)
+      ||!movementPositionAllowed(from,to,collision))return false;
+  }
   // Protect the physical footprint as well as the logical anchor on sanctuary edges.
   return [-.4,0,.4].every(dx=>[-.75,0].every(dy=>outdoorHostileSegment(policy,
     {x:from.x+dx*TILE_SIZE_FIXED,y:from.y+dy*TILE_SIZE_FIXED},
@@ -27845,37 +27850,52 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
 /** Navigation cache only: restart recomputes the same bounded route from the
  * authoritative position. Every cached next segment is checked against live collision. */
 const OUTDOOR_RETURN_PATHS=new Map<bigint,{x:number;y:number}[]>();
+type CampSearches={tick:bigint;left:number};
+const MISSED_OUTDOOR_PATHS=new Map<bigint,{start:{x:number;y:number};goal:{x:number;y:number};until:bigint}>();
 /** The same bounded search serves a chase or a return. Only keep the route while the goal tile is the same. */
 function outdoorReturnWaypoint(npc:WorldNpcRow,definition:HearthEncounterDefinition,policy:CombatRegionPolicy,
-  collision:CollisionMap,destination:{x:number;y:number}={x:npc.homeX,y:npc.homeY}):{x:number;y:number}|null {
+  collision:CollisionMap,destination:{x:number;y:number}={x:npc.homeX,y:npc.homeY},searches?:CampSearches):{x:number;y:number}|null {
   const unit=TILE_SIZE_FIXED;
+  const start={x:Math.floor(npc.x/unit),y:Math.floor(npc.y/unit)},goal={x:Math.floor(destination.x/unit),y:Math.floor(destination.y/unit)};
+  const key=(point:{x:number;y:number})=>`${point.x},${point.y}`;
+  const chase=destination.x!==npc.homeX||destination.y!==npc.homeY;
+  const missed=chase?MISSED_OUTDOOR_PATHS.get(npc.id):undefined;
+  if(missed&&searches&&searches.tick<missed.until&&missed.goal.x===goal.x&&missed.goal.y===goal.y
+    &&missed.start.x===start.x&&missed.start.y===start.y)return null;
+  if(missed)MISSED_OUTDOOR_PATHS.delete(npc.id);
   let path=OUTDOOR_RETURN_PATHS.get(npc.id);
   const end=path?.at(-1);
-  if(end&&(Math.floor(end.x/unit)!==Math.floor(destination.x/unit)||Math.floor(end.y/unit)!==Math.floor(destination.y/unit)))path=undefined;
+  if(end&&(Math.floor(end.x/unit)!==goal.x||Math.floor(end.y/unit)!==goal.y))path=undefined;
   while(path!==undefined&&path.length>0&&(path[0]!.x-npc.x)**2+(path[0]!.y-npc.y)**2<=(unit*.15)**2)path.shift();
   if(path!==undefined&&path.length>0&&outdoorMovementAllowed(policy,definition,npc,path[0]!,collision))return path[0]!;
   OUTDOOR_RETURN_PATHS.delete(npc.id);
   if(outdoorMovementAllowed(policy,definition,npc,destination,collision))return destination;
-  const start={x:Math.floor(npc.x/unit),y:Math.floor(npc.y/unit)},goal={x:Math.floor(destination.x/unit),y:Math.floor(destination.y/unit)};
-  const key=(point:{x:number;y:number})=>`${point.x},${point.y}`;
-  const queue=[start],parents=new Map<string,{x:number;y:number}|null>([[key(start),null]]);
+  if(searches){
+    if(searches.left===0)return null;
+    searches.left--;
+  }
+  // Search back from the goal. A fenced-in target exhausts the little enclosure,
+  // not the whole camp. Check each edge in the direction the enemy will walk.
+  const queue=[goal],parents=new Map<string,{x:number;y:number}|null>([[key(goal),null]]);
+  const centre=(cell:typeof goal)=>({x:(cell.x+.5)*unit,y:(cell.y+.5)*unit});
   for(let cursor=0;cursor<queue.length&&cursor<1024;cursor++) {
-    const cell=queue[cursor]!;
-    if(cell.x===goal.x&&cell.y===goal.y) {
-      path=[];let current:{x:number;y:number}|null=cell;
-      while(current!==null&&key(current)!==key(start)) {
-        path.unshift({x:(current.x+.5)*unit,y:(current.y+.5)*unit});current=parents.get(key(current))??null;
-      }
-      OUTDOOR_RETURN_PATHS.set(npc.id,path);return path[0]??destination;
-    }
-    const from=cursor===0?npc:{x:(cell.x+.5)*unit,y:(cell.y+.5)*unit};
+    const cell=queue[cursor]!,to=cursor===0?destination:centre(cell);
     for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]] as const) {
       const next={x:cell.x+dx,y:cell.y+dy};if(parents.has(key(next)))continue;
-      const point={x:(next.x+.5)*unit,y:(next.y+.5)*unit};
-      if(!outdoorMovementAllowed(policy,definition,from,point,collision))continue;
+      const first=next.x===start.x&&next.y===start.y,from=first?npc:centre(next);
+      if(!first&&positionCollides(from,collision)||!outdoorMovementAllowed(policy,definition,from,to,collision))continue;
+      if(first){
+        path=[];let step:typeof goal|null=cell;
+        while(step!==null){
+          path.push(step===goal?{x:destination.x,y:destination.y}:centre(step));
+          step=parents.get(key(step))??null;
+        }
+        OUTDOOR_RETURN_PATHS.set(npc.id,path);return path[0]!;
+      }
       parents.set(key(next),cell);queue.push(next);
     }
   }
+  if(searches&&chase)MISSED_OUTDOOR_PATHS.set(npc.id,{start,goal,until:searches.tick+BigInt(AUTHORITY_HZ)});
   return null;
 }
 function moveOutdoorNpc(ctx:WorldReducerContext,npc:WorldNpcRow,target:{x:number;y:number},definition:HearthEncounterDefinition,
@@ -27906,11 +27926,11 @@ function campWatchers(ctx:WorldReducerContext,definition:HearthEncounterDefiniti
 }
 /** Watches, turns its head, looks where a noise was, searches or walks home. */
 function stepQuietEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,mood:EnemyMood,definition:HearthEncounterDefinition,
-  policy:CombatRegionPolicy,collision:CollisionMap,tick:bigint,pace:number):void {
+  policy:CombatRegionPolicy,collision:CollisionMap,tick:bigint,pace:number,searches:CampSearches):void {
   const middle={x:(definition.tileX+.5)*TILE_SIZE_FIXED,y:(definition.tileY+.5)*TILE_SIZE_FIXED};
   const step=quietStep(npc,mood,campAhead({x:npc.homeX,y:npc.homeY},middle),tick);
   if('walk' in step){
-    const goal=outdoorReturnWaypoint(npc,definition,policy,collision,step.walk==='home'?undefined:step.walk);
+    const goal=outdoorReturnWaypoint(npc,definition,policy,collision,step.walk==='home'?undefined:step.walk,searches);
     if(goal!==null&&moveOutdoorNpc(ctx,npc,goal,definition,policy,collision,tick,step.activity,Math.floor(step.pacePermille*pace/100)))return;
   }
   const facing='look' in step?step.look:npc.facing;
@@ -28058,7 +28078,15 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick,player=>recordWhenKnown(ctx,player.identity,'times_noticed',tick,'')):null;
     const engaged=watchful?moods!==null&&[...moods.values()].some(({mood})=>mood==='awake')
       :camp.activated||hurt;
-    if(camp.phase==='active'&&engaged&&targets.length>0) {
+    // If nobody can get to the challenger, allow the usual reset clock to run.
+    // Moving the target or finding a path wakes the pursuit again.
+    const reachable=targets.some(target=>members.some(({npc})=>{
+      if(npc!.health<=0)return false;
+      const miss=MISSED_OUTDOOR_PATHS.get(npc!.id);
+      return !miss||miss.goal.x!==Math.floor(target.x/TILE_SIZE_FIXED)||miss.goal.y!==Math.floor(target.y/TILE_SIZE_FIXED)
+        ||!combatSegmentObstructed(npc!,metAt(ctx,collision,target),collision);
+    }));
+    if(camp.phase==='active'&&engaged&&reachable) {
       if(!camp.activated)for(const [slot,{profile}] of members.entries())
         ctx.db.outdoor_enemy_profile.npcId.update({...profile,nextAttackTick:tick+BigInt(slot*6
           +(runtimeHearthEnemyDefinition(registry,profile.enemyKind)?.behavior.engine==='orbit'?20:0))});
@@ -28068,19 +28096,20 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       camp={...camp,phase:'returning',returnStartedTick:tick,activated:false};ctx.db.outdoor_encounter.id.update(camp);
     }
     // They have left, or they hid so well that everybody gave up. Only an open fight that was left starts anew.
-    if(watchful&&camp.phase==='active'&&camp.activated&&(targets.length===0?tick>=camp.lastTargetTick+resetTicks:!engaged)) {
+    if(watchful&&camp.phase==='active'&&camp.activated&&(!reachable?tick>=camp.lastTargetTick+resetTicks:!engaged)) {
       for(const {profile} of members){ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetEverybody(ctx,profile.npcId);}
-      camp={...camp,activated:false,...(targets.length===0&&hurt?{phase:'returning',returnStartedTick:tick}:{})};
+      camp={...camp,activated:false,...(!reachable&&hurt?{phase:'returning',returnStartedTick:tick}:{})};
       ctx.db.outdoor_encounter.id.update(camp);
     }
+    const searches={tick,left:2};
     if(camp.phase==='returning') {
       clearOutdoorAdds(ctx,definition.id);clearPatches(ctx,definition.id);
       for(const {npc,profile} of members.filter(member=>!isHelper(member.profile))) {
         ctx.db.enemy_attack.npcId.delete(profile.npcId);forgetFight(ctx,profile.npcId);
         if(npc!.health>0) {
           const actorCollision=actorGround(()=>npcTraversalActor(ctx,npc!));
-          const waypoint=outdoorReturnWaypoint(npc!,definition,policy,actorCollision);
-          if(waypoint===null){disableOutdoorEncounter(ctx,definition.id,'return_path_blocked',tick);break;}
+          const waypoint=outdoorReturnWaypoint(npc!,definition,policy,actorCollision,undefined,searches);
+          if(waypoint===null)continue; // A busy camp may need another tick. The return timeout still applies.
           moveOutdoorNpc(ctx,npc!,waypoint,definition,policy,actorCollision,tick,'returning');
         }
       }
@@ -28110,7 +28139,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       }
       if(enemyHeld(ctx.db,npc!.id,tick))continue;
       const mood=moods?.get(npc.id),quiet=mood!==undefined&&(mood.mood!=='awake'||mood.target===null);
-      if(quiet){stepQuietEnemy(ctx,npc,mood,definition,policy,actorCollision,tick,enemyPace(ctx.db,npc.id,tick));continue;}
+      if(quiet){stepQuietEnemy(ctx,npc,mood,definition,policy,actorCollision,tick,enemyPace(ctx.db,npc.id,tick),searches);continue;}
       const target=mood?.mood==='awake'?mood.target??undefined:targets.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0];
       if(target===undefined)continue;
       const authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind);
@@ -28118,10 +28147,15 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       const away=flight(ctx,npc,profile,authored,members.flatMap(({npc})=>npc===null?[]:[npc]),tick);
       if(away!==null){moveOutdoorNpc(ctx,npc,away,definition,policy,actorCollision,tick,'retreat',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));continue;}
       if(combatSegmentObstructed(npc,metAt(ctx,actorCollision,target),actorCollision)){
-        const around=outdoorReturnWaypoint(npc,definition,policy,actorCollision,target);
+        const around=outdoorReturnWaypoint(npc,definition,policy,actorCollision,target,searches);
         if(around)moveOutdoorNpc(ctx,npc,around,definition,policy,actorCollision,tick,'pursuing',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));
+        else if(MISSED_OUTDOOR_PATHS.has(npc.id)){
+          const home=outdoorReturnWaypoint(npc,definition,policy,actorCollision,undefined,searches);
+          if(home)moveOutdoorNpc(ctx,npc,home,definition,policy,actorCollision,tick,'returning');
+        }
         continue;
       }
+      MISSED_OUTDOOR_PATHS.delete(npc.id);
       const fights=authored.abilities!==undefined||authored.phases!==undefined,plays=fights||profile.elite!=='';
       if(plays&&takeTurn(fightGround(ctx,definition,policy,actorCollision,targets,tick,profile.level),npc,profile,withElite(authored,profile.elite),target)==='acts')continue;
       if(authored.behavior.engine==='warden'&&!fights) {
