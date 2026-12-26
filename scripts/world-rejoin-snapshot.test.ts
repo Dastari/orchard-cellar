@@ -299,7 +299,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownTownLock',
       'ownPrivateAreas', 'ownNightShop', 'nearDarts',
       'nearLures', 'ownLockCrack',
-      'ownUntoldRecipes', 'ownPrivatePlaces',
+      'ownUntoldRecipes', 'ownPrivatePlaces', 'ownVisit',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [

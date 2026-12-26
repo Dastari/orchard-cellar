@@ -153,6 +153,7 @@ export const PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS = Object.freeze([
 export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS,
   { accessor: 'ownPrivatePlaces', reason: 'derived room plans can change with a release and are verified separately by the publisher' },
+  { accessor: 'ownVisit', reason: 'current room visibility follows the active connection and its position' },
 ] as const);
 
 const knownExclusions = [
