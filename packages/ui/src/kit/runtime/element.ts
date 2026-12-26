@@ -14,10 +14,14 @@ export interface UiPaintContext {
   readonly art?: UiKitArt; readonly context: CanvasRenderingContext2D; readonly now: number; readonly focused: boolean;
   readonly hovered: boolean; readonly reducedMotion: boolean;
 }
+export interface UiPaintSpill { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 export interface UiElementHooks {
   readonly animated?: boolean; readonly updatesWhenReduced?: boolean;
   readonly measure?: (element: UiElement, available: UiSize) => UiMeasurement;
   readonly paint?: (element: UiElement, paint: UiPaintContext) => void;
+  /** How far paint may leave the box, in logical pixels: a ring round it, a seal above it. A side that a scrolling list or
+   * another box cuts off stays cut there, so nothing slips out of a list. */
+  readonly paintSpill?: (element: UiElement) => UiPaintSpill;
   readonly paintOverlay?: (element: UiElement, paint: UiPaintContext) => void;
   readonly onPointerObserved?: (event: Omit<UiElementPointer, 'capture' | 'release'>, element: UiElement) => void;
   readonly onPointer?: (event: UiElementPointer, element: UiElement) => boolean;

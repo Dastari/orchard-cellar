@@ -3,7 +3,8 @@ import { uiHeading } from './parts.js';
 import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
 import { uiIsStationFrame, uiStationFrame, type UiStationLive } from './machine/station-frame.js';
 import { uiTiming, timingFuelLabel, timingLabels, withoutTimeLeft } from './timing.js';
-import { uiGlyphButton, uiWindow } from './window.js';
+import { uiWindow } from './window.js';
+import { UI_LOOK_BUTTON_SPILL, uiLookRoundFace } from './look-buttons.js';
 import { uiStationLayout, uiStationSlot } from './station.js';
 import type { ContentRegistry, TimingProjection, FrameContentDefinition, FrameRestrictionRegistry } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
@@ -177,7 +178,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     // An entity side with a sort control (the preserving barrel) keeps a touch-reachable sort glyph beside its slots.
     const slotFor = (pane: Pane) => { const g = scrolling(pane) ?? grid(pane); if (!g) return null;
       const controls = options.inventoryControls?.[bindingsOf(pane)[0]!.containerId];
-      const sort = controls?.onSort ? uiGlyphButton({ glyph: 'glyph.sort', id: `${definition.id}.pane.${pane.id}.sort`, label: 'Sort & stack', onPress: () => { if (controls.sortEnabled?.() !== false) controls.onSort!(); } }) : null;
+      const sort = controls?.onSort ? uiButton({ id: `${definition.id}.pane.${pane.id}.sort`, label: '', ariaLabel: 'Sort & stack', icon: 'sort', tone: 'primary', face: uiLookRoundFace, spill: UI_LOOK_BUTTON_SPILL, layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: () => { if (controls.sortEnabled?.() !== false) controls.onSort!(); } }) : null;
       if (sort && controls?.sortEnabled) refresh.push(() => { const disabled = !controls.sortEnabled!(); if (sort.disabled !== disabled) sort.setDisabled(disabled); });
       return visible(pane, uiStationSlot(sentenceCase(pane.label ?? pane.id), sort ? uiFlex({ direction: 'row', gap: 4, align: 'start' }, [g, sort]) : g)); };
     const inputs = entity.filter(pane => !pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });

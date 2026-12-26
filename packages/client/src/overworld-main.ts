@@ -34,7 +34,7 @@ import { Greetings, personRemark } from './gameplay-people-remarks.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
-import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, slotRests, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import { developerDesk, type SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.js';
@@ -8133,6 +8133,7 @@ function renderFrame(alpha = 1): void {
         .join(' '),
     selectedSlot: optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
     spells: ownSpellEntries(snapshot),
+    itemRest: slotRests(snapshot.clock?.authorityTick ?? 0n, network.ownSpells(), snapshot.combatState, snapshot.content.registry, liveSpellBook()),
     armedSpell: spellCaster.armed ?? chargingSpell(network.magicCasts(), snapshot.identityHex),
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),

@@ -161,21 +161,22 @@ describe('production shared HUD compositions', () => {
     const live = { ...bootstrap, items: new Map(bootstrap.items) };
     live.items.set('item:studio_blade', { ...source, id: 'item:studio_blade', durability: { ...source.durability!, max: 100 } });
     expect(bootstrap.items.has('item:studio_blade')).toBe(false);
-    const tracks = (registry?: typeof live) => {
+    const slotPixels = (registry?: typeof live) => {
       const callbacks = { selectHotbar: vi.fn(), toggleInventory: vi.fn(), toggleCrafting: vi.fn(), toggleBuild: vi.fn(), openSystem: vi.fn(), openOnlinePlayers: vi.fn(), clearTarget: vi.fn(), focusSurface: vi.fn() };
       const painters = { itemLabel: () => 'Blade', drawItem: vi.fn(), drawPlayerHead: vi.fn(), drawTargetPortrait: vi.fn(), drawMinimap: vi.fn(), drawMoon: vi.fn(), drawEffect: vi.fn(),
         ...(registry ? { contentRegistry: () => registry } : {}) };
       const host = new GameHud(art, callbacks, painters); hosts.push(host); host.resize(320, 180);
       const base = model(); host.update({ ...base, inventory: { ...base.inventory, hotbar: [{ index: 1, stack: { itemKind: 'studio_blade', quantity: 1, durability: 25 } }] } });
-      const context = createCanvas(320, 180).getContext('2d'), fill = vi.spyOn(context, 'fillRect');
+      const context = createCanvas(320, 180).getContext('2d');
       host.draw(context as unknown as CanvasRenderingContext2D);
       host.roots.hotbarVitals.arrange();
       const slot = host.roots.hotbarVitals.entries().find(row => row.element.id === 'game.hud.hotbar.slot.1')!.element.rect;
-      return fill.mock.calls.filter(([x, y, , height]) => x === slot.x + 5 && y === slot.y + slot.height - 8 && height === 3).length;
+      return Buffer.from(context.getImageData(slot.x, slot.y, slot.width, slot.height).data).toString('hex');
     };
     // The bootstrap fallback knows nothing of the Studio-only blade; the live registry gives it a wear bar.
-    expect(tracks()).toBe(0);
-    expect(tracks(live)).toBe(1);
+    expect(slotPixels(live)).not.toBe(slotPixels());
+    const spent = { ...live, items: new Map(live.items) }; spent.items.set('item:studio_blade', { ...source, id: 'item:studio_blade', durability: undefined } as never);
+    expect(slotPixels(spent)).toBe(slotPixels());
   });
   it('uses actual item, portrait, moon, map and effect painters once, preserving stack metadata and authoritative time', () => {
     vi.useFakeTimers(); const f = fixture(), context = createCanvas(320, 180).getContext('2d') as unknown as CanvasRenderingContext2D;

@@ -75,6 +75,7 @@ export * from "./outdoor-rewards.js";
 export * from './player-rig-assets.js';
 
 export { drawTimingPane, drawTimingTooltip, timingLabels, withoutTimeLeft } from './kit/components/timing-canvas.js';
+export { uiRest, type UiSlotCooldown } from './kit/components/inventory.js';
 export { uiGamepadPagingKeys } from './kit/components/inventory-panel.js';
 export {
   uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingOptions, type UiBookbindingPage, type UiBookbindingTrail,

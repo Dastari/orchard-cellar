@@ -209,7 +209,7 @@ export function uiHelm(options: { readonly model: () => UiHelmModel | null; read
         paintUiHudPlaque(context, art, anchor, { lit: model.anchor === 'down', disabled: model.anchorRefused });
         context.save(); if (model.anchorRefused) context.globalAlpha *= .4;
         anchorSketch(ANCHOR_CHAIN[model.anchor]).paint(context, anchor.x + 17, anchor.y + 18); context.restore();
-        const key = { color: '#fff6e0', outlineColor: '#b86f50' };
+        const key = { color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline };
         drawOutlinedPixelText(context, art.pixel, 'W', sail.x + 3, sail.y + 3, key); drawOutlinedPixelText(context, art.pixel, 'S', sail.x + 3, sail.y + 23, key);
         drawOutlinedPixelText(context, art.pixel, 'R', anchor.x + 3, anchor.y + 3, key);
       }
@@ -237,7 +237,7 @@ export function uiTouchTiller(options: { readonly pull?: () => number; readonly 
         for (let y = -(radius - inset); y <= radius - inset; y += 1) { const half = Math.floor(Math.sqrt(Math.max(0, (radius - inset + .5) ** 2 - y * y))); context.fillRect(a - half, cy + y + drop, b - a + half * 2 + 1, 1); }
       };
       context.save(); context.globalAlpha *= .85;
-      pill(0, 'rgba(24, 20, 37, 0.35)', 2); pill(0, INK); pill(1, '#b86f50'); pill(2, '#e4a672'); pill(3, '#743f39'); pill(4, '#33232e'); pill(6, '#3f2832', 1);
+      pill(0, 'rgba(24, 20, 37, 0.35)', 2); pill(0, INK); pill(1, '#ecbc88'); pill(2, '#a26a24'); pill(3, '#6b3d1c'); pill(4, '#1c0d18'); pill(5, '#1b1a2b'); pill(7, '#2e2d42', 1);
       context.restore();
       context.fillStyle = 'rgba(246, 202, 159, 0.9)';
       for (const [x, way] of [[r.x + 10, -1], [r.x + r.width - 11, 1]] as const) for (let at = 0; at < 5; at += 1) context.fillRect(x + way * (2 - at), cy - at, 1, at * 2 + 1);

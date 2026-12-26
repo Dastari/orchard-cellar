@@ -7,10 +7,9 @@ import { createCanvas } from '@napi-rs/canvas';
 import { itemDefinition } from '@orchard/sim';
 import type { UiElement } from '../runtime/element.js';
 import type { UiRect } from '../../geometry.js';
-import { drawOutlinedPixelText } from '../../pixel-ui.js';
 import { uiTestArt, uiTestAsset } from '../lab/testing/art.js';
-import { paintUiSkin } from './art.js';
-import { UI_SLOT_INKS, uiItemFrame, uiSlotIconRect } from './inventory.js';
+import { uiItemFrame, uiSlotIconRect } from './inventory.js';
+import { paintLookSlotFace, paintLookSlotOver } from './slot-look.js';
 
 it('retains recipe search while updating locks, forwards Shift craft and keeps ghosts out of authority', () => {
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
@@ -83,8 +82,8 @@ it('shows why a locked recipe cannot be placed, on its book page and in the benc
 });
 
 // #219 review: a result whose recipe needs a skill the player lacks is a disabled slot, painted with the approved
-// disabled look: the pack's grey face with the item at 50% and its count (owner decision 2026-09-27, render 01 B).
-it('paints a craft result with an unmet requirement as the grey face with the item at 50%', async () => {
+// disabled look: iron with the item at 50% and its count (owner decision 2026-09-27, render 01 B).
+it('paints a craft result with an unmet requirement in iron with the item at 50%', async () => {
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
   const name = itemDefinition('plank')!.iconKey!, plank = uiTestAsset(name, name.startsWith('item_') || name.startsWith('prop_') ? 'props' : 'ui');
   const art = await uiTestArt(), crafting: UiCraftingSnapshot = { recipes: [], selected: null, pattern: [], output: { itemKind: 'plank', quantity: 4 }, requirement: 'Needs Woodworking 2' };
@@ -99,12 +98,12 @@ it('paints a craft result with an unmet requirement as the grey face with the it
   const slot = (element: UiElement) => paint((context, rect) => element.hooks.paint!(Object.assign(Object.create(element) as UiElement, { rect }),
     { context, art, now: 0, focused: false, hovered: false, reducedMotion: false }));
   const approved = paint((context, r) => {
-    paintUiSkin(context, art.skin.slot, 'slot.disabled.0', r);
+    const view = { quality: 'common', grey: true, hasItem: true, count: 4 } as const; paintLookSlotFace(context, r, view);
     const source = uiItemFrame(plank)!, well = uiSlotIconRect(r), fit = Math.min(well.width / source.width, well.height / source.height);
     const width = Math.max(1, Math.round(source.width * fit)), height = Math.max(1, Math.round(source.height * fit));
     context.save(); context.imageSmoothingEnabled = false; context.globalAlpha *= .5;
     context.drawImage(plank.image, source.x, source.y, source.width, source.height, well.x + Math.round((well.width - width) / 2), well.y + Math.round((well.height - height) / 2), width, height); context.restore();
-    drawOutlinedPixelText(context, art.pixel, '4', 23, 16, { align: 'right', ...UI_SLOT_INKS });
+    paintLookSlotOver(context, r, view);
   });
   expect(result.disabled).toBe(true);
   expect(slot(result)).toEqual(approved);
