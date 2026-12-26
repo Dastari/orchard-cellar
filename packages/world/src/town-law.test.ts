@@ -209,6 +209,19 @@ describe('guards', () => {
     let seconds = 0; while (it.sought()?.['stage'] !== 'held' && seconds < 60) { it.step(20); seconds += 1; }
     expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST }); expect(seconds).toBeLessThan(55);
   });
+  it('come however far it is: the time of the search begins when they are there, or have seen somebody', () => {
+    const short = { ...law, chase: { ...law.chase, giveUpSeconds: 15 } }, far = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!.round.filter(({ space }) => space === undefined).reduce((a, b) => a.tileX - a.tileY < b.tileX - b.tileY ? a : b);
+    const called = (more: Record<string, unknown> = {}) => {
+      const it = town({ registry: { ...registry, townLaws: new Map([[law.id, short]]) } as ContentRegistry }); it.carry(); it.knows('took_hand', GOBLET); it.person(WEST, 0, far.tileX, far.tileY, 'down');
+      it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n, ...more }); return it;
+    };
+    const waits = called(); let seconds = 0; while (waits.sought()?.['stage'] !== 'held' && seconds < 60) { waits.step(20); seconds += 1; }
+    expect(waits.sought()).toMatchObject({ stage: 'held', guard: WEST }); expect(seconds).toBeGreaterThan(15);
+    // Nobody there: they look round for as long as ever, and then it is over.
+    const gone = called(); gone.stand({ spaceId: STREET, x: tiles(300), y: tiles(300) }); gone.step(20 * (seconds + law.chase.searchSeconds + 5)); expect(gone.sought()).toBeUndefined();
+    // And no search is longer than three times that in all, also if they never get there.
+    const never = called({ spaceId: 9_999_999 }); never.step(20 * 44); expect(never.sought()).toMatchObject({ stage: 'called' }); never.step(20 * 2); expect(never.sought()).toBeUndefined();
+  });
   it('hold nobody through a deck: from below they go round to its end, and up', () => {
     const way = (ends: MapDeck['ends']): MapDeck => ({ id: 'way', tileX: 8, tileY: 23, height: 3, rows: ['#########', '.........', '#########'], ends });
     const chased = (deck: MapDeck, up: boolean, from: readonly [number, number, string] = [15, 25, 'up']) => {
