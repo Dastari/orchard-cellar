@@ -2675,6 +2675,12 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const QuietRest = __t.object("QuietRest", {
+  identity: __t.identity(),
+  untilTick: __t.u64(),
+});
+export type QuietRest = __Infer<typeof QuietRest>;
+
 export const QuietWork = __t.object("QuietWork", {
   identity: __t.identity(),
   way: __t.string(),
