@@ -1,4 +1,4 @@
-import { chance } from './chance.js';
+import { chance, chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_DOOR_REACH_FIXED, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
@@ -139,7 +139,8 @@ export function spawnDelveWave(ctx: Context, s: DelveServices, run: Run, wave: n
   const { enemySpawns } = generateDelveRoom(run.seed, run.roomNumber, run.roomKind, run.theme);
   // The guardian gets up, and its hall with it.
   if (run.roomKind === 'boss') lightSeals(ctx, run, wave, tick);
-  const enemies = generateDelveWave(run.seed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
+  const waveSeed = chanceNumber(ctx.db, ['delve.wave', run.id, run.roomNumber, wave]);
+  const enemies = generateDelveWave(waveSeed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
   // An elite says before its name what it can do.
   const title = run.roomKind === 'elite' ? delveTrick(s.contentRegistry(ctx), run, wave)?.elite?.title : undefined;
   // A guardian gets up where it fell.

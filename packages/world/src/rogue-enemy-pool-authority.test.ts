@@ -10,7 +10,7 @@ describe('authored Delve enemy pool wiring', () => {
     const end = world.indexOf('function beginRogueReward(', start);
     const spawn = world.slice(start, end);
     expect(spawn).toContain(
-      'generateRogueWave(run.seed, run.roomNumber, kind, wave, contentRegistry(ctx))',
+      'generateRogueWave(waveSeed, run.roomNumber, kind, wave, contentRegistry(ctx))',
     );
   });
 

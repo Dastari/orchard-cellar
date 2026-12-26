@@ -11,7 +11,7 @@ describe('authored Delve boon source authority',()=>{
     const production=[sim,world,client,kit].join('\n');
     expect(production).not.toContain('ROGUE_UPGRADES');
     expect(production).not.toMatch(/['"](?:keen_edge|fletchers_eye|quick_hands|fleet_foot|lucky_strike|iron_heart|field_dressing|heavy_blows)['"]/u);
-    expect(world).toContain('generateRogueUpgradeOffers(run.seed, run.roomNumber, kind,contentRegistry(ctx))');
+    expect(world).toContain('generateRogueUpgradeOffers(offerSeed, run.roomNumber, kind, contentRegistry(ctx))');
     expect(world).toContain('rogueUpgradeDefinition(contentRegistry(ctx),offer.upgradeId)');
     const choose=world.slice(world.indexOf('export const chooseRogueReward ='),world.indexOf('export const skipRogueReward ='));
     expect(choose.indexOf('rogueUpgradeDefinition(contentRegistry(ctx),offer.upgradeId)'))
