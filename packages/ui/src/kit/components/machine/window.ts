@@ -4,7 +4,9 @@ import { pixelTextKey, withPixelTextZoom } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
 import { uiFixed, type UiStyle } from '../../layout/box.js';
 import { uiElementGround } from '../art.js';
-import { uiButton, uiRoundFace } from '../button.js';
+import { uiButton } from '../button.js';
+import { UI_LOOK_BUTTON_SPILL, uiLookRoundFace } from '../look-buttons.js';
+import { paintLookWash } from '../slot-look.js';
 import { UI_SLOT_DUSK, uiSlotArt } from '../slot-art.js';
 import { uiSlot } from '../inventory.js';
 import { uiWindow, type UiWindowElement } from '../window.js';
@@ -63,8 +65,8 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
     },
     paintOverlay(element, { context, art }) {
       if (!options.dims || !art || art.missingArt) return;
-      context.save(); context.fillStyle = UI_SLOT_DUSK;
-      for (const { key, rect } of layout.slots) if (options.dims(key)) context.fillRect(element.rect.x + rect.x + 3, element.rect.y + rect.y + 3, rect.width - 6, 22);
+      context.save();
+      for (const { key, rect } of layout.slots) if (options.dims(key)) paintLookWash(context, { x: element.rect.x + rect.x, y: element.rect.y + rect.y, width: rect.width, height: rect.height }, UI_SLOT_DUSK);
       context.restore();
     } });
   const apply = () => {
@@ -81,7 +83,7 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
       let button = buttons.get(kind); const tone = TONES[action.tone ?? 'peach'];
       if (!button) {
         button = uiButton({ id: `${model.id}.${kind}`, label: action.round ? '' : action.label, ariaLabel: action.label, icon: action.icon, tone, size: 'sm', layout: { padding: 0, minWidth: uiFixed(0), shrink: 0 },
-          ...(action.round ? { face: uiRoundFace } : rect.height > 16 ? { size: 'lg' as const } : {}), onPress: event => options.onAction?.(action.id, event) });
+          ...(action.round ? { face: uiLookRoundFace, spill: UI_LOOK_BUTTON_SPILL } : rect.height > 16 ? { size: 'lg' as const } : {}), onPress: event => options.onAction?.(action.id, event) });
         buttons.set(kind, button);
       }
       button.setProps({ label: action.round ? '' : action.label, icon: action.icon, tone }); button.label = action.label; button.setDisabled(action.disabled === true); place(button, rect); live.push(button);

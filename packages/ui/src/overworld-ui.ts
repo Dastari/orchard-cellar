@@ -63,7 +63,7 @@ import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, sp
 import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
 import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { changeSmoothLetters, readSmoothLetters } from './smooth-letters-setting.js';
-import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
+import { paintUiItemPicture, type UiSlotCooldown, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText, runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
@@ -121,7 +121,8 @@ import type { SkillPointNotice } from './skill-point-notice.js';
 import { StatisticsScreen, type StatisticsScreenModel } from './statistics-screen.js';
 import { type ProgressionTab } from './progression-tabs.js';
 import { QuestLog, type QuestLogEntry } from './quest-log.js';
-import { drawUiInventorySlotBacking } from './design-system/inventory.js';
+import { uiInventorySlotTone } from './design-system/inventory.js';
+import { paintLookSlotFace, paintLookSlotOver, type LookMark, type LookSlot } from './kit/components/slot-look.js';
 import { memoryStoneNote, uiDurabilityFraction } from './item-durability.js';
 import {
   drawFantasyButton,
@@ -362,6 +363,8 @@ export interface OverworldUiModel {
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
   readonly spells?: readonly SpellBarEntry[];
+  /** What still rests of a spell, scroll or weapon in a slot, by the world's clock. `held`: it is in the hand. */
+  readonly itemRest?: (itemKind: string, held: boolean) => UiSlotCooldown | null;
   /** Character's spell page and grimoire progress (earned hints, bound chapters, followed trail). */
   readonly grimoire?: CharacterGrimoireRecord | null;
   /** Whether the player is currently resting (allowed to move chapters in or out of a grimoire). */
@@ -3532,9 +3535,7 @@ export class OverworldUi {
 
   private drawCachedHotbar(context: CanvasRenderingContext2D): void {
     if (!this.hudCacheEnabled) { this.drawHotbar(context); return; }
-    const key = this.beginHudKey(this.hotbarCache).add(this.model.selectedSlot).add(this.hoveredSlot)
-      .asset(this.skin.slot).asset(this.skin.selectorConfirm).asset(this.skin.selectorNeutral)
-      .asset(this.skin.barGreen).asset(this.skin.barGold).asset(this.skin.barRed);
+    const key = this.beginHudKey(this.hotbarCache).add(this.model.selectedSlot).add(this.hoveredSlot);
     this.hudHotbarItems.fill(undefined);
     for (const item of this.model.inventory) {
       if (item.container === 'hotbar' && Number.isInteger(item.index) && item.index >= 0 && item.index < HOTBAR_SLOT_COUNT) this.hudHotbarItems[item.index] = item;
@@ -3950,45 +3951,28 @@ export class OverworldUi {
     }, renderProtocolAction.label);
   }
 
+  /** The bar before the kit's art is loaded: the same slot painter, without a key's press or a rest. */
   private drawWeaponShortcut(context: CanvasRenderingContext2D): void {
-    const item=mainHandRow(this.model.inventory);
-    if (item===undefined) return;
-    const rect=this.layout.weaponShortcut;
-    drawUiInventorySlotBacking(context,this.skin,rect,item.itemKind);
-    const asset=overworldItemArtwork(this.itemArt,item.itemKind,this.model.contentRegistry);
-    if (asset!==undefined) this.drawItemArtwork(context,rect,item.itemKind,asset);
-    if (isMainHandSelectedSlot(this.model.selectedSlot) || (this.hoveredSlot!==null && isMainHandSelectedSlot(this.hoveredSlot))) {
-      drawUiSkinAsset(context,isMainHandSelectedSlot(this.model.selectedSlot) ? this.skin.selectorConfirm : this.skin.selectorNeutral,hotbarReticleRect(rect),'idle');
-    }
-    drawLabel(context,this.fonts,'V',rect.x+3,rect.y+3,{color:'#51351f'});
-    this.drawDurabilityBar(context,rect,item.itemKind,item.durability);
+    const item = mainHandRow(this.model.inventory); if (item === undefined) return;
+    const selected = isMainHandSelectedSlot(this.model.selectedSlot), hovered = this.hoveredSlot !== null && isMainHandSelectedSlot(this.hoveredSlot);
+    this.drawBarSlot(context, this.layout.weaponShortcut, item, selected ? 'selected' : hovered ? 'hover' : null, 'V');
   }
 
   private drawHotbar(context: CanvasRenderingContext2D): void {
     const itemBySlot = new Map(this.model.inventory
       .filter(item => item.container === 'hotbar' && isOccupiedCell(item))
       .map(item => [item.index, item]));
-    for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) {
-      const rect = this.layout.slots[slot]!;
-      const item = itemBySlot.get(slot);
-      drawUiInventorySlotBacking(context, this.skin, rect, item?.itemKind);
-      const asset = item
-        ? overworldItemArtwork(this.itemArt, item.itemKind, this.model.contentRegistry)
-        : undefined;
-      if (asset && item) this.drawItemArtwork(context, rect, item.itemKind, asset);
-      if (slot === this.model.selectedSlot || slot === this.hoveredSlot) {
-        const selector = slot === this.model.selectedSlot ? this.skin.selectorConfirm : this.skin.selectorNeutral;
-        drawUiSkinAsset(context, selector, hotbarReticleRect(rect), 'idle');
-      }
-      drawLabel(context, this.fonts, hotbarSlotLabel(slot) ?? '', rect.x + 3, rect.y + 3, { color: '#51351f' });
-      if ((item?.quantity ?? 0) > 1) {
-        const stackLabel = slotStackLabelPosition(rect);
-        drawOutlinedPixelText(context, this.fonts, String(item!.quantity), stackLabel.x, stackLabel.y, {
-          align: 'right', color: '#3f2832', outlineColor: '#f8ead0',
-        });
-      }
-      if (item) this.drawDurabilityBar(context, rect, item.itemKind, item.durability);
-    }
+    for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) this.drawBarSlot(context, this.layout.slots[slot]!, itemBySlot.get(slot),
+      slot === this.model.selectedSlot ? 'selected' : slot === this.hoveredSlot ? 'hover' : null, hotbarSlotLabel(slot) ?? '');
+  }
+
+  private drawBarSlot(context: CanvasRenderingContext2D, rect: UiRect, item: ItemStack | undefined, mark: LookMark, key: string): void {
+    const view: LookSlot = { quality: uiInventorySlotTone(item?.itemKind), mark, hasItem: item !== undefined, key, count: (item?.quantity ?? 0) > 1 ? item!.quantity : null,
+      wear: item === undefined ? null : uiDurabilityFraction(item.itemKind, item.durability, this.model.contentRegistry) };
+    paintLookSlotFace(context, rect, view);
+    const asset = item && overworldItemArtwork(this.itemArt, item.itemKind, this.model.contentRegistry);
+    if (item && asset) this.drawItemArtwork(context, rect, item.itemKind, asset);
+    paintLookSlotOver(context, rect, view);
   }
 
   private drawVitals(context: CanvasRenderingContext2D): void {
@@ -4353,8 +4337,10 @@ export class OverworldUi {
   }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
     const inside = this.carried.inside.get(`${ref.container}:${ref.index}`); if (inside !== undefined) return { uses: inside };
-    const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);
-    return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null;
+    const itemKind = this.slotGestures.source.stack(ref)?.itemKind; if (itemKind === undefined) return null;
+    const spell = spellOfKind(itemKind), entry = spell === null ? undefined : this.spellHand.known().find(row => row.spell === spell);
+    const rest = this.model.itemRest?.(itemKind, ref.container === 'hotbar' && ref.index === this.model.selectedSlot) ?? null;
+    return rest === null ? entry ?? null : { ...entry, cooldown: rest };
   }
   /** The slot the hotbar marks: the armed spell's, else the selected item's. A selected slot whose item gave way to a
    * spell holds nothing, so it isn't marked. */

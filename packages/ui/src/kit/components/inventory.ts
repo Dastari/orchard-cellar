@@ -1,4 +1,4 @@
-import { paintUiSpellSlotFace, type UiBarFace } from './bar-switch.js';
+import type { UiBarFace } from './bar-switch.js';
 import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
@@ -7,30 +7,27 @@ import { labelStars } from '@orchard/sim/stars';
 import { uiDurabilityFraction } from '../../item-durability.js';
 import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
 import type { LoadedAsset } from '../../assets.js';
-import { drawOutlinedPixelText } from '../../pixel-ui.js';
 import { uiInventorySlotTone } from '../../design-system/inventory.js';
 import { UiInventoryController, type UiInventorySlotRef } from '../runtime/inventory.js';
 import { UiElement, type UiElementKey, type UiElementPointer } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone, UiControlSize } from '../tokens.js';
-import { paintUiSkin, paintUiMissingArt, type UiKitArt } from './art.js';
-import { drawUiSkinAsset } from '../../skin.js';
-import { selectAtlasFrame } from '../../sprite.js';
-import { UI_ICON_CATALOG } from '../skin/icon-catalog.js';
+import { paintUiSkin, paintUiMissingArt, uiElementGround, type UiKitArt } from './art.js';
 import { uiIcon, type UiIconSource } from './media.js';
 import { uiFlex } from './layout.js';
 import type { UiButtonModifiers } from './button.js';
-import { paintUiSelector } from './window.js';
 import { resolveUiSlotIcon, uiItemFrame, uiSlotArt, uiSlotArtPolicy, uiSlotArtRegistry, type UiSlotArt } from './slot-art.js';
 import { uiSlotAcceptsItem, type UiSlotRules } from './slot-rules.js';
+import { LookPlace } from './look-pen.js';
+import { LOOK_CALM_SILHOUETTE, LOOK_SILHOUETTE, LOOK_SPILL, paintLookBar, paintLookRing, paintLookSign, paintLookSlotFace, paintLookSlotOver, paintLookWash, type LookMark, type LookSlot } from './slot-look.js';
 export { uiItemFrame };
 /** The one item slot is the only element that shows or handles an item (wiki Roadmap/Item Slot Component).
  * `slot` is the 28x31 face (x2, x3 for md, lg). `inline` (a bare 16px icon for text rows) and `well` (a large
  * preview) are reserved: their looks await owner approval, so `uiSlot` refuses them until they ship (S6, S10). */
 export type UiSlotVariant = 'slot' | 'inline' | 'well';
 /** A slot's authored state (owner decisions 2026-09-27, renders 01 and 03 on the wiki page Roadmap/Item Slot
- * Component). `selected` paints the green corners. `enabled: false` paints the pack's grey face with the item art at
- * 50%. `locked` is the grey face plus the red "blocked" mark (12px in the top-left corner over an item); it blocks
+ * Component; drawn as the owner chose on 26 December, wiki Roadmap/Slots and Bar New Look). `selected` is a gold rim.
+ * `enabled: false` is the slot in iron with the item art at 50%. `locked` is the same with a small lock; it blocks
  * input like `enabled: false`, and its reason is for the tooltip. `pending` is carried for the controller and is
  * not painted (not approved). */
 export interface UiSlotState {
@@ -39,14 +36,23 @@ export interface UiSlotState {
   readonly selected?: boolean;
   readonly pending?: boolean;
 }
-/** Remaining cooldown, 0..1 of the whole: a dark shade over the icon well that drains from the top as it ends
- * (approved 2026-09-27, render 03 A). No item has a cooldown yet; this reserves the look. */
+/** What still has to rest, 0..1 of the whole: a line that sinks through the glass with the shade below it, and the time
+ * left. Without `seconds` there is no number: the short pause that follows every spell. It comes from the world's clock
+ * (`uiRest`), never from a guess. Anything a slot can hold may rest: a spell, a scroll, a weapon. */
 export interface UiSlotCooldown { readonly fraction: number; readonly seconds?: number }
 /** Why the thing in a slot can't be used now, though the slot still takes presses (a spell on the hotbar): `mana` washes
- * it blue, `tool` (no staff or wand) paints the grey face with the "blocked" mark, `item` (nothing to pay with) and
+ * it blue with a drop, `tool` (no staff or wand) paints the slot in iron with a staff, `item` (nothing to pay with) and
  * `book` (grimoire not carried) paint the grey face alone. */
 export type UiSlotLack = 'mana' | 'tool' | 'item' | 'book';
 /** What a slot shows about using what it holds. */
+/** The rest of something that is ready again at `readyTick` and rests `ticks` in all, on the world's clock. */
+export function uiRest(tick: bigint, readyTick: bigint, ticks: number, ticksPerSecond = 20): UiSlotCooldown | null {
+  const left = Number(readyTick - tick); if (left <= 0) return null;
+  const whole = Math.max(left, ticks);
+  return { fraction: left / whole, ...(whole < UI_SHORT_REST_SECONDS * ticksPerSecond ? {} : { seconds: left / ticksPerSecond }) };
+}
+/** A pause shorter than this shows no number: it would only flicker. */
+const UI_SHORT_REST_SECONDS = 1.5;
 export interface UiSlotStatus { readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; /** Uses left, shown where a stack shows its count, also 1 and 0. */ readonly uses?: number | null }
 /** How a slot takes part in drag and drop. Reported by uiSlotView; no surface passes it yet, so the slot controller
  * (S2) does not read it. */
@@ -122,33 +128,11 @@ export function uiItemImage(options: { readonly itemKind: string; readonly artwo
 /** Equipment slot ids, plus the legacy silhouette names that map onto them. */
 export type UiSlotPlaceholder = (typeof EQUIPMENT_SLOTS)[number]['id'] | 'bag' | 'ring' | 'shield' | 'weapon';
 const LEGACY_SILHOUETTES: Readonly<Record<string, string>> = { bag: 'backpack', ring: 'watch', shield: 'off_hand', weapon: 'main_hand' };
-/** Stack counts and hotkeys: dark ink on a light halo, legible on every slot tone. */
-export const UI_SLOT_INKS = Object.freeze({ color: '#3f2832', outlineColor: '#f8ead0' });
 /** The 16px icon well of a 28x31 slot (scaled with larger slots): 6px in, 6px down (owner position B, 2026-09-26). */
 export function uiSlotIconRect(r: UiRect): UiRect {
   const scale = Math.max(1, Math.floor(Math.min(r.width / 28, r.height / 31))), size = 16 * scale;
   return { x: r.x + Math.floor((r.width - size) / 2), y: r.y + 6 * scale, width: size, height: size };
 }
-const WEAR_FILLS = { good: 'bar_fill_green.base.0', worn: 'bar_fill_gold.base.0', failing: 'bar_fill_red.base.0' } as const;
-/** The wear bar: a dark 3px track 5px in from the sides and 8px above the foot (1px clear below the icon well), filled
- * green, gold then red. */
-function paintUiSlotWear(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, fraction: number, scale: number): void {
-  const track = { x: r.x + 5 * scale, y: r.y + r.height - 8 * scale, width: r.width - 10 * scale, height: 3 * scale };
-  context.fillStyle = '#3f2832'; context.fillRect(track.x, track.y, track.width, track.height);
-  const width = Math.round(track.width * fraction);
-  if (width <= 0) { context.fillStyle = '#c34242'; context.fillRect(track.x, track.y, scale, track.height); return; }
-  const fill = art.skin.feedback[WEAR_FILLS[fraction > .5 ? 'good' : fraction > .2 ? 'worn' : 'failing']];
-  if (fill) drawUiSkinAsset(context, fill.asset, { ...track, width });
-}
-/** Placeholder silhouettes: the paper-doll ink at 55% (render 03 A). */
-const UI_SLOT_SILHOUETTE = Object.freeze({ ink: '#8d6e55', alpha: .55 });
-/** Too little Mana: a blue wash over the icon well, in the hue of the Mana bar. */
-const UI_SLOT_NO_MANA = 'rgba(38, 84, 168, 0.55)';
-/** Cooldown shade (render 03 A). */
-const UI_SLOT_COOLDOWN_SHADE = 'rgba(31, 20, 26, 0.62)';
-const BLOCKED_MARK = UI_ICON_CATALOG.find(icon => icon.name === 'blocked_small')!.index;
-/** The pack's red cross, badged on the held stack over a slot that refuses it (render 02, "Pack cross"). */
-const REFUSED_BADGE = UI_ICON_CATALOG.find(icon => icon.name === 'cross_red_small')!.index;
 function scratchCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas | null {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height);
   if (typeof document === 'undefined') return null;
@@ -156,13 +140,13 @@ function scratchCanvas(width: number, height: number): HTMLCanvasElement | Offsc
 }
 const silhouettes = new WeakMap<object, Map<string, CanvasImageSource>>();
 /** A flat silhouette of item art at its fitted size, cached per image, frame and size. */
-function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number, density = 1): CanvasImageSource | null {
+function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number, density: number, ink: string): CanvasImageSource | null {
   let variants = silhouettes.get(image as object); if (!variants) { variants = new Map(); silhouettes.set(image as object, variants); }
-  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}`, cached = variants.get(key); if (cached) return cached;
+  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}:${ink}`, cached = variants.get(key); if (cached) return cached;
   const canvas = scratchCanvas(width * density, height * density), target = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
   if (!canvas || !target) return null;
   target.imageSmoothingEnabled = false; if (density > 1) target.scale(density, density); drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height);
-  target.globalCompositeOperation = 'source-in'; target.fillStyle = UI_SLOT_SILHOUETTE.ink; target.fillRect(0, 0, width, height);
+  target.globalCompositeOperation = 'source-in'; target.fillStyle = ink; target.fillRect(0, 0, width, height);
   if (variants.size >= 64) variants.clear(); variants.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }
 /** Item art fitted into the icon well, as drawn for stacks, ghosts and silhouettes. */
@@ -181,99 +165,79 @@ export function paintUiItemPicture(context: CanvasRenderingContext2D, slotArt: U
   if (options.from !== undefined) { context.beginPath(); context.rect(x, y + size * options.from, size, size * (1 - options.from)); context.clip(); }
   drawArt(context, image, source.x, source.y, source.width, source.height, x + Math.floor((size - width) / 2), y + Math.floor((size - height) / 2), width, height); context.restore();
 }
-/** The pack's red "blocked" mark: centred on an empty slot, 12px in the top-left corner over an item (render 01 C), or the
- * top-right one when the left shows the slot's key. */
-function paintUiSlotBlockedMark(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, overItem: boolean, scale: number, right = false): void {
-  const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', BLOCKED_MARK);
-  if (!entry || !frame) return;
-  const size = (overItem ? 12 : 16) * scale, offset = overItem ? { x: right ? r.width - size - scale : scale, y: scale } : { x: 6 * scale, y: 7 * scale };
-  drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x + offset.x, r.y + offset.y, size, size);
-}
 /** Slots that would refuse the held stack fade to this while it is carried (owner decision 2026-09-27, render 02 B). */
 export const UI_SLOT_REFUSER_ALPHA = .45;
-/** The refused-drop flash's first frame: a red wash over the slot's face (render 02). */
-const UI_SLOT_REFUSED_WASH = 'rgba(169, 54, 62, 0.45)';
-/** The refused-drop flash (render 02, about 300ms): frame 1 is the red wash with the red corners pushed out 1px,
- * frame 2 the red corners alone. */
-function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, frame: 1 | 2): void {
-  if (frame === 1) {
-    const scale = Math.max(1, Math.floor(Math.min(r.width / 28, r.height / 31)));
-    context.save(); context.fillStyle = UI_SLOT_REFUSED_WASH; context.fillRect(r.x + 3 * scale, r.y + 3 * scale, r.width - 6 * scale, r.height - 6 * scale); context.restore();
-  }
-  paintUiSelector(context, art.skin.selector, 'deny', r, frame === 1 ? 1 : 0);
+/** Its frame fades less, so that the grid keeps its shape. */
+export const UI_SLOT_REFUSER_FACE = .82;
+/** The refused-drop flash's first frame: a red wash over the glass (render 02). */
+export const UI_SLOT_REFUSED_WASH = 'rgba(180, 56, 56, 0.45)';
+/** The refused-drop flash (render 02, about 300ms): frame 1 is the red wash with the red ring and its cross, frame 2 the
+ * ring and the cross alone. */
+function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, r: UiRect, frame: 1 | 2): void {
+  if (frame === 1) paintLookWash(context, r, UI_SLOT_REFUSED_WASH);
+  paintLookRing(context, r, 'refuse', 'cross');
 }
-const STAR = ['...o...', '..olo..', 'ooolooo', 'ollllmo', '.ollmo.', '.olomo.', '.oo.oo.'] as const;
-const STAR_INKS: Readonly<Record<string, string>> = { o: '#5a3413', l: '#ffd45e', m: '#dd9a2c' };
-/** The stars of farm goods: how many, and one star, in the free corner of the slot. */
-function paintUiSlotStars(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, stars: number, scale: number): void {
-  if (stars < 1) return;
-  const x = r.x + r.width - 11 * scale, y = r.y + 4 * scale;
-  STAR.forEach((line, row) => [...line].forEach((ink, column) => {
-    if (ink === '.') return;
-    context.fillStyle = STAR_INKS[ink]!; context.fillRect(x + column * scale, y + row * scale, scale, scale);
-  }));
-  drawOutlinedPixelText(context, art.pixel, String(stars), x, y, { align: 'right', ...UI_SLOT_INKS });
-}
-interface UiSlotBody {
+export interface UiSlotBody {
   readonly item: ItemStack | null | undefined; readonly ghost?: boolean; readonly disabled?: boolean; readonly locked?: boolean;
   readonly slotArt: UiSlotArt; readonly face?: UiBarFace; readonly renderContent?: UiSlotOptions['renderContent']; readonly placeholder?: UiSlotPlaceholderSource;
   readonly hotkey?: string; readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; readonly uses?: number | null;
+  readonly mark?: LookMark; readonly readOnly?: boolean; /** How full a vessel is, instead of its wear. */ readonly fill?: number | null;
+  /** Stands in a light window: an empty slot is calmer there. */ readonly light?: boolean;
+  /** Would refuse the stack that is carried. */ readonly refuser?: boolean;
 }
-/** The one slot face: quality (or grey) face, item icon, count, wear bar, placeholder, hotkey, blocked mark and
- * cooldown. Every slot and the held stack paint through it. */
-function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, body: UiSlotBody): void {
-  const unusable = body.lack === 'tool' && Boolean(body.item), unpaid = (body.lack === 'item' || body.lack === 'book') && Boolean(body.item);
-  const { item, ghost = false, slotArt } = body, disabled = body.disabled === true || unusable || unpaid, locked = body.locked === true || unusable, rarity = uiInventorySlotTone(item?.itemKind);
-  if (body.face === 'spell' && !disabled) paintUiSpellSlotFace(context, art.skin.slot, r, !item);
-  else paintUiSkin(context, art.skin.slot, disabled ? 'slot.disabled.0' : `slot.${rarity === 'common' ? 'idle' : rarity}.0`, r);
-  const scale = Math.max(1, Math.floor(Math.min(r.width / 28, r.height / 31)));
-  if (item) {
-    // One slot look everywhere (the classic hotbar): the icon in a 16px well, then the stack count,
-    // wear bar and hotkey drawn by the slot itself, so a custom icon painter can't change them.
-    if (body.renderContent) {
-      context.save(); if (disabled) context.globalAlpha *= .5;
-      body.renderContent(context, uiSlotIconRect(r), item, { ghost }); context.restore();
+/** The one slot face: rim and glass, item icon, placeholder, and above them count, wear bar, key, signs and rest. Every
+ * slot and the held stack paint through it. */
+export function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, body: UiSlotBody): void {
+  const { item, ghost = false, slotArt } = body, unusable = body.lack === 'tool' && Boolean(item), unpaid = (body.lack === 'item' || body.lack === 'book') && Boolean(item);
+  const disabled = body.disabled === true || unusable || unpaid, locked = body.locked === true, light = body.light === true;
+  const view: LookSlot = {
+    quality: uiInventorySlotTone(item?.itemKind), mark: body.mark ?? null, grey: disabled, locked, readOnly: body.readOnly === true, spell: body.face === 'spell', hasItem: Boolean(item), calm: light && !item,
+    ...(body.hotkey ? { key: body.hotkey } : {}), count: item && !ghost ? body.uses ?? (item.quantity > 1 ? item.quantity : null) : null, stars: item && !ghost ? labelStars(item.label) : 0,
+    wear: item && !ghost && body.fill == null ? uiDurabilityFraction(item.itemKind, item.durability, uiSlotArtRegistry(slotArt)) : null, fill: body.fill ?? null,
+    rest: !disabled && body.cooldown && body.cooldown.fraction > 0 ? body.cooldown : null, lack: item && !body.disabled ? body.lack ?? null : null,
+  };
+  const before = context.globalAlpha;
+  if (body.refuser) context.globalAlpha = before * UI_SLOT_REFUSER_FACE;
+  paintLookSlotFace(context, r, view);
+  if (body.refuser) context.globalAlpha = before * UI_SLOT_REFUSER_ALPHA;
+  // One slot look everywhere: the icon in a 16px well; the slot itself draws the rest, so a custom icon painter can't
+  // change it.
+  if (item && body.renderContent) {
+    context.save(); if (disabled) context.globalAlpha *= .5;
+    body.renderContent(context, uiSlotIconRect(r), item, { ghost }); context.restore();
+  } else if (item) {
+    const icon = resolveUiSlotIcon(slotArt, item);
+    if (icon) {
+      const { image, source } = icon, at = fitIcon(uiSlotIconRect(r), source);
+      context.save();
+      // Crisp pixels at any fit: a smoothed downscale is what made slot icons look faded (owner item 6).
+      context.imageSmoothingEnabled = false;
+      if (ghost) context.globalAlpha *= .42;
+      if (disabled) context.globalAlpha *= .5;
+      if (item.lit === false) { context.filter = 'brightness(42%) saturate(55%)'; context.globalAlpha *= .88; }
+      drawArt(context, image, source.x, source.y, source.width, source.height, at.x, at.y, at.width, at.height);
+      context.restore();
     }
-    else {
-      const icon = resolveUiSlotIcon(slotArt, item);
-      if (icon) {
-        const { image, source } = icon, at = fitIcon(uiSlotIconRect(r), source);
-        context.save();
-        // Crisp pixels at any fit: a smoothed downscale is what made slot icons look faded (owner item 6).
-        context.imageSmoothingEnabled = false;
-        if (ghost) context.globalAlpha *= .42;
-        if (disabled) context.globalAlpha *= .5;
-        if (item.lit === false) { context.filter = 'brightness(42%) saturate(55%)'; context.globalAlpha *= .88; }
-        drawArt(context, image, source.x, source.y, source.width, source.height, at.x, at.y, at.width, at.height);
-        context.restore();
-      }
-    }
-    const count = body.uses ?? (item.quantity > 1 ? item.quantity : null);
-    if (!ghost && count !== null) drawOutlinedPixelText(context, art.pixel, String(Math.min(count, body.uses == null ? count : 999)), r.x + r.width - 5 * scale, r.y + r.height - 15 * scale, { align: 'right', ...UI_SLOT_INKS });
-    if (!ghost) paintUiSlotStars(context, art, r, labelStars(item.label), scale);
-    // A disabled or locked slot shows its item at 50% (render 01 B and C), its count, and its wear bar dimmed with
-    // the item to 50%.
-    const durability = uiDurabilityFraction(item.itemKind, item.durability, uiSlotArtRegistry(slotArt));
-    if (!ghost && durability !== null) {
-      context.save(); if (disabled) context.globalAlpha *= .5;
-      paintUiSlotWear(context, art, r, durability, scale); context.restore();
-    }
-  } else if (!locked && typeof body.placeholder === 'string') paintUiSkin(context, art.skin.equipment, `silhouette.${LEGACY_SILHOUETTES[body.placeholder] ?? body.placeholder}`, r);
-  else if (!locked && typeof body.placeholder === 'object' && 'item' in body.placeholder) {
-    const icon = resolveUiSlotIcon(slotArt, { itemKind: body.placeholder.item });
-    const at = icon && fitIcon(uiSlotIconRect(r), icon.source), silhouette = icon && at && itemSilhouette(icon.image, icon.source, at.width, at.height, artSurfaceDensity(context, icon.image));
-    if (at && silhouette) { context.save(); context.globalAlpha *= UI_SLOT_SILHOUETTE.alpha; context.drawImage(silhouette, at.x, at.y, at.width, at.height); context.restore(); }
-  }
-  if (item && !disabled && body.lack === 'mana') {
-    const well = uiSlotIconRect(r);
-    context.fillStyle = UI_SLOT_NO_MANA; context.fillRect(r.x + 3 * scale, well.y, r.width - 6 * scale, well.height);
-  }
-  if (body.hotkey) drawOutlinedPixelText(context, art.pixel, body.hotkey, r.x + 3, r.y + 3, UI_SLOT_INKS);
-  if (locked) paintUiSlotBlockedMark(context, art, r, item !== null && item !== undefined, scale, Boolean(body.hotkey));
-  const cooldown = body.cooldown;
-  if (cooldown && item && !disabled) {
-    const well = uiSlotIconRect(r), height = Math.round(well.height * Math.min(1, Math.max(0, cooldown.fraction)));
-    if (height > 0) { context.fillStyle = UI_SLOT_COOLDOWN_SHADE; context.fillRect(r.x + 3 * scale, well.y + well.height - height, r.width - 6 * scale, height); }
+  } else if (!locked && body.placeholder) paintUiSlotPlaceholder(context, art, r, slotArt, body.placeholder, light && !disabled);
+  paintLookSlotOver(context, r, view);
+  context.globalAlpha = before;
+}
+/** What belongs in an empty slot, as a flat shape in the ink of its glass. */
+function paintUiSlotPlaceholder(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, slotArt: UiSlotArt, placeholder: UiSlotPlaceholderSource, calm: boolean): void {
+  const { ink, alpha } = calm ? LOOK_CALM_SILHOUETTE : LOOK_SILHOUETTE, before = context.globalAlpha;
+  if (typeof placeholder === 'string') {
+    const name = `silhouette.${LEGACY_SILHOUETTES[placeholder] ?? placeholder}`, own = { x: 0, y: 0, width: r.width, height: r.height };
+    context.globalAlpha = before * alpha;
+    if (scratchCanvas(1, 1) === null) paintUiSkin(context, art.skin.equipment, name, r);
+    else new LookPlace(context, r).drawRaw(`${name}${ink}${artDetailVersion()}`, (target, { s, X, Y }) => {
+      target.setTransform(s, 0, 0, s, X, Y); paintUiSkin(target, art.skin.equipment, name, own);
+      target.globalCompositeOperation = 'source-in'; target.fillStyle = ink; target.fillRect(0, 0, r.width, r.height);
+    });
+    context.globalAlpha = before;
+  } else if ('item' in placeholder) {
+    const icon = resolveUiSlotIcon(slotArt, { itemKind: placeholder.item }); if (!icon) return;
+    const at = fitIcon(uiSlotIconRect(r), icon.source), silhouette = itemSilhouette(icon.image, icon.source, at.width, at.height, artSurfaceDensity(context, icon.image), ink); if (!silhouette) return;
+    context.globalAlpha = before * alpha; context.drawImage(silhouette, at.x, at.y, at.width, at.height); context.globalAlpha = before;
   }
 }
 /** A slot's derived state: what it would paint and accept right now. */
@@ -336,6 +300,7 @@ const slotRebinders = new WeakMap<UiElement, (next: UiSlotRebinding) => void>();
 export function uiRebindSlot(element: UiElement, next: UiSlotRebinding): void {
   const rebind = slotRebinders.get(element); if (!rebind) throw new Error('uiRebindSlot needs a slot made by uiSlot'); rebind(next);
 }
+const UI_SLOT_SPILL = Object.freeze({ left: LOOK_SPILL.side, top: LOOK_SPILL.side, right: LOOK_SPILL.side, bottom: 0 }), UI_SLOT_SPILL_SEAL = Object.freeze({ ...UI_SLOT_SPILL, top: LOOK_SPILL.seal });
 export function uiSlot(options: UiSlotOptions): UiElement {
   const variant = options.variant ?? 'slot';
   if (variant !== 'slot') throw new Error(`uiSlot variant '${variant}' awaits owner approval (wiki Roadmap/Item Slot Component)`);
@@ -386,7 +351,9 @@ export function uiSlot(options: UiSlotOptions): UiElement {
   const slotKey = (event: UiElementKey): boolean => { if (event.key === 'Escape') { options.controller?.cancel(); return true; } if (!['Enter', ' ', 'ContextMenu'].includes(event.key)) return options.onKey?.(event) ?? false;
     if (options.controller && binding) options.controller.activate(binding, event.key === 'ContextMenu' ? 2 : 0, event.shiftKey); else options.onPress?.({...event,button:event.key==='ContextMenu'?2:0}); return true; };
   const slot = new UiElement({ id: options.id, kind: 'slot', label: options.label ?? (binding ? `${binding.container}/${binding.index}` : 'Slot'),
-    focusable: Boolean(options.controller || options.onPress), disabled: blocked(), pointerMode: 'capture', props: { ...(options.tone ? { tone: options.tone } : {}), binding, selected: options.selected ?? current?.selected ?? false, hoverWhenDisabled: current?.locked !== undefined },
+    focusable: Boolean(options.controller || options.onPress), disabled: blocked(), pointerMode: 'capture',
+    // The ring of a mark stands on the slot's edge, the seal of its key above it. Nothing else leaves the box.
+    paintSpill: () => (typeof options.hotkey === 'function' ? options.hotkey() : options.hotkey) ? UI_SLOT_SPILL_SEAL : UI_SLOT_SPILL, props: { ...(options.tone ? { tone: options.tone } : {}), binding, selected: options.selected ?? current?.selected ?? false, hoverWhenDisabled: current?.locked !== undefined },
     style: { width: uiFixed(28), height: uiFixed(31), display: 'stack', padding: 8, shrink: 0, ...options.layout }, children: options.icon ? [uiIcon(options.icon).setStyle({ width: 'grow', height: 'grow' })] : [],
     onPointer(event, element) { return options.intercept?.pointer ? options.intercept.pointer(event, element, next => slotPointer(next, element)) : slotPointer(event, element); },
     onKey(event, element) { return options.intercept?.key ? options.intercept.key(event, element, slotKey) : slotKey(event); },
@@ -395,31 +362,26 @@ export function uiSlot(options: UiSlotOptions): UiElement {
     paint(element, { context, art, hovered, focused, now }) {
       if (!art) return; if (art.missingArt) { paintUiMissingArt(context, element.rect, art); return; }
       context.save();
-      // Disabled and locked slots use the pack's grey face (owner decision 2026-09-27, render 01 B and C). A busy
-      // slot asked to dim keeps the ordinary face at 60% instead: it is non-interactive, not disabled.
+      // Disabled and locked slots are drawn in iron (owner decision 2026-09-27, render 01 B and C). A busy slot asked to
+      // dim keeps its ordinary face at 60% instead: it is non-interactive, not disabled.
       const locked = current?.locked !== undefined, stateDisabled = locked || current?.enabled === false;
       const busy = element.disabled && !stateDisabled && options.disabledLook === 'dim', disabled = (element.disabled || stateDisabled) && !busy;
       if (busy) context.globalAlpha *= .6;
       const actual = stack(), ghost = actual ? null : options.ghost?.() ?? null, r = element.rect;
       // While a stack is held, every slot that would refuse it fades (render 02 B, 04 B). The slot under the pointer
-      // stays clear and shows its corners; disabled and busy slots keep their own look.
+      // stays clear and shows its verdict; disabled and busy slots keep their own look.
       const refuser = !hovered && !disabled && !busy && carried() !== null && dropTarget() === 'refuse';
-      context.save(); if (refuser) context.globalAlpha *= UI_SLOT_REFUSER_ALPHA;
+      // The rim says it: gold marks the selected slot, green with a check an accepting drop, red with a cross a refused
+      // drop or a locked slot under the pointer, a light ring a spread target, hover and keyboard focus. Only the slot
+      // under the pointer or keyboard focus shows drop feedback, so only it checks the rules. A refused drop flashes red.
+      const target = hovered || focused ? dropTarget() : null, selected = Boolean(element.props['selected']) || state()?.selected === true;
+      const flash = options.controller && binding ? options.controller.refusalFrame(binding, now) : 0, spreading = options.controller && binding ? options.controller.spreadTarget(binding) : false;
+      const mark: LookMark = flash ? null : hovered && target === 'accept' && !locked ? 'accept' : hovered && (target === 'refuse' || locked) ? 'refuse' : selected ? 'selected' : spreading || hovered || focused ? 'hover' : null;
       const status = options.status?.(), hotkey = typeof options.hotkey === 'function' ? options.hotkey() : options.hotkey;
-      paintUiSlotBody(context, art, r, { item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt, ...(options.face ? { face: options.face() } : {}),
+      paintUiSlotBody(context, art, r, { mark, refuser, light: uiElementGround(element)?.dark === false, readOnly: rules?.readOnly === true, item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt, ...(options.face ? { face: options.face() } : {}),
         ...(options.renderContent ? { renderContent: options.renderContent } : {}), ...(placeholder ? { placeholder } : {}),
         ...(hotkey ? { hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null, uses: status?.uses ?? null });
-      context.restore();
-      // Authored corner selectors: green marks the selected hotbar slot or an accepting drop, red a refused drop or a
-      // locked slot under the pointer, white a spread target, hover and keyboard focus. A refused drop flashes red.
-      // Only the slot under the pointer or keyboard focus shows drop feedback, so only it checks the rules.
-      const flash = options.controller && binding ? options.controller.refusalFrame(binding, now) : 0;
-      const target = hovered || focused ? dropTarget() : null, selected = Boolean(element.props['selected']) || state()?.selected === true;
-      const spreading = options.controller && binding ? options.controller.spreadTarget(binding) : false;
-      if (flash) paintUiSlotRefusedFlash(context, art, r, flash);
-      else if (selected || (hovered && target === 'accept' && !locked)) paintUiSelector(context, art.skin.selector, 'confirm', r);
-      else if (hovered && (target === 'refuse' || locked)) paintUiSelector(context, art.skin.selector, 'deny', r);
-      else if (spreading || hovered || focused) paintUiSelector(context, art.skin.selector, 'neutral', r);
+      if (flash) paintUiSlotRefusedFlash(context, r, flash);
       context.restore();
     },
   });
@@ -470,20 +432,20 @@ export interface UiHeldStackOptions {
   readonly refusesAt?: (point: UiPoint) => boolean;
 }
 /** The held stack drawn under the pointer (wiki Roadmap/Item Slot Component, S3): the slot face centred on the pointer.
- * Over a slot that refuses it, it wears the pack's red cross in its top-left corner, because on touch the finger hides
- * the slot's own red corners (owner decision 2026-09-27, render 02). It paints on the root's `cursor` layer, covers the
+ * Over a slot that refuses it, it wears a red cross in its top-left corner, because on touch the finger hides
+ * the slot's own sign (owner decision 2026-09-27, render 02). It paints on the root's `cursor` layer, covers the
  * viewport without taking input, and is empty while nothing is held. */
 export function uiHeldStack(options: UiHeldStackOptions): UiElement {
   const slotArt = options.art ?? uiSlotArt({ ...(options.artwork ? { artwork: options.artwork } : {}), ...(options.iconAnimation ? { iconAnimation: options.iconAnimation } : {}), ...(options.contentRegistry ? { contentRegistry: options.contentRegistry } : {}) });
   let observed: UiPoint | null = null, body: UiSlotBody | undefined;
   // One flash painter per held stack, not per frame: nothing is allocated while a stack is held and no flash plays.
-  const flashTarget: { context: CanvasRenderingContext2D | null; art: UiKitArt | null } = { context: null, art: null };
+  const flashTarget: { context: CanvasRenderingContext2D | null } = { context: null };
   const paintFlash = (slot: UiElement, _ref: UiInventorySlotRef, flashFrame: 1 | 2) => {
-    const context = flashTarget.context, art = flashTarget.art; if (!context || !art) return;
+    const context = flashTarget.context; if (!context) return;
     const clip = uiSlotScrollClip(slot);
     context.save();
     if (clip) { context.beginPath(); context.rect(clip.x, clip.y, clip.width, clip.height); context.clip(); }
-    paintUiSlotRefusedFlash(context, art, slot.rect, flashFrame); context.restore();
+    paintUiSlotRefusedFlash(context, slot.rect, flashFrame); context.restore();
   };
   const unsubscribe = options.controller.subscribe(() => held.invalidateRoot?.(false));
   const held: UiElement = new UiElement({ id: options.id, kind: 'held-stack', label: 'Held stack', disabled: true,
@@ -496,14 +458,11 @@ export function uiHeldStack(options: UiHeldStackOptions): UiElement {
       // One body record per held stack, not per frame.
       if (body?.item !== stack) body = { item: stack, slotArt };
       paintUiSlotBody(context, art, r, body);
-      if (options.refusesAt ? options.refusesAt(point) : uiHeldStackRefusedAt(options.controller, point)) {
-        const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', REFUSED_BADGE);
-        if (entry && frame) drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x - 3, r.y - 3, 12, 12);
-      }
+      if (options.refusesAt ? options.refusesAt(point) : uiHeldStackRefusedAt(options.controller, point)) paintLookSign(context, r, 'cross');
       // The refused-drop flash is drawn again ABOVE the held stack for its 300ms (owner decision 2026-09-28, "ship as
       // shown in mock"), so the stack released over the refusing slot doesn't hide it. The pointer arrow stays on top:
       // the host composites it after this layer. Each flash keeps to its slot's scroll area.
-      flashTarget.context = context; flashTarget.art = art;
+      flashTarget.context = context;
       options.controller.forEachRefusal(now, paintFlash);
     },
     onDispose() { unsubscribe(); },
@@ -640,6 +599,7 @@ export function uiHotbar(options: UiInventoryGridOptions & { readonly selected?:
   const initial = controlled ? controlled() : typeof options.selected === 'number' ? options.selected : 0;
   const grid = new UiElement({ ...base.hooks, children: [...base.children], props: { ...base.props, selected: initial },
     measure(element, available) { if (controlled) applySelection(controlled()); return base.hooks.measure!(element, available); },
+    paint(element, paint) { base.hooks.paint?.(element, paint); paintLookBar(paint.context, element.children.map(child => child.rect)); },
     onKey(event) {
       if (options.digitKeys === false || !/^[0-9]$/u.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return false;
       if (controlled && event.repeat) return true;

@@ -1,9 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { UiSkin } from '../skin.js';
+import { describe, expect, it } from 'vitest';
 import type { ContainerSnapshot } from '@orchard/sim';
 import {
   layoutUiInventoryGroup,
-  drawUiInventorySlotBacking,
   UiInventoryInteractionModel,
   uiInventorySelectorRect,
   uiInventorySlotTone,
@@ -29,29 +27,6 @@ function fixtures(): Readonly<Record<string, ContainerSnapshot>> {
 }
 
 describe('design-system inventory interaction model', () => {
-  it('mutes the complete disabled slot artwork and preserves the surrounding canvas alpha', () => {
-    const draws: Array<{ alpha: number; arguments: unknown[] }> = [];
-    let savedAlpha = 1;
-    const context = {
-      globalAlpha: 0.8,
-      save: () => { savedAlpha = context.globalAlpha; },
-      restore: () => { context.globalAlpha = savedAlpha; },
-      drawImage: (...args: unknown[]) => { draws.push({ alpha: context.globalAlpha, arguments: args }); },
-      fillRect: vi.fn(),
-      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
-    };
-    const disabledFrame = { x: 10, y: 58, width: 28, height: 31, durationTicks: 1 };
-    const skin = { slot: { image: {}, uiSizing: 'fixed', metadata: {
-      image: '', animations: { disabled: [disabledFrame] },
-    } } } as unknown as UiSkin;
-    drawUiInventorySlotBacking(context as unknown as CanvasRenderingContext2D,
-      skin, { x: 20, y: 30, width: 28, height: 31 }, null, true);
-    expect(draws).toHaveLength(1);
-    expect(draws[0]!.alpha).toBeCloseTo(0.48);
-    expect(draws[0]!.arguments.slice(1, 5)).toEqual([10, 58, 28, 31]);
-    expect(context.fillRect).not.toHaveBeenCalled();
-    expect(context.globalAlpha).toBe(0.8);
-  });
   it('packs fixed-size inventory slots densely instead of distributing spare space', () => {
     const layout = layoutUiInventoryGroup(
       { x: 10, y: 20, width: 200, height: 100 },

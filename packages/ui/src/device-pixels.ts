@@ -66,10 +66,12 @@ class WholePixels {
     };
   }
   enter(): void { this.depth += 1; this.matrix = null; }
+  /** The transform as it is now, read from the canvas only when it changed. */
+  now(): Matrix { return this.matrix ??= this.context.getTransform(); }
   /** The transform, when edges can be moved: on, and neither turned nor mirrored. */
   private active(): Matrix | null {
     if (this.depth === 0 || this.free > 0) return null;
-    const m = this.matrix ??= this.context.getTransform();
+    const m = this.now();
     return m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0 ? m : null;
   }
 }
@@ -87,6 +89,13 @@ export function beginWholePixels(context: Context): void { pixelsOf(context)?.en
 export function endWholePixels(context: Context): void { const pixels = canvases.get(context); if (pixels !== undefined && pixels.depth > 0) pixels.depth -= 1; }
 /** Whether the interface is painting here now. */
 export function onWholePixels(context: object): boolean { return (canvases.get(context)?.depth ?? 0) > 0; }
+const PLAIN: Matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+/** The transform of a canvas, for something that places itself on the screen's pixels. */
+export function screenMatrix(context: Context): Matrix {
+  const pixels = canvases.get(context);
+  if (pixels !== undefined && pixels.depth > 0) return pixels.now();
+  return typeof context.getTransform === 'function' ? context.getTransform() ?? PLAIN : PLAIN;
+}
 /** Paints with every edge on a whole screen pixel. */
 export function withWholePixels<T>(context: Context, paint: () => T): T {
   beginWholePixels(context);

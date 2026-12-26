@@ -17,10 +17,11 @@ import { FIGHT_SCENES } from './fight-scenes.js';
 import { TOWN_LAW_SCENES } from './town-law-scenes.js';
 import { PACE_SCENES } from './pace-scenes.js';
 import { DECK_SCENES } from './deck-scenes.js';
+import { SLOT_SCENES } from './slot-scenes.js';
 import { WEATHER_SCENES } from './weather-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
-const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES, ...DECK_SCENES, ...WEATHER_SCENES };
+const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SLOT_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES, ...DECK_SCENES, ...WEATHER_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };
@@ -33,6 +34,7 @@ const sleep = (ms: number): Promise<void> => new Promise(done => setTimeout(done
 
 const SCREENS = {
   desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 },
+  large: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 },
   phone: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
   tall: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
 } as const;

@@ -5,16 +5,14 @@ import { EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import type { UiPoint, UiRect } from '../../geometry.js';
 import type { LoadedAsset } from '../../assets.js';
-import { drawOutlinedPixelText } from '../../pixel-ui.js';
-import { selectAtlasFrame } from '../../sprite.js';
 import { UiRoot } from '../runtime/root.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
 import { UI_SLOT_REFUSED_FLASH_FRAME_MS, UiInventoryController, type UiInventoryModel } from '../runtime/inventory.js';
 import { uiTestArt, uiTestAsset } from '../lab/testing/art.js';
 import { paintUiSkin, type UiKitArt } from './art.js';
-import { paintUiSelector } from './window.js';
-import { UI_SLOT_INKS, UI_SLOT_REFUSER_ALPHA, uiHeldStack, uiHeldStackRect, uiItemFrame, uiSlot, uiSlotIconRect, type UiSlotOptions } from './inventory.js';
+import { LOOK_SILHOUETTE, paintLookRing, paintLookSign, paintLookSlotFace, paintLookSlotOver, paintLookWash, type LookMark, type LookSlot } from './slot-look.js';
+import { UI_SLOT_REFUSED_WASH, UI_SLOT_REFUSER_ALPHA, UI_SLOT_REFUSER_FACE, uiHeldStack, uiHeldStackRect, uiItemFrame, uiSlot, uiSlotIconRect, type UiSlotOptions } from './inventory.js';
 import { UiSlotController, UiSlotGestures, type UiSlotAuthority, type UiSlotRef } from './slot-controller.js';
 
 // Item slot S3 (wiki Roadmap/Item Slot Component): the held stack, spread corners and drag feedback drawn by the kit.
@@ -33,31 +31,26 @@ function icon(context: CanvasRenderingContext2D, r: UiRect, source: LoadedAsset)
   context.save(); context.imageSmoothingEnabled = false;
   context.drawImage(source.image, frame.x, frame.y, frame.width, frame.height, well.x + Math.round((well.width - width) / 2), well.y + Math.round((well.height - height) / 2), width, height); context.restore();
 }
-/** The approval render's `face`: the idle slot face with its stack or placeholder, at an opacity. */
-function face(context: CanvasRenderingContext2D, r: UiRect, kit: UiKitArt, options: { stack?: ItemStack; placeholder?: string; alpha?: number }): void {
-  context.save(); context.globalAlpha *= options.alpha ?? 1;
-  paintUiSkin(context, kit.skin.slot, 'slot.idle.0', r);
-  if (options.stack) {
-    icon(context, r, artwork[options.stack.itemKind as keyof typeof artwork]);
-    if (options.stack.quantity > 1) drawOutlinedPixelText(context, kit.pixel, String(options.stack.quantity), r.x + r.width - 5, r.y + r.height - 15, { align: 'right', ...UI_SLOT_INKS });
-  } else if (options.placeholder) paintUiSkin(context, kit.skin.equipment, `silhouette.${options.placeholder}`, r);
-  context.restore();
+/** A slot with its stack or silhouette. `refuser`: what is carried does not go here, so its frame fades a little and
+ * what lies in it a lot. */
+function face(context: CanvasRenderingContext2D, r: UiRect, kit: UiKitArt, options: { stack?: ItemStack; placeholder?: string; refuser?: boolean; mark?: LookMark }): void {
+  const slot: LookSlot = { quality: 'common', hasItem: options.stack !== undefined, mark: options.mark ?? null, count: options.stack && options.stack.quantity > 1 ? options.stack.quantity : null };
+  context.save(); if (options.refuser) context.globalAlpha = UI_SLOT_REFUSER_FACE; paintLookSlotFace(context, r, slot); if (options.refuser) context.globalAlpha = UI_SLOT_REFUSER_ALPHA;
+  if (options.stack) icon(context, r, artwork[options.stack.itemKind as keyof typeof artwork]);
+  else if (options.placeholder) {
+    const shape = createCanvas(r.width, r.height), pen = shape.getContext('2d') as unknown as CanvasRenderingContext2D, own = { x: 0, y: 0, width: r.width, height: r.height };
+    paintUiSkin(pen, kit.skin.equipment, `silhouette.${options.placeholder}`, own); pen.globalCompositeOperation = 'source-in'; pen.fillStyle = LOOK_SILHOUETTE.ink; pen.fillRect(0, 0, r.width, r.height);
+    const before = context.globalAlpha; context.globalAlpha = before * LOOK_SILHOUETTE.alpha; context.drawImage(shape as never, r.x, r.y); context.globalAlpha = before;
+  }
+  paintLookSlotOver(context, r, slot); context.restore();
 }
-/** The approval render's `heldAt`, badge being the pack cross (catalog icon 245) at 12px, 3px up and left. */
+/** The held stack, with a cross in its upper left corner where it is refused. */
 function heldAt(context: CanvasRenderingContext2D, kit: UiKitArt, x: number, y: number, badge: boolean): void {
-  face(context, { x, y, width: 28, height: 31 }, kit, { stack: ore });
-  if (!badge) return;
-  const entry = kit.skin.icon['icon_catalog.catalog.0']!, frame = selectAtlasFrame(entry.asset.metadata, 'catalog', 245)!;
-  context.drawImage(entry.asset.image, frame.x, frame.y, frame.width, frame.height, x - 3, y - 3, 12, 12);
+  const r = { x, y, width: 28, height: 31 }; face(context, r, kit, { stack: ore }); if (badge) paintLookSign(context, r, 'cross');
 }
-/** The approval render painted each slot inside its own 28x31 cell, so corners stop at the slot's edge. */
-function clipped(context: CanvasRenderingContext2D, r: UiRect, paint: () => void): void {
-  context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip(); paint(); context.restore();
-}
-/** The approval render's refused-drop frames. */
-function flash(context: CanvasRenderingContext2D, kit: UiKitArt, r: UiRect, frame: 1 | 2): void {
-  if (frame === 1) { context.save(); context.fillStyle = 'rgba(169, 54, 62, 0.45)'; context.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6); context.restore(); paintUiSelector(context, kit.skin.selector, 'deny', r, 1); }
-  else paintUiSelector(context, kit.skin.selector, 'deny', r);
+/** The two frames of a refused drop. */
+function flash(context: CanvasRenderingContext2D, r: UiRect, frame: 1 | 2): void {
+  if (frame === 1) paintLookWash(context, r, UI_SLOT_REFUSED_WASH); paintLookRing(context, r, 'refuse', 'cross');
 }
 
 async function paint(element: UiElement, size: { width: number; height: number }, now = 0, before?: (root: UiRoot) => void): Promise<Buffer> {
@@ -83,12 +76,12 @@ const one = (options: Omit<UiSlotOptions, 'binding' | 'controller'>, controller:
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('dim refusers while carrying (render 02 B, 04 B)', () => {
-  it('fades a refusing slot, empty or full, to 45% with its stack, exactly as approved', async () => {
+  it('fades what lies in a refusing slot to 45% and its frame a little', async () => {
     expect(UI_SLOT_REFUSER_ALPHA).toBe(.45);
     const refusing = controllerFor(() => ore, () => false);
-    expect(await paint(one({}, refusing), SLOT)).toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { alpha: .45 })));
+    expect(await paint(one({}, refusing), SLOT)).toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { refuser: true })));
     const wood = { itemKind: 'wood', quantity: 9 };
-    expect(await paint(one({}, controllerFor(() => ore, () => false, () => wood)), SLOT)).toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { stack: wood, alpha: .45 })));
+    expect(await paint(one({}, controllerFor(() => ore, () => false, () => wood)), SLOT)).toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { stack: wood, refuser: true })));
   });
 
   it('fades the refusing equipment slots of the paper doll with their silhouettes (04 B)', async () => {
@@ -97,7 +90,7 @@ describe('dim refusers while carrying (render 02 B, 04 B)', () => {
       if (slot.id === 'head') continue;
       const controller = controllerFor(() => helm, () => false);
       expect(await paint(uiSlot({ placeholder: slot.id, binding: { container: 'equipment', index: slot.index }, controller }), SLOT), slot.id)
-        .toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { placeholder: slot.id, alpha: .45 })));
+        .toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, { placeholder: slot.id, refuser: true })));
     }
   });
 
@@ -116,19 +109,19 @@ describe('dim refusers while carrying (render 02 B, 04 B)', () => {
     expect(await paint(one({ state: { enabled: false } }, controllerFor(() => ore, () => false)), SLOT)).toEqual(grey);
   });
 
-  it('keeps the slot under the pointer clear, with the red corners (render 02, "Held stack over a refusing slot")', async () => {
+  it('keeps the slot under the pointer clear, with the red ring and the cross', async () => {
     const area = { width: 40, height: 40 };
     const slot = one({ layout: { position: 'absolute', inset: { left: uiFixed(6), top: uiFixed(5) } } }, controllerFor(() => ore, () => false));
     const hovered = await paint(new UiElement({ style: { width: uiFixed(40), height: uiFixed(40) }, children: [slot] }), area, 0,
       root => root.pointer({ type: 'move', point: { x: 20, y: 20 }, pointerId: 1, button: -1 }));
     const r = { x: 6, y: 5, width: 28, height: 31 };
-    expect(hovered).toEqual(await oracle(area, (context, kit) => clipped(context, r, () => { face(context, r, kit, {}); paintUiSelector(context, kit.skin.selector, 'deny', r); })));
+    expect(hovered).toEqual(await oracle(area, (context, kit) => face(context, r, kit, { mark: 'refuse' })));
   });
 });
 
 describe('the held stack (uiHeldStack)', () => {
   const area = { width: 60, height: 60 }, point = { x: 30, y: 30 };
-  it('draws the held stack centred on the pointer, with the pack cross over a refusing slot (render 02, "Pack cross")', async () => {
+  it('draws the held stack centred on the pointer, with a cross over a refusing slot', async () => {
     const controller = controllerFor(() => ore);
     const at = uiHeldStackRect(point);
     expect(at).toEqual({ x: 16, y: 15, width: 28, height: 31 });
@@ -171,14 +164,14 @@ describe('the held stack (uiHeldStack)', () => {
 });
 
 describe('refused drop flash (render 02, about 300ms)', () => {
-  it('plays frame 1 (wash, corners pushed out), then frame 2 (corners), then rests', async () => {
+  it('plays a red wash with the ring and the cross, then the ring alone, then rests', async () => {
     expect(UI_SLOT_REFUSED_FLASH_FRAME_MS * 2).toBe(300);
     const controller = controllerFor(() => null), ref = { container: 'chest', index: 0 };
     controller.refuse([ref], 1000);
     const at = async (now: number) => paint(one({}, controller), SLOT, now);
-    expect(await at(1000)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, kit, SLOT, 1); }));
-    expect(await at(1149)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, kit, SLOT, 1); }));
-    expect(await at(1150)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, kit, SLOT, 2); }));
+    expect(await at(1000)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, SLOT, 1); }));
+    expect(await at(1149)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, SLOT, 1); }));
+    expect(await at(1150)).toEqual(await oracle(SLOT, (context, kit) => { face(context, SLOT, kit, {}); flash(context, SLOT, 2); }));
     expect(await at(1300)).toEqual(await oracle(SLOT, (context, kit) => face(context, SLOT, kit, {})));
     expect(controller.refusalFrame(ref, 1000)).toBe(0);
     expect(controller.refusalFrame({ container: 'chest', index: 1 }, 1000)).toBe(0);
@@ -251,7 +244,7 @@ describe('spread corners (render 02, "Drag to spread")', () => {
     empty.controller.dispose();
   });
 
-  it('paints white corners on each target and green on the one under the pointer (the kit selector, not the host\'s)', async () => {
+  it('paints a light ring on each target and a green one with a check under the pointer', async () => {
     const apples = (quantity: number): ItemStack => ({ itemKind: 'apple', quantity });
     const { machine, controller } = gestures([apples(4), apples(4), apples(4), null], apples(12), () => false);
     machine.begin(bag(0), centre(0), 0); machine.move(centre(1), bag(1)); machine.move(centre(2), bag(2));
@@ -260,10 +253,7 @@ describe('spread corners (render 02, "Drag to spread")', () => {
     const pixels = await paint(scene, row, 0, root => root.pointer({ type: 'move', point: { x: 2 * 30 + 15, y: 20 }, pointerId: 1, button: -1 }));
     expect(pixels).toEqual(await oracle(row, (context, kit) => [0, 1, 2, 3].forEach(index => {
       const r = { x: index * 30 + 1, y: 4, width: 28, height: 31 };
-      clipped(context, r, () => {
-        face(context, r, kit, index < 3 ? { stack: apples(4) } : {});
-        if (index < 3) paintUiSelector(context, kit.skin.selector, index === 2 ? 'confirm' : 'neutral', r);
-      });
+      face(context, r, kit, index < 3 ? { stack: apples(4), mark: index === 2 ? 'accept' : 'hover' } : {});
     })));
     controller.dispose();
   });
