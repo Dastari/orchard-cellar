@@ -121,7 +121,11 @@ describe('where one may be', () => {
 describe('nobody is ever caught', () => {
   it('names a way out for every area of the game', () => { expect(privateAreaIssues(bootstrapContentRows().map(({ json }) => typeof json === 'string' ? JSON.parse(json) as never : json as never))).toEqual([]); });
   it('refuses an area without one', () => {
-    const issues = (more: object) => privateAreaIssues([{ id: 'space:cell', kind: 'space' }, parsePrivateAreaDefinition(written(more))]).map(({ path }) => path);
+    const issues = (more: object, law: readonly { id: string; kind: string }[] = []) => privateAreaIssues([{ id: 'space:cell', kind: 'space' }, ...law, parsePrivateAreaDefinition(written(more))]).map(({ path }) => path);
+    const stranger = { allow: [{ localStanding: { holder: 'missing', atLeast: 'Known' } }] };
+    expect(issues(stranger, [{ id: 'town_law:here', kind: 'town_law' }])).toEqual(['allow[0].localStanding.holder']);
+    // A law that cannot be read is one fault, and not one more for every area that asks it.
+    expect(issues(stranger)).toEqual([]);
     expect(issues({ out: undefined })).toEqual(['out']); expect(issues({ places: [{ space: 'space:cell' }], out: undefined })).toEqual(['out']);
     expect(issues({ places: [{ space: 'space:cell' }], out: { space: 'space:cell', tileX: 1, tileY: 1 } })).toEqual(['out.space']); expect(issues({ places: [{ space: 'space:cell' }] })).toEqual([]);
   });
@@ -236,4 +240,16 @@ describe('a thread in the door frame', () => {
     const at = (x: number, y: number) => besideThread([364, 260, 388, 260], { x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
     expect([at(376, 283), at(376, 240), at(345, 260), at(376, 285), at(330, 260)]).toEqual([true, true, true, false, false]);
   });
+});
+
+it('lets friends cross only their own lines, with the block list first and quest business protected', () => {
+  const allowed = { localStanding: { holder: 'castle', atLeast: 'Friend' } };
+  const area = written({ belongs: ['npc:willow_smith'], allow: [allowed], block: [{ owesTown: true }] });
+  const local = withAreas(area), knows = (word: 'Known' | 'Friend' | 'One of ours', owesTown = false, business = new Set<bigint>()) =>
+    welcomeTo(local, { everywhere: false, business, owesTown, standing: holder => holder === 'castle' ? word : undefined, facts: () => ({} as never) });
+  expect(knows('Known').areas.size).toBe(0);
+  expect(knows('Friend').areas.has(area.id)).toBe(true);
+  expect(knows('One of ours', true).blocked?.has(area.id)).toBe(true);
+  expect(knows('Known', true, new Set([BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId)])).areas.has(area.id)).toBe(true);
+  expect(() => parsePrivateAreaDefinition({ ...area, block: [allowed] })).toThrow();
 });

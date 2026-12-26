@@ -19,7 +19,9 @@ import { MapPaintSession } from './session.js';
 
 const SIZE = 32, rows = (x0: number, y0: number, x1: number, y1: number) => mapRegionRows(SIZE, SIZE, (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
 /** The private places of the villages lie elsewhere: here there are none before a test makes one. */
-const HEAD = createItemsContentHeadSnapshot(bootstrapContentDefinitions().filter(({ kind }) => kind !== 'private_area'), 7n), REGISTRY = { ...bootstrapContentRegistry(), privateAreas: new Map() } as ReturnType<typeof bootstrapContentRegistry>;
+const island = bootstrapContentDefinitions().filter(({ kind }) => kind !== 'private_area').map(definition =>
+  definition.kind === 'town_law' ? { ...definition, standing: definition.standing?.map(rule => ({ ...rule, concerns: [] })) ?? [] } : definition);
+const HEAD = createItemsContentHeadSnapshot(island, 7n), REGISTRY = { ...bootstrapContentRegistry(), privateAreas: new Map() } as ReturnType<typeof bootstrapContentRegistry>;
 const REGIONS: readonly MapRegion[] = [{ id: 'isle', name: '', kind: 'island', rows: [] }, { id: 'west', name: 'West', kind: 'region', parentId: 'isle', color: '#5fc3d9', rows: rows(2, 2, 15, 20) }, { id: 'yard', name: 'Mill Yard', kind: 'place', parentId: 'west', color: '#8fd98a', rows: rows(4, 4, 7, 6) }];
 
 /** The Regions tool with its Private list, on a small island without a world. The map cannot be changed by it: `acceptDocument` would fail the test. */

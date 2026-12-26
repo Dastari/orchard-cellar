@@ -21,17 +21,18 @@ class Table {
   };
   readonly id = this.unique;
   readonly identity = this.unique;
+  readonly town = this.unique;
   readonly by_identity = { filter: (identity: unknown) => [...this.rows.values()].filter((row) => this.at(row['identity']) === this.at(identity)).map((row) => ({ ...row })) };
   readonly by_state = { filter: (state: unknown) => [...this.rows.values()].filter((row) => row['state'] === state).map((row) => ({ ...row })) };
   insert(row: Row): Row { if (this.rows.has(this.at(row[this.key]))) throw new Error('row exists already'); this.rows.set(this.at(row[this.key]), { ...row }); return row; }
   list(): string[] { return [...this.rows.values()].map(plain).sort(); }
 }
 
-const BY_ID = ['player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock', 'player_standing', 'quest_store'] as const;
+const BY_ID = ['inn_supply', 'player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock', 'player_standing', 'quest_store'] as const;
 
 export class QuestWorld {
   readonly me = { toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
-  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
+  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['local_standing', 'player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
   nowMicros = 1_000_000_000_000n;
   readonly ctx: Context;
   readonly identity = this.me as unknown as Context['sender'];

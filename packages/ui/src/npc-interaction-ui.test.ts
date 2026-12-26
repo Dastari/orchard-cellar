@@ -508,3 +508,13 @@ it('trades individual offers outside the bag through the shop and switches tabs'
     ui.root.key({ key: 'Escape' });
     expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('back');
 });
+
+it('shows a local word beside speech and preserves personal greetings', () => {
+    const { ui, model } = fixture({ nodeId: 'greeting', standing: { name: 'Willowharbour', word: 'Friend', greeting: 'Good to see you.' } });
+    expect(node(ui, 'dialogue.standing').label).toBe('Willowharbour · Friend');
+    expect(node(ui, 'dialogue.speech').label).toMatch(/^Good to see you\./u);
+    ui.update({ ...model, socialGreeting: 'Thanks for the help.' });
+    expect(node(ui, 'dialogue.speech').label).toMatch(/^Thanks for the help\./u);
+    ui.update({ ...model, standing: undefined });
+    expect(shownCell(ui, 'dialogue.standing')).toBe(false);
+});

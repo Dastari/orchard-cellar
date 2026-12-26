@@ -13,7 +13,6 @@ import { innOffer, refreshInnContracts, applyInnReply } from './shortage-contrac
 
 type State = InnState & {
   supplyClaims?: { id: string; actor: string }[];
-  reputation?: Record<string, number>;
 };
 type Reader = {
   sender: WorldReducerContext['sender'];
@@ -73,7 +72,6 @@ export function workNotice(ctx: Reader, registry: ContentRegistry, state: State,
   const { fish, supplies } = offers(state, actor, eligibleRecipe(ctx, registry));
   const board: WorkBoard = {
     offers: fish ? [fish, ...supplies] : supplies,
-    reputation: state.reputation?.[actor] ?? 0,
   };
   return innBoard(state, actor, includeService, registry.definitions) + contractMarker + JSON.stringify(board);
 }
@@ -95,7 +93,6 @@ export function runWorkOrder(
   const { fish, supplies } = offers(state, actor, unlock);
   let learned = 0;
   function settle(next: State, pay: number) {
-    next.reputation = { ...next.reputation, [actor]: (next.reputation?.[actor] ?? 0) + 1 };
     if (unlock) {
       ctx.db.player_known_recipe.insert({
         id: actor + ':' + unlock.id,
