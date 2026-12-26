@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
-import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
+import type { GameLockModel } from '@orchard/ui/game';
 import { buyerModel, guardModel, lasting, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
 import { lockKeys } from './town-window.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -16,12 +16,11 @@ const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER 
 
 function screen(first?: TownRecord, signed = false) {
   let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
-  let own = first, isOpen = false, model: GameTownModel | undefined, act: ((row: string, action: string) => void) | undefined;
+  let own = first;
   const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
-  const window = { get isOpen() { return isOpen; }, open: (next: GameTownModel, then: typeof act) => { isOpen = true; model = next; act = then; }, refresh: (next: GameTownModel) => { model = next; }, close: () => { isOpen = false; } };
-  const client = new TownLawClient({ calls, tell, sound, window, lockWindow, suspend: vi.fn(), signed: () => signed });
+  const client = new TownLawClient({ calls, tell, sound, lockWindow, suspend: vi.fn(), signed: () => signed });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
-  return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, window, offers, set: (next: TownRecord | undefined) => { own = next; }, model: () => model, press: (row: string, action: string) => act!(row, action) };
+  return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, offers, set: (next: TownRecord | undefined) => { own = next; } };
 }
 
 describe('taking', () => {
@@ -55,10 +54,10 @@ describe('a guard', () => {
   const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'], ...knows(['took_hand', 'smith_goblet', 0]) }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' }, guardAt = { x: beside.position.x + TILE, y: beside.position.y };
   it('asks by itself, and again only when spoken to', () => {
     const it = screen(held); it.client.update(view(), [guard], null);
-    expect(it.client.talk?.npcId).toBe(EAST); expect(it.window.isOpen).toBe(false);
+    expect(it.client.talk?.npcId).toBe(EAST);
     it.client.dismiss(); it.client.update(view(), [guard], null);
     expect(it.client.talk).toBeNull(); expect(it.calls.settle).not.toHaveBeenCalled();
-    it.offers(beside, view(), [guard])[0]!.activate(); expect(it.client.talk?.talk.time.left).toBe(1);
+    it.offers(beside, view(), [guard])[0]!.activate(); expect(it.client.talk?.talk.time?.left).toBe(1);
     it.client.answer('watch:pay'); expect(it.calls.settle).toHaveBeenCalledWith('pay');
     it.set(record()); it.client.update(view(), [guard], null); expect(it.client.talk).toBeNull();
   });
@@ -116,23 +115,49 @@ describe('a guard', () => {
 
 describe('the one who buys at night', () => {
   const buyer = { id: BUYER, spaceId: 0, x: 0, y: 0, displayName: 'Night Buyer' }, there = { position: { x: 0, y: 0 }, low: false }, night = view({ spaceId: 0, hour: 23 });
-  it('has no window by day', () => { const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, view({ spaceId: 0 }), [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(false); expect(it.tell).toHaveBeenCalledOnce(); });
+  it('only gives the opening hours by day', () => {
+    const it = screen(record({ carriedGoods: ['smith_goblet'] })), day = view({ spaceId: 0 });
+    it.offers(there, day, [buyer])[0]!.activate();
+    it.client.update(day, [buyer], there.position);
+    expect(it.client.talk?.talk.page?.body).toContain('22:00 until 5:00');
+    expect(it.client.talk?.talk.page?.answers.map(a => a.id)).toEqual(['buyer:bye']);
+    it.client.answer('buyer:bye');
+    expect(it.client.talk).toBeNull();
+  });
   it('is left alone while they sleep', () => { const it = screen(record({ carriedGoods: ['smith_goblet'] })); expect(it.offers(there, view({ spaceId: 0 }), [{ ...buyer, wanderDirection: 'sleep' }])).toEqual([]); expect(it.offers(there, night, [{ ...buyer, wanderDirection: 'standing' }])).toHaveLength(1); });
   it('sells and keeps what is under the coat, and closes when one walks away', () => {
-    const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(true);
-    it.press('smith_goblet', 'sell'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet'); it.press('smith_goblet', 'clear'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
-    it.client.update(night, [buyer], there.position); expect(it.window.isOpen).toBe(true); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.window.isOpen).toBe(false);
+    const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.client.talk).not.toBeNull();
+    expect(it.client.talk?.talk.page?.answers.map(a => a.id)).toEqual(['buyer:sell', 'buyer:clear', 'buyer:bye']);
+    it.client.answer('buyer:sell'); it.client.update(night, [buyer], there.position);
+    expect(it.client.talk?.talk.page?.shop?.rows[0]).toMatchObject({ offerId: 'good:sell:smith_goblet', unitPrice: 420, itemKind: 'gold_goblet' });
+    it.client.answer('good:sell:smith_goblet'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet');
+    it.client.answer('back'); it.client.answer('buyer:clear'); it.client.update(night, [buyer], there.position);
+    it.client.answer('good:clear:smith_goblet'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
+    it.client.update(night, [buyer], there.position); expect(it.client.talk).not.toBeNull(); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.client.talk).toBeNull();
+  });
+  it('switches tabs, ignores an old sale and shows why nothing else may be kept today', () => {
+    const it = screen(record({ carriedGoods: ['smith_goblet', 'inn_cutlery'], clearedToday: 1 }));
+    it.offers(there, night, [buyer])[0]!.activate();
+    it.client.answer('buyer:sell'); it.client.update(night, [buyer], there.position);
+    expect(it.client.talk?.talk.page?.shop?.offers.buy).toBe('Sell');
+    it.client.answer('shop:sell'); it.client.update(night, [buyer], there.position);
+    const shop = it.client.talk?.talk.page?.shop;
+    expect(shop?.offers.sell).toBe('Keep');
+    expect(shop?.notice).toContain('One thing a day');
+    expect(shop?.rows.map(row => row.maximumQuantity)).toEqual([0, 0]);
+    it.client.answer('good:sell:smith_goblet'); it.client.answer('good:clear:smith_goblet');
+    expect(it.calls.sell).not.toHaveBeenCalled(); expect(it.calls.clear).not.toHaveBeenCalled();
   });
   it('knows about one kind only for whoever is trusted, and only in their hours', () => {
     const fences = law.fences.map(fence => fence.trade === 'jewellery' ? { ...fence, npc: 'npc:willow_smith' as const } : fence), met = { ...registry, townLaws: new Map([[law.id, { ...law, fences }]]) }, late = { ...night, registry: met };
     const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
     expect(screen(record({ ...mine, trust: 0 })).offers(there, late, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, { ...late, hour: 12 }, [smith])).toEqual([]);
-    const it = screen(record(mine)); it.offers(there, late, [smith])[0]!.activate(); expect(it.window.isOpen).toBe(true); it.client.update(late, [smith], there.position); expect(it.window.isOpen).toBe(true);
+    const it = screen(record(mine)); it.offers(there, late, [smith])[0]!.activate(); expect(it.client.talk).not.toBeNull(); it.client.update(late, [smith], there.position); expect(it.client.talk).not.toBeNull();
     const { words, rows } = buyerModel(law, record(mine), night, 'Bram', { id: 'fence:jewellery', trade: 'jewellery' }), worthOf = (good: string) => honestWorth(registry, townGood(law, good)!.item);
-    expect(words).toContain('jewellery'); expect(rows.map(({ note }) => Number(/for (\d+)/u.exec(note)![1]))).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
+    expect(words).toContain('jewellery'); expect(rows.map(({ gives }) => gives)).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
   });
   it('lets nobody keep a second thing on one day, or one they cannot pay', () => {
-    const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.actions[1]!.shut;
+    const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.blocked !== '';
     expect([shut({}), shut({ clearedToday: 1 }), shut({ clearedToday: 1, day: DAY - 1 }), shut({}, { ...night, purse: 3n })]).toEqual([false, true, false, true]);
   });
 });

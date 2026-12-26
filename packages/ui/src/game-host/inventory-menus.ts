@@ -106,6 +106,7 @@ export interface InventoryMenuAuthority {
   recipe(id: string): void;
   craft(all: boolean): void;
   /** Makes a recipe straight from the bag. */ make?(id: string, pieces: number): void;
+  /** Sees whether something comes of goods that fit nothing one knows. */ attempt?(): void;
   label(item: ItemStack): string;
   /** A spell cell's cooldown, and what is missing to cast it. */
   slotStatus?(ref: UiInventorySlotRef): UiSlotStatus | null;
@@ -366,7 +367,7 @@ export class InventoryMenus {
     this.frame = snapshot.crafting ? uiCraftingFrame({ ...options, crafting: snapshot.crafting,
       recipeFilter: snapshot.recipeFilter, onRecipe: id => this.authority.recipe(id),
       onRecipeFilter: query => this.authority.recipeFilter(query), onCraft: all => this.authority.craft(all),
-      ...(this.authority.look ? { onLook: id => this.authority.look!(id) } : {}), ...(this.authority.make ? { onMake: (id, pieces) => this.authority.make!(id, pieces) } : {}),
+      ...(this.authority.look ? { onLook: id => this.authority.look!(id) } : {}), ...(this.authority.make ? { onMake: (id, pieces) => this.authority.make!(id, pieces) } : {}), ...(this.authority.attempt ? { onTry: () => this.authority.attempt!() } : {}),
     }) : uiContentFrame(options);
     const grimoireModel = pouch?.grimoire;
     let showFrame = true;

@@ -7291,6 +7291,145 @@
     }
   },
   {
+    "id": "item:drawing_common",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plain Drawing",
+    "icon": {
+      "asset": "icon_recipe_sheet"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.document",
+      "item.drawing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN DRAWING",
+        "conditions": [],
+        "effects": [
+          {
+            "learnDrawing": true
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:drawing_epic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Masterly Drawing",
+    "icon": {
+      "asset": "icon_recipe_sheet"
+    },
+    "quality": "epic",
+    "maxStack": 20,
+    "tags": [
+      "item.document",
+      "item.drawing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 250
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN DRAWING",
+        "conditions": [],
+        "effects": [
+          {
+            "learnDrawing": true
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:drawing_rare",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Drawing",
+    "icon": {
+      "asset": "icon_recipe_sheet"
+    },
+    "quality": "rare",
+    "maxStack": 20,
+    "tags": [
+      "item.document",
+      "item.drawing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 80
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN DRAWING",
+        "conditions": [],
+        "effects": [
+          {
+            "learnDrawing": true
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:drawing_uncommon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Good Drawing",
+    "icon": {
+      "asset": "icon_recipe_sheet"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.document",
+      "item.drawing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN DRAWING",
+        "conditions": [],
+        "effects": [
+          {
+            "learnDrawing": true
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:dray_frame",
     "kind": "item",
     "schemaVersion": 1,
@@ -31694,7 +31833,8 @@
             "learnRecipes": [
               "recipe:fork_pick",
               "recipe:pick_roll",
-              "recipe:oil_flask"
+              "recipe:oil_flask",
+              "recipe:pry_bar"
             ]
           },
           {
@@ -37832,6 +37972,59 @@
       "tier": 0,
       "reachTiles": 2,
       "swingTicks": 6
+    }
+  },
+  {
+    "id": "item:pry_bar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pry Bar",
+    "icon": {
+      "asset": "icon_wardrobe_pry_bar"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 300,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 1500,
+      "minimumSwingTicks": 40
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 40
+    },
+    "force": {
+      "iron": {
+        "strength": 10,
+        "blows": 4,
+        "noiseTiles": 6
+      },
+      "brass": {
+        "strength": 13,
+        "blows": 6,
+        "noiseTiles": 8
+      },
+      "steel": {
+        "strength": 16,
+        "blows": 9,
+        "noiseTiles": 10
+      }
+    },
+    "equip": {
+      "slot": "hand"
     }
   },
   {

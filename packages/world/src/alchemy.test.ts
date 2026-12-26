@@ -5,6 +5,7 @@ vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), Sen
 import { beginAtBench, fillVials, handAtBench, HEALING_HAND, knowsMixtures, ownAlchemyRows, putAway, takeRepeated, teachMixtures, upsertAlchemyLore, type AlchemyBegin, type AlchemyDependencies } from './alchemy.js';
 import type { WorldReducerContext } from './index.js';
 import type { Identity } from 'spacetimedb';
+import { alice, storageWorld } from './storage-world.fixture.js';
 
 // Made-up lore: these plants do something else in the game.
 const LORE = { traits: {
@@ -38,6 +39,49 @@ function bench(goods: readonly (readonly [string, number])[], lore: unknown = LO
 const RICH = [['parsley', 90], ['garlic', 90], ['water', 9], ['glass_tube', 30], ['arcane_essence', 4]] as const;
 
 describe('the Alchemy Bench on the server', () => {
+  it('keeps the grid and the bench separate for the same character and the same two goods', () => {
+    const grid = storageWorld(), lab = bench([]);
+    const ctx = { ...lab.ctx, sender: alice, senderAuth: { jwt: null }, db: { ...lab.ctx.db, ...grid.db } } as unknown as WorldReducerContext;
+    const deps = { ...lab.deps, carried: grid.api['goodsForBench'] as AlchemyDependencies['carried'] };
+    const notebook = () => ownAlchemyRows(ctx.db, ctx.sender)[0]!.alchemyJson;
+    const attempt = () => grid.api['tryGoods']!(ctx);
+    RICH.forEach(([itemKind, quantity], index) => grid.give(alice, 'hotbar', index, { itemKind, quantity }));
+    grid.give(alice, 'crafting', 0, { itemKind: FIRST.first });
+    grid.give(alice, 'crafting', 1, { itemKind: FIRST.second });
+
+    // A known mixture is no answer to a grid try. The grid pause cannot block the bench.
+    const before = notebook();
+    attempt();
+    expect(grid.db.untold_try.all()).toHaveLength(1);
+    expect(grid.db.inventory_cursor.all()).toEqual([]);
+    expect(notebook()).toBe(before);
+    beginAtBench(deps, ctx, FIRST);
+    const work = notebook();
+    expect(work).not.toBe(before);
+    expect(grid.db.player_known_recipe.all()).toEqual([]);
+
+    // The same pair now also makes an invented grid item. The batch must survive the try.
+    grid.bench.editor = true;
+    grid.call(alice, 'setUntoldRecipes', { recipes: JSON.stringify([{ id: 'recipe:lab_grid', kind: 'recipe', schemaVersion: 1,
+      recipeKind: 'shaped', pattern: [['item:parsley', 'item:garlic']], output: { item: 'item:torch', count: 1 } }]) });
+    grid.bench.editor = false;
+    grid.db.world_clock.id.update({ id: 0, authorityTick: grid.db.untold_try.all()[0]!['nextTick'] });
+    attempt();
+    expect(grid.db.inventory_cursor.all()).toMatchObject([{ itemKind: 'torch' }]);
+    expect(grid.db.player_known_recipe.all()).toMatchObject([{ recipeId: 'lab_grid', sourceKind: 'try' }]);
+    expect(notebook()).toBe(work);
+    expect(lab.credit).not.toHaveBeenCalled();
+    const act = (name: string) => { lab.world.tick += 6n; handAtBench(deps, ctx, name, 0); };
+    for (let herb = 0; herb < 2; herb++) { act('stroke'); act('stroke'); act('stroke'); act('ground'); }
+    lab.world.tick += 4_000n;
+    act('draw');
+    for (let pour = 0; pour < 6; pour++) act('pour');
+    fillVials(deps, ctx);
+    expect(grid.count()['health_potion_minor']).toBe(4);
+    expect(grid.db.inventory_cursor.all()).toMatchObject([{ itemKind: 'torch' }]);
+    expect(grid.db.player_known_recipe.all()).toMatchObject([{ recipeId: 'lab_grid', sourceKind: 'try' }]);
+    expect(lab.credit).toHaveBeenCalledOnce();
+  });
   it('distinguishes laying out goods from starting to grind them', () => {
     const { begin, deps, ctx, count, does } = bench(RICH);
     begin(); does('stroke'); putAway(deps, ctx);

@@ -291,6 +291,7 @@ import SetTownPinReducer from "./set_town_pin_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
 import SetTradeOfferBronzeReducer from "./set_trade_offer_bronze_reducer";
 import SetTradeOfferItemReducer from "./set_trade_offer_item_reducer";
+import SetUntoldRecipesReducer from "./set_untold_recipes_reducer";
 import SetWorldDayMinutesReducer from "./set_world_day_minutes_reducer";
 import SetWorldTimeReducer from "./set_world_time_reducer";
 import SetWorldWeatherReducer from "./set_world_weather_reducer";
@@ -338,6 +339,7 @@ import TouchLodestoneReducer from "./touch_lodestone_reducer";
 import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "./travel_land_ready_reducer";
 import TreadGrapesReducer from "./tread_grapes_reducer";
+import TryGoodsReducer from "./try_goods_reducer";
 import TrySceneReducer from "./try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
@@ -533,6 +535,7 @@ import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
 import OwnTreasureSpotRow from "./own_treasure_spot_table";
+import OwnUntoldRecipesRow from "./own_untold_recipes_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
@@ -2442,6 +2445,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTreasureSpotRow),
+  ownUntoldRecipes: __table({
+    name: 'own_untold_recipes',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnUntoldRecipesRow),
   ownVillageGift: __table({
     name: 'own_village_gift',
     indexes: [
@@ -2780,6 +2790,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),
   __reducerSchema("set_trade_offer_bronze", SetTradeOfferBronzeReducer),
   __reducerSchema("set_trade_offer_item", SetTradeOfferItemReducer),
+  __reducerSchema("set_untold_recipes", SetUntoldRecipesReducer),
   __reducerSchema("set_world_day_minutes", SetWorldDayMinutesReducer),
   __reducerSchema("set_world_time", SetWorldTimeReducer),
   __reducerSchema("set_world_weather", SetWorldWeatherReducer),
@@ -2827,6 +2838,7 @@ const reducersSchema = __reducers(
   __reducerSchema("travel_hearth_ferry", TravelHearthFerryReducer),
   __reducerSchema("travel_land_ready", TravelLandReadyReducer),
   __reducerSchema("tread_grapes", TreadGrapesReducer),
+  __reducerSchema("try_goods", TryGoodsReducer),
   __reducerSchema("try_scene", TrySceneReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),

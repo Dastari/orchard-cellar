@@ -2024,6 +2024,9 @@ export type OwnTravel = __Infer<typeof OwnTravel>;
 export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
 export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
 
+export const OwnUntoldRecipes = __t.object("OwnUntoldRecipes", {});
+export type OwnUntoldRecipes = __Infer<typeof OwnUntoldRecipes>;
+
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
@@ -3380,6 +3383,16 @@ export const TownHand = __t.object("TownHand", {
 });
 export type TownHand = __Infer<typeof TownHand>;
 
+export const TownHeard = __t.object("TownHeard", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type TownHeard = __Infer<typeof TownHeard>;
+
 export const TownLawView = __t.object("TownLawView", {
   takenGoods: __t.array(__t.string()),
   takenDays: __t.array(__t.u32()),
@@ -3588,6 +3601,18 @@ export const Trespass = __t.object("Trespass", {
   seenBy: __t.u64(),
 });
 export type Trespass = __Infer<typeof Trespass>;
+
+export const UntoldRecipe = __t.object("UntoldRecipe", {
+  id: __t.string(),
+  json: __t.string(),
+});
+export type UntoldRecipe = __Infer<typeof UntoldRecipe>;
+
+export const UntoldTry = __t.object("UntoldTry", {
+  identity: __t.identity(),
+  nextTick: __t.u64(),
+});
+export type UntoldTry = __Infer<typeof UntoldTry>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

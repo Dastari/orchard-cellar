@@ -4,6 +4,7 @@ import { LureThrows, lurePoint, lureRings, RING_TICKS, type LureRow, type LureSc
 
 const SIZE = 40, pebble = bootstrapContentRegistry().items.get('item:pebble')!.lure!;
 const at = (x: number, y: number) => ({ x: x * TILE, y: y * TILE });
+const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [], groundAt: () => 'stone', raining: false });
 const row = (more: Partial<LureRow> = {}): LureRow => ({ id: 1n, own: false, item: 'pebble', spaceId: 0, fromX: 10 * TILE, fromY: 10 * TILE, ...at(15, 10), deck: false, thrownTick: 100n, landsTick: 110n, ...more });
 function thrown(rows: LureRow[], canThrow = () => true) {
   const throwAt = vi.fn(), sound = vi.fn();
@@ -27,7 +28,7 @@ describe('a pebble in the hand', () => {
     expect(lures.drawAim(scene(0), 'pebble', at(10, 10), at(15, 10), { width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE) })).toBe(false);
     expect(lures.use('pebble', at(15, 10))).toBe(false);
     expect(throwAt).not.toHaveBeenCalled();
-    lures.listen({ space: 0, listener: at(14, 10), tick: 110n, walls: [] });
+    lures.listen(from(14, 110n));
     expect(sound).toHaveBeenCalledOnce();
   });
   it('shows the way it would fly up to eight tiles, and none before a wall', () => {
@@ -48,12 +49,21 @@ describe('a pebble in the air', () => {
   });
 });
 describe('the clack', () => {
-  const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [] });
   it('is heard once, six tiles round, and by the one who threw it from any distance', () => {
     const { lures, sound } = thrown([row()]); lures.listen(from(20, 109n)); expect(sound).not.toHaveBeenCalled();
-    lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'stone' });
+    lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'pebble_stone' });
     const far = thrown([row()]); far.lures.listen(from(22)); expect(far.sound).not.toHaveBeenCalled();
     const own = thrown([row({ own: true })]); own.lures.listen(from(23)); expect(own.sound).toHaveBeenCalledTimes(1);
+  });
+  it.each([['boardwalk', 'pebble_board'], ['meadow', 'pebble_grass'], ['paving', 'pebble_stone']])('clacks on the %s where it lands', (surface, clip) => {
+    const groundAt = vi.fn(() => surface), { lures, sound } = thrown([row({ deck: true })]);
+    lures.listen({ ...from(16), groundAt });
+    expect(groundAt).toHaveBeenCalledWith(15, 10, true);
+    expect(sound.mock.calls[0]![0]).toMatchObject({ recording: clip });
+  });
+  it('is muffled by rain for somebody else', () => {
+    const { lures, sound } = thrown([row()]); lures.listen({ ...from(20), raining: true });
+    expect(sound).not.toHaveBeenCalled();
   });
   it('is not heard by whoever arrives later, nor from another space', () => {
     const late = thrown([row()]); late.lures.listen(from(15, 200n)); const away = thrown([row({ spaceId: 4 })]); away.lures.listen(from(15));

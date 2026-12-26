@@ -1,8 +1,9 @@
 import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
+import { makeNoiseOf } from './noises.js';
 import { knowCrime } from './known-crimes.js';
-import { carriedBy, forgetOldDays, handsBefore, hearNoise, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
+import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -57,7 +58,7 @@ function atLock(ctx: Context, services: TownServices) {
 }
 /** Lets go of a pin after so long. In the band it stays; otherwise it slips, which can be heard and wears the pick. */
 export function setPin(ctx: Context, services: TownServices, heldMs: number): void {
-  const { registry, law, lock, position, work, hand, pick, tick } = atLock(ctx, services);
+  const { law, lock, position, work, hand, pick, tick } = atLock(ctx, services);
   if (!heldLongEnough(heldMs, work.sinceTick, tick)) throw new SenderError('town_too_quick');
   if (pinSets(lockPin(law, lock.lock, work.seed, work.pin, work.tries), heldMs)) {
     if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) {
@@ -68,7 +69,8 @@ export function setPin(ctx: Context, services: TownServices, heldMs: number): vo
     keep(ctx, { ...work, pin: work.pin + 1, sinceTick: tick });
     return;
   }
-  hearNoise(ctx, law, registry, new Set(), position, pickNoise(law, pick, 'slip', oiledNow(work, lock.id, tick)), tick);
+  const reach = pickNoise(law, pick, 'slip', oiledNow(work, lock.id, tick));
+  if (reach > 0) makeNoiseOf(ctx.db, ctx.sender, position, reach, tick, wildChest(lock));
   const { slips, whole } = wearPick(ctx, services, work, pick, slipWear(pick));
   const goesOn = whole || pickFor(law, lock.lock, position.equippedKind === lockTool(pick.item) ? '' : position.equippedKind, kind => services.has(ctx, kind)) !== null;
   keep(ctx, { ...work, slips, tries: (work.tries + 1) % 256, sinceTick: tick, lock: goesOn ? work.lock : '' });
@@ -76,8 +78,8 @@ export function setPin(ctx: Context, services: TownServices, heldMs: number): vo
 }
 /** Without the game: slowly, and nothing slips. A rough pick is heard all the same. */
 export function easeLock(ctx: Context, services: TownServices): void {
-  const { registry, law, lock, position, work, hand, pick, tick } = atLock(ctx, services), reach = pickNoise(law, pick, 'slow', oiledNow(work, lock.id, tick));
-  if (reach > 0) hearNoise(ctx, law, registry, new Set(), position, reach, tick);
+  const { law, lock, position, work, hand, pick, tick } = atLock(ctx, services), reach = pickNoise(law, pick, 'slow', oiledNow(work, lock.id, tick));
+  if (reach > 0) makeNoiseOf(ctx.db, ctx.sender, position, reach, tick, wildChest(lock));
   keep(ctx, { ...work, slips: wearPick(ctx, services, work, pick, lockWear(pick)).slips, sinceTick: tick });
   keepHand(ctx, { ...hand, stage: 'easing', sinceTick: tick, dueTick: tick + BigInt(easingTicks(law, lock.lock, pick)), x: position.x, y: position.y });
 }

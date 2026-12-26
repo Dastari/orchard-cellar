@@ -1,4 +1,5 @@
 import { runtimeItemDefinition } from '@orchard/sim/content/runtime';
+import { drawnRecipe } from '@orchard/sim/drawings';
 import type { OutdoorRewardEntry } from '@orchard/ui';
 
 interface Receipt { readonly id:string; readonly completionId:string; readonly itemsJson:string; readonly combatExperience:number; }
@@ -25,7 +26,10 @@ export class OutdoorRewardsModel {
             ||!Number.isInteger(value.quantity)||value.quantity<1||value.quantity>16_000)throw new Error('invalid item');
           const definition=runtimeItemDefinition(registry,value.itemKind);
           if(definition===null)throw new Error('unknown item');
-          return {itemKind:value.itemKind,label:definition.displayName,quantity:value.quantity};
+          // A drawing says what it teaches.
+          const drawn='label' in value&&typeof value.label==='string'?drawnRecipe(registry,value.itemKind,value.label):null;
+          const teaches=drawn===null?undefined:runtimeItemDefinition(registry,drawn.output.itemKind)?.displayName;
+          return {itemKind:value.itemKind,label:teaches===undefined?definition.displayName:`${definition.displayName}: ${teaches}`,quantity:value.quantity};
         });
         return {...entry,items,valid:true};
       } catch {return {...entry,items:[],valid:false};}

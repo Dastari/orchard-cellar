@@ -487,3 +487,24 @@ it('says where its window begins, so that a refusal is read above it', () => {
     ui.update(null);
     expect(ui.windowTop).toBeNull();
 });
+
+it('trades individual offers outside the bag through the shop and switches tabs', () => {
+    const shop = { tab: 'buy' as const, offers: { buy: 'Sell', sell: 'Keep', empty: 'Come back soon.' }, notice: '',
+        rows: [{ offerId: 'first', itemKind: 'gold_goblet', name: 'Gold Goblet', unitPrice: 420, maximumQuantity: 1, quantity: 0 },
+            { offerId: 'second', itemKind: 'gold_goblet', name: 'Gold Goblet', unitPrice: 420, maximumQuantity: 0, quantity: 0 }] };
+    const page = { speaker: 'Night Buyer', body: 'Let me see.', answers: [], shop };
+    const { ui, callbacks, model } = fixture({ nodeId: 'trade', questTalk: { nodeId: 'trade', menu: [], page } });
+    expect(ui.shopOpen).toBe(true);
+    expect(node(ui, 'merchant.slot:first')).toBeDefined();
+    expect(node(ui, 'merchant.offer:second').disabled).toBe(true);
+    tap(ui, 'merchant.offer:first', 'touch');
+    expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('first');
+    tap(ui, 'merchant.sell', 'touch');
+    expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('shop:sell');
+    ui.root.key({ key: '1' });
+    expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('shop:buy');
+    ui.update({ ...model, questTalk: { nodeId: 'trade', menu: [], page: { ...page, shop: { ...shop, rows: [] } } } });
+    expect(ui.root.entries().some(entry => entry.element.label === 'Come back soon.')).toBe(true);
+    ui.root.key({ key: 'Escape' });
+    expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('back');
+});

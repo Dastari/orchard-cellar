@@ -198,7 +198,7 @@ describe('the row of the law', () => {
   });
   it('reads the previous release with the new prices and retains its own way out', () => {
     const out = { tileX: 160, tileY: 405 };
-    const older = { ...law, crimes: undefined, settle: { backPermille: 100, payPermille: 2_000, pursePermille: 250, sitSeconds: 120, room: law.settle.room, out },
+    const older = { ...law, crimes: undefined, noise: undefined, picking: { ...law.picking, slipTenths: 40 }, settle: { backPermille: 100, payPermille: 2_000, pursePermille: 250, sitSeconds: 120, room: law.settle.room, out },
       memory: { ...law.memory, settledMinutes: 60, soughtMinutes: 120 } };
     expect(parseTownLawDefinition(JSON.stringify(older))).toEqual({ ...law, settle: { ...law.settle, out } });
     expect(() => parseTownLawDefinition({ ...older, memory: law.memory })).toThrow('memory.settledMinutes');

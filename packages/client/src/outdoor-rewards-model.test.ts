@@ -10,6 +10,10 @@ describe('outdoor receipt presentation',()=>{
   it.each(['{','null','{}','[{"itemKind":"missing","quantity":2}]','[{"itemKind":"basalt","quantity":0}]','[{"itemKind":"basalt","quantity":1.5}]','[{"itemKind":"basalt","quantity":16001}]'])('keeps invalid receipts visible without throwing: %s',itemsJson=>{
     expect(new OutdoorRewardsModel().entries([{...row,itemsJson}],1,registry)[0]).toMatchObject({id:'claim',valid:false,items:[]});
   });
+  it('says what a drawing teaches',()=>{
+    const itemsJson=JSON.stringify([{itemKind:'drawing_uncommon',quantity:1,label:'recipe:riding_boots'}]),name=registry.items.get('item:drawing_uncommon')!.displayName;
+    expect(new OutdoorRewardsModel().entries([{...row,itemsJson}],1,registry)[0]!.items).toEqual([{itemKind:'drawing_uncommon',label:`${name}: Riding Boots`,quantity:1}]);
+  });
   it('invalidates a cached presentation for updates with an unchanged receipt count',()=>{
     const model=new OutdoorRewardsModel(),rows=[row],first=model.entries(rows,1,registry);
     expect(model.entries(rows,1,registry)).toBe(first);

@@ -27,7 +27,8 @@ it('keeps fine goods and plans hidden, however much somebody has made', () => {
 it('is asked before goods are laid on the grid', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), start = source.indexOf('export const fillCraftingRecipe');
   const reducer = source.slice(start, source.indexOf('\n);', start));
-  expect(reducer.indexOf('if (!recipeBookShows(ctx.db, ctx.sender, contentRegistry(ctx), recipeId))')).toBeGreaterThan(0);
+  expect(reducer).toContain('const registry = makerRegistry(ctx)');
+  expect(reducer.indexOf('if (!recipeBookShows(ctx.db, ctx.sender, registry, recipeId))')).toBeGreaterThan(0);
   expect(reducer.indexOf('recipeBookShows(')).toBeLessThan(reducer.indexOf('loadPlayerInventory('));
 });
 

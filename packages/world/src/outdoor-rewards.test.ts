@@ -248,6 +248,15 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.inventory().hotbar!.slots[0]).toMatchObject({itemKind:'stone',quantity:2});
     expect(f.xp.get(f.sender.toHexString())).toBe(24n);expect(f.claims.id.find(claim.id)!.claimed).toBe(true);
   });
+  it('puts a drawing into the bag with what it teaches on it, and refuses a receipt that says nonsense there',()=>{
+    const f=fixture(),drop={itemKind:'drawing_uncommon',minimum:1,maximum:1,chanceBasisPoints:10000,label:'recipe:riding_boots'};
+    f.encounters.id.update({...f.encounters.id.find('camp')!,rewardJson:JSON.stringify({revision:'sheet',combatExperience:24,drops:[drop]})});
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,1000,100n);
+    const claim=[...f.claims.rows.values()][0]!;f.claims.id.update({...claim,itemsJson:'[{"itemKind":"drawing_uncommon","quantity":1,"label":7}]'});
+    expect(()=>f.api.claimOutdoorReward(f.ctx,{claimId:claim.id})).toThrow('reward_data_invalid');
+    f.claims.id.update(claim);f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});
+    expect(f.inventory().hotbar!.slots[0]).toMatchObject({itemKind:'drawing_uncommon',quantity:1,label:'recipe:riding_boots'});
+  });
   it('keeps an older unclaimed entitlement when the next generation completes',()=>{
     const f=fixture();f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,1000,100n);
     const first=[...f.claims.rows.values()][0]!;

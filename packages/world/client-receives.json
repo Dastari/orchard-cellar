@@ -183,6 +183,7 @@
     "own_trade_session": {"columns":["id","requester","recipient","state","requester_accepted","recipient_accepted","requester_bronze","recipient_bronze","revision","created_tick"],"perCaller":true},
     "own_travel": {"columns":["stones","journey_ready","fight_ready","word","word_tick","marks"],"perCaller":true},
     "own_treasure_spot": {"columns":["identity","space_id","tile_x","tile_y","beside","read_micros"],"perCaller":true},
+    "own_untold_recipes": {"columns":["id","json"],"perCaller":true},
     "own_village_gift": {"columns":["account","total_bronze","rank","rank_micros"],"perCaller":true},
     "own_village_orders": {"columns":["id","title","npc_id","item_kind","quantity","sale_value_bronze","bonus_bronze","total_bronze","revision","content_hash","milestone_title","milestone_progress","learned_meals"],"perCaller":true},
     "own_wallet": {"columns":["identity","balance_bronze"],"perCaller":true},

@@ -653,6 +653,9 @@ export function parseDataGraphEffect(value: unknown, path = '$'): Effect {
         ...(effect.stacks === undefined ? {} : { stacks: integer(effect.stacks, `${path}.applyEffect.stacks`, 1) }),
       } };
     }
+    case 'learnDrawing':
+      if (source.learnDrawing !== true) fail(`${path}.learnDrawing`, 'expected true');
+      return { learnDrawing: true };
     case 'learnRecipes': {
       const recipes = array(source.learnRecipes, `${path}.learnRecipes`).map((entry, index) => {
         const id = stringValue(entry, `${path}.learnRecipes[${index}]`);

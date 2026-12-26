@@ -25,7 +25,6 @@ export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from 
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { GameDyeWindow, type GameDyeColour, type GameDyeModel, type GameDyePart, type GameDyePiece } from './game-host/dye-window.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
-export { GameTownWindow, type GameTownAction, type GameTownModel, type GameTownRow } from './game-host/town-window.js';
 export { GameLockWindow, type GameLockMetal, type GameLockModel } from './game-host/lock-window.js';
 export { gameHudFramesTop, type GameHudMenu } from './game-host/hud.js';
 export { paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, uiPrivateSignSize, type UiPrivateKind, type UiPrivateNoteModel, type UiPrivateSignModel } from './kit/components/private-sign.js';

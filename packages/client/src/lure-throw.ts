@@ -4,7 +4,7 @@ import type { Standing } from '@orchard/sim/deck';
 import { lureLanding } from '@orchard/sim/lure';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, type CollisionMap, type Vec2Fixed } from '@orchard/sim/state';
 import { behindWall } from './game-audio.js';
-import { EARS, FADES, FRESH_TICKS } from './others-heard.js';
+import { EARS, FADES, FRESH_TICKS, groundLoudness, type HeardFrom } from './others-heard.js';
 
 /** Pebbles that are thrown to draw others away: where one would land, the flight, the clack. Where it lands is said by the world.
  * The look is the picture on the wiki page `Roadmap/Stealth and Thievery/Noise and Force`, section 2. */
@@ -20,7 +20,7 @@ interface Host {
   readonly throwAt: (aim: Vec2Fixed) => void;
   readonly sound: (sound: WorldSound, place: Vec2Fixed, space: number) => void;
 }
-export interface HeardLure { readonly space: number; readonly listener: Vec2Fixed; readonly tick: bigint; readonly walls: Parameters<typeof behindWall>[2] }
+export interface HeardLure extends Pick<HeardFrom, 'groundAt' | 'raining'> { readonly space: number; readonly listener: Vec2Fixed; readonly tick: bigint; readonly walls: Parameters<typeof behindWall>[2] }
 export interface LureScene {
   readonly context: CanvasRenderingContext2D; readonly spaceId: number; readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   /** Fine enough for a flight: with its fraction. */ readonly tick: number;
@@ -63,8 +63,11 @@ export class LureThrows {
       this.heard.add(row.id);
       const tiles = this.host.lureOf(row.item)?.noiseTiles;
       if (tiles === undefined || row.spaceId !== from.space || from.tick > row.landsTick + FRESH_TICKS) continue;
-      if (row.own || hearsNoise(from.listener, EARS, { x: row.x, y: row.y, reach: tiles * TILE_SIZE_FIXED }, () => behindWall(from.listener, row, from.walls)))
-        this.host.sound({ action: 'strike', recording: 'stone', pitch: 1.5, gain: .55, reach: tiles * FADES }, row, row.spaceId);
+      const reach = from.raining ? tiles / 2 : tiles;
+      if (!row.own && !hearsNoise(from.listener, EARS, { x: row.x, y: row.y, reach: reach * TILE_SIZE_FIXED }, () => behindWall(from.listener, row, from.walls))) continue;
+      const ground = groundLoudness(from.groundAt(Math.floor(row.x / TILE_SIZE_FIXED), Math.floor(row.y / TILE_SIZE_FIXED), row.deck));
+      const recording = ground === 'boards' ? 'pebble_board' : ground === 'hard' ? 'pebble_stone' : 'pebble_grass';
+      this.host.sound({ action: 'strike', recording, reach: (row.own ? tiles : reach) * FADES }, row, row.spaceId);
     }
     for (const id of this.heard) if (!here.has(id)) this.heard.delete(id);
   }

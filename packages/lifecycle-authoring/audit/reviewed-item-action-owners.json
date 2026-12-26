@@ -20,6 +20,10 @@
       "item:darts_plans",
       "item:date",
       "item:date_cake",
+      "item:drawing_common",
+      "item:drawing_epic",
+      "item:drawing_rare",
+      "item:drawing_uncommon",
       "item:emerald_dust",
       "item:family_beds_plans",
       "item:farm_kitchen_plans",
@@ -257,7 +261,7 @@
       "item:yard_plans"
     ],
     "trigger": "secondary",
-    "reason": "Consumable plans, potions and leaflets of alchemy, gem dust, wines, the grapes of the vineyard, the fruit of the far lands and the milk, cheese and dishes of the farm are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
+    "reason": "Drawings, consumable plans, potions and leaflets of alchemy, gem dust, wines, the grapes of the vineyard, the fruit of the far lands and the milk, cheese and dishes of the farm are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
   },
   "furnitureTransactions": {
     "itemIds": [
