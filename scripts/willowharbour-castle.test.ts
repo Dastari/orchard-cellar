@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta,
   deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, townLawOf,
-  type CollisionMap, type Direction, type PlayerState, type TerrainTransition,
+  type CollisionMap, type Direction, type PlayerState, type TerrainTransition, type TownPlace,
+  roomPlanCollisionForSpace,
 } from '../packages/sim/src/index.js';
 import { deckRope } from '../packages/sim/src/climbing-rope.js';
 import { deckLayer, sameLevel } from '../packages/sim/src/deck.js';
@@ -107,6 +108,13 @@ describe('the castle in the north of Willowharbour', () => {
       }
       const over = (npc: string) => new Set(townLawOf(registry)!.guards.find(guard => guard.npc === npc)!.round.filter(({ deck: up }) => up).map(({ tileY }) => tileY < 340 ? 'sea' : 'gate'));
       expect([...over('npc:town_guard_west')]).toEqual(['gate']); expect([...over('npc:town_guard_east')]).toEqual(['gate', 'sea']);
+    });
+    it('and so do the stops in its rooms, from every door', () => {
+      const law = townLawOf(registry)!, doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []), rooms = new Set(law.visits!.flat().map(({ space }) => space!)); expect(rooms.size).toBe(8);
+      for (const space of rooms) { const { spaceId } = registry.spaces.get(space)!, floor = roomPlanCollisionForSpace(registry, spaceId)!, ins = doors.filter(({ toSpace }) => toSpace === space), outs = doors.filter(({ fromSpace }) => fromSpace === space); expect(ins.length, space).toBeGreaterThan(0);
+        for (const { toTileX, toTileY } of ins) for (const [x, y] of [...law.visits!.flat().filter(stop => stop.space === space).map(({ tileX, tileY }) => [tileX, tileY] as const), ...outs.map(({ fromTileX, fromTileY }) => [fromTileX, fromTileY] as const)])
+          if (x !== toTileX || y !== toTileY) expect(route(floor, site(spaceId, toTileX, toTileY), site(spaceId, x, y)).length, `${space} ${toTileX},${toTileY} to ${x},${y}`).toBeGreaterThan(0); }
+      for (const { fromSpace, fromTileX, fromTileY, toSpace } of doors) if (fromSpace === 'space:island' && rooms.has(toSpace)) expect(positionCollides(site(TOPSIDE_SPACE_ID, fromTileX, fromTileY + 1), map), toSpace).toBe(false);
     });
     it('can be climbed from outside on one stretch only', () => {
       const from = (x: number, y: number, way: 'up' | 'down') => { const who = at(x, y).position, rope = positionCollides(who, map) ? null : deckRope(who, way, map); return rope !== null && typeof rope !== 'string'; };

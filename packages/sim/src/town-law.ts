@@ -1,6 +1,6 @@
 /** The law of a town: what a thing costs that is not one's own, and what people remember. Pure rules, all numbers from content. */
 import type { ContentRegistry } from './content/registry.js';
-import type { TownGood, TownGuard, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
+import type { TownGood, TownGuard, TownLawDefinition, TownPlace, TownTrade } from './content/town-law-definition.js';
 import type { ItemContentDefinition } from './content/definitions.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { TOPSIDE_SPACE_ID } from './spaces.js';
@@ -135,6 +135,15 @@ export const paceSteps = (milliTiles: number, tick: number): number => {
   const at = (when: number): number => Math.floor(when * milliTiles * 16 / 1_000 / AUTHORITY_HZ);
   return at(tick + 1) - at(tick);
 };
+const wholeRounds = new WeakMap<TownGuard, readonly TownPlace[]>();
+/** The round of a guard with the houses they visit: as many times round as there are visits, with another one each time. */
+export function guardRound({ visits }: Pick<TownLawDefinition, 'visits'>, guard: TownGuard): readonly TownPlace[] {
+  const { round, visits: goes } = guard;
+  if (goes === undefined || visits === undefined) return round;
+  let whole = wholeRounds.get(guard);
+  if (whole === undefined) wholeRounds.set(guard, whole = visits.flatMap((_, lap) => [...round.slice(0, goes.after + 1), ...visits[(goes.first + lap) % visits.length]!, ...round.slice(goes.after + 1)]));
+  return whole;
+}
 interface Stop { readonly tileX: number; readonly tileY: number; /** Up on a deck. */ readonly deck?: boolean }
 /** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
  * guards together are the streets of the town: each is a circle, and from one to another it goes where they come near. Onto a deck and down again it

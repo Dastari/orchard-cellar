@@ -301,6 +301,10 @@
             "tileY": 392
           }
         ],
+        "visits": {
+          "after": 52,
+          "first": 1
+        },
         "rest": {
           "space": "space:willow_watch_room",
           "tileX": 4,
@@ -520,12 +524,97 @@
             "tileY": 398
           }
         ],
+        "visits": {
+          "after": 21,
+          "first": 0
+        },
         "rest": {
           "space": "space:willow_watch_room",
           "tileX": 11,
           "tileY": 7
         }
       }
+    ],
+    "visits": [
+      [
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 31
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 9,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_upper",
+          "tileX": 30,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_guests",
+          "tileX": 22,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 6,
+          "tileY": 10
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 42,
+          "tileY": 11
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 32,
+          "tileY": 32
+        }
+      ],
+      [
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 16,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 15,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 25,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_beds",
+          "tileX": 14,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 7,
+          "tileY": 19
+        }
+      ]
     ],
     "chase": {
       "walkPermille": 530,
