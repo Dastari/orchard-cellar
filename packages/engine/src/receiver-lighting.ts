@@ -198,7 +198,7 @@ export class CelestialReceiverScene {
   private coverageCount = 0;
   private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
   readonly diagnostics = { stampLayouts: 0, staticCoverageBuilds: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
-    geometrySwaps: 0, geometryPreparedCasters: 0, geometryBlittedCasters: 0, geometryFadeSteps: 0 };
+    geometrySwaps: 0, geometryPreparedCasters: 0, geometryBlittedCasters: 0, geometryFadeSteps: 0, shadowsLeftOut: 0 };
   constructor(readonly pixelsPerHeightSubunit: number, readonly cache = new DirectionalShadowCache(),
     private readonly observeKey?: (key: number) => void, private readonly transition?: GeometryTransition) {}
   private lookupKey(key: number): number { this.observeKey?.(key); this.diagnostics.numericKeyLookups++; return key; }
@@ -428,6 +428,21 @@ export class CelestialReceiverScene {
     for (const mask of unique) bytes += directionalMaskBytes(mask);
     return bytes;
   }
+  /** One level alone needs more than all levels may take: the shadows of the lowest things stay away, as many as it
+   * needs, and the light stays on. Things of one height go together in the order of their list, so nothing flickers. */
+  private leaveOutLowest(plane: PreparedPlane, bytes: number): number {
+    const uses = new Map<DirectionalShadowMask, number>(), items = [...plane.fixed, ...plane.moving];
+    for (const { sun, moon } of items) for (const mask of [sun, moon]) if (mask !== null) uses.set(mask, (uses.get(mask) ?? 0) + 1);
+    for (const item of items.sort((a, b) => a.caster.heightSubunits - b.caster.heightSubunits)) {
+      if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) break;
+      for (const mask of [item.sun, item.moon]) if (mask !== null) {
+        const left = uses.get(mask)! - 1; uses.set(mask, left);
+        if (left === 0) { bytes -= directionalMaskBytes(mask); this.activeMasks.delete(mask); }
+      }
+      item.sun = item.moon = null; this.diagnostics.shadowsLeftOut++;
+    }
+    return bytes;
+  }
   private atHeight(height: number): PreparedPlane {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let plane = this.prepared.get(height);
@@ -450,7 +465,7 @@ export class CelestialReceiverScene {
         if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) break;
         if (other !== height) { this.givenWay.note(); this.prepared.delete(other); bytes = this.activeMaskBytes(); }
       }
-      if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
+      if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) bytes = this.leaveOutLowest(plane, bytes);
       this.preparedBytes = bytes;
     }
     return plane;
