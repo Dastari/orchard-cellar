@@ -65,6 +65,16 @@ describe('directional shadow geometry and receiver resolve', () => {
     // It is counted, and said once and not in every frame.
     expect(renderOperationCounters.shadowLevelsGivenWay).toBeGreaterThan(2); expect(warn).toHaveBeenCalledTimes(1); warn.mockRestore();
   });
+  it('draws as much as the gate of the castle needs in the low sun, and no level gives way', () => {
+    const scene = new CelestialReceiverScene(4), cache = new DirectionalShadowCache(), gate = new CelestialReceiverScene(4, cache), sky = skyAt(16);
+    const crowd = Array.from({ length: 117 }, (_, i): DirectionalCaster => ({ ...column, owner: `${i}`, worldX: i * 8, heightSubunits: 60 + i / 16 }));
+    gate.prepare(sky, crowd); resetRenderOperationCounters();
+    const sweep = () => Array.from({ length: 8 }, (_, level) => gate.rasterize(0, 0, 160, 60, level * 4, 4).pixels), first = sweep();
+    // Measured on the map: 49.1 MB in full HD, at four in the afternoon.
+    const megabytes = (gate.retainedMaskBytes - cache.bytes) / 1024 / 1024; expect(megabytes).toBeGreaterThan(49.1); expect(megabytes).toBeLessThan(51);
+    const { builds } = cache; expect(sweep()).toEqual(first); expect(cache.builds).toBe(builds); expect(renderOperationCounters.shadowLevelsGivenWay).toBe(0);
+    scene.prepare(sky, crowd); expect(first[7]).toEqual(scene.rasterize(0, 0, 160, 60, 28, 4).pixels);
+  });
   it('says that levels give way only when it happens more than once a second, and then once a minute', () => {
     let now = 0; const said: number[] = [], watch = new LevelsGivenWay(() => now, () => said.push(now));
     for (now = 0; now < 10_000; now += 1_000) watch.note();

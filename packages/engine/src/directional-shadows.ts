@@ -164,8 +164,9 @@ export function projectDirectionalCaster(caster: DirectionalCaster, source: Cele
 }
 
 /** A castle or a dense town shows several hundred outlines at once, each on every level of its ground. What the last
- * sweeps asked for may take this many budgets; older shapes make room as soon as one budget is full. */
-export const ACTIVE_MASK_BUDGETS = 6;
+ * sweeps asked for may take this many budgets; older shapes make room as soon as one budget is full. The gate of the
+ * castle in the low sun of a winter afternoon needs 49 to 54 MB, on a large screen. */
+export const ACTIVE_MASK_BUDGETS = 7;
 /** Two sweeps over a crowded view: its casters, for sun and moon, on every level. */
 const RECENT_GETS = 16_384;
 const MAX_KNOWN_OUTLINES = 4096;
