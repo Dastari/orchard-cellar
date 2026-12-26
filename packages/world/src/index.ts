@@ -1,4 +1,4 @@
-import { chooseWine, fair_entry, fair_shelf, vintner, wineHost, winePage, WINE_MENU } from './vintner.js';
+import { chooseWine, fair_entry, fair_shelf, pourIntoBag, vintner, wineHost, winePage, WINE_MENU } from './vintner.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
 import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
@@ -24360,7 +24360,12 @@ export const chooseDialogueOption = spacetimedb.reducer(
           const cell = cells.find(row => slot(row) === bottle.slot)!;
           writeInventorySlot(ctx, { ...cell, quantity: cell.quantity - 1 });
         },
-        give: bottle => insertEscrowStacksIntoInventory(ctx, ctx.sender, [{ ...bottle, id: 'blend', quantity: 1, durability: 0, lit: true }], false, 'inventory_full'),
+        pour: (glasses, blend) => {
+          const after = pourIntoBag(registry, inventory.containers, glasses, blend);
+          if (!after) return false;
+          writePlayerInventory(ctx, inventory, inventory.containers, after);
+          return true;
+        },
         award: amount => {
           const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
           if (!wallet) throw new SenderError('wallet_not_ready');

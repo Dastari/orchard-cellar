@@ -1,7 +1,7 @@
 import { SenderError, t, table } from 'spacetimedb/server';
-import { VINTNER, type ContentRegistry } from '@orchard/sim';
+import { itemContainerContentResolver, quickMoveItemStack, VINTNER, type ContainerSnapshot, type ContentRegistry } from '@orchard/sim';
 import { farmStars, goodsStars, labelStars, readLabel } from '@orchard/sim/stars';
-import { blendWines, wineAge, youngWine, type Bottle } from '../../sim/src/vintner.js';
+import { blendWines, wineAge, youngWine, type Bottle } from '@orchard/sim/vintner';
 import { accountOf } from './account-characters.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -26,9 +26,24 @@ type Glass = { slot: string; itemKind: string; label: string | undefined };
 type Answer = { id: string; label: string };
 type Judgement = { stars: number; fruit: number; blend: boolean };
 
-// Saturday at 09:00 UTC.
+const hour = 3_600_000_000n;
+const weekLength = 168n * hour;
+const firstJudging = 57n * hour; // Saturday at 09:00 UTC.
 export function fairWeek(micros: bigint): number {
-  return Number((micros - 57n * 3_600_000_000n) / (168n * 3_600_000_000n));
+  return Number((micros - firstJudging) / weekLength);
+}
+
+export function judgingTime(micros: bigint): string {
+  const remaining = firstJudging + BigInt(fairWeek(micros) + 1) * weekLength - micros;
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  const hours = Number(remaining) / Number(hour);
+  if (hours < 0.25) return 'in a few minutes';
+  if (hours < 0.75) return 'in about half an hour';
+  if (hours < 1.5) return 'in about an hour';
+  if (hours < 12.5) return `in about ${words[Math.round(hours)]} hours`;
+  if (hours < 18) return 'in about half a day';
+  if (hours < 36) return 'in about a day';
+  return `in about ${words[Math.round(hours / 24)]} days`;
 }
 
 export function judge(left: Judgement, right: Judgement): number {
@@ -88,10 +103,31 @@ export function winePage(ctx: Context, speaker: string) {
   })) };
 }
 
+// Plan the whole exchange before writing a cell. Finishing a stack can itself free the slot.
+export function pourIntoBag(registry: ContentRegistry, bag: Readonly<Record<string, ContainerSnapshot>>, glasses: readonly Glass[], blend: Bottle) {
+  if (!blend.label) return null;
+  const next = { ...bag };
+  for (const glass of glasses) {
+    const [id, index] = glass.slot.split(':');
+    if (id !== 'hotbar' && id !== 'backpack') return null;
+    const container = next[id];
+    const stack = container?.slots[Number(index)];
+    if (!container || !stack || stack.itemKind !== glass.itemKind || stack.label !== glass.label) return null;
+    const slots = [...container.slots];
+    slots[Number(index)] = stack.quantity === 1 ? null : { ...stack, quantity: stack.quantity - 1 };
+    next[id] = { ...container, slots };
+  }
+  const moved = quickMoveItemStack({
+    ...next, blend: { id: 'blend', capacity: 1, slots: [{ itemKind: blend.itemKind, label: blend.label, quantity: 1 }] },
+  }, { fromContainer: 'blend', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, itemContainerContentResolver(registry));
+  if (!moved.ok || moved.containers.blend!.slots[0]) return null;
+  return { ...bag, hotbar: moved.containers.hotbar!, backpack: moved.containers.backpack! };
+}
+
 interface Services {
   wines: () => Glass[];
   take: (bottle: Glass) => void;
-  give: (bottle: Bottle) => void;
+  pour: (glasses: readonly Glass[], blend: Bottle) => boolean;
   award: (amount: bigint) => void;
   year: number;
   maker: string;
@@ -132,8 +168,8 @@ export function chooseWine(ctx: Context, registry: ContentRegistry, node: string
       }
       return page(`${winner.bottle} took the ribbon. ${reason(winner, entry)}`, [{ id: 'wine:enter', label: 'Enter this week.' }, back]);
     }
-    if (entry) return page(`I have your ${entry.bottle}. Come back after Saturday at 09:00 UTC.`);
-    return page('One bottle a week. We judge on Saturday at 09:00 UTC. Stars first, then fruit, then the blend. Still level? First in wins ten gold.', [{ id: 'wine:enter', label: 'Leave a bottle.' }, back]);
+    if (entry) return page(`I have your ${entry.bottle}. The judges sit ${judgingTime(ctx.timestamp.microsSinceUnixEpoch)}. Come back then.`);
+    return page(`One bottle a week. The judges sit ${judgingTime(ctx.timestamp.microsSinceUnixEpoch)}. Stars first, then fruit, then the blend. Still level? First in wins ten gold.`, [{ id: 'wine:enter', label: 'Leave a bottle.' }, back]);
   }
   const wines = service.wines().filter(wine => youngWine(registry, wine) !== undefined);
   const eligible = (wine: Glass) => labelStars(wine.label) >= VINTNER.fairFruit
@@ -177,11 +213,11 @@ export function chooseWine(ctx: Context, registry: ContentRegistry, node: string
     else ctx.db.fair_shelf.week.update({ ...best, verdict: reason(best, mark) });
     return page('I’ll keep the name covered until Saturday. Come back then for the verdict.');
   }
-  if (choice.startsWith('wine:submit:')) return page('Judging has closed. Keep that one for next week.');
+  if (choice.startsWith('wine:submit:')) return page(entry?.week === week
+    ? 'You’ve already left a bottle this week. Keep that one.' : 'Judging has closed. Keep that one for next week.');
   const blend = blendWines(registry, selected, service.maker, service.year);
   if (choice === 'wine:pour' && blend && selected.every(wine => tried.includes(wine.itemKind))) {
-    selected.forEach(service.take);
-    service.give(blend);
+    if (!service.pour(selected, blend)) return page('Make room in your bag for the blend. I haven’t opened a bottle.');
     return page(`There you are. One bottle of ${describe(registry, blend)}.`);
   }
   const more = wines.filter(wine => wineAge(registry, wine) === 1 && labelStars(wine.label) && tried.includes(wine.itemKind)

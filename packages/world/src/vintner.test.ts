@@ -4,7 +4,7 @@ import { bootstrapContentRegistry } from '@orchard/sim';
 import type { WorldReducerContext } from './index.js';
 import { memoryTable } from './memory-table.fixture.js';
 import { characterOf } from './account-characters.js';
-import { chooseWine, fairWeek, judge, taste, wineHost, winePage, WINE_MENU } from './vintner.js';
+import { chooseWine, fairWeek, judge, judgingTime, pourIntoBag, taste, wineHost, winePage, WINE_MENU } from './vintner.js';
 
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 const registry = bootstrapContentRegistry();
@@ -19,11 +19,13 @@ function inn() {
     const ctx = { db, sender, timestamp: now } as unknown as WorldReducerContext;
     const wines = [bottle('a', 'white_grape_wine'), bottle('b', 'apple_wine'), bottle('c', 'pear_wine'), bottle('d', 'select_grape_wine')];
     const give = vi.fn(), award = vi.fn();
+    const take = (glass: { slot: string }) => { wines.splice(wines.findIndex(wine => wine.slot === glass.slot), 1); };
     let node = 'hello';
     const say = (choice: string) => {
       node = chooseWine(ctx, registry, node, 'hello', choice, {
-        wines: () => wines, take: glass => { wines.splice(wines.findIndex(wine => wine.slot === glass.slot), 1); },
-        give, award, year: 1, maker: 'Maker',
+        wines: () => wines, take,
+        pour: (glasses, blend) => { glasses.forEach(take); give(blend); return true; },
+        award, year: 1, maker: 'Maker',
       });
       return winePage(ctx, '')!;
     };
@@ -78,6 +80,54 @@ describe('wine at the inn', () => {
     expect(() => say('wine:pour')).toThrow();
   });
 
+  it('tells time in words on both sides of the Saturday cutoff', () => {
+    const hour = 3_600_000_000n;
+    expect(judgingTime(cutoff - 48n * hour)).toBe('in about two days');
+    expect(judgingTime(cutoff - 5n * hour)).toBe('in about five hours');
+    expect(judgingTime(cutoff - 1n)).toBe('in a few minutes');
+    expect(judgingTime(cutoff)).toBe('in about seven days');
+    const { say } = inn().visitor(owner);
+    expect(say('wine:fair').body).toContain('The judges sit in a few minutes.');
+  });
+
+  it('refuses a blend without taking a drop until the bag can hold the result', () => {
+    const glasses = [bottle('hotbar:0', 'white_grape_wine'), bottle('backpack:0', 'apple_wine')];
+    const slot = (id: string, index: number) => ({ id, capacity: 1, slots: [{ itemKind: glasses[index]!.itemKind, label: '4', quantity: 2 }] });
+    const bag = { hotbar: slot('hotbar', 0), backpack: slot('backpack', 1) };
+    const blend = { itemKind: 'select_white_grape_wine', label: '3|1|Maker|apple_wine' };
+    const before = structuredClone(bag);
+    expect(pourIntoBag(registry, bag, glasses, blend)).toBeNull();
+    expect(bag).toEqual(before);
+    bag.backpack.slots[0]!.quantity = 1;
+    const after = pourIntoBag(registry, bag, glasses, blend)!;
+    expect(after.hotbar.slots[0]?.quantity).toBe(1);
+    expect(after.backpack.slots[0]).toMatchObject({ ...blend, quantity: 1 });
+  });
+
+  it.each(['sold', 'moved'])('does not open a bottle %s after choosing it', change => {
+    const { say, wines } = inn().visitor(owner);
+    say('wine:taste'); say('wine:pick/taste/a');
+    if (change === 'sold') wines.shift();
+    else wines[0]!.slot = 'other';
+    const before = structuredClone(wines);
+    expect(say('wine:open').body).toContain('moved');
+    expect(wines).toEqual(before);
+  });
+
+  it('allows only one entry when two characters reach confirmation together', () => {
+    const { visitor, db } = inn();
+    const first = visitor(owner), second = visitor(characterOf(owner, 1));
+    for (const { say } of [first, second]) {
+      say('wine:fair'); say('wine:enter'); say('wine:pick/enter/d');
+    }
+    const submit = `wine:submit:${fairWeek(cutoff - 1n)}`;
+    first.say(submit);
+    expect(second.say(submit).body).toContain('already left');
+    expect(db.fair_entry.all()).toHaveLength(1);
+    expect(first.wines).toHaveLength(3);
+    expect(second.wines).toHaveLength(4);
+  });
+
   it('keeps the bottle if judging falls between choosing and confirming', () => {
     const { visitor, now, db } = inn();
     const { say, wines } = visitor(owner);
@@ -89,7 +139,7 @@ describe('wine at the inn', () => {
     expect(db.fair_shelf.all()).toHaveLength(0);
   });
 
-  it('judges once on Saturday, shares an entry across characters and pays only once, even after a missed week', () => {
+  it('judges once on Saturday, shares an entry across characters and pays only once, even three weeks later', () => {
     const { visitor, now } = inn();
     const enter = (id: Identity, label: string) => {
       const { say, wines, award } = visitor(id);
@@ -106,7 +156,7 @@ describe('wine at the inn', () => {
     expect(fairWeek(cutoff)).toBe(fairWeek(cutoff - 1n) + 1);
     one.say(WINE_MENU); expect(one.say('wine:fair').body).toContain('better fruit');
     one.say(WINE_MENU); expect(one.say('wine:shelf').body).toContain('ribbon');
-    now.microsSinceUnixEpoch += 8n * 86_400_000_000n;
+    now.microsSinceUnixEpoch += 21n * 86_400_000_000n;
     two.say(WINE_MENU); two.say('wine:fair'); two.say(WINE_MENU); two.say('wine:fair');
     expect(two.award).toHaveBeenCalledExactlyOnceWith(100_000n);
     expect(one.award).not.toHaveBeenCalled();
