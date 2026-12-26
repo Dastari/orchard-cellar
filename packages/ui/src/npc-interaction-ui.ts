@@ -25,6 +25,9 @@ import { uiMerchant, type UiMerchantModel, type UiMerchantElement, type UiMercha
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
+import { uiButton } from './kit/components/button.js';
+import { uiText } from './kit/components/text.js';
+import { uiWindow } from './kit/components/window.js';
 import { uiFixed } from './kit/layout/box.js';
 import { shopFullness, shopWishRows } from './shop-fullness.js';
 import { unionChoice, unionPanel, unionStep, type GuildStanding, type UnionStep } from './farmers-union-panel.js';
@@ -85,6 +88,7 @@ export interface NpcQuestTalk {
         readonly speaker: string;
         readonly body: string;
         readonly book?: WatchBook;
+        readonly letter?: boolean;
         readonly shop?: Required<Pick<UiMerchantModel, 'tab' | 'rows' | 'offers' | 'notice'>>;
         readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly note?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
     } | undefined;
@@ -217,6 +221,7 @@ export class NpcInteractionUi {
     private inspectingItemKind: string | null = null;
     private readonly host: UiElement;
     private viewKey = '';
+    private letter: UiElement | null = null;
     private book: ReturnType<typeof watchBook> | null = null;
     private dialogue: UiDialogueElement | null = null;
     private merchant: UiMerchantElement | null = null;
@@ -235,7 +240,7 @@ export class NpcInteractionUi {
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return !!this.questPage?.shop || this.node?.mode === 'shop'; }
     /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
-    get windowTop(): number | null { const open = this.book?.frame ?? this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
+    get windowTop(): number | null { const open = this.book?.frame ?? this.letter ?? this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
@@ -281,7 +286,7 @@ export class NpcInteractionUi {
         this.refresh();
     }
     private retireView(): void { for (const child of [...this.host.children])
-        child.dispose(); this.book = null; this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
+        child.dispose(); this.letter = null; this.book = null; this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
     private refresh(): void {
         // A held confirmation belongs to the displayed tab, quantities and prices.
         // Retain controls/focus for ordinary snapshots, but never reinterpret its
@@ -308,7 +313,8 @@ export class NpcInteractionUi {
         this.root.resize(model.width, model.height);
         const frame = npcInteractionFrame(model);
         const panelModel = this.panelModel();
-        const key = panelModel ? 'panel' : this.shopOpen ? `merchant:${frame?.style ?? 'tonal'}` : model.touchControls ? 'dialogue-touch' : 'dialogue';
+        const letter = this.questPage?.letter ? this.questPage : undefined;
+        const key = letter ? `letter:${model.nodeId}` : panelModel ? 'panel' : this.shopOpen ? `merchant:${frame?.style ?? 'tonal'}` : model.touchControls ? 'dialogue-touch' : 'dialogue';
         const focus = this.root.focus.current?.disposed ? undefined : this.root.focus.current?.id;
         if (key !== this.viewKey) {
             this.retireView();
@@ -316,7 +322,14 @@ export class NpcInteractionUi {
             this.host.setStyle(key.startsWith('dialogue')
                 ? { direction: 'column', justify: 'end', padding: { bottom: 6 } }
                 : { direction: 'row', justify: 'center', padding: 0 });
-            if (panelModel) {
+            if (letter) {
+                const close = () => this.callbacks.closeDialogue();
+                this.letter = uiWindow({ id: 'talk.letter', title: letter.speaker, frame: 'letter', onClose: close,
+                    layout: { direction: 'column', width: uiFixed(312), gap: 8 },
+                    children: [uiText(letter.body, { role: 'body', overflow: 'wrap', layout: { alignSelf: 'stretch' } }),
+                        uiButton({ id: 'letter.close', label: 'Put it back', size: model.touchControls ? 'md' : 'sm', onPress: close })] });
+                this.host.append(this.letter);
+            } else if (panelModel) {
                 this.panel = uiMerchantPanel({ model: panelModel, select: id => this.selectPanel(id), confirm: event => this.confirmPanel(event), back: () => this.back(), close: () => this.back(true), page: delta => { this.sealPage = Math.max(0, Math.min(Math.ceil(this.sealFlow.offers.length / 6) - 1, this.sealPage + delta)); this.refresh(); } });
                 this.host.append(this.panel);
             }
@@ -339,7 +352,7 @@ export class NpcInteractionUi {
         if (panelModel)
             this.panel?.updatePanel(panelModel);
         // Keep the conversation low so the world remains visible above the speaker.
-        (this.panel ?? this.merchant ?? this.dialogue)?.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)), visible: true });
+        (this.letter ?? this.panel ?? this.merchant ?? this.dialogue)?.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)), visible: true });
         if (this.book && this.questPage?.book) {
             this.dialogue?.setStyle({ display: 'none' });
             this.book.frame.setStyle({ maxWidth: uiFixed(model.width - 8), maxHeight: uiFixed(model.height - 12) });
@@ -506,6 +519,7 @@ export class NpcInteractionUi {
     private key(event: UiElementKey): boolean {
         if (!this.active)
             return false;
+        if (this.letter && ['Escape', 'Enter', ' '].includes(event.key)) { this.callbacks.closeDialogue(); return true; }
         if (this.book) {
             if (event.key === 'Escape' || event.key === 'Backspace') { this.closeBook(); return true; }
             return this.book.keyScroll(event.key);
