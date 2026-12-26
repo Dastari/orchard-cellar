@@ -2,14 +2,14 @@ import { mapRegionAt, normalizeMapDocumentV3, terrainBrush, type MapDocumentV3, 
 import { CanvasTextEditor } from '@orchard/ui/studio';
 import { drawPaintRegions, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import { REGION_COLOURS } from '../map/spatial-colours.js';
-import { eraseRegions, landWithoutRegion, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
+import { eraseRegions, landWithoutRegion, levelOf, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
 import { paintBox, paintLine, type MapPaintSession } from './session.js';
 
 export const REGION_SHAPES = [
   { id: 'brush', name: 'Brush', key: 'b' }, { id: 'line', name: 'Line', key: 'l' }, { id: 'box', name: 'Box', key: 'r' }, { id: 'fill', name: 'Fill', key: 'f' }, { id: 'pick', name: 'Pick', key: 'i' }, { id: 'rub', name: 'Rub out', key: 'e' },
 ] as const;
 export type RegionShape = typeof REGION_SHAPES[number]['id'];
-export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Island', region: 'Region', place: 'Place' };
+export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Island', region: 'Region', place: 'Place', private: 'Private' };
 
 /** The hand that gives the land its names. The map screen lends it the session, and with it undo, compare and publish. */
 export class RegionHand {
@@ -20,7 +20,8 @@ export class RegionHand {
 
   get regions(): readonly MapRegion[] { return regionsOf(this.session.document); }
   get region(): MapRegion | undefined { return this.regions.find(({ id }) => id === this.chosen); }
-  get level(): RegionLevel { return this.region?.kind === 'place' ? 'place' : 'region'; }
+  get level(): RegionLevel { return (this.region && levelOf(this.region)) ?? 'region'; }
+  #at(tile: MapPoint, level?: 'region' | 'place'): MapRegion | null { return mapRegionAt(this.regions, tile.tileX, tile.tileY, level); }
   get busy(): boolean { return this.#stroke !== null; }
   cancel(): void { this.#stroke = null; }
   /** Leaves the tool or a half-done question. */
@@ -59,8 +60,10 @@ export class RegionHand {
   // ---------- the hand on the map ----------
   press(tile: MapPoint, pick = false): void {
     const { session, region, level, shape } = this, document = session.document; session.news = null; this.sure = false;
-    if (pick || shape === 'pick' || this.merging) { const there = mapRegionAt(this.regions, tile.tileX, tile.tileY, this.merging ? level : undefined); if (there && this.merging) this.merge(there.id); else if (there) { if (this.chosen !== there.id) this.choose(there.id); this.shape = 'brush'; } else session.news = { state: 'needs', title: 'This land has no name yet' }; this.refresh(); return; }
+    if (pick || shape === 'pick' || this.merging) { const there = this.#at(tile, this.merging && level !== 'private' && level !== 'raised' ? level : undefined); if (there && this.merging) this.merge(there.id); else if (there) { if (this.chosen !== there.id) this.choose(there.id); this.shape = 'brush'; } else session.news = { state: 'needs', title: 'This land has no name yet' }; this.refresh(); return; }
     if (shape !== 'rub' && (!region || region.kind === 'island')) { session.news = { state: 'needs', title: 'Choose a region first', words: region ? 'An island is only a name. Its regions hold the land.' : 'Press one in the list, or make a new one.' }; this.refresh(); return; }
+    // Older maps hold private areas as regions. The Private tool takes their shape; here they are only on the list.
+    if (shape !== 'rub' && region!.kind === 'private') { session.news = { state: 'needs', title: 'Make it private first', words: 'Then paint it under Private.' }; this.refresh(); return; }
     if (shape === 'fill') { const tiles = regionFill(document, tile, level); if (tiles) this.#paint(tiles, level, tile); else session.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${REGION_FILL_LIMIT} tiles. Close the edge with a line first.` }; this.refresh(); return; }
     this.#stroke = { level, tiles: new Set(), start: tile, last: tile, shown: regionOwners(document)[level].slice(), ink: shape === 'rub' ? 0 : this.regions.findIndex(({ id }) => id === region!.id) + 1 }; this.#add([tile]);
   }
@@ -92,10 +95,11 @@ export class RegionHand {
   }
   names(view: PaintView, document: MapDocumentV3 = this.session.document): { text: string; at: { x: number; y: number }; chosen: boolean }[] {
     // From far away the places would lie on the names of their regions.
-    return regionsOf(document).flatMap(region => { const at = region.kind === 'island' || region.kind === 'place' && view.camera.zoom < 1 ? null : regionMiddle(region); if (!at) return []; const { x, y, size } = paintTileCorner(view, at.tileX, at.tileY); return [{ text: region.name, at: { x: x + size / 2, y: y + size / 2 }, chosen: region.id === this.chosen }]; });
+    return regionsOf(document).flatMap(region => { const at = region.kind === 'island' || region.kind === 'private' || region.kind === 'place' && view.camera.zoom < 1 ? null : regionMiddle(region); if (!at) return []; const { x, y, size } = paintTileCorner(view, at.tileX, at.tileY); return [{ text: region.name, at: { x: x + size / 2, y: y + size / 2 }, chosen: region.id === this.chosen }]; });
   }
   /** What the tile under the hand is called. */
-  words(tile: MapPoint): readonly string[] { const { regions } = this, place = mapRegionAt(regions, tile.tileX, tile.tileY, 'place'), region = mapRegionAt(regions, tile.tileX, tile.tileY, 'region'); return region ? [...(place ? [place.name] : []), region.name] : ['No name yet']; }
+  words(tile: MapPoint): readonly string[] { const { regions } = this, place = mapRegionAt(regions, tile.tileX, tile.tileY, 'place'), region = mapRegionAt(regions, tile.tileX, tile.tileY, 'region');
+    return [...(region ? [...(place ? [place.name] : []), region.name] : ['No name yet'])]; }
 
   #bare: { readonly cells: MapDocumentV3['cells']; readonly regions: readonly MapRegion[]; readonly found: LandWithoutRegion | null } | null = null; #looking = false;
   /** Land that nobody has named. Looking takes a moment, so it follows a change and never holds a stroke up. */

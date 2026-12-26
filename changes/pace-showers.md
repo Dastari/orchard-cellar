@@ -1,0 +1,4 @@
+- On a longer day the rain comes in showers: a quarter of an hour of rain, ten grey minutes, and so on. A rain day of spring and autumn has three at 200 minutes, one of summer and winter two. Each shower may be light, steady or a downpour.
+- The ground is wet after two minutes and the puddles full after four, however long a day lasts. The sun dries them, so they stay wet between two showers.
+- The wind turns every quarter of an hour, also on a longer day. The Weather Glass then shows the wind of now and the next two, and tomorrow's showers.
+- A day of 46 minutes has the same rain and the same wind as before.

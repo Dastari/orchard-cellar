@@ -117,6 +117,7 @@ import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMarketGoodReducer from "./buy_market_good_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
+import CallForShopkeeperReducer from "./call_for_shopkeeper_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
@@ -139,6 +140,7 @@ import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
 import CollectBookbindingJobReducer from "./collect_bookbinding_job_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
+import CoverBedReducer from "./cover_bed_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
@@ -463,6 +465,7 @@ import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
+import OwnNightShopRow from "./own_night_shop_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
@@ -486,6 +489,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnPrivateAreasRow from "./own_private_areas_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRestRow from "./own_rest_table";
@@ -2039,6 +2043,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnNearbySpellPagesRow),
+  ownNightShop: __table({
+    name: 'own_night_shop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNightShopRow),
   ownOpenChestSlots: __table({
     name: 'own_open_chest_slots',
     indexes: [
@@ -2200,6 +2211,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownPrivateAreas: __table({
+    name: 'own_private_areas',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivateAreasRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [
@@ -2567,6 +2585,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_market_good", BuyMarketGoodReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
+  __reducerSchema("call_for_shopkeeper", CallForShopkeeperReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),
@@ -2589,6 +2608,7 @@ const reducersSchema = __reducers(
   __reducerSchema("close_placeable", ClosePlaceableReducer),
   __reducerSchema("collect_bookbinding_job", CollectBookbindingJobReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
+  __reducerSchema("cover_bed", CoverBedReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),

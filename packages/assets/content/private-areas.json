@@ -1,0 +1,1327 @@
+[
+  {
+    "id": "private_area:alder_workshop",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Alder Workshop",
+    "places": [
+      {
+        "space": "space:willow_carpenter"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_carpenter"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:alder_workshop_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the carpenter's rooms",
+    "places": [
+      {
+        "space": "space:willow_carpenter",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_carpenter",
+        "room": "kitchen"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_carpenter"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:applewood_cottage",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Applewood Cottage",
+    "places": [
+      {
+        "space": "space:willow_orchard_cottage"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_resident_orchard"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 113,
+      "tileY": 431
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:applewood_cottage_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bedroom",
+    "places": [
+      {
+        "space": "space:willow_orchard_cottage",
+        "room": "bedroom"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_resident_orchard"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 113,
+      "tileY": 431
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:applewood_orchard",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the orchard of Applewood Cottage",
+    "places": [
+      {
+        "land": [
+          [
+            417,
+            101,
+            117
+          ],
+          [
+            418,
+            101,
+            117
+          ],
+          [
+            419,
+            101,
+            117
+          ],
+          [
+            420,
+            101,
+            117
+          ],
+          [
+            421,
+            101,
+            117
+          ],
+          [
+            422,
+            101,
+            117
+          ],
+          [
+            423,
+            101,
+            117
+          ],
+          [
+            424,
+            101,
+            117
+          ],
+          [
+            425,
+            101,
+            117
+          ],
+          [
+            426,
+            101,
+            117
+          ],
+          [
+            427,
+            101,
+            117
+          ],
+          [
+            428,
+            101,
+            117
+          ]
+        ]
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_resident_orchard"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 113,
+      "tileY": 431
+    },
+    "answer": "guard",
+    "allow": [
+      {
+        "questState": {
+          "quest": "quest:buttons_for_pears",
+          "state": "active"
+        }
+      },
+      {
+        "questState": {
+          "quest": "quest:buttons_for_pears",
+          "state": "complete"
+        }
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:ember_and_iron",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Ember and Iron",
+    "places": [
+      {
+        "space": "space:willow_smith"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 185,
+      "tileY": 418
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:ember_and_iron_guest",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the lodger's room",
+    "places": [
+      {
+        "space": "space:willow_smith",
+        "room": "guest"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:delve_quartermaster",
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 185,
+      "tileY": 418
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:ember_and_iron_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the smith's rooms",
+    "places": [
+      {
+        "space": "space:willow_smith",
+        "room": "smith"
+      },
+      {
+        "space": "space:willow_smith",
+        "room": "ironstore"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 185,
+      "tileY": 418
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:ember_and_iron_yard",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the yard of the smithy",
+    "places": [
+      {
+        "land": [
+          [
+            420,
+            186,
+            195
+          ],
+          [
+            421,
+            186,
+            195
+          ],
+          [
+            422,
+            186,
+            195
+          ],
+          [
+            423,
+            186,
+            195
+          ],
+          [
+            424,
+            186,
+            195
+          ],
+          [
+            425,
+            189,
+            195
+          ],
+          [
+            426,
+            189,
+            195
+          ],
+          [
+            427,
+            189,
+            195
+          ]
+        ]
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_smith"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 185,
+      "tileY": 418
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:fishermans_hut",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the Fisherman's Hut",
+    "places": [
+      {
+        "space": "space:willow_river_hut"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:hut_net_mender",
+      "npc:hut_son"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:fishermans_hut_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_river_hut",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_hut",
+        "room": "berths"
+      },
+      {
+        "space": "space:willow_river_hut",
+        "room": "son"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:hut_net_mender",
+      "npc:hut_son"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:foxglove_cottage",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Foxglove Cottage",
+    "places": [
+      {
+        "space": "space:willow_garden_cottage"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_resident_gardener"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 124,
+      "tileY": 390
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:foxglove_cottage_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the gardener's room",
+    "places": [
+      {
+        "space": "space:willow_garden_cottage",
+        "room": "bedroom"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_resident_gardener"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 124,
+      "tileY": 390
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:foxglove_garden",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the garden of Foxglove Cottage",
+    "places": [
+      {
+        "land": [
+          [
+            372,
+            118,
+            127
+          ],
+          [
+            373,
+            118,
+            127
+          ],
+          [
+            374,
+            118,
+            127
+          ],
+          [
+            375,
+            118,
+            127
+          ],
+          [
+            376,
+            118,
+            127
+          ],
+          [
+            377,
+            118,
+            127
+          ],
+          [
+            378,
+            118,
+            127
+          ],
+          [
+            379,
+            118,
+            127
+          ],
+          [
+            380,
+            118,
+            127
+          ],
+          [
+            381,
+            118,
+            127
+          ],
+          [
+            382,
+            118,
+            127
+          ],
+          [
+            383,
+            118,
+            127
+          ],
+          [
+            384,
+            118,
+            127
+          ],
+          [
+            385,
+            118,
+            127
+          ],
+          [
+            386,
+            118,
+            127
+          ],
+          [
+            387,
+            118,
+            127
+          ]
+        ]
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_resident_gardener"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 124,
+      "tileY": 390
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:harbour_provisions",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Harbour Provisions",
+    "places": [
+      {
+        "space": "space:willow_general_store"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 1
+      }
+    ],
+    "belongs": [
+      "npc:willow_storekeeper"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:harbour_provisions_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the storekeeper's rooms",
+    "places": [
+      {
+        "space": "space:willow_general_store",
+        "room": "keeper"
+      },
+      {
+        "space": "space:willow_general_store",
+        "room": "stock"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_storekeeper"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:harbour_watch_room",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the watch room",
+    "places": [
+      {
+        "space": "space:willow_watch_room"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "out": {
+      "tileX": 167,
+      "tileY": 396
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:orchard_farmhouse",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the farmhouse",
+    "places": [
+      {
+        "space": "space:willow_farmhouse"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_resident_farmer"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:orchard_farmhouse_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the farmer's room",
+    "places": [
+      {
+        "space": "space:willow_farmhouse",
+        "room": "bedroom"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_resident_farmer"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:reedbank_cottage",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Reedbank Cottage",
+    "places": [
+      {
+        "space": "space:willow_river_cottage"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:cottage_seamstress",
+      "npc:cottage_weigher",
+      "npc:cottage_gardener"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:reedbank_cottage_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_river_cottage",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "boys"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "garden_room"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "wash"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:cottage_seamstress",
+      "npc:cottage_weigher",
+      "npc:cottage_gardener"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:thread_and_timber",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Thread and Timber",
+    "places": [
+      {
+        "space": "space:willow_furnisher"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_furnisher"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 166,
+      "tileY": 427
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:thread_and_timber_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the furnisher's rooms",
+    "places": [
+      {
+        "space": "space:willow_furnisher",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_furnisher",
+        "room": "sewing"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_furnisher"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 166,
+      "tileY": 427
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:thread_and_timber_yard",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the yard of the furnisher",
+    "places": [
+      {
+        "land": [
+          [
+            419,
+            159,
+            172
+          ],
+          [
+            420,
+            159,
+            172
+          ],
+          [
+            421,
+            159,
+            172
+          ],
+          [
+            422,
+            159,
+            163,
+            166,
+            172
+          ],
+          [
+            423,
+            159,
+            163,
+            166,
+            172
+          ],
+          [
+            424,
+            159,
+            163,
+            166,
+            172
+          ]
+        ]
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_furnisher"
+    ],
+    "minds": "own",
+    "out": {
+      "tileX": 166,
+      "tileY": 427
+    },
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:wayfarers_archive",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Wayfarers Archive",
+    "places": [
+      {
+        "space": "space:willow_guild"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:willow_archivist"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:wayfarers_archive_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_guild",
+        "room": "archivist"
+      },
+      {
+        "space": "space:willow_guild",
+        "room": "guest"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_archivist"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_bakery",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bakery",
+    "places": [
+      {
+        "space": "space:willow_bakery"
+      }
+    ],
+    "open": [
+      {
+        "from": 6,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_bakery_bakehouse",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bakehouse",
+    "places": [
+      {
+        "space": "space:willow_bakery",
+        "room": "bakehouse"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [
+      {
+        "allOf": [
+          {
+            "timeOfDay": {
+              "fromMinute": 360,
+              "toMinute": 1080
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "items_crafted",
+              "subject": "bread",
+              "value": 10
+            }
+          }
+        ]
+      }
+    ],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_bakery_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_bakery",
+        "room": "parlour"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "children"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "old_pair"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "parents"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_lantern_ellis",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the reader's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "ellis"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_resident_reader"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_lantern_kitchen",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the kitchen of the inn",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "kitchen"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_cook",
+      "npc:willow_innkeeper"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_lantern_mara",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the innkeeper's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "mara"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_innkeeper"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_lantern_nell",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the cook's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "nell"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_cook"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_lantern_pip",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the harbour guide's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "pip"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_harbour_guide"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_river_house",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the house by the river",
+    "places": [
+      {
+        "space": "space:willow_river_house"
+      }
+    ],
+    "open": [
+      {
+        "from": 8,
+        "to": 18
+      }
+    ],
+    "belongs": [
+      "npc:willow_midwife"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_river_house_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_river_house",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_house",
+        "room": "guest"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_midwife"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_rope_walk",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the rope walk",
+    "places": [
+      {
+        "space": "space:willow_rope_walk"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 17
+      }
+    ],
+    "belongs": [
+      "npc:willow_rope_maker"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_rope_walk_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_rope_walk",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_rope_walk",
+        "room": "son"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_rope_maker"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_school",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the schoolhouse",
+    "places": [
+      {
+        "space": "space:willow_school"
+      }
+    ],
+    "open": [
+      {
+        "from": 8,
+        "to": 16
+      }
+    ],
+    "belongs": [
+      "npc:school_teacher"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_school_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the teacher's rooms",
+    "places": [
+      {
+        "space": "space:willow_school",
+        "room": "master"
+      },
+      {
+        "space": "space:willow_school",
+        "room": "under_the_bell"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:school_teacher"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_square_house",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the house on the square",
+    "places": [
+      {
+        "space": "space:willow_square_house"
+      }
+    ],
+    "open": [
+      {
+        "from": 9,
+        "to": 17
+      }
+    ],
+    "belongs": [
+      "npc:willow_councillor"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_square_house_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_square_house",
+        "room": "study"
+      },
+      {
+        "space": "space:willow_square_house",
+        "room": "bedroom"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_councillor"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_tide_house_berth",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the berth",
+    "places": [
+      {
+        "space": "space:willow_tide_house",
+        "room": "berth"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:quay_night_buyer"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  }
+]

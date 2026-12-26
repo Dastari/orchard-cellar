@@ -32,7 +32,7 @@ describe('the page for people', () => {
     for (const { id } of people) for (const job of JOBS) { screen.show(id, job); const all = show(), ids = all.flatMap(element => element.id ? [element.id] : []); expect(new Set(ids).size, `${id} ${job}`).toBe(ids.length);
       const code = all.map(element => element.props['label'] ?? element.props['text'] ?? element.label).filter(said => typeof said === 'string' && /\b(npc|dialogue|space|cloth|metal):|undefined|NaN|_/u.test(said)); expect(code, `${id} ${job}`).toEqual([]); }
   }, 240_000);
-  it('finds somebody by a name', () => { const { press, screen, show } = table(640, 360); screen.show(SMITH, 'day'); press('people.who'); expect(show().filter(({ id }) => id?.startsWith('people.who.npc:'))).toHaveLength(57); press('people.who.npc:marlow'); expect(screen.person!.id).toBe('npc:marlow'); expect(screen.job).toBe('day'); });
+  it('finds somebody by a name', () => { const { press, screen, show } = table(640, 360); screen.show(SMITH, 'day'); press('people.who'); expect(show().filter(({ id }) => id?.startsWith('people.who.npc:'))).toHaveLength(58); press('people.who.npc:marlow'); expect(screen.person!.id).toBe('npc:marlow'); expect(screen.job).toBe('day'); });
   it('shows every part of the wardrobe with its colours', () => {
     const it = table(); it.screen.show(SMITH, 'looks'); it.choose('people.kind', 'End'); expect(it.person().outfit).toBeDefined();
     for (const part of ['skin', 'eyes', 'hair', 'beard', 'head', 'body', 'cloak', 'legs', 'feet', 'hands', 'holds']) { it.press(`people.part.${part}`); const ids = it.show().flatMap(({ id }) => id ?? []); expect(ids.filter(id => id.startsWith('people.look.')).length, part).toBeGreaterThan(3); expect(new Set(ids).size).toBe(ids.length); }
@@ -40,8 +40,8 @@ describe('the page for people', () => {
     it.choose('people.kind', 'Home'); expect(it.person().outfit).toBeUndefined(); expect(it.session.changes).toHaveLength(0);
   });
   it('gives other hours and another bed, and the village\'s ones back', () => {
-    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person().day).toBeUndefined();
-    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person().day).toBeUndefined(); expect(session.changes).toHaveLength(0);
+    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); const usual = person(); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person()).toEqual(usual);
+    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person()).toEqual(usual); expect(session.changes).toHaveLength(0);
     screen.show('npc:marlow', 'day'); expect(show().find(({ id }) => id === 'people.from')!.disabled).toBe(true);
   });
   it('moves somebody a step, but not into a wall or onto somebody else', () => {

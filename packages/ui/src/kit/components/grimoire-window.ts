@@ -10,7 +10,7 @@ import { uiFrame } from './frame.js';
 import { uiSlot } from './inventory.js';
 import { uiFlex, uiScrollArea, uiSeparator } from './layout.js';
 import { paintUiRowWash, uiCard, uiFact, uiHeading } from './parts.js';
-import { uiBookTabClose } from './recipe-book.js';
+import { uiBookTabClose } from './book-tab.js';
 import { uiSlotArt } from './slot-art.js';
 import { uiText } from './text.js';
 

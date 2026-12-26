@@ -54,7 +54,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   const selectRemove = () => { if (!model.constructionPending) options.onSelect({ kind: 'remove' }); };
   // The Remove plaque stays lit while removing is the selected tool; X selects it from the keyboard.
   const remove = uiButton({ id: 'build.remove', label: 'X', ariaLabel: 'Remove and refund (X)', onPress: selectRemove,
-    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0 },
+    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0 }, spill: { left: 1, top: 4, right: 1, bottom: 0 },
     face: (element, { context, art, hovered, focused, pressed, disabled }) => paintUiHudPlaque(context, art, element.rect,
       { icon: 'hud.hammer', hotkey: 'X', pressed, lit: hovered || focused || model.selection.kind === 'remove', disabled }) });
   const selected = uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [label, holding, remove]);

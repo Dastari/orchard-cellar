@@ -107,11 +107,11 @@ export const groundAt = (sea: Pick<Sea, 'grounds'> | null, { x, y }: Vec2Fixed, 
   sea?.grounds.find(ground => ((ground.at[0] + .5) * TILE_SIZE_FIXED - x) ** 2 + ((ground.at[1] + .5) * TILE_SIZE_FIXED - y) ** 2 < (ground.radius * TILE_SIZE_FIXED) ** 2 && groundOpen(ground, now)) ?? null;
 
 /** Rain and storm raise the waves. */
-export const foulWeather = (mode: WeatherMode, calendarTick: bigint): boolean => mode === 'wind' || rainForWeatherMode(mode, calendarTick);
+export const foulWeather = (mode: WeatherMode, calendarTick: bigint, dayMinutes?: number): boolean => mode === 'wind' || rainForWeatherMode(mode, calendarTick, dayMinutes);
 /** All that the sea and the sky do to a ship. The world and the prediction both ask here, by the calendar, which also moves the clouds and the waves one sees. */
-export function sailingWeather(sea: Sea | null, mode: WeatherMode, direction: WindDirectionMode, calendarTick: bigint, { legs, trim }: { readonly legs: number; readonly trim: number }): SailingWeather {
-  const wind = windHeading(windVectorForMode(direction, calendarTick));
+export function sailingWeather(sea: Sea | null, mode: WeatherMode, direction: WindDirectionMode, calendarTick: bigint, { legs, trim }: { readonly legs: number; readonly trim: number }, dayMinutes?: number): SailingWeather {
+  const wind = windHeading(windVectorForMode(direction, calendarTick, dayMinutes));
   if (sea === null) return { wind, legs, trim };
-  const foul = foulWeather(mode, calendarTick);
+  const foul = foulWeather(mode, calendarTick, dayMinutes);
   return { wind, legs, trim, ...(sea.streams.length === 0 ? {} : { streams: sea.streamAt }), ...(sea.swells.length === 0 ? {} : { swell: place => sea.swellAt(place, foul) }) };
 }

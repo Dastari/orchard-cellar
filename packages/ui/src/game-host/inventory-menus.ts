@@ -102,8 +102,10 @@ export interface InventoryMenuAuthority {
   sort(container: string): void;
   filter(value: string): void;
   recipeFilter(value: string): void;
+  /** The player looks at a recipe: its pattern shows, and no goods move. */ look?(id: string): void;
   recipe(id: string): void;
   craft(all: boolean): void;
+  /** Makes a recipe straight from the bag. */ make?(id: string, pieces: number): void;
   label(item: ItemStack): string;
   /** A spell cell's cooldown, and what is missing to cast it. */
   slotStatus?(ref: UiInventorySlotRef): UiSlotStatus | null;
@@ -117,7 +119,7 @@ export interface InventoryMenuAuthority {
 }
 
 /** Touch modifiers apply only to slot presses. A swipe cancels the same gesture as a normal tap. */
-class MenuSlotController extends UiSlotController {
+export class MenuSlotController extends UiSlotController {
   mode: 'Stack' | 'Split' | 'Move' | 'Open' = 'Stack';
 
   private tapped: UiInventorySlotRef | null = null;
@@ -135,6 +137,24 @@ class MenuSlotController extends UiSlotController {
     }
     return super.pointer({ ...event, button: this.mode === 'Split' ? 2 : 0, shiftKey: this.mode === 'Move' }, ref);
   }
+}
+
+/** What a tap does to a stack: one button for each way, and the chosen one is lit. */
+export function slotModeButtons(controller: MenuSlotController, modes: readonly MenuSlotController['mode'][]): readonly UiElement[] {
+  controller.mode = 'Stack';
+  const buttons = modes.map(mode => uiButton({ id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'warning' : 'muted',
+    onPress: () => { controller.mode = mode; buttons.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'warning' : 'muted' })); } }));
+  return buttons;
+}
+/** Escape clears what is typed in a search and Enter leaves it, before the window hears either. Null while nothing is typed in. */
+export function editorKey(root: UiRoot, event: UiElementKey): boolean | null {
+  const focused = root.focus.current, editor = focused?.props['editor'];
+  if (!(editor instanceof CanvasTextEditor)) return null;
+  if (event.key !== 'Escape' && event.key !== 'Enter') return false;
+  const { value } = editor.snapshot();
+  if (event.key === 'Escape' && value) { editor.setSelection(0, value.length); focused!.hooks.onBeforeInput?.({ inputType: 'deleteContentBackward' }, focused!); }
+  else root.focus.set(null);
+  return true;
 }
 
 /** One stable unbound root; neither this adapter nor its controller owns stacks. */
@@ -290,13 +310,7 @@ export class InventoryMenus {
     this.controller.mode = 'Stack';
     // A tap opens a pouch in the mode of its own; a mouse opens it with the right button.
     const modes = snapshot.pouches ? ['Stack', 'Split', 'Move', 'Open'] as const : ['Stack', 'Split', 'Move'] as const;
-    const actions = this.touchControls ? modes.map(mode => uiButton({
-      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'warning' : 'muted',
-      onPress: () => {
-        this.controller.mode = mode;
-        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'warning' : 'muted' }));
-      },
-    })) : [];
+    const actions = this.touchControls ? slotModeButtons(this.controller, modes) : [];
     // What a window has inside: the screen without the margin around the window and its frame.
     const inside = this.root.viewport.width - 66;
     const { pouch } = snapshot;
@@ -352,6 +366,7 @@ export class InventoryMenus {
     this.frame = snapshot.crafting ? uiCraftingFrame({ ...options, crafting: snapshot.crafting,
       recipeFilter: snapshot.recipeFilter, onRecipe: id => this.authority.recipe(id),
       onRecipeFilter: query => this.authority.recipeFilter(query), onCraft: all => this.authority.craft(all),
+      ...(this.authority.look ? { onLook: id => this.authority.look!(id) } : {}), ...(this.authority.make ? { onMake: (id, pieces) => this.authority.make!(id, pieces) } : {}),
     }) : uiContentFrame(options);
     const grimoireModel = pouch?.grimoire;
     let showFrame = true;
@@ -377,16 +392,7 @@ export class InventoryMenus {
       onPointerObserved: event => this.authority.hover(this.scaled(event.point, this.root.zoom)),
       onPointer: event => this.controller.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))),
       onKeyCapture: event => {
-        const focused = this.root.focus.current;
-        const editor = focused?.props['editor'];
-        if (editor instanceof CanvasTextEditor && (event.key === 'Escape' || event.key === 'Enter')) {
-          const value = editor.snapshot().value;
-          if (event.key === 'Escape' && value) {
-            editor.setSelection(0, value.length);
-            focused!.hooks.onBeforeInput?.({ inputType: 'deleteContentBackward' }, focused!);
-          } else this.root.focus.set(null);
-          return true;
-        }
+        if (editorKey(this.root, event) === true) return true;
         if (event.key === 'Escape' && this.grimoireWindow !== null) {
           this.authority.closePouch?.();
           return true;
@@ -408,9 +414,9 @@ export class InventoryMenus {
   /** The held stack under the pointer, composited by the host after every other overlay and just under the system
    * cursor. It is the kit's `uiHeldStack` on its own root, so it also shows over the one inventory window still drawn
    * by the host (the hearth stash). */
-  drawHeldStack(context: CanvasRenderingContext2D, pointer: UiPoint, width: number, height: number): void {
+  drawHeldStack(context: CanvasRenderingContext2D, pointer: UiPoint, width: number, height: number, zoom: 1 | 2 = 1): void {
     if (this.heldRoot.disposed || this.authority.displayedCursor() === null) return;
-    this.heldRoot.setZoom(this.active ? this.root.zoom as 1 | 2 : 1); this.heldPoint = this.scaled(pointer, 1 / this.heldRoot.zoom);
+    this.heldRoot.setZoom(this.active ? this.root.zoom as 1 | 2 : zoom); this.heldPoint = this.scaled(pointer, 1 / this.heldRoot.zoom);
     this.heldRoot.resize(width, height, 1);
     this.heldRoot.drawInContext(context);
   }

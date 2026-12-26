@@ -34,8 +34,10 @@ import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
+import { privateAreaIssues } from './private-area-definition.js';
 import { townLawIssues } from './town-law-definition.js';
 import { objectsWithInteriorArt } from './interior-art.js';
+import { TOWN_ALARM } from '../town-bell.js';
 
 /** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
 export const MAX_CONTENT_DEFINITION_BYTES = 128 * 1024;
@@ -278,6 +280,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'gear_set': return definition.pieces;
     case 'dye': return definition.cost.map(({ item }) => item);
     case 'town_law': return definition.goods.map(({ item }) => item);
+    case 'private_area': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -647,6 +650,7 @@ function validateWorldDefinition(
     });
   } else if (definition.kind === 'space') {
     if (definition.spaceId > 0xffff) invalid('spaceId must fit unsigned 16-bit storage', 'spaceId');
+    if (definition.spaceId === TOWN_ALARM.spaceId) invalid('spaceId 65535 is kept for the alarm of the town bell', 'spaceId');
     if (typeof definition.ambient !== 'string'
       && [definition.ambient.r, definition.ambient.g, definition.ambient.b].some((channel) => channel > 255)) {
       invalid('ambient RGB channels must be between 0 and 255', 'ambient');
@@ -1778,6 +1782,7 @@ export function validateContentDefinitions(
       items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
     },
   )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
+  for (const { id, path, message } of privateAreaIssues(definitions)) errors.push(issue('error', 'invalid_world_definition', message, id, path));
   for (const { id, path, message } of weaponKindIssues(
     definitions.filter(definition => definition.kind === 'weapon_kind'), definitions.filter(definition => definition.kind === 'item'),
   )) errors.push(issue('error', 'invalid_weapon_kind_definition', message, id, path));

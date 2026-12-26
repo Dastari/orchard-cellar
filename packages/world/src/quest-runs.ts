@@ -258,6 +258,17 @@ export function* running(ctx: Context, s: QuestServices, identity: Identity, wan
   }
 }
 
+/** Everybody with whom a running quest has something for this character to do now: a talk, a thing to bring, a reward to fetch. */
+export function questBusiness(ctx: Context, s: QuestServices, identity: Identity): ReadonlySet<bigint> {
+  const people = new Set<bigint>();
+  for (const { graph, run } of running(ctx, s, identity)) {
+    if (graph.giverNpcId !== undefined) people.add(graph.giverNpcId);
+    for (const talk of questStage(graph, run.stage)?.talks ?? []) people.add(talk.npcId);
+    for (const goal of openQuestGoals(graph, run)) if ('npcId' in goal && typeof goal.npcId === 'bigint') people.add(goal.npcId);
+  }
+  return people;
+}
+
 /** Whether a quest that waits for these things may move because of a count. Goals about what is carried or worn look at every count. */
 const waitsFor = (topics: readonly string[], count: string): boolean => topics.some((topic) => topic === count || !topic.startsWith('statistic:'));
 
