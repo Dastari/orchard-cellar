@@ -21,7 +21,7 @@ import {
   type LootDrop,
   type Modifier,
 } from '@orchard/sim';
-import { chance, chanceNumber } from './chance.js';
+import { chance, type ChanceKey } from './chance.js';
 import { legacySlotCellTable, playerCellDependencies, type LegacySlotRow } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -47,6 +47,7 @@ function fixture(options: {
   readonly drops?: readonly LootDrop[];
   readonly personal?: boolean;
   readonly masterAngler?: number;
+  readonly key?: ChanceKey;
 } = {}) {
   const sender = { toHexString: () => 'fishing-player' };
   let cast: { poolId: bigint; startedTick: bigint; targetTileX: number; targetTileY: number } | null = {
@@ -75,10 +76,11 @@ function fixture(options: {
     world_clock: { id: { find: () => clock } },
     player_container_cell: legacySlotCellTable(new Map([[0, selected]]), sender),
     world_resource: { id: { find: () => pool, update: () => { writes.push('pool'); } } },
-    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 123 }) } },
+    chance_key: { id: { find: () => options.key ?? null } },
+    world_seed: { id: { find: () => ({ seed: 123 }) } },
   } };
   const dependencies = {
-    chance, chanceNumber,
+    chance,
     ...playerCellDependencies, selectedSlotCell,
     SenderError: Error,
     requireAuthorizedSender: () => { if (!state.authorized) throw new Error('unauthorized'); },
@@ -146,6 +148,17 @@ describe('fishing reel terminal completion', () => {
   it('fishes in the season and the hour of now, and weighs what was caught', () => {
     const test = fixture(); test.complete();
     expect(test.hours).toEqual([HOUR]); expect(test.weighed).toEqual([test.seeds[0]]);
+  });
+
+  it('uses the world key for the catch and the same roll for its weight', () => {
+    const key = { a: 1, b: 2, c: 3, d: 4 };
+    const first = fixture({ key }), other = fixture({ key: { ...key, d: 5 } });
+    first.complete(); other.complete();
+    expect(first.seeds).toHaveLength(1);
+    expect(other.seeds).toHaveLength(1);
+    expect(first.seeds[0]).not.toEqual(other.seeds[0]);
+    expect(first.weighed).toEqual(first.seeds);
+    expect(other.weighed).toEqual(other.seeds);
   });
 
   it('rolls anew when a pool has come back, although it keeps its number', () => {
