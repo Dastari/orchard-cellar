@@ -28,7 +28,7 @@ const rowsHold = (rows: readonly (readonly number[])[], tileX: number, tileY: nu
 });
 /** One area as far as it lies in one space. `edge`: how far over its line a point has to be, in pixels. */
 interface Part { readonly area: PrivateAreaDefinition; readonly holds: (x: number, y: number, deck: boolean, edge: number) => boolean }
-interface Index { readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]> }
+interface Index { readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]>; readonly land: readonly Part[] }
 const indexes = new WeakMap<ContentRegistry, Index>();
 function partIn(area: PrivateAreaDefinition, space: SpaceContentDefinition, place: { readonly room?: string; readonly area?: string }): Part | null {
   const plan = space.roomPlan;
@@ -45,27 +45,28 @@ function partIn(area: PrivateAreaDefinition, space: SpaceContentDefinition, plac
 function indexOf(registry: ContentRegistry): Index {
   let index = indexes.get(registry);
   if (index === undefined) {
-    const spaces = new Map<number, Part[]>(), regions = new Map<string, PrivateAreaDefinition[]>();
+    const spaces = new Map<number, Part[]>(), regions = new Map<string, PrivateAreaDefinition[]>(), land: Part[] = [];
     for (const area of registry.privateAreas.values()) for (const place of area.places) {
       if ('region' in place) { regions.set(place.region, [...regions.get(place.region) ?? [], area]); continue; }
+      if ('land' in place) { land.push({ area, holds: (x, y, deck) => deck === (place.deck === true) && rowsHold(place.land, Math.floor(x / TILE), Math.floor(y / TILE)) }); continue; }
       const space = registry.spaces.get(place.space), part = space === undefined ? null : partIn(area, space, place);
       if (part !== null) spaces.set(space!.spaceId, [...spaces.get(space!.spaceId) ?? [], part]);
     }
-    indexes.set(registry, index = { spaces, regions });
+    indexes.set(registry, index = { spaces, regions, land });
   }
   return index;
 }
 const NONE: readonly PrivateAreaDefinition[] = Object.freeze([]);
 /** All private areas a point lies in. `regions` are the painted ones of the map, for whoever is on the land. */
 export function privateAreasAt(registry: ContentRegistry, regions: readonly MapRegion[], spot: AreaSpot, edge = AREA_EDGE_PIXELS): readonly PrivateAreaDefinition[] {
-  const { spaces, regions: named } = indexOf(registry), parts = spaces.get(spot.spaceId), deck = spot.deck === true;
+  const { spaces, regions: named, land } = indexOf(registry), parts = spot.spaceId === 0 && land.length > 0 ? [...spaces.get(0) ?? [], ...land] : spaces.get(spot.spaceId), deck = spot.deck === true;
   const inside = parts === undefined ? NONE : parts.filter(({ holds }) => holds(spot.x / FIXED_UNITS_PER_PIXEL, spot.y / FIXED_UNITS_PER_PIXEL, deck, edge)).map(({ area }) => area);
   if (spot.spaceId !== 0 || named.size === 0) return inside;
   const region = mapPrivateRegionAt(regions, spot.x / TILE_SIZE_FIXED, spot.y / TILE_SIZE_FIXED, deck), painted = region === null ? undefined : named.get(region.id);
   return painted === undefined ? inside : [...inside, ...painted];
 }
 /** Whether a space has any private area at all, so that nobody looks for one where there is none. */
-export const hasPrivateAreas = (registry: ContentRegistry, spaceId: number): boolean => { const { spaces, regions } = indexOf(registry); return spaces.has(spaceId) || (spaceId === 0 && regions.size > 0); };
+export const hasPrivateAreas = (registry: ContentRegistry, spaceId: number): boolean => { const { spaces, regions, land } = indexOf(registry); return spaces.has(spaceId) || (spaceId === 0 && regions.size + land.length > 0); };
 
 /** Whether everybody may be there at this hour of the game day. */
 export const areaIsOpen = ({ open }: Pick<PrivateAreaDefinition, 'open'>, hour: number): boolean => open.some(({ from, to }) => onWatch(hour, { fromHour: from % 24, untilHour: to % 24 }));
@@ -102,7 +103,8 @@ export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome 
   const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
   for (const area of registry.privateAreas.values()) {
     const sent = area.belongs.some(expected);
-    if (area.block.some(met)) blocked.add(area.id); else if (sent || area.allow.some(met)) areas.add(area.id);
+    // A quest never sends anybody before a closed door, whatever else is true of them.
+    if (!sent && area.block.some(met)) blocked.add(area.id); else if (sent || area.allow.some(met)) areas.add(area.id);
     if (sent && area.answer === 'strike') gentle.add(area.id);
   }
   return { everywhere: false, newcomer, areas, blocked, gentle };

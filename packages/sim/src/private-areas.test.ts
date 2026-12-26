@@ -49,7 +49,7 @@ describe('where one may be', () => {
     const rank = (membership: string, ranks: boolean) => ({ guildMembership: () => membership, guildRankAtLeast: () => ranks });
     expect(may({})).toBe(false); expect(may({}, rank('member', false))).toBe(false); expect(may({}, rank('member', true))).toBe(true); expect(may({}, { questState: () => 'active' })).toBe(true);
     expect(may({ owesTown: true }, rank('member', true))).toBe(false); expect(may({}, { ...rank('expelled', false), questState: () => 'active' })).toBe(false);
-    const smith = BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId!); expect(may({ business: new Set([smith]) })).toBe(true); expect(may({ business: new Set([smith]), owesTown: true })).toBe(false);
+    const smith = BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId!); expect(may({ business: new Set([smith]) })).toBe(true); expect(may({ business: new Set([smith]), owesTown: true }), 'a quest sends them').toBe(true);
     expect(may({ owesTown: true, everywhere: true }), 'in a scene').toBe(true); expect(may({ newcomer: true })).toBe(true);
   });
   it('may be open all day to everybody but the blocked', () => {
@@ -74,6 +74,14 @@ describe('where one may be', () => {
     expect(hasPrivateAreas(wall, 0)).toBe(true); expect(hasPrivateAreas(registry, 0)).toBe(false);
     expect(privateAreasAt(wall, up, at(0, 4, 5, true)).length).toBe(1); expect(privateAreasAt(wall, up, at(0, 4, 5))).toEqual([]); expect(privateAreasAt(wall, up, at(0, 8, 5, true))).toEqual([]);
   });
+  it('may have its tiles in the row itself, so that the place and its rule go live as one', () => {
+    const yard = withAreas(written({ places: [{ land: [[5, 3, 4, 7, 8], [6, 3, 8]] }, { land: [[5, 5, 6]], deck: true }] })), there = (x: number, y: number, deck = false) => privateAreasAt(yard, [], at(0, x, y, deck)).length;
+    expect(hasPrivateAreas(yard, 0)).toBe(true); expect([there(3, 5), there(5, 5), there(7, 5), there(5, 6), there(9, 6)]).toEqual([1, 0, 1, 1, 0]); expect([there(5, 5, true), there(3, 5, true)]).toEqual([1, 0]);
+    expect(privateAreasAt(yard, [], at(STORE, 3, 5)).map(({ id }) => id)).not.toContain('private_area:wall');
+    for (const place of [{ land: [] }, { land: [[5, 4, 3]] }, { land: [[5, 3, 4]], deck: false }, { deck: true }, { land: [[5, 3, 4]], region: 'yard' }]) expect(() => parsePrivateAreaDefinition(written({ places: [place] })), JSON.stringify(place)).toThrow();
+    expect(privateAreaIssues([parsePrivateAreaDefinition(written({ places: [{ land: [[5, 3, 4]] }], out: undefined }))]).map(({ path }) => path)).toEqual(['out']);
+  });
+  it('closes past midnight with one entry', () => { const { open } = parsePrivateAreaDefinition(written({ open: [{ from: 7, to: 1 }] })); expect([0, 1, 6, 7, 23].map(hour => areaIsOpen({ open }, hour))).toEqual([true, false, false, true, true]); });
   it('is open whenever its people work, so that nobody stands at a closed counter', () => {
     for (const area of all) if (area.open.length > 0) for (const npc of area.belongs) { const { from, to } = workHours(registry, registry.npcs.get(npc)!); for (let hour = Math.ceil(from); hour < to; hour += 1) expect(areaIsOpen(area, hour), `${area.id} at ${hour}`).toBe(true); }
   });
