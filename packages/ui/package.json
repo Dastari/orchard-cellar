@@ -12,6 +12,7 @@
     "./wardrobe/catalogue": "./src/wardrobe/catalogue.ts",
     "./wardrobe/weapon-looks": "./src/wardrobe/weapon-looks.ts",
     "./wardrobe/more": "./src/wardrobe/more.ts",
+    "./wardrobe/quiet-moves": "./src/wardrobe/quiet-moves.ts",
     "./wardrobe/repository": "./src/wardrobe/repository.ts",
     "./wardrobe/testing": "./src/wardrobe/testing.ts",
     ".": "./src/index.ts",

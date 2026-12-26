@@ -1,0 +1,1 @@
+- Pictures for keys, lock picks, a key ring, a blowpipe with darts, vials and other quiet tools, and the movements of the hands that belong to them, for all clothes and in all directions. Nothing in the game uses them yet.
