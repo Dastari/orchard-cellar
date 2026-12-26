@@ -32333,6 +32333,408 @@
     ]
   },
   {
+    "id": "space:willow_tide_house",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65491,
+    "name": "Tide House",
+    "sizeTiles": 34,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 170,
+      "g": 157,
+      "b": 152
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        58,
+        52,
+        78
+      ],
+      "house": {
+        "kind": "tide-house",
+        "service": [
+          17,
+          22
+        ],
+        "approach": [
+          16,
+          24
+        ]
+      },
+      "arrival": [
+        16,
+        26
+      ],
+      "exit": [
+        16,
+        27
+      ],
+      "rooms": [
+        {
+          "id": "main",
+          "shapes": [
+            [
+              176,
+              336,
+              344,
+              432
+            ]
+          ],
+          "height": 50,
+          "wall": "hut_boards",
+          "floor": "hut_planks",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                248,
+                410,
+                284,
+                430
+              ]
+            }
+          ]
+        },
+        {
+          "id": "berth",
+          "shapes": [
+            [
+              360,
+              352,
+              448,
+              432
+            ]
+          ],
+          "height": 44,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                372,
+                390,
+                408,
+                412
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            344,
+            376,
+            360,
+            402
+          ],
+          "floor": "hut_planks",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                344,
+                376,
+                360,
+                402
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            252,
+            432,
+            276,
+            448
+          ],
+          "floor": "hut_planks"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_tide_gull_window",
+          "at": [
+            233,
+            337
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tide_mug_wall",
+          "at": [
+            283,
+            337
+          ],
+          "up": 20,
+          "words": "A mug for every boat, and on every mug the boat. One nail is free."
+        },
+        {
+          "object": "object:furniture_tide_dial",
+          "at": [
+            325,
+            337
+          ],
+          "up": 20,
+          "words": "One hand and a moon. Red: the water is coming. Under it, in pencil: \"It always comes back.\""
+        },
+        {
+          "object": "object:furniture_farm_counter",
+          "at": [
+            284,
+            350
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_barrel",
+          "at": [
+            328,
+            350
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_tide_hatch_dining_table",
+          "at": [
+            222,
+            398
+          ],
+          "words": "Dominoes, laid out to the middle of a game. \"Do not touch. Until Sunday.\" It does not say which Sunday."
+        },
+        {
+          "object": "object:furniture_tide_thwart_bench",
+          "at": [
+            222,
+            378
+          ]
+        },
+        {
+          "object": "object:furniture_tide_thwart_bench",
+          "at": [
+            222,
+            416
+          ]
+        },
+        {
+          "object": "object:furniture_tide_goose",
+          "at": [
+            334,
+            428
+          ],
+          "words": "A goose from the bow of a ship. Everybody pats her on the way out, and that is why she has no paint there."
+        },
+        {
+          "object": "object:furniture_old_house_boot_rack",
+          "at": [
+            306,
+            428
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_shore_cupboard",
+          "at": [
+            375,
+            366
+          ]
+        },
+        {
+          "object": "object:furniture_tide_blanket_window",
+          "at": [
+            400,
+            353
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            399,
+            364
+          ]
+        },
+        {
+          "object": "object:furniture_tide_dinghy_bed",
+          "at": [
+            424,
+            384
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_trunk",
+          "at": [
+            428,
+            422
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_rope_coil",
+          "at": [
+            376,
+            428
+          ],
+          "style": "country"
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            200,
+            346
+          ],
+          "radius": 110,
+          "light": "fire",
+          "strength": 1300
+        },
+        {
+          "at": [
+            233,
+            316
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            264,
+            440
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            300,
+            380
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 520,
+          "when": "day"
+        },
+        {
+          "at": [
+            230,
+            390
+          ],
+          "radius": 100,
+          "light": "warm",
+          "strength": 1500,
+          "when": "night"
+        },
+        {
+          "at": [
+            277,
+            330
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 700,
+          "when": "night"
+        },
+        {
+          "at": [
+            320,
+            390
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 900,
+          "when": "night"
+        },
+        {
+          "at": [
+            401,
+            330
+          ],
+          "radius": 60,
+          "light": "day",
+          "strength": 420,
+          "when": "day"
+        },
+        {
+          "at": [
+            424,
+            350
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            400,
+            390
+          ],
+          "radius": 60,
+          "light": "day",
+          "strength": 260,
+          "when": "day"
+        }
+      ]
+    },
+    "landmarks": [
+      {
+        "id": "willow_tide_stove",
+        "label": "Galley Stove",
+        "runtimeIdBase": "3600000000",
+        "bounds": {
+          "minimumTileX": 12,
+          "maximumTileX": 12,
+          "minimumTileY": 21,
+          "maximumTileY": 21
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_tide_galley_stove",
+            "tileX": 12,
+            "tileY": 21,
+            "placeable": {
+              "runtimeId": "3600000000",
+              "object": "object:furniture_tide_galley_stove"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966590",
+        "portalKind": "willow_tide_house_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 202,
+        "fromTileY": 414,
+        "toSpace": "space:willow_tide_house",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966591",
+        "portalKind": "willow_tide_house_exit",
+        "fromSpace": "space:willow_tide_house",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 202,
+        "toTileY": 415
+      }
+    ]
+  },
+  {
     "id": "space:willow_watch_room",
     "kind": "space",
     "schemaVersion": 1,

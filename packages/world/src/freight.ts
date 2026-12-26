@@ -1,22 +1,25 @@
 import { SenderError } from "spacetimedb/server";
 import {
+  boundsOverlap,
   playerHitboxBounds,
+  standsUp,
   tileTargetBounds,
   tileTargetIsBlocked,
   type CollisionMap,
+  type Standing,
 } from "@orchard/sim";
 import {
   dispatchFreight,
   freightFrame,
   freightLedger,
   freightReceipt,
-  occupiedFreight,
   parked,
   stepFreight,
   type CartJob,
   type DeliveryLedger,
   type Freight,
 } from "@orchard/sim/living/freight";
+import { deckIsRoad, freightBody } from "@orchard/sim/living/freight-road";
 import type { WorldReducerContext } from "./index.js";
 import type { LiveIslandCollisionRuntime } from "./content/chunk-authority-runtime.js";
 import {
@@ -77,19 +80,30 @@ export function readFreightReceipt(ctx: WorldReducerContext, job: CartJob) {
   }
   return freightReceipt(parsed as DeliveryLedger, job);
 }
-type Actor = { x: number; y: number };
 export function moveFreight(
   ctx: WorldReducerContext,
   current: Freight | null,
   tick: number,
   ground: CollisionMap,
   runtime: LiveIslandCollisionRuntime | null,
-  players: Actor[],
-  npcs: Actor[],
+  players: readonly Standing[],
+  npcs: readonly Standing[],
 ): CollisionMap {
   const occupied = [...players, ...npcs].map(playerHitboxBounds);
+  // On a deck only those are in the way who stand on it, not a boat or a duck below. Animals and residents carry the mark of their level;
+  // a player who was set down there may not have it yet.
+  let above: typeof occupied | undefined;
+  const onDeck = () => (above ??= [
+    ...players.filter((one) => one.afloat !== true && standsUp(one, one.deck, ground)),
+    ...npcs.filter(({ deck }) => deck === true),
+  ].map(playerHitboxBounds));
   const check = ([tileX, tileY]: readonly [number, number]) => {
-    const tile = { tileX, tileY };
+    const tile = { tileX, tileY }, over = deckIsRoad(ground, tileX, tileY);
+    if (over !== undefined) {
+      if (!over) return "road";
+      const floor = tileTargetBounds(tile);
+      return onDeck().some((body) => boundsOverlap(floor, body)) ? "traffic" : undefined;
+    }
     if (
       runtime?.staticView.biomeAt(tileX, tileY) !== "paving" ||
       (ground.elevations?.[tileY * ground.width + tileX] ?? 0) !== 0 ||
@@ -142,10 +156,7 @@ export function moveFreight(
 // physical rig onto both maps without advancing the job a second time.
 export function withFreightCollision(ground: CollisionMap, vehicle: Freight | null): CollisionMap {
   if (!vehicle) return ground;
-  const body = occupiedFreight(vehicle).map(([tileX, tileY]) =>
-    tileTargetBounds({ tileX, tileY }),
-  );
-  return { ...ground, obstacles: [...(ground.obstacles ?? []), ...body] };
+  return { ...ground, obstacles: [...(ground.obstacles ?? []), ...freightBody(vehicle, ground)] };
 }
 
 export * from "./warehouse.js";

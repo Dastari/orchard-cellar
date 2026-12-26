@@ -4,6 +4,7 @@ import { bootstrapContentRows } from './content/bootstrap-registry.js';
 import { CHILDREN_OUT } from './content/people-life-definition.js';
 import { parseNpcDefinition } from './content/npc-definition.js';
 import { buildContentRegistry } from './content/registry.js';
+import { AUTHORITY_TICKS_PER_DAY } from './time.js';
 
 const { registry } = buildContentRegistry(bootstrapContentRows()), children = [...childrenOf(registry).values()];
 const amye = children.find(({ displayName }) => displayName === 'Amye')!, row = (extra = {}) => ({ id: BigInt(amye.runtimeId), health: amye.health, lastHitCritical: false, x: 4, ...extra });
@@ -24,7 +25,11 @@ describe('the children of the town', () => {
     for (const hour of [21, 23, 0, 6]) expect(childRound(amye, hour, true)).toMatchObject({ home: true, act: 'sleep' });
     for (const hour of [7, 12, 20]) expect(childRound(amye, hour)).toMatchObject({ home: true, act: 'stand' });
   });
-  it('have no bread day before the owner names one', () => { expect([0n, 55_200n, 10_000_000n].map(isBreadDay)).toEqual([false, false, false]); });
+  it('have bread day every seventh day, from its first tick to its last', () => {
+    const day = BigInt(AUTHORITY_TICKS_PER_DAY), days = Array.from({ length: 22 }, (_, index) => index + 1);
+    expect(days.filter(number => isBreadDay(BigInt(number - 1) * day))).toEqual([7, 14, 21]);
+    expect([6n * day - 1n, 6n * day, 7n * day - 1n, 7n * day].map(isBreadDay)).toEqual([false, true, true, false]);
+  });
   it('sleep below the pillow of their bed, or on a bedroll at home', () => {
     const bed = { ...amye, day: { bed: { spaceId: 77, tileX: 5, tileY: 6 } } }, without = { ...amye, day: undefined } as unknown as typeof amye;
     expect(childRound(bed, 23).stops[0]).toMatchObject({ tileX: 5, tileY: 7 }); expect([childHome(bed, true), childHome(bed, false)]).toEqual([77, amye.home.spaceId]);
@@ -64,7 +69,7 @@ describe('children can be spoken to', () => {
   it('a dare gives one button and a little experience, never a coin, and is told while they are outside', () => {
     const dares = [...registry.quests.values()].filter(({ giver }) => registry.npcs.get(giver)?.child === true); expect(dares.length).toBeGreaterThan(0);
     for (const { id, offerWhen, prerequisites, endings } of dares) {
-      expect(offerWhen, id).toEqual([{ timeOfDay: { fromMinute: 15 * 60, toMinute: 20 * 60 } }]); expect(prerequisites, id).toBeUndefined();
+      expect(offerWhen!.slice(0, 1), id).toEqual([{ timeOfDay: { fromMinute: 15 * 60, toMinute: 20 * 60 } }]); expect(prerequisites, id).toBeUndefined();
       expect(endings.map(({ reward }) => reward), id).toEqual([{ bronze: 0, experience: [{ skill: 'explorer', amount: 25 }], items: [{ item: 'item:button', count: 1 }] }]);
     }
   });

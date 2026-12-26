@@ -1,10 +1,11 @@
 {
   "name": "@orchard/sim",
-  "version": "0.61.0",
+  "version": "0.62.0",
   "private": true,
   "type": "module",
   "exports": {
     "./living/freight": "./src/living/freight.ts",
+    "./living/freight-road": "./src/living/freight-road.ts",
     "./living/quiet-greetings": "./src/living/quiet-greetings.ts",
     "./quest-engine": "./src/quest-engine/index.ts",
     ".": "./src/index.ts",

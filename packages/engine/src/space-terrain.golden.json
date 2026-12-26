@@ -2064,6 +2064,48 @@
    "width": 36
   }
  },
+ "static:65491:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:b32e6cfaa823c705de3334e83462f3bb2560c219975f5d0314e95b24b90c8589",
+   "blocked": "sha256:008d44adf516df68d9736422b0d50904f9c2eb12079adf11d6775579ee6ddaf8",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "dirtTerraces": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "elevations": "sha256:25da24c3db39d74ebdb89074ca462fddc12359b68a0ef00518765a8db20fcf9e",
+   "generator": "room_plan",
+   "height": 34,
+   "horseJumpableTerrain": "sha256:af12c5c978f9549b89869c05d1c60ad0b6555cc0788f161d7c094a35f227f057",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:37a6b7d23d7c89e58ef2b496beb40db850d9e2230d3271b1f16fa687376c62f1",
+   "seed": 1234,
+   "spaceId": 65491,
+   "version": 7,
+   "width": 34
+  }
+ },
+ "static:65491:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:b32e6cfaa823c705de3334e83462f3bb2560c219975f5d0314e95b24b90c8589",
+   "blocked": "sha256:008d44adf516df68d9736422b0d50904f9c2eb12079adf11d6775579ee6ddaf8",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "dirtTerraces": "sha256:f5f74a986bec53eb433aa90d281fc954b9dbdb6cad47621138827d6d84126031",
+   "elevations": "sha256:25da24c3db39d74ebdb89074ca462fddc12359b68a0ef00518765a8db20fcf9e",
+   "generator": "room_plan",
+   "height": 34,
+   "horseJumpableTerrain": "sha256:af12c5c978f9549b89869c05d1c60ad0b6555cc0788f161d7c094a35f227f057",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:37a6b7d23d7c89e58ef2b496beb40db850d9e2230d3271b1f16fa687376c62f1",
+   "seed": 1234,
+   "spaceId": 65491,
+   "version": 7,
+   "width": 34
+  }
+ },
  "static:65490:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
