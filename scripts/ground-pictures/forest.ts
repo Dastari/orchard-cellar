@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { MapCellOverride } from '@orchard/sim';
 import type { TerrainPicture, TerrainPictureImage } from '@orchard/sim/terrain-pictures';
-import { WOOD_WAY, readWoodSet, type WoodEdge, type WoodPicture, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
+import { WOOD_COVERED, WOOD_WAY, readWoodSet, type WoodEdge, type WoodPicture, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
 import { withOutline, woodPainter, woodPicture, woodRoofs, woodTiles, type WoodSquare, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
 import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import { squaresToJudge, woodCellChanges } from '../../packages/studio/src/world-chunks/wood-ground.js';
@@ -17,7 +17,7 @@ export type WoodEdges = Readonly<Record<string, readonly WoodEdge[]>>;
 export function woodKinds(terrain: WoodTerrain): readonly string[] {
   const { tiles, wood, unknown } = woodTiles(terrain);
   if (unknown.length > 0) throw new Error(`unknown_forest: ${unknown.join(', ')}`);
-  return [...new Set(tiles.map(([x, y]) => wood(x, y)!))].filter(kind => kind !== WOOD_WAY).sort();
+  return [...new Set(tiles.map(([x, y]) => wood(x, y)!))].filter(kind => kind !== WOOD_WAY && kind !== WOOD_COVERED).sort();
 }
 
 export async function woodSets(kinds: readonly string[]): Promise<Readonly<Record<string, WoodSet>>> {

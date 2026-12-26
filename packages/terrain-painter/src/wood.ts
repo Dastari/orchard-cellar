@@ -23,7 +23,7 @@ export interface WoodSquareInput {
   /** Nobody can walk there anyway: water. The crowns may hang over it. */
   readonly wet?: (x: number, y: number) => boolean;
 }
-export const WOOD_WAY = 'under';
+export const WOOD_WAY = 'under', WOOD_COVERED = 'covered';
 
 /** How far a square reads, in tiles beyond its own: to the left and right, to the north and to the south. */
 export const WOOD_REACH = { side: 16, north: 14, south: 34 } as const;
@@ -39,16 +39,17 @@ function read({ x0, y0, level: askLevel, wood: askWood, wet: askWet = () => fals
   const inside = (x: number, y: number): boolean => x >= left && x < right && y - level(x, y) >= top && y - level(x, y) < bottom;
   const wood = once((x, y) => {
     const name = inside(x, y) ? askWood(x, y) : null;
-    if (name !== null && name !== WOOD_WAY && !KNOWN.has(name)) throw new Error(`unknown_forest:${name}`);
+    if (name !== null && name !== WOOD_WAY && name !== WOOD_COVERED && !KNOWN.has(name)) throw new Error(`unknown_forest:${name}`);
     return name;
   });
   const wet = once((x, y) => inside(x, y) && askWet(x, y));
   for (let y = top; y < bottom + HIGHEST; y += 1) for (let x = left; x < right; x += 1) {
     const name = wood(x, y);
     if (name !== null && !names.has(name)) { names.set(name, names.size + 2); seen.push(-1, ...[...name].map(letter => letter.charCodeAt(0))); }
-    if (name !== null && name !== WOOD_WAY) kinds.add(name);
+    if (name !== null && name !== WOOD_WAY && name !== WOOD_COVERED) kinds.add(name);
     seen.push(level(x, y), name === null ? wet(x, y) ? 1 : 0 : names.get(name)!);
   }
+  if (names.has(WOOD_COVERED)) seen.push(2); // second painting includes the trees at the back
   return kinds.size === 0 ? null : { kinds: [...kinds].sort(), wood, level, wet, name: fnv(seen) };
 }
 
@@ -57,7 +58,7 @@ export const woodSquareKey = (input: WoodSquareInput, version = WOOD_PAINTER_VER
 
 /** Forest tiles beside open ground name their kind; an open tile takes the one of the nearest forest, for the colour of the shade at its edge. */
 function kindNear(wood: Seen['wood'], fallback: string): (x: number, y: number) => string {
-  const own = (x: number, y: number): string | null => { const name = wood(x, y); return name === WOOD_WAY ? null : name; };
+  const own = (x: number, y: number): string | null => { const name = wood(x, y); return name === WOOD_WAY || name === WOOD_COVERED ? null : name; };
   return once((x, y) => {
     const here = own(x, y);
     if (here !== null) return here;
@@ -142,7 +143,10 @@ export function paintWoodSquare(input: WoodSquareInput, sets: Readonly<Record<st
     if (one === undefined) throw new Error(`forest_not_loaded:${kind}`);
     return [kind, one];
   }));
+  const covered = (x: number, y: number) => wood(x, y) === WOOD_COVERED;
+  const open = (x: number, y: number) => wood(x, y) === WOOD_WAY || (wood(x, y) === null && !wet(x, y));
   const painted = woodSquare({
+    covered, entrance: (x, y) => covered(x, y) && (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1)),
     x0: input.x0, y0: input.y0, level, walk: (x, y) => !wet(x, y), set: { sets: pick(sets) }, roof: pick(roofs), kind: kindNear(wood, kinds[0]!),
     tree: (x, y) => { const tile = wood(x, y); return tile !== null && tile !== WOOD_WAY ? 1 : 0; }, under: (x, y) => (wood(x, y) === WOOD_WAY ? 1 : 0),
   });

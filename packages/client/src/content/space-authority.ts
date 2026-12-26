@@ -27,7 +27,7 @@ export function spacePresentationKey(definition: SpaceDefinition | undefined): s
   return [
     definition.spaceId, definition.name, definition.sizeTiles, definition.generator,
     definition.environment, ambient, definition.weather ? 1 : 0, definition.audioBed,
-    definition.ownerOnly === true ? 1 : 0, site, room, definition.residenceExpansionRank ?? 0, definition.residenceArchitectureJson ?? '',
+    definition.ownerOnly === true ? 1 : 0, site, room, definition.caveSeed ?? 0, definition.residenceExpansionRank ?? 0, definition.residenceArchitectureJson ?? '',
   ].join('|');
 }
 

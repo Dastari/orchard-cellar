@@ -4,7 +4,7 @@
  */
 import { TERRAIN_PICTURE_SQUARE } from '@orchard/sim/terrain-pictures';
 import { canonicalCell, mapCellKey, type MapCellOverride, type MapDocumentV3CellOverride } from '@orchard/sim';
-import { WOOD_WAY, type WoodEdge } from '@orchard/terrain-painter/wood';
+import { WOOD_COVERED, WOOD_WAY, type WoodEdge } from '@orchard/terrain-painter/wood';
 import { WOOD_SLOT, woodTiles, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
 import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 
@@ -37,7 +37,9 @@ export function woodCellChanges(cells: Readonly<Record<string, MapCellOverride>>
     for (let y = squareY * size; y < (squareY + 1) * size + HIGHEST; y += 1) for (let x = squareX * size; x < (squareX + 1) * size; x += 1) {
       const row = y - level(x, y);
       if (row < squareY * size || row >= (squareY + 1) * size || x < left || y < top || x >= left + terrain.width || y >= top + terrain.height) continue;
-      const key = mapCellKey(x, y), cell = cells[key] ?? {}, name = wood(x, y), tree = name !== null && name !== WOOD_WAY, quarters = edge.get(key);
+      const key = mapCellKey(x, y), cell = cells[key] ?? {}, name = wood(x, y), tree = name !== null && name !== WOOD_WAY && name !== WOOD_COVERED;
+      const beside = tree && [wood(x - 1, y), wood(x + 1, y), wood(x, y - 1), wood(x, y + 1)].includes(WOOD_COVERED);
+      const quarters = beside || name === WOOD_COVERED ? undefined : edge.get(key);
       const bits = (quarters === undefined ? 0 : parseInt(quarters, 16)) | other(x, y), whole = (tree && quarters === undefined) || bits === 0xffff;
       const solid = whole || bits === 0 ? undefined : bits.toString(16).padStart(4, '0');
       const { collision, collisionReason, parts = [], ...rest } = cell, ours = collisionReason === WOOD_REASON, others = collision === 'force_block' && !ours;

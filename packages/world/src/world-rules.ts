@@ -37,7 +37,7 @@ import {
   residencePlayableTile,
   cellarLadderApproachClear,
   cellarLadderPortal,
-  cellarPlayableTile,
+  cellarCave, cellarRock, farmCaveScenery,
   caveTerrainPlaneCollisionBytes,
   cellarExcavationFootprint,
   terrainPlaneCollisionBytesForElevationGrid,
@@ -106,21 +106,20 @@ const DYNAMIC_EXCAVATION_COLLISION = new WeakMap<CollisionMap, {
   readonly keys: Set<string>;
 }>();
 
-function flatSpaceCollision(sizeTiles: number, medium: MovementMedium, generator: 'flat' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' = 'flat', residenceExpansionRank=0): CollisionMap {
-  const blocked = cellFlagsWhere(sizeTiles * sizeTiles, (index) => {
+function flatSpaceCollision(sizeTiles: number, medium: MovementMedium, generator: 'flat' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' = 'flat', residenceExpansionRank=0, caveSeed?: number): CollisionMap {
+  const cellar = generator === 'cellar' && medium === 'ground';
+  const cave = cellar ? cellarCave(caveSeed) : undefined;
+  // Limit escape searches to actual open ground on new farms. Legacy cellars
+  // keep their original border mask and use only elevation to describe rock.
+  const blocked = cave ? cellarRock(cave) : cellFlagsWhere(sizeTiles * sizeTiles, (index) => {
     if (medium !== 'ground') return true;
     const x = index % sizeTiles;
     const y = Math.floor(index / sizeTiles);
     return generator === 'homestead' ? !homesteadPlayableTile(x, y, sizeTiles)
       : generator === 'residence' || generator === 'marlow_tent' ? !residencePlayableTile(x, y,generator==='residence'?residenceExpansionRank:0)
-      : generator === 'cellar' ? x === 0 || y === 0 || x === sizeTiles - 1 || y === sizeTiles - 1
       : x === 0 || y === 0 || x === sizeTiles - 1 || y === sizeTiles - 1;
   });
-  const elevations = generator === 'cellar' && medium === 'ground'
-    ? Int16Array.from({ length: sizeTiles * sizeTiles }, (_, index) => (
-      cellarPlayableTile(index % sizeTiles, Math.floor(index / sizeTiles)) ? 0 : 1
-    ))
-    : undefined;
+  const elevations = cellar ? new Int16Array(cave ? blocked : cellarRock()) : undefined;
   return {
     width: sizeTiles,
     height: sizeTiles,
@@ -133,7 +132,7 @@ function flatSpaceCollision(sizeTiles: number, medium: MovementMedium, generator
       terrainPlaneBlocked: caveTerrainPlaneCollisionBytes(elevations, sizeTiles, sizeTiles),
     }),
     horseJumpableTerrain: new Uint8Array(blocked.length),
-    obstacles: [],
+    obstacles: cave ? farmCaveScenery(cave).obstacles : [],
   };
 }
 
@@ -159,6 +158,7 @@ export function terrainCollisionForSpace(
     readonly spaceId: number;
     readonly sizeTier?: number | undefined;
     readonly residenceSpaceId?: number | undefined;
+    readonly caveSeed?: number | undefined;
     readonly residenceExpansionRank?: number | undefined;
     readonly residenceArchitectureJson?: string | undefined;
     readonly instanceKind?: string | undefined;
@@ -172,7 +172,7 @@ export function terrainCollisionForSpace(
   homesteadIsland?: HomesteadIslandBiomeSource,
 ): CollisionMap {
   if (instanceRow?.farmLand !== undefined && instanceRow.spaceId === spaceId) return instanceRow.farmLand.collision(medium);
-  const key = `${registry.contentHash}:${spaceId}:${medium}:${instanceRow?.sizeTier ?? 0}:${instanceRow?.seed ?? 0}:${instanceRow?.roomNumber ?? 0}:${instanceRow?.roomKind ?? ''}:${instanceRow?.theme ?? ''}:${instanceRow?.marks ?? '-'}:${instanceRow?.residenceExpansionRank??0}:${instanceRow?.residenceArchitectureJson??''}:${homesteadIsland?.key ?? ''}`;
+  const key = `${registry.contentHash}:${spaceId}:${medium}:${instanceRow?.sizeTier ?? 0}:${instanceRow?.caveSeed ?? 0}:${instanceRow?.seed ?? 0}:${instanceRow?.roomNumber ?? 0}:${instanceRow?.roomKind ?? ''}:${instanceRow?.theme ?? ''}:${instanceRow?.marks ?? '-'}:${instanceRow?.residenceExpansionRank??0}:${instanceRow?.residenceArchitectureJson??''}:${homesteadIsland?.key ?? ''}`;
   const cached = SPACE_TERRAIN_COLLISION.get(key);
   if (cached !== undefined) return cached;
   const definition = runtimeSpaceDefinition(registry, spaceId, instanceRow);
@@ -254,6 +254,7 @@ export function terrainCollisionForSpace(
       medium,
       definition.generator === 'debug_flat' ? 'flat' : definition.generator,
       definition.residenceExpansionRank,
+      definition.caveSeed,
     );
   } else if (definition?.generator === 'land') {
     // Solid until its publication lies over it, as on the island.
@@ -362,6 +363,7 @@ export function createAuthoritySpaceCollisionMap(
     readonly spaceId: number;
     readonly sizeTier?: number | undefined;
     readonly residenceSpaceId?: number | undefined;
+    readonly caveSeed?: number | undefined;
     readonly residenceExpansionRank?: number | undefined;
     readonly residenceArchitectureJson?: string | undefined;
     readonly instanceKind?: string | undefined;

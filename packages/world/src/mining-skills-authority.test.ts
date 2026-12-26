@@ -66,7 +66,7 @@ function fixture(itemKind = 'pickaxe') {
   const noop = () => {};
   const deps = { ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => activeRegistry,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
-    instanceForSpace: () => null, activeSpaceDefinition: () => ({ generator: 'cellar' }),
+    instanceForSpace: () => null, homesteadForSpace: (_ctx: unknown, spaceId: number) => ({ spaceId }), homesteadRoleFor: () => 'owner', activeSpaceDefinition: () => ({ generator: 'cellar' }),
     requireWorldModificationAuthorized: () => { if (!allowed) throw new Error('not_authorized'); },
     cellarTileIsDug: (_ctx: unknown, _space: number, x: number, y: number) => (x === 500 && y === 500 ? opened : true),
     cellarExcavationId: () => 'wall', playerSkillRanks: () => ranks,
