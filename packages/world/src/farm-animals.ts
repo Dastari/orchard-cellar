@@ -1,13 +1,15 @@
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import type { CreatureLivestock } from '@orchard/sim/content/world-definition';
 import {
-  animalGiftsReady, barnDoor, calendarDay, farmLivestock, homeWithRoom, INSIDE_BARN, newFarmAnimal, settleFarmAnimals, stepFarmAnimal, type FarmAnimalState,
+  animalGiftsReady, barnDoor, calendarDay, farmLivestock, homeWithRoom, INSIDE_BARN, newFarmAnimal, settleFarmAnimals, stepFarmAnimal, winterOnFarmDay, type FarmAnimalState,
 } from '@orchard/sim/livestock';
 import { TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from '@orchard/sim/state';
 import type { NpcFacing } from '@orchard/sim/npc';
 
-/** Animals of the farms. A row here is the animal; its row among the walkers of the world is only where it is seen, and is
+/** Animals of the farms. `animalTick` is the calendar they live by (`steadyCalendarAt`): their day is 46 real minutes long.
+ * A row here is the animal; its row among the walkers of the world is only where it is seen, and is
  * made again whenever it is missing. No wildlife profile belongs to it, so nobody can hunt it. */
 export interface FarmAnimalRow extends FarmAnimalState {
   readonly npcId: bigint; readonly spaceId: number; readonly homeId: bigint; readonly species: string; readonly variant: number;
@@ -46,13 +48,13 @@ export const feeders = <Row extends Placed>(registry: ContentRegistry, placed: I
 export interface Housed { readonly animal: FarmAnimalRow; readonly door: Vec2Fixed }
 /** A young animal comes to this barn, or why it cannot. `chance` picks its coat. */
 export function houseAnimal(
-  registry: ContentRegistry, species: string, home: AnimalHome | undefined, onFarm: readonly FarmAnimalRow[], spaceId: number, npcId: bigint, calendarTick: bigint, chance: number,
+  registry: ContentRegistry, species: string, home: AnimalHome | undefined, onFarm: readonly FarmAnimalRow[], spaceId: number, npcId: bigint, animalTick: bigint, chance: number,
 ): Housed | { readonly refusal: 'animal_needs_other_home' | 'animal_home_full' | 'farm_full_of_animals' } {
   const livestock = livestockOf(registry, species), rules = farmLivestock(registry);
   if (livestock === null || rules === null || home === undefined || home.kind !== livestock.home) return { refusal: 'animal_needs_other_home' };
   if (onFarm.length >= rules.mostAnimals) return { refusal: 'farm_full_of_animals' };
   if (homeWithRoom([home], onFarm) === null) return { refusal: 'animal_home_full' };
-  return { door: home.door, animal: { npcId, spaceId, homeId: home.id, species, variant: livestock.variants[chance % livestock.variants.length]!, ...newFarmAnimal(rules, calendarDay(calendarTick)) } };
+  return { door: home.door, animal: { npcId, spaceId, homeId: home.id, species, variant: livestock.variants[chance % livestock.variants.length]!, ...newFarmAnimal(rules, calendarDay(animalTick)) } };
 }
 export const nextFarmAnimalId = (all: Iterable<{ readonly npcId: bigint }>): bigint => {
   let last = FARM_ANIMAL_FIRST_NPC_ID; for (const { npcId } of all) if (npcId > last) last = npcId; return last + 1n;
@@ -72,11 +74,11 @@ export function movedOut(registry: ContentRegistry, homes: readonly AnimalHome[]
 }
 
 /** The days that went by on this farm: care, hunger, and the hay that was eaten from the racks. Only changed rows come back. */
-export function settledFarm<Row extends Placed>(registry: ContentRegistry, onFarm: readonly FarmAnimalRow[], placed: Iterable<Row>, calendarTick: bigint):
+export function settledFarm<Row extends Placed>(registry: ContentRegistry, onFarm: readonly FarmAnimalRow[], placed: Iterable<Row>, animalTick: bigint, lead: CalendarLead = 0n):
 { readonly animals: readonly FarmAnimalRow[]; readonly racks: readonly Row[] } {
-  const rules = farmLivestock(registry), today = calendarDay(calendarTick);
+  const rules = farmLivestock(registry), today = calendarDay(animalTick);
   if (rules === null || !onFarm.some(({ settledDay }) => settledDay < today)) return { animals: [], racks: [] };
-  const racks = feeders(registry, placed), { animals, hayEaten } = settleFarmAnimals(rules, onFarm, racks.reduce((sum, row) => sum + hayIn(row), 0), today);
+  const racks = feeders(registry, placed), { animals, hayEaten } = settleFarmAnimals(rules, onFarm, racks.reduce((sum, row) => sum + hayIn(row), 0), today, winterOnFarmDay(lead));
   let left = hayEaten;
   return { animals, racks: racks.flatMap((row) => {
     const eaten = Math.min(left, hayIn(row)); left -= eaten;
@@ -93,8 +95,8 @@ export function hensOfNest(registry: ContentRegistry, onFarm: readonly FarmAnima
   return [];
 }
 /** Eggs that lie in this nest now. */
-export const eggsInNest = (registry: ContentRegistry, hens: readonly FarmAnimalRow[], calendarTick: bigint): number =>
-  hens.reduce((sum, hen) => sum + animalGiftsReady(livestockOf(registry, hen.species)!, hen, calendarDay(calendarTick)), 0);
+export const eggsInNest = (registry: ContentRegistry, hens: readonly FarmAnimalRow[], animalTick: bigint): number =>
+  hens.reduce((sum, hen) => sum + animalGiftsReady(livestockOf(registry, hen.species)!, hen, calendarDay(animalTick)), 0);
 
 /** One animal, one tick. Null when nothing about it changed. */
 export function walkFarmAnimal<Row extends Walker>(

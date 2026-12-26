@@ -392,7 +392,7 @@ export function resolveEnterpriseResidentTargets(
   registry: ContentRegistry,
   authorityTick: bigint,
   calendarTick: bigint,
-  deps: Pick<EnterpriseAuthorityDeps, 'memberAllowed' | 'homesteadCollision'>,
+  deps: Pick<EnterpriseAuthorityDeps, 'memberAllowed' | 'homesteadCollision'> & { readonly dayMinutes?: number },
 ): (npcId: bigint) => EnterpriseResidentTarget | undefined {
   const spaces = activeEnterpriseSpaces(ctx);
   const targetsByNpc = new Map<bigint, EnterpriseResidentTarget>();
@@ -417,7 +417,7 @@ export function resolveEnterpriseResidentTargets(
     }
     const workshopRow = ctx.db.workshop.spaceId.find(spaceId);
     const works = loadWorkshop({ claim, spaceId, row: workshopRow, machines, tick: authorityTick });
-    const targets = activeEnterpriseTargets(state, works, calendarTick, authorityTick);
+    const targets = activeEnterpriseTargets(state, works, calendarTick, authorityTick, deps.dayMinutes);
     if (!targets.length) continue;
 
     const collision = deps.homesteadCollision(spaceId);
@@ -462,7 +462,7 @@ export function stepWorldEnterprises(
   authorityTick: bigint,
   calendarTick: bigint,
   occupiedSpaces: ReadonlySet<number>,
-  deps: Pick<EnterpriseAuthorityDeps, 'workshopStore' | 'homesteadCollision' | 'topsideCollision'>,
+  deps: Pick<EnterpriseAuthorityDeps, 'workshopStore' | 'homesteadCollision' | 'topsideCollision'> & { readonly dayMinutes?: number },
 ): void {
   const candidateSpaces = new Set<number>();
   for (const worker of ctx.db.workshop_enterprise_worker.iter()) {
@@ -488,6 +488,6 @@ export function stepWorldEnterprises(
       topsideCollision: deps.topsideCollision?.() ?? null,
       works,
     });
-    stepEnterpriseWorld(store, { registry, reader });
+    stepEnterpriseWorld(store, { registry, reader, ...(deps.dayMinutes === undefined ? {} : { dayMinutes: deps.dayMinutes }) });
   }
 }

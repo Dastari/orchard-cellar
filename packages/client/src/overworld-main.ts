@@ -210,10 +210,10 @@ import { LightingQualityState, readLightingQuality, LIGHTING_QUALITY_KEY, type L
 import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
-import { madeItemKinds } from '@orchard/sim/trades';
 import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
+import { KnownRecipesMemo } from './content/known-recipes.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
 import { levelBalance, stepWithStatus, zoneAt, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot, HUNTERS_STRIDE_PERCENT, footPermille, horsePermille, mountedPermille, pacedShip, pathfinderPermille, travelPace } from '@orchard/sim';
 import {
@@ -227,7 +227,8 @@ import { readPlayerNameplates, writePlayerNameplates } from './player-ui-prefere
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { DayLengthLook } from './day-length-look.js';
-import { dayMinutesOf } from '@orchard/sim/calendar-pace';
+import { dayMinutesOf, steadyCalendarAt } from '@orchard/sim/calendar-pace';
+import { questGoalWords } from './quest-hours.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -1417,6 +1418,7 @@ let animatedOpenChestId: bigint | null = null;
 const workbenchCrafting = new WorkbenchCraftingWindow();
 const tradeBench = new WorkbenchCraftingWindow('bench');
 const tradeBenchFacts = new TradeBenchFactsMemo();
+const knownRecipes = new KnownRecipesMemo((words) => setToast(words, 'success', 240));
 let chestAnimationStartedAtMs = 0;
 let closingChestId: bigint | null = null;
 let latestCameraX = 0;
@@ -2483,7 +2485,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
         return `${component.current}/${component.target} ${name}`;
       }).join(', ');
       return {
-        label: objective.label,
+        label: progress.complete ? objective.label : questGoalWords(objective.label, cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n),
         complete: progress.complete,
         ...(progressLabel.length === 0 ? {} : { progress: progressLabel }),
       };
@@ -5327,11 +5329,13 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
 const rowsABoat = (snapshot: OverworldView, id: string | null): boolean => id !== null && [...snapshot.npcs].some(npc => npc.rider?.toHexString() === id && runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat');
 const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
 const calendarTickNow = calendarTickForSnapshot;
+/** Farm animals live by days of 46 real minutes, however long the day of the world is. */
+const animalTickNow = (snapshot: OverworldView): bigint => steadyCalendarAt(cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n);
 /** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
 function wildlifeProfile(snapshot: OverworldView, npcId: bigint): { readonly species: string; readonly variant: number; readonly family?: string; readonly farm?: true } | null {
   const farmAnimal = network.farmAnimal(npcId);
   if (farmAnimal !== undefined) {
-    const picture = farmAnimalPicture(snapshot.content.registry, farmAnimal, calendarTickNow(snapshot));
+    const picture = farmAnimalPicture(snapshot.content.registry, farmAnimal, animalTickNow(snapshot));
     return picture === null ? null : { ...picture, farm: true };
   }
   const profile = snapshot.wildlifeProfiles.get(npcId);
@@ -6004,7 +6008,7 @@ worldInteractions.register('farm-life', snapshot => {
 worldInteractions.register('farm-yard', snapshot => {
   if (predicted === null || localMount(snapshot) !== null || activeSpaceDefinition.generator !== 'homestead') return [];
   return farmYardInteractions({
-    registry: snapshot.content.registry, calendarTick: calendarTickNow(snapshot), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
+    registry: snapshot.content.registry, animalTick: animalTickNow(snapshot), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
     animals: network.farmAnimals(activeSpaceDefinition.spaceId), walkerOf: id => snapshot.npcs.get(id), placeables: snapshot.placeables, held: selectedItemRow(snapshot),
   }, {
     house: (id, success) => showResult(network.houseFarmAnimal(id), success, startPredictedAction('pickup')),
@@ -6018,7 +6022,7 @@ worldInteractions.register('farm-yard', snapshot => {
 worldInteractions.register('farmhand', snapshot => {
   if (predicted === null || localMount(snapshot) !== null || activeSpaceDefinition.generator !== 'homestead') return [];
   return farmhandInteractions({
-    registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
+    registry: snapshot.content.registry, dayMinutes: dayMinutesOf(cropCalendarOffsetForSnapshot(snapshot)), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
     hands: network.farmhands(activeSpaceDefinition.spaceId), walkerOf: id => snapshot.npcs.get(id), placeables: snapshot.placeables,
   }, {
     work: (id, job, success) => showResult(network.giveFarmhandWork(id, job), success, startPredictedAction('pickup')),
@@ -7158,7 +7162,7 @@ function renderFrame(alpha = 1): void {
     closingChestId, chestAnimationStartedAtMs, clientProcessorRuntime, npcDisplay, previousNpcDisplay, renderStarted,
     npcHitFeedback, NPC_HIT_HOP_MS, reducedMotionPreference, questMarkerForNpc, targetableFromVisualBounds,
     farmhands: activeSpaceDefinition.generator === 'homestead' ? network.farmhands(activeSpaceDefinition.spaceId) : [],
-    wildlifeProfile, eggsInNests: activeSpaceDefinition.generator === 'homestead' ? eggsByNest(snapshot.content.registry, network.farmAnimals(activeSpaceDefinition.spaceId), snapshot.placeables, calendarTickNow(snapshot)) : NO_EGGS, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
+    wildlifeProfile, eggsInNests: activeSpaceDefinition.generator === 'homestead' ? eggsByNest(snapshot.content.registry, network.farmAnimals(activeSpaceDefinition.spaceId), snapshot.placeables, animalTickNow(snapshot)) : NO_EGGS, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
     renderedLocal, equippedLightRow, selectedItem, lightPreviewKind, predicted,
     liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations, holding,
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,
@@ -8028,6 +8032,8 @@ function renderFrame(alpha = 1): void {
   })() : null;
   const dangerAt = snapshot.rogueRun !== null || localAuthority === undefined ? null
     : { spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED };
+  const recipesShown = knownRecipes.read({ registry: snapshot.content.registry, identity: snapshot.identityHex, ready: network.gameplayReady,
+    knownRecipes: snapshot.knownRecipes, record: network.madeRecord });
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -8153,8 +8159,8 @@ function renderFrame(alpha = 1): void {
     toastKind,
     skillPointNotice,
     nearbyCraftingStations: nearbyCraftingStations(snapshot),
-    knownRecipeIds: [...snapshot.knownRecipes].map((row) => row.recipeId),
-    madeKinds: madeItemKinds(network.madeRecord),
+    knownRecipeIds: recipesShown.ids,
+    madeKinds: recipesShown.made,
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || dyeVats.modal || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,

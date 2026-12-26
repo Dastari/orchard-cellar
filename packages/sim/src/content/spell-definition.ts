@@ -38,7 +38,7 @@ export const SPELL_KINDS = {
   storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
   /** Fills storm jars. */
   charge: ['jars', 'jarTicks'],
-  /** Lets every crop of a field give one more, once a season. */
+  /** Lets every crop of a field give one more, once a season, or once a night where a day is longer than 46 minutes. */
   moon: ['radiusTiles', 'durationTicks'],
   /** Freezes a path over still fresh water, for whoever walks. */
   ice: ['targets', 'durationTicks'],
