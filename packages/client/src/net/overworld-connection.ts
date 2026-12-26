@@ -1879,6 +1879,7 @@ export class OverworldConnection {
   dyeClothes(slot: string, part: string, dye: string): Promise<void> { return this.reducer((c) => c.reducers.dyeClothes({ slot, part, dye })); }
   climbClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.climbClimbingRope({ rope })); }
   takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
+  get campPitched(): boolean { return this.connection?.db.ownIslandCamp.iter().next().done === false; }
   get hasCamped(): boolean { return (this.connection?.db.ownCampHistory.iter().next().done === false); }
   changeIslandCamp(site: { tileX: number; tileY: number } | null): Promise<void> {
     return this.reducer(c => c.reducers.changeIslandCamp({ pack: !site, tileX: site?.tileX ?? 0, tileY: site?.tileY ?? 0 }));
@@ -2266,7 +2267,7 @@ export class OverworldConnection {
       tables.seaHunt,
       tables.passageRider,
       tables.ownGuilds,
-      tables.ownCampHistory,
+      tables.ownIslandCamp, tables.ownCampHistory,
       tables.ownPlayerStatistics,
       tables.ownPlayerStatisticMilestones,
       tables.ownEquipmentPreferences,

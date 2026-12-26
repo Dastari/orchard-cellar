@@ -25,7 +25,13 @@ export const campBed = (centre: IslandTile, x: number, y: number): boolean =>
 
 /** The whole square, including the empty tiles between the pieces, must be clear. */
 export const PITCH_WORDS = {
-  camp_ground: 'Choose level, dry ground off the road',
+  camp_ground: 'Choose level, dry ground',
+  camp_road: 'Keep the road clear',
+  camp_stairs: 'Keep the stairs clear',
+  camp_door: 'Keep the doorway clear',
+  camp_person: 'Leave room for the people here',
+  camp_board: 'Keep the notice board clear',
+  camp_village: 'Pitch outside the village',
   camp_private_place: 'Keep clear of private land, doors and paths',
   camp_occupied: 'Find five by five clear tiles away from farms and other camps',
   camp_tree: 'A tree would hide your camp. Move into a clearing',
@@ -48,7 +54,13 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
   const { tileX, tileY } = centre;
   const level = ground.level(tileX, tileY);
   if (ground.stairs.some(s => inPitch(centre, s.lowerTileX, s.lowerTileY) || inPitch(centre, s.upperTileX, s.upperTileY))
-    || ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
+  ) return 'camp_stairs';
+  // The first island also has old brown tracks painted straight into the biome.
+  for (let x = tileX - 2; x <= tileX + 2; x++) for (let y = tileY - 2; y <= tileY + 2; y++) {
+    const kind = ground.kind(x, y);
+    if (kind === 'dirt_terrace' || farmLandRule(kind)?.over === 'road') return 'camp_road';
+  }
+  if (ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
   for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 5; y++) {
     if (ground.tree(x, y) !== null && treeOverPitch(centre, x, y)) return 'camp_tree';
   }

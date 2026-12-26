@@ -23316,6 +23316,14 @@ const campServices: CampServices = {
   },
 };
 
+export const ownIslandCamp = spacetimedb.view(
+  { name: 'own_island_camp', public: true }, t.array(island_camp.rowType),
+  ctx => {
+    const pitch = ctx.db.island_camp.identity.find(ctx.sender);
+    return pitch ? [pitch] : [];
+  },
+);
+
 export const ownCampHistory = spacetimedb.view(
   { name: 'own_camp_history', public: true }, t.array(camp_history.rowType),
   ctx => {

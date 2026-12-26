@@ -2,7 +2,7 @@ import { farmLandRule } from '@orchard/sim/farm-land-rules';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { type Identity } from 'spacetimedb';
 import {
-  CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, pitchRefusal, treeOverPitch, runtimeResourceDefinition, inPitch, isCampPiece, isLoan, isPublicTool,
+  CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, pitchRefusal, treeOverPitch, runtimeResourceDefinition, runtimeNpcDefinition, villageBoards, inPitch, isCampPiece, isLoan, isPublicTool,
   activeSurvivalLandmarks, anchorTile, newStationFire, isProtectedPlace, placeAreas, placeContains, type PlaceArea, privateAreasAt, PUBLIC_TOOLS, publicToolId, runtimeLandRules, runtimeObjectFootprintTiles,
   SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapRegion,
 } from '@orchard/sim';
@@ -180,17 +180,21 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   const regions = services.regions(ctx), taken = occupied(ctx, registry, corner, 5);
   const quest = questGround(registry, services.words(ctx));
   const off = farmKeepsOff(registry, ctx.db.space_portal.iter());
-  if (off.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)
-    || [...ctx.db.island_camp.iter()].some(p => Math.abs(p.tileX - tileX) <= 4 && Math.abs(p.tileY - tileY) <= 4)
-  ) throw new SenderError('camp_occupied');
+  if (off.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)) throw new SenderError('camp_door');
+  if (villageBoards(registry).some(({ fields }) => inPitch(centre, fields.tileX, fields.tileY))) throw new SenderError('camp_board');
+  if ([...ctx.db.island_camp.iter()].some(p => Math.abs(p.tileX - tileX) <= 4 && Math.abs(p.tileY - tileY) <= 4)) throw new SenderError('camp_occupied');
   for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 9)) {
+    for (const npc of ctx.db.world_npc.by_chunk.filter([...chunk])) {
+      if (inPitch(centre, Math.floor(npc.x / TILE_SIZE_FIXED), Math.floor(npc.y / TILE_SIZE_FIXED))
+        && runtimeNpcDefinition(registry, npc)) throw new SenderError('camp_person');
+    }
     for (const tree of ctx.db.world_resource.by_chunk.filter([...chunk])) {
       if (!tree.depleted && treeOverPitch(centre, tree.tileX, tree.tileY)
         && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
     }
   }
   const refusal = pitchRefusal(centre, ground, (x, y) =>
-    quest(x, y) || isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) || privateTile(registry, regions, x, y)
+    isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) ? 'camp_village' : quest(x, y) || privateTile(registry, regions, x, y)
       ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
   if (refusal) throw new SenderError(refusal);
   const pitch = ctx.db.island_camp.insert({ id: 0n, identity: ctx.sender, tileX, tileY });

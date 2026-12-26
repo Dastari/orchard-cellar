@@ -2,6 +2,7 @@
  * The island as farm land sees it, read from the published pieces of the map (wiki: Roadmap/Farms From the Land). World and client read the same pieces with
  * this one function, so they make the same farm, and neither needs the generator of the island.
  */
+import { MAP_FEATURE_KINDS } from './map-document.js';
 import type { FarmIsland } from './farm-land.js';
 import { FARM_PLOT, type FarmPlotPlace, type IslandTile, type PlotIsland } from './farm-land-plots.js';
 import type { CellPart } from './map-cell-parts.js';
@@ -57,7 +58,7 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
     const { biomes, elevations, cliffFamilies, solidBlocked } = chunk.arrays;
     for (let y = Math.max(y0, top); y < Math.min(y1, top + WORLD_CHUNK_SIZE, manifest.height); y += 1) for (let x = Math.max(x0, left); x < Math.min(x1, left + WORLD_CHUNK_SIZE, manifest.width); x += 1) {
       const from = (y - top + WORLD_CHUNK_HALO) * WORLD_CHUNK_STRIDE + x - left + WORLD_CHUNK_HALO, i = at(x, y), rock = Number(cliffFamilies?.[from] ?? 0);
-      kinds[i] = SURVIVAL_BIOMES[Number(biomes?.[from] ?? 0)] ?? 'water';
+      kinds[i] = keepTrailsClear && MAP_FEATURE_KINDS[Number(chunk.arrays['features']?.[from])] === 'path' ? 'paving' : SURVIVAL_BIOMES[Number(biomes?.[from] ?? 0)] ?? 'water';
       levels[i] = Number(elevations?.[from] ?? 0);
       cliffs[i] = rock === 0 ? family : families[rock - 1] ?? family;
       fixed[i] = Number(solidBlocked?.[from] ?? 0);

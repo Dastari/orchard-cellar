@@ -59,6 +59,9 @@ describe('working before the first deed', () => {
     const plain: FarmGround = { level: () => 0, kind: () => 'meadow', tree: () => null, stairs: [], places: [] };
     const centre = { tileX: 4, tileY: 3 };
     expect(pitchRefusal(centre, plain, () => null)).toBeNull();
+    for (const road of ['dirt_terrace', 'paving', 'path:green.trodden']) {
+      expect(pitchRefusal(centre, { ...plain, kind: (x, y) => x === 6 && y === 5 ? road : 'meadow' }, () => null)).toBe('camp_road');
+    }
     expect(treeOverPitch(centre, 6, 7)).toBe(true);
     expect(treeOverPitch(centre, 6, 9)).toBe(false);
     expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');

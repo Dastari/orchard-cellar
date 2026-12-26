@@ -5704,7 +5704,7 @@ function targetCampfire(snapshot: OverworldView): TargetCampfire | null {
   );
   if (placed !== null) {
     const definition=placeableObjectDefinition(snapshot.content.registry,placed);
-    const authoredLandmark=runtimeLandmarkCampfirePlans(snapshot.content.registry).some(plan => plan.runtimeId===placed.id
+    const authoredLandmark=isLoan(placed.id) || runtimeLandmarkCampfirePlans(snapshot.content.registry).some(plan => plan.runtimeId===placed.id
       &&plan.objectDefinitionId===definition?.id&&plan.spaceId===placed.spaceId
       &&plan.tileX===placed.tileX&&plan.tileY===placed.tileY);
     return {
@@ -8046,7 +8046,7 @@ function renderFrame(alpha = 1): void {
       || selectedDefinition?.tags.includes('item.farming.compost') === true
       || selectedDefinition?.tags.includes('item.farming.straw') === true
     || selectedFarmToolAction(selectedContentDefinition, selectedPlaceAction) !== null;
-  const selectedPlacePrompt = campSelected ? (campRefusal === null ? '[F] Pitch camp' : PITCH_WORDS[campRefusal])
+  const selectedPlacePrompt = campSelected ? (campRefusal === null ? (network.campPitched ? '[F] Move camp and bring your goods back' : '[F] Pitch camp') : PITCH_WORDS[campRefusal])
     : selectedPlaceIsFarmAction ? null
     : selectedItemLifecyclePrompt(selectedContentDefinition, 'place');
   const selectedRepairPrompt = actionPlaceable !== null
@@ -9798,7 +9798,7 @@ window.addEventListener('keydown', (event) => {
       }
       const reason = campPreview.at(site, predicted.position, source, snapshot, landRegions());
       if (reason) setToast(PITCH_WORDS[reason], 'failure', 90);
-      else showResult(network.changeIslandCamp(site), 'Camp pitched. Face the bedroll to sleep or pack up.');
+      else showResult(network.changeIslandCamp(site), network.campPitched ? 'Camp moved. Your goods come back as room opens in your bag.' : 'Camp pitched. Face the bedroll to sleep or pack up.');
       return;
     }
     if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
