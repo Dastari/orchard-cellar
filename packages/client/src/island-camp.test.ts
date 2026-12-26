@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
+import { bootstrapContentRegistry, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { CampPreview, campBedrollFrame, campPackAction, needsCampHint } from './island-camp.js';
@@ -49,10 +49,19 @@ describe('holding the camp pack', () => {
     const registry = bootstrapContentRegistry(), preview = new CampPreview();
     const soil = new KeyedStore<string, { tileX: number; tileY: number }>();
     const worldItems = new KeyedStore<string, { x: number; y: number }>();
-    const view = { content: { registry }, players: [], soil, worldItems, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
+    const visitor = { spaceId: TOPSIDE_SPACE_ID, identity: { toHexString: () => 'visitor' },
+      x: 478.5 * TILE_SIZE_FIXED, y: 360.5 * TILE_SIZE_FIXED };
+    const view = { content: { registry }, players: [visitor], soil, worldItems, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
     const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
     const source = { manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never;
     const aim = (x = 480) => preview.at({ tileX: 480, tileY: 360 }, { x: x * TILE_SIZE_FIXED, y: 363 * TILE_SIZE_FIXED }, source, view, []);
+    expect(aim()).toBe('camp_player');
+    visitor.y += 3 * TILE_SIZE_FIXED;
+    expect(aim()).toBeNull();
+    visitor.y -= 3 * TILE_SIZE_FIXED;
+    expect(aim()).toBe('camp_player');
+    visitor.y += 3 * TILE_SIZE_FIXED;
+    expect(preview.at({ tileX: 480, tileY: 360 }, { x: 481.5 * TILE_SIZE_FIXED, y: 360.5 * TILE_SIZE_FIXED }, source, view, [])).toBe('camp_step_back');
     expect(aim()).toBeNull();
     soil.set('corner', { tileX: 478, tileY: 362 });
     expect(aim()).toBe('camp_occupied');

@@ -53,12 +53,14 @@ describe('working around solid loans', () => {
     const input = { seats: outdoorSeats(registry.objects.get('object:camp_stump_seat'), stool.tileX, stool.tileY),
       taken: new Set<number>(), bench: boxes[i]!, collision: { ...map, obstacles: boxes.filter((_, j) => j !== i).flat() },
       occupants: [stand(11, 13)] };
-    const sitting = planOutdoorSeating({ ...input, actor: stand(14, 13) });
-    expect(sitting.failure).toBeNull();
-    if (sitting.failure === null) {
-      const rising = planOutdoorSeating({ ...input, actor: sitting.seated });
-      expect(rising.failure).toBeNull();
-      if (rising.failure === null) expect(positionCollides(rising.stand, map)).toBe(false);
+    for (const actor of [stand(14, 13), stand(13, 14)]) {
+      const sitting = planOutdoorSeating({ ...input, actor });
+      expect(sitting.failure).toBeNull();
+      if (sitting.failure === null) {
+        const rising = planOutdoorSeating({ ...input, actor: sitting.seated });
+        expect(rising.failure).toBeNull();
+        if (rising.failure === null) expect(positionCollides(rising.stand, map)).toBe(false);
+      }
     }
   });
   it('tests a whole pitch against water, cliffs and the next pitch, without requiring every side to be open', () => {

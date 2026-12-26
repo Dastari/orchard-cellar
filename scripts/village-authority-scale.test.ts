@@ -3,7 +3,7 @@ import { serialize, deserialize } from 'node:v8';
 import { expect, it, vi } from 'vitest';
 import {
   AUTHORITY_HZ,
-  AUTHORITY_TICKS_PER_DAY, PUBLIC_TOOLS, placedObjectObstacles, publicToolId,
+  AUTHORITY_TICKS_PER_DAY, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, PUBLIC_TOOLS, placedObjectObstacles, publicToolId,
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
@@ -314,10 +314,12 @@ it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
 // The 27 actual loan sites on the island fixture, keyed by permanent slot.
 // Include them in the same obstacle pass that stepWorld uses, even at the doors.
 it('leaves all thirty daily rounds open with every workshop lending tools', () => {
+  const gate = activeSurvivalLandmarks(content, TOPSIDE_SPACE_ID)
+    .find(site => site.id === 'farmer_bob_farm')!.decorations.find(part => part.kind === 'fence_rectangle')!;
   const tools = PUBLIC_TOOLS.map(([slot, name, kind, east, south]) => {
     const door = [...portals.values()].find(row => row.portalKind === name + '_enter')!;
-    const tileX = (name === 'bob_farmhouse' ? 382 : door.fromTileX) + east;
-    const tileY = (name === 'bob_farmhouse' ? 389 : door.fromTileY) + south;
+    const tileX = (name === 'bob_farmhouse' ? gate.gateTileX : door.fromTileX) + east;
+    const tileY = (name === 'bob_farmhouse' ? gate.gateTileY : door.fromTileY) + south;
     return { tileX, tileY, id: publicToolId(slot), kind, definitionId: 'object:' + kind, open: false };
   });
   const boxes = placedObjectObstacles(content, tools);

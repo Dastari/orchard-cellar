@@ -113,11 +113,26 @@ it('allows use and pickup facing the second cell, but rejects other spaces and t
   const ctx = { sender: {}, db: { player_position: { identity: { find: () => position } } } };
   const validate = production('assertBehaviourTargetReach', { ...sim, deckBetween: () => false, SenderError: Error,
     contentRegistry: () => registry, parseDirection: () => 'up' });
-  const target = { kind: 'placeable', snapshot: { entityType: 'object', definitionId: 'object:workbench',
+  const target = { kind: 'placeable', ref: { id: bench.id.toString() }, snapshot: { entityType: 'object', definitionId: 'object:workbench',
     tags: ['station.workbench'], state: {}, tile: { spaceId: '10', x: faced.tileX - 1, y: faced.tileY } } };
   for (const verb of ['use', 'pickup', 'use_with']) expect(() => validate(ctx, target, verb)).not.toThrow();
   target.snapshot.tile.spaceId = '11';
   expect(() => validate(ctx, target, 'pickup')).toThrow('behaviour_target_out_of_range');
   target.snapshot.tile.spaceId = '10'; target.snapshot.tile.x -= 2;
+  expect(() => validate(ctx, target, 'use')).toThrow('behaviour_target_out_of_range');
+});
+
+it('permits a click beside the far end of a public bench and rejects distant or wrong-space use', () => {
+  const loan = { ...bench, id: sim.publicToolId(1), open: false };
+  const position = { x: 12.5 * sim.TILE_SIZE_FIXED, y: 10.875 * sim.TILE_SIZE_FIXED, facing: 'right', spaceId: 10 };
+  const ctx = { sender: {}, db: { player_position: { identity: { find: () => position } }, world_placeable: { id: { find: () => loan } } } };
+  const validate = production('assertBehaviourTargetReach', { ...sim, deckBetween: () => false, SenderError: Error, contentRegistry: () => registry });
+  const target = { kind: 'placeable', ref: { id: loan.id.toString() }, snapshot: { entityType: 'object', definitionId: 'object:workbench',
+    tags: ['station.workbench'], state: {}, tile: { spaceId: '10', x: loan.tileX, y: loan.tileY } } };
+  expect(() => validate(ctx, target, 'use')).not.toThrow();
+  position.spaceId = 11;
+  expect(() => validate(ctx, target, 'use')).toThrow('behaviour_target_out_of_range');
+  position.spaceId = 10;
+  position.x += sim.TILE_SIZE_FIXED;
   expect(() => validate(ctx, target, 'use')).toThrow('behaviour_target_out_of_range');
 });
