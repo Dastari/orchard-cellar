@@ -62,6 +62,20 @@ describe('a deck above the ground', () => {
     }
   });
 
+  it.each([[1, 11], [2, 12], [2, 11]])('%i rows without a parapet: whoever walks over row %i also gets off, at both ends', (high, row) => {
+    const map = ground([{ ...BRIDGE, tileY: 11, rows: Array.from({ length: high }, () => '......'), ends: Array.from({ length: high }, (_, dy) => [{ tileX: 8, tileY: 11 + dy, side: 'w' as const, way: 'level' as const }, { tileX: 13, tileY: 11 + dy, side: 'e' as const, way: 'level' as const }]).flat() }]);
+    for (const [from, way, off] of [[5, 'right', 15], [16, 'left', 6]] as const) {
+      const over = walk(at(from, row), way, 12, map); expect(way === 'right' ? tileOf(over)[0]! >= off : tileOf(over)[0]! <= off, `${way}: stops at ${over.position.x / TILE}`).toBe(true); expect(over).not.toHaveProperty('deck');
+    }
+    // The open side stays no way off: in the middle, at the very end, and on the bank with one foot still over the deck.
+    for (const [x, up] of [[11, true], [13.4, true], [13.55, undefined], [7.45, undefined]] as const) expect(tileOf(walk(at(x, 10 + high, up), 'down', 3, map))[1], `down at ${x}`).toBe(10 + high);
+  });
+
+  it('leaves the bank before a deck its own edge: one stops there as without a deck', () => {
+    const cliff = (x: number, y: number): number => (x < 8 || x > 13) && y <= 11 ? 2 : 0, row: MapDeck = { ...BRIDGE, tileY: 11, rows: ['......'], ends: BRIDGE.ends.filter(({ tileY }) => tileY === 11) };
+    for (const x of [6.9, 14.1]) expect(walk(at(x, 10), 'down', 4, ground([row], cliff)).position, `down at ${x}`).toEqual(walk(at(x, 10), 'down', 4, ground(undefined, cliff)).position);
+  });
+
   it('keeps the banks closed for people below, and the deck closed beside its ends', () => {
     const map = ground([BRIDGE]);
     expect(tileOf(walk(at(11, 11), 'left', 6, map))).toEqual([8, 11]);

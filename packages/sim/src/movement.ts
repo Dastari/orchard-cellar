@@ -280,7 +280,8 @@ function movementCrossesBlockedElevation(
       // The upper side of the foot box too: the shoes end at the back edge of a hill, and at the foot of a wall in every corner.
       if (topTileY !== contactTileY && rise(sampleTileX, contactTileY, topTileY) !== 0
         && !allowed(sampleTileX, topTileY)) violations |= OVER_BACK;
-      if (frontTileY !== contactTileY && rise(sampleTileX, contactTileY, frontTileY) < 0
+      // Where the foot box still hangs over the end of a deck, the rail of the deck stops it and not the low ground beyond (BUG-258).
+      if (frontTileY !== contactTileY && (decks === undefined || deckAt(map, sampleTileX, contactTileY) === undefined) && rise(sampleTileX, contactTileY, frontTileY) < 0
         && !allowed(sampleTileX, frontTileY)) violations |= OVER_FRONT;
     }
     return violations;
