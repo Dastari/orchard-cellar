@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootstrap-registry.js';
-import { parsePrivateAreaDefinition, privateAreaIssues, type PrivateAreaDefinition } from './content/private-area-definition.js';
+import { areaLine, parsePrivateAreaDefinition, privateAreaIssues, type PrivateAreaDefinition } from './content/private-area-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { workHours } from './living/harbour.js';
 import { deckLayer } from './deck.js';
 import type { MapDeck } from './map-decks.js';
-import { areaEdges, areaIsOpen, areaNotice, closedAreasAt, closedDoor, hasPrivateAreas, landAreaEdges, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
+import { areaEdges, areaIsOpen, areaNotice, areaOpensTo, answerTo, closedAreasAt, closedDoor, hasPrivateAreas, landAreaEdges, mayBeThere, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
 import { roomPlanForSpace } from './room-plan-space.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { townLawOf } from './town-law.js';
@@ -13,7 +13,7 @@ import { townLawOf } from './town-law.js';
 const registry = bootstrapContentRegistry(), STORE = registry.spaces.get('space:willow_general_store')!.spaceId, INN = registry.spaces.get('space:willow_inn')!.spaceId;
 const STRANGER: Welcome = { everywhere: false, areas: new Set() }, at = (spaceId: number, tileX: number, tileY: number, deck = false) => ({ spaceId, x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED, deck });
 const names = (areas: readonly PrivateAreaDefinition[]) => areas.map(({ id }) => id.slice('private_area:'.length)), all = [...registry.privateAreas.values()];
-const written = (more: object = {}) => ({ id: 'private_area:wall', kind: 'private_area', schemaVersion: 1, name: 'the wall', places: [{ region: 'castle-wall' }], open: [], belongs: [], minds: 'guards', leave: [], out: { tileX: 1, tileY: 2 }, ...more });
+const written = (more: object = {}) => ({ id: 'private_area:wall', kind: 'private_area', schemaVersion: 1, name: 'the wall', places: [{ region: 'castle-wall' }], open: [], belongs: [], minds: 'guards', out: { tileX: 1, tileY: 2 }, ...more });
 const withAreas = (...areas: readonly object[]): ContentRegistry => ({ ...registry, privateAreas: new Map(areas.map(area => { const parsed = parsePrivateAreaDefinition(area); return [parsed.id, parsed]; })) });
 
 describe('where one may be', () => {
@@ -41,6 +41,39 @@ describe('where one may be', () => {
     // What has to be counted is what the oven counts.
     expect(registry.recipes.get('recipe:bread')).toMatchObject({ output: { item: 'item:bread' } });
   });
+  it('is open to one player and closed to another, as the two lists say, and the block list wins', () => {
+    const member = { guild: { id: 'guild:masons', rankAtLeast: 'journeyman' } }, gone = { guild: { id: 'guild:masons', membership: 'expelled' } };
+    const hall = withAreas(written({ belongs: ['npc:willow_smith'], allow: [member, { questState: { quest: 'quest:a', state: 'active' } }], block: [gone, { owesTown: true }] }));
+    const guest = (more: object, facts: object = {}) => ({ everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0, ...facts }) as never, ...more });
+    const may = (more: object, facts?: object) => { const area = [...hall.privateAreas.values()][0]!; return mayBeThere(area, 12, welcomeTo(hall, guest(more, facts))); };
+    const rank = (membership: string, ranks: boolean) => ({ guildMembership: () => membership, guildRankAtLeast: () => ranks });
+    expect(may({})).toBe(false); expect(may({}, rank('member', false))).toBe(false); expect(may({}, rank('member', true))).toBe(true); expect(may({}, { questState: () => 'active' })).toBe(true);
+    expect(may({ owesTown: true }, rank('member', true))).toBe(false); expect(may({}, { ...rank('expelled', false), questState: () => 'active' })).toBe(false);
+    const smith = BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId!); expect(may({ business: new Set([smith]) })).toBe(true); expect(may({ business: new Set([smith]), owesTown: true }), 'a quest sends them').toBe(true);
+    expect(may({ owesTown: true, everywhere: true }), 'in a scene').toBe(true); expect(may({ newcomer: true })).toBe(true);
+  });
+  it('may be open all day to everybody but the blocked', () => {
+    const inn = withAreas(written({ open: [{ from: 0, to: 24 }], block: [{ owesTown: true }] })), area = [...inn.privateAreas.values()][0]!;
+    for (const hour of [0, 12, 23]) { expect(mayBeThere(area, hour, STRANGER)).toBe(true); expect(mayBeThere(area, hour, { ...STRANGER, blocked: new Set([area.id]) })).toBe(false); }
+    expect(() => parsePrivateAreaDefinition(written({ open: [{ from: 0, to: 24 }] }))).toThrow(/block/u);
+  });
+  it('is behind a red line for a stranger, and behind a yellow one for whoever is new or sent there', () => {
+    const den = withAreas(written({ answer: 'strike', belongs: ['npc:willow_smith'] })), area = [...den.privateAreas.values()][0]!, smith = BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId!);
+    const who = (more: object) => welcomeTo(den, { everywhere: false, business: new Set(), facts: () => ({}) as never, ...more });
+    expect(answerTo(area, who({}))).toBe('strike'); expect(mayBeThere(area, 12, who({}))).toBe(false);
+    expect(answerTo(area, who({ newcomer: true }))).toBe('throw_out'); expect(mayBeThere(area, 12, who({ newcomer: true })), 'only a yellow line is open to somebody new').toBe(false);
+    expect(answerTo(area, who({ business: new Set([smith]) }))).toBe('throw_out');
+    expect(areaLine('strike')).toBe('red'); expect(areaLine('throw_out')).toBe('yellow'); expect(areaLine('guard')).toBe('yellow');
+  });
+  it('knows of somebody without a witness only where one comes in through a door', () => {
+    const mark = (places: readonly object[]) => () => parsePrivateAreaDefinition(written({ places, belongs: ['npc:willow_smith'], withoutWitness: true }));
+    expect(mark([{ space: 'space:willow_smith' }])().withoutWitness).toBe(true);
+    for (const place of [{ region: 'yard' }, { land: [[5, 3, 4]] }, { space: 'space:willow_smith', room: 'smith' }, { space: 'space:willow_smith', area: 'corner' }]) expect(mark([place]), JSON.stringify(place)).toThrow(/door/u);
+    expect(() => parsePrivateAreaDefinition(written({ places: [{ space: 'space:willow_smith' }], withoutWitness: true }))).toThrow(/know/u);
+    const cell = { id: 'space:cell', kind: 'space', portals: [{ fromSpace: 'space:cell', toSpace: 'space:island' }] }, issues = (space: object) => privateAreaIssues([space as never, mark([{ space: 'space:cell' }])()]).map(({ path }) => path);
+    expect(issues(cell)).toContain('withoutWitness'); expect(issues({ ...cell, portals: [...cell.portals, { fromSpace: 'space:island', toSpace: 'space:cell' }] })).not.toContain('withoutWitness');
+    expect(all.filter(({ withoutWitness, answer }) => withoutWitness === true || answer === 'strike'), 'the owner chooses each of them').toEqual([]);
+  });
   it('needs a real step over the line', () => {
     const line = 180 / 16, near = (pixels: number) => ({ spaceId: STORE, x: 20 * TILE_SIZE_FIXED, y: Math.round((line + pixels / 16) * TILE_SIZE_FIXED) });
     expect(privateAreasAt(registry, [], near(2)).length).toBe(1); expect(privateAreasAt(registry, [], near(6)).length).toBe(2);
@@ -50,11 +83,21 @@ describe('where one may be', () => {
     expect(hasPrivateAreas(wall, 0)).toBe(true); expect(hasPrivateAreas(registry, 0)).toBe(false);
     expect(privateAreasAt(wall, up, at(0, 4, 5, true)).length).toBe(1); expect(privateAreasAt(wall, up, at(0, 4, 5))).toEqual([]); expect(privateAreasAt(wall, up, at(0, 8, 5, true))).toEqual([]);
   });
+  it('may have its tiles in the row itself, so that the place and its rule go live as one', () => {
+    const yard = withAreas(written({ places: [{ land: [[5, 3, 4, 7, 8], [6, 3, 8]] }, { land: [[5, 5, 6]], deck: true }] })), there = (x: number, y: number, deck = false) => privateAreasAt(yard, [], at(0, x, y, deck)).length;
+    expect(hasPrivateAreas(yard, 0)).toBe(true); expect([there(3, 5), there(5, 5), there(7, 5), there(5, 6), there(9, 6)]).toEqual([1, 0, 1, 1, 0]); expect([there(5, 5, true), there(3, 5, true)]).toEqual([1, 0]);
+    expect(privateAreasAt(yard, [], at(STORE, 3, 5)).map(({ id }) => id)).not.toContain('private_area:wall');
+    for (const place of [{ land: [] }, { land: [[5, 4, 3]] }, { land: [[5, 3, 4]], deck: false }, { deck: true }, { land: [[5, 3, 4]], region: 'yard' }]) expect(() => parsePrivateAreaDefinition(written({ places: [place] })), JSON.stringify(place)).toThrow();
+    expect(privateAreaIssues([parsePrivateAreaDefinition(written({ places: [{ land: [[5, 3, 4]] }], out: undefined }))]).map(({ path }) => path)).toEqual(['out']);
+  });
+  it('closes past midnight with one entry', () => { const { open } = parsePrivateAreaDefinition(written({ open: [{ from: 7, to: 1 }] })); expect([0, 1, 6, 7, 23].map(hour => areaIsOpen({ open }, hour))).toEqual([true, false, false, true, true]); });
   it('is open whenever its people work, so that nobody stands at a closed counter', () => {
     for (const area of all) if (area.open.length > 0) for (const npc of area.belongs) { const { from, to } = workHours(registry, registry.npcs.get(npc)!); for (let hour = Math.ceil(from); hour < to; hour += 1) expect(areaIsOpen(area, hour), `${area.id} at ${hour}`).toBe(true); }
   });
   it('is said in the same words everywhere', () => {
-    expect(areaNotice({ open: [{ from: 7, to: 21 }], minds: 'own' }, 23)).toBe('Closed, opens at 7'); expect(areaNotice({ open: [], minds: 'own' }, 12)).toBe('Private'); expect(areaNotice({ open: [], minds: 'guards' }, 12)).toBe('Guards only');
+    const said = (open: PrivateAreaDefinition['open'], minds: PrivateAreaDefinition['minds'], hour: number, blocked = new Set<string>()) => areaNotice({ minds }, areaOpensTo({ id: 'private_area:a', open }, hour, { blocked }));
+    expect(said([{ from: 7, to: 21 }], 'own', 23)).toBe('Closed, opens at 7'); expect(said([], 'own', 12)).toBe('Private'); expect(said([], 'guards', 12)).toBe('Guards only');
+    expect(said([{ from: 7, to: 21 }], 'own', 23, new Set(['private_area:a']))).toBe('Private');
   });
   it('shows a closed door from outside only to whom it is closed', () => {
     expect(closedDoor(registry, STORE, 23, STRANGER)?.id).toBe('private_area:harbour_provisions'); expect(closedDoor(registry, STORE, 12, STRANGER)).toBeNull(); expect(closedDoor(registry, INN, 23, STRANGER)).toBeNull();
@@ -63,7 +106,7 @@ describe('where one may be', () => {
   it('is opened by somebody who waits there, or by what the area itself asks for', () => {
     const tavi = BigInt(registry.npcs.get('npc:willow_storekeeper')!.runtimeId), facts = () => ({ statistic: () => 0n, itemCount: () => 0, questState: () => 'active' }) as never;
     expect([...welcomeTo(registry, { everywhere: false, business: new Set([tavi]), facts }).areas]).toEqual(['private_area:harbour_provisions', 'private_area:harbour_provisions_rooms']);
-    const asks = withAreas(written({ leave: [{ questState: { quest: 'quest:any_errand', state: 'active' } }] }));
+    const asks = withAreas(written({ allow: [{ questState: { quest: 'quest:any_errand', state: 'active' } }] }));
     expect(welcomeTo(asks, { everywhere: false, business: new Set(), facts }).areas.size).toBe(1);
   });
 });
@@ -98,7 +141,7 @@ describe('nobody is ever caught', () => {
 });
 
 describe('what happens there', () => {
-  const rule: TrespassRule = { askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10 }, now = (tick: number, more: Partial<TrespassNow> = {}): TrespassNow => ({ tick: BigInt(tick), rate: 20, area: 'private_area:a', spared: false, seen: false, sought: false, ...more });
+  const rule: TrespassRule = { askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10 }, now = (tick: number, more: Partial<TrespassNow> = {}): TrespassNow => ({ tick: BigInt(tick), rate: 20, area: 'private_area:a', spared: false, seen: false, answer: 'guard', sought: false, ...more });
   const asked = (more: Partial<Trespass> = {}): Trespass => ({ area: 'private_area:a', stage: 'asked', sinceTick: 0n, dueTick: 400n, asked: 1, ...more });
   it('says nothing twice while there is time to go', () => { expect(stepTrespass(rule, asked(), now(399, { seen: true }))).toEqual({ row: asked() }); expect(stepTrespass(rule, asked(), now(400, { seen: true }))).toMatchObject({ row: { asked: 2, dueTick: 600n }, says: 'leave' }); });
   it('gives the last seconds of a word whether or not somebody looks at the very moment they are over', () => {
@@ -107,6 +150,13 @@ describe('what happens there', () => {
     expect(stepTrespass(rule, unseen, now(461, { seen: true }))).toMatchObject({ row: { stage: 'asked', asked: 2 }, says: 'leave' });
   });
   it('counts one time and not two for somebody who goes from one closed area into the next', () => expect(stepTrespass(rule, asked(), now(100, { area: 'private_area:b', seen: true })).row).toMatchObject({ area: 'private_area:b', asked: 1, stage: 'asked' }));
+  it('ends in the answer of the place: a guard, its own people, or an attack without a word before it', () => {
+    const last = asked({ asked: 2, dueTick: 100n, stage: 'unseen' }), says = (answer: TrespassNow['answer'], before: Trespass | null = last) => { const { row, says } = stepTrespass(rule, before, now(500, { seen: true, answer })); return [row?.stage, says]; };
+    expect(says('guard')).toEqual(['called', 'intruder']); expect(says('throw_out')).toEqual(['thrown', 'throwOut']); expect(says('strike')).toEqual(['struck', 'strike']);
+    expect(says('throw_out', null)).toEqual(['asked', 'leave']); expect(says('strike', null)).toEqual(['struck', 'strike']);
+    expect(stepTrespass(rule, null, now(500, { answer: 'strike' })).row?.stage, 'nobody has seen them').toBe('unseen'); expect(stepTrespass(rule, null, now(500, { answer: 'strike', spared: true, seen: true })).row?.stage).toBe('closing');
+    for (const stage of ['thrown', 'struck'] as const) { expect(stepTrespass(rule, { ...last, stage }, now(600, { sought: true, seen: true })).row?.stage).toBe(stage); expect(stepTrespass(rule, { ...last, stage }, now(600)).row?.stage).toBe('unseen'); }
+  });
   it('starts again after it was forgotten', () => { const left = asked({ stage: 'left', dueTick: 500n, asked: 2 }); expect(stepTrespass(rule, left, now(499, { seen: true })).says).toBe('intruder'); expect(stepTrespass(rule, left, now(500, { seen: true }))).toMatchObject({ says: 'leave', row: { asked: 1 } }); });
   it('is what the law of the town says', () => expect(townLawOf(registry)!.trespass).toMatchObject({ askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10 }));
 });

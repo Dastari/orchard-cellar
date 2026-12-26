@@ -58,7 +58,7 @@ export function lifeFrame({ activity, work, facing, moving, clock }: LifeMoment,
   if (activity === 'sleep') return { right: 0, lower: 6, wears: 'night', motion: { ...base, task: 'lie' } };
   if (activity === 'sit' || activity === 'eat') return { right: 0, lower: 8, wears: 'bare', motion: { ...base, facing: facing === 'up' ? 'down' : facing, task: 'sit' } };
   if (activity === 'talk') { const hand = at(TALK, clock); return { ...still, wears: 'bare', motion: hand === R ? base : { ...base, cast: { gesture: hand === 2 ? 'call' : 'thrust', released: true } } }; }
-  if (activity === 'work' && work !== undefined) return { ...still, wears: work === 'feed' ? 'bare' : 'work', motion: workMotion(work, base, clock, blow, shoots) };
+  if ((activity === 'work' || activity === 'working') && work !== undefined) return { ...still, wears: work === 'feed' ? 'bare' : 'work', motion: workMotion(work, base, clock, blow, shoots) };
   return { ...still, motion: base, wears: 'own' };
 }
 
@@ -76,6 +76,8 @@ function wornFor(definition: NpcContentDefinition, outfit: NpcOutfitContentDefin
 /** Null for everybody who is not of this kind: the villagers have drawings of their own. */
 export function personLife(definition: NpcContentDefinition | null, moment: Omit<LifeMoment, 'work'>, wardrobe: Wardrobe | undefined = wardrobeArt.wardrobe): { readonly look: WardrobeLook; readonly frame: LifeFrame } | null {
   if (definition?.outfit === undefined || (definition.rounds === undefined && definition.work === undefined)) return null;
+  // Whoever lives in a house (`day`) eats, sits and sleeps as the villagers do. Only their work is a loop of poses.
+  if (definition.rounds === undefined && definition.day !== undefined && moment.activity !== 'working') return null;
   const worn = wornFor(definition, definition.outfit), design = worn.work.held?.design, carry = design === undefined ? undefined : wardrobe?.held[design]?.carry;
   const frame = lifeFrame({ ...moment, work: definition.work?.act }, weaponSwing(worn.work, wardrobe), carry === 'bow' || carry === 'crossbow');
   return { look: worn[frame.wears], frame };

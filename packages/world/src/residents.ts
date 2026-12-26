@@ -765,7 +765,8 @@ export function tickResidents(
     const paused =
       (!islandAvailable && npc.spaceId === 0) ||
       [...ctx.db.active_dialogue.by_npc.filter(plan.id)].length > 0 ||
-      npc.rider !== undefined;
+      npc.rider !== undefined ||
+      hooks.taken?.(plan.id) === true;
     const elapsed = old?.npcId === plan.id ? Number(authority - old.lastTick) : 1;
     if (elapsed <= 0) continue;
     const time = Number(calendar % BigInt(day));
