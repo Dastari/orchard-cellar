@@ -3924,7 +3924,6 @@ function update(): void {
       tick, running: lastSprinting, ridesHorse: ride !== null && runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'horse', picksLock: (network.ownTownLock()?.lock ?? '') !== '', raining: weather.raining,
       ground: biomeGround(activeSpaceDefinition.environment === 'outdoor' ? terrainBiomeAt(terrain, tileX, tileY) : null),
       casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
-      shoutedTick: [...snapshot.worldSpeech].find(({ kind, speaker, speakerNpcId }) => kind === 'shout' && speakerNpcId === undefined && speaker.toHexString() === snapshot.identityHex)?.createdTick,
       threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
     }, performance.now());
     othersHeard.observe(otherPlayers(snapshot), {
@@ -8558,11 +8557,11 @@ function renderFrame(alpha = 1): void {
   const eye = worldHudHidden || ownRow === undefined ? null : ownSign(ownRow, ownHeard, () => carriedInstruments(snapshot).smokedGlass);
   const eyeAt = eye === null ? undefined : renderedPlayerAnchors.get(snapshot.identityHex!);
   if (eye !== null && eyeAt !== undefined && art.itemIcons[eye.icon] !== undefined) feedbackEntries.push({ id: 'watch:own', kind: 'quest', artwork: art.itemIcons[eye.icon]!, label: eye.label, waves: eye.waves,
-    x: anchorOffsetX(eyeAt.x) * worldZoom / uiScale, y: (anchorOffsetY(eyeAt.y) - 36) * worldZoom / uiScale });
+    x: anchorOffsetX(eyeAt.x) * worldZoom / uiScale, y: (anchorOffsetY(eyeAt.y) - 33) * worldZoom / uiScale });
   // What lies under the coat, for its owner only, beside the eye.
   const under = worldHudHidden || ownRow?.low !== true ? 0 : network.ownTownLaw()?.carriedGoods.length ?? 0, underAt = under === 0 ? undefined : renderedPlayerAnchors.get(snapshot.identityHex!);
   if (underAt !== undefined && art.itemIcons['stolen_mark'] !== undefined) feedbackEntries.push({ id: 'town:own', kind: 'quest', artwork: art.itemIcons['stolen_mark'], label: `${under} under your coat`,
-    x: (anchorOffsetX(underAt.x) + (eye === null ? 0 : 31)) * worldZoom / uiScale, y: (anchorOffsetY(underAt.y) - 36) * worldZoom / uiScale });
+    x: (anchorOffsetX(underAt.x) + (eye === null ? 0 : 31)) * worldZoom / uiScale, y: (anchorOffsetY(underAt.y) - 33) * worldZoom / uiScale });
   // Those that have words say them; the marks stay for everybody who does not read them.
   const callsOf = (id: bigint) => { const kind = snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind; return [...snapshot.content.registry.enemies.values()].find(({ runtimeKind }) => runtimeKind === kind)?.calls; };
   if (!worldHudHidden) for (const call of watchCalls.observe(watchers, seenMarks, callsOf, feedbackNow)) {
