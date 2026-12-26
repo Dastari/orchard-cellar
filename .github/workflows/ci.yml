@@ -41,6 +41,8 @@ jobs:
       - run: npm run content:validate
       - run: npm run build -w @orchard/world
       - run: scripts/check-world-bindings.sh
+      # Three players in an empty world: what does one of them receive?
+      - run: npm run world:client-receives
       - run: npm run typecheck:parallel
       # The scripts of releases and trials: a fault in them stops a release.
       - run: npm run world:release:typecheck
