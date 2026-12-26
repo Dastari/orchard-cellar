@@ -1,26 +1,26 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "3be3157e",
-  "definitionCount": 5508,
+  "contentHash": "649e0b61",
+  "definitionCount": 5630,
   "kindCounts": {
     "item": 1573,
     "recipe": 1141,
     "process": 134,
     "shop": 26,
     "tileset": 22,
-    "object": 1516,
+    "object": 1607,
     "frame": 12,
     "loot": 77,
-    "npc": 63,
-    "dialogue": 56,
+    "npc": 64,
+    "dialogue": 57,
     "quest": 35,
     "balance": 116,
     "progression": 1,
     "crop": 32,
     "creature": 18,
     "spawn": 16,
-    "space": 45,
+    "space": 53,
     "skill_tree": 5,
     "effect": 97,
     "statistic": 94,
@@ -42,6 +42,6 @@
     "guild": 1,
     "weapon_kind": 22,
     "town_law": 1,
-    "private_area": 32
+    "private_area": 53
   }
 }

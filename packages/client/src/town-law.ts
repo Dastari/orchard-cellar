@@ -57,7 +57,7 @@ export function guardModel(law: TownLawDefinition, record: TownRecord, view: Tow
   const back = cost('give_back'), pay = cost('pay'), sit = Math.round(law.settle.sitSeconds / 60);
   return { title: guard, words: `You have something that is not yours: ${listed(things.map(({ name }) => name))}. It goes back. How do we settle this?`,
     rows: [
-      { id: 'give_back', name: 'Give it back', note: `${back === 'free' ? 'Free' : back}. The owner asks more of you for an hour.`, actions: [{ id: 'choose', label: 'Give', says: `Give it back for ${back}`, tone: 'success' }] },
+      { id: 'give_back', name: 'Give it back', note: `${back === 'free' ? 'Free' : back}. The owner asks more of you for one real hour.`, actions: [{ id: 'choose', label: 'Give', says: `Give it back for ${back}`, tone: 'success' }] },
       { id: 'pay', name: 'Pay for the trouble', note: `${pay === 'free' ? 'Free' : pay}. Then it is forgotten.`, actions: [{ id: 'choose', label: 'Pay', says: `Pay ${pay}` }] },
       { id: 'sit', name: 'Sit it out', note: `Free. ${sit} minutes in the watch room, then it is forgotten.`, actions: [{ id: 'choose', label: 'Sit', says: `Sit for ${sit} minutes` }] },
     ], notice: `If you say nothing, the things go back and it costs nothing. ${seconds(record.soughtDueTick, view.tick)} s` };

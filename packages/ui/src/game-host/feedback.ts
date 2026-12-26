@@ -9,7 +9,7 @@ import { paintUiDarkFrame } from '../kit/components/feedback-game.js';
 import { paintUiSkin } from '../kit/components/art.js';
 import { UI_ITEM_INKS, UI_TEXT_METRICS } from '../kit/tokens.js';
 import { uiMeter } from '../kit/components/meter.js';
-import { uiPrivateNote } from '../kit/components/private-sign.js';
+import { uiPrivateNote, type UiPrivateNoteModel } from '../kit/components/private-sign.js';
 import { uiNameplates, type UiNameplateLabel } from '../kit/components/nameplates.js';
 import { uiText, uiTextLines } from '../kit/components/text.js';
 import { uiFlex } from '../kit/components/layout.js';
@@ -25,8 +25,8 @@ import type { UiTone } from '../kit/tokens.js';
 export interface GameFeedbackLabel {
   /** Plain text only. Equipment details may contain newlines. */
   readonly text: string;
-  /** Only for the prompt: a line about the place and not about a key, with the palm. It may stand alone. */
-  readonly note?: string;
+  /** Only for the prompt: a line about the place and not about a key, with its mark. It may stand alone. */
+  readonly note?: UiPrivateNoteModel;
   /** Bottom-center in the safe-area logical viewport. */
   readonly anchor: UiPoint;
   readonly tone?: UiTone;
@@ -247,7 +247,7 @@ function feedbackLabel(kind: string) {
   text = textNode();
   // Tooltips title their first line in gold like the item tooltip; the rest reads in the body ink.
   const detailNode = () => uiText('', { id: `game.feedback.${kind}.detail`, wrap: true, align: 'left', layout: { width: 'grow', visible: false } }).setProps({ ink: UI_ITEM_INKS.body });
-  let detail = detailNode(), note = kind === 'prompt' ? uiPrivateNote(() => model?.note ?? '', 'game.feedback.prompt.note') : null;
+  let detail = detailNode(), note = kind === 'prompt' ? uiPrivateNote(() => model?.note, 'game.feedback.prompt.note') : null;
   let glyph: UiElement | null = null;
   const makeFrame = () => {
     const look = style();
@@ -311,7 +311,7 @@ function feedbackLabel(kind: string) {
   return Object.assign(element, { bounds: () => frame.visible ? frame.rect : null, top: () => top,
     standOn(next: { top(): number | null } | null) { support = next; }, update(next: GameFeedbackLabel | null) {
     const nextTone = next?.tone ?? 'primary';
-    if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); if (note !== null) note = uiPrivateNote(() => model?.note ?? '', 'game.feedback.prompt.note'); frame = makeFrame(); element.append(frame); }
+    if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); if (note !== null) note = uiPrivateNote(() => model?.note, 'game.feedback.prompt.note'); frame = makeFrame(); element.append(frame); }
     model = next; element.invalidate();
   } });
 }

@@ -45,7 +45,7 @@ export class RulesScreen implements ContentPage {
   get writable(): boolean { return this.mayChange(this.#kind); }
   /** The items and the people hear of the world on their own pages. */
   live(): void { const { rules } = this, view = this.app.controller.liveAdapter()?.view(); if (rules && view) { const head = itemsHeadFromConnection(view); if (head) rules.model.receiveHead(head); rules.model.receiveHistory(itemsHistoryFromConnection(view)); rules.follow(); } this.goLive.arrived(); }
-  opens(diff: DefinitionDiff): (() => void) | null { const kind = diff.definitionKind as SupportedContentKind, own = OWN_PAGE[kind]; return ruleGroupOf(kind) ? () => this.show(diff.id) : own === undefined ? null : () => { const { app } = this; if (kind === 'item' || kind === 'recipe') app.items.opens(diff)?.(); else app.talk.opens(diff)?.(); app.go(own); }; }
+  opens(diff: DefinitionDiff): (() => void) | null { const kind = diff.definitionKind as SupportedContentKind, own = OWN_PAGE[kind]; return ruleGroupOf(kind) ? () => this.show(diff.id) : own === undefined ? null : () => { const { app } = this; if (kind === 'item' || kind === 'recipe') app.items.opens(diff)?.(); else if (own === 'rooms') { app.roomEditor.opens(diff)?.(); return; } else app.talk.opens(diff)?.(); app.go(own); }; }
   unready(): ReturnType<NonNullable<ContentPage['unready']>> { return ruleDraftOf(this.#kind) === 'people' ? this.app.quests.unready().map(entry => ({ ...entry, show: () => { entry.show(); this.app.go('quests'); } })) : []; }
 
   // ---------- around it ----------
@@ -187,7 +187,7 @@ export class RulesScreen implements ContentPage {
   /** Opens the page of any definition, here or on the page that is its own. */
   reach(id: string): boolean {
     const kind = id.slice(0, id.indexOf(':')) as SupportedContentKind, own = OWN_PAGE[kind], { app } = this; if (!own) return this.show(id);
-    if (kind === 'recipe') { const recipe = app.items.session?.definitions.get(id); if (recipe?.kind !== 'recipe') return false; app.items.show(recipe.output.item, 'recipe'); } else if (own === 'items') app.items.show(id); else if (own === 'people') app.people.show(id); else if (own === 'talk') app.talk.showTalk(id); else app.quests.show(id);
+    if (kind === 'recipe') { const recipe = app.items.session?.definitions.get(id); if (recipe?.kind !== 'recipe') return false; app.items.show(recipe.output.item, 'recipe'); } else if (own === 'items') app.items.show(id); else if (own === 'rooms') { app.roomEditor.showPrivate(id); return true; } else if (own === 'people') app.people.show(id); else if (own === 'talk') app.talk.showTalk(id); else app.quests.show(id);
     app.go(own); return true;
   }
 

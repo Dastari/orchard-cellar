@@ -77,7 +77,8 @@ describe('a boat below a bridge', () => {
 
 describe('residents and a deck', () => {
   it('cross on it from end to end, and pass below it', () => {
-    const over = follow(ground(), at(5, 12), at(16, 12))!, under = follow(ground(), at(10, 18), at(10, 5))!;
+    const river = ground(); for (let y = 0; y < SIZE; y += 1) river.blocked[y * SIZE + 10] = 1;
+    const over = follow(river, at(5, 12), at(16, 12))!, under = follow(ground(), at(10, 18), at(10, 5))!;
     expect(over.tiles.filter(tile => tile.endsWith('^')).length).toBeGreaterThanOrEqual(6); expect(over.end).toMatchObject({ x: at(16, 12).x, deck: false });
     expect(under.tiles).toContain('10,12'); expect(under.tiles.filter(tile => tile.endsWith('^'))).toEqual([]);
   });
@@ -86,6 +87,15 @@ describe('residents and a deck', () => {
     const goal = at(11, 12, true), up = follow(ground(), at(5, 12), goal)!;
     expect(up.end).toEqual({ x: goal.x, y: goal.y, deck: true });
     expect(follow(ground(), at(5, 14), at(11, 12))!.end).toEqual({ x: goal.x, y: goal.y, deck: false });
+  });
+
+  it('do not climb a wall on the way from street to street, though over it is nearer', () => {
+    // A wall across the whole land with a gate far to the side, and a stair right where one stands.
+    const wall: MapDeck = { id: 'wall', tileX: 2, tileY: 11, height: 4, rows: ['.'.repeat(20)], ends: [{ tileX: 6, tileY: 11, side: 's', way: 'stairs' }, { tileX: 6, tileY: 11, side: 'n', way: 'stairs' }] };
+    const map = ground([wall]); for (let x = 0; x < SIZE; x += 1) if (x !== 16) map.blocked[11 * SIZE + x] = 1;
+    const way = follow(map, at(6, 13), at(6, 9))!; expect(way.end).toEqual({ x: at(6, 9).x, y: at(6, 9).y, deck: false }); expect(way.tiles).toContain('16,11'); expect(way.tiles.filter(tile => tile.endsWith('^'))).toEqual([]);
+    // Where there is no other way they still go over it.
+    map.blocked[11 * SIZE + 16] = 1; expect(follow(map, at(6, 13), at(6, 9))!.tiles).toContain('6,11^');
   });
 
   it('keep their stride on it and below it', () => {

@@ -12,7 +12,10 @@ import {
 
 export default __t.row({
   everywhere: __t.bool(),
+  newcomer: __t.bool(),
   welcome: __t.array(__t.string()),
+  blocked: __t.array(__t.string()),
+  gentle: __t.array(__t.string()),
   area: __t.string(),
   stage: __t.string(),
   sinceTick: __t.u64().name("since_tick"),

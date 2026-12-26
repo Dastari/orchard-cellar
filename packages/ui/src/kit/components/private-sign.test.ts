@@ -4,7 +4,7 @@ import { GameFeedback, type GameFeedbackModel } from '../../game-host/feedback.j
 import { measurePixelText } from '../../pixel-ui.js';
 import { uiTestArt } from '../lab/testing/art.js';
 import type { UiKitArt } from './art.js';
-import { PRIVATE_PALM, paintPrivateLine, paintPrivatePalm, uiPrivateSignSize, type UiPrivateSignModel } from './private-sign.js';
+import { PRIVATE_PALM, paintPrivateLine, paintPrivateMark, uiPrivateSignSize, type UiPrivateSignModel } from './private-sign.js';
 import type { UiRect } from '../../geometry.js';
 
 let art: UiKitArt; beforeAll(async () => { art = await uiTestArt(); });
@@ -52,11 +52,15 @@ describe('the sign of a private place', () => {
 const pen = () => { const boxes: (UiRect & { readonly ink: string })[] = []; return { boxes, fillStyle: '', fillRect(x: number, y: number, width: number, height: number) { boxes.push({ x, y, width, height, ink: this.fillStyle }); } }; };
 describe('the palm and the line', () => {
   it('draws the palm in its own small box, light on a dark rim, so that its shape is enough', () => {
-    const it = pen(); paintPrivatePalm(it, 10, 10); expect(it.boxes.length).toBeGreaterThan(20); expect(new Set(it.boxes.map(({ ink }) => ink)).size).toBe(3);
+    const it = pen(); paintPrivateMark(it, 10, 10); expect(it.boxes.length).toBeGreaterThan(20); expect(new Set(it.boxes.map(({ ink }) => ink)).size).toBe(3);
     for (const { x, y, width, height } of it.boxes) { expect(x).toBeGreaterThanOrEqual(9.5); expect(y).toBeGreaterThanOrEqual(9.5); expect(x + width).toBeLessThanOrEqual(10.5 + PRIVATE_PALM.width); expect(y + height).toBeLessThanOrEqual(10.5 + PRIVATE_PALM.height); }
   });
   it.each([[{ x: 0, y: 40 }, { x: 24, y: 40 }], [{ x: 40, y: 0 }, { x: 40, y: 48 }]])('keeps the dashes between the ends of the line', (from, to) => {
-    const it = pen(); paintPrivateLine(it, from, to); const along = to.x > from.x, dashes = it.boxes.filter(box => box.ink === '#f5e7c8' && (along ? box.height === 1.5 && box.width === 3 : box.width === 1.5 && box.height === 3)); expect(dashes.length).toBeGreaterThan(3);
+    const it = pen(); paintPrivateLine(it, from, to); const along = to.x > from.x, dashes = it.boxes.filter(box => box.ink === '#f2cb5e' && (along ? box.height === 1.5 && box.width === 3 : box.width === 1.5 && box.height === 3)); expect(dashes.length).toBeGreaterThan(3);
+    // The red line is the yellow one in red, dash for dash. What tells them apart without a colour is the mark over it.
+    const line = (kind: 'asked' | 'attacked') => { const drawn = pen(); paintPrivateLine(drawn, from, to, 1, false, kind); return drawn.boxes; }, shape = (kind: 'asked' | 'attacked') => line(kind).map(({ x, y, width, height }) => [x, y, width, height]), inks = (kind: 'asked' | 'attacked') => new Set(line(kind).map(({ ink }) => ink));
+    expect(shape('attacked')).toEqual(shape('asked')); expect([...inks('attacked')].filter(ink => inks('asked').has(ink)), 'only the dark edge is the same').toHaveLength(1);
+    const marks = (['asked', 'attacked'] as const).map(kind => { const mark = pen(); paintPrivateMark(mark, 0, 0, 1, kind); return JSON.stringify(mark.boxes.map(({ x, y, width, height }) => [x, y, width, height])); }); expect(marks[0]).not.toBe(marks[1]);
     for (const dash of dashes) { const at = along ? dash.x : dash.y, end = along ? to.x : to.y; expect(at).toBeGreaterThanOrEqual(0); expect(at + 3).toBeLessThanOrEqual(end); }
   });
 });
@@ -70,7 +74,7 @@ describe('the note of a prompt', () => {
   };
   const anchor = { x: 240, y: 200 };
   it('stands under what the key does, or alone, and takes no room without a reason', () => {
-    const plain = show({ text: '[E] Enter Harbour Provisions', anchor }), both = show({ text: '[E] Enter Harbour Provisions', note: 'Closed, opens at 7', anchor }), alone = show({ text: '', note: 'Private: the store room', anchor }), none = show({ text: '', anchor });
+    const plain = show({ text: '[E] Enter Harbour Provisions', anchor }), both = show({ text: '[E] Enter Harbour Provisions', note: { kind: 'asked', words: 'Closed, opens at 7' }, anchor }), alone = show({ text: '', note: { kind: 'asked', words: 'Private: the store room' }, anchor }), none = show({ text: '', anchor });
     expect(plain.note).toBeUndefined(); expect(both.frame!.height).toBeGreaterThan(plain.frame!.height + 10); expect(both.frame!.width).toBe(plain.frame!.width);
     expect(both.note!.y + both.note!.height).toBeLessThanOrEqual(both.frame!.y + both.frame!.height); expect(alone.frame!.width).toBeGreaterThanOrEqual(alone.note!.width); expect(alone.frame!.height).toBeLessThan(both.frame!.height); expect(none.frame).toBeUndefined();
     for (const it of [plain, both, alone, none]) it.dispose();

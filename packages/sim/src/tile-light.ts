@@ -31,6 +31,9 @@ export interface TileLamp extends Vec2Fixed {
   /** Burns by the clock, like a street lamp that nobody touches. */
   readonly byClock: boolean;
 }
+/** A light that somebody carries about. It lights the level its carrier walks on. */
+export interface CarriedLamp extends TileLamp { readonly deck?: boolean }
+export const carriedLamp = (at: Vec2Fixed & { readonly deck?: boolean }, light: LightLike): CarriedLamp => ({ ...lampAt(at.x, at.y, light, false), ...(at.deck === true && { deck: true }) });
 interface LightLike { readonly color: readonly [number, number, number]; readonly radiusTiles: number; readonly intensityPerMille?: number }
 const lampAt = (x: number, y: number, light: LightLike, byClock: boolean): TileLamp => ({
   x: Math.round(x), y: Math.round(y), reach: light.radiusTiles * TILE_SIZE_FIXED, byClock,

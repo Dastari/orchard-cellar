@@ -77,7 +77,8 @@ describe('authored portable-light authority', () => {
     expect(clientSource).toContain('return definition?.light !== undefined');
     expect(clientSource).toContain("&& definition.equip?.slot === 'off_hand'");
     expect(clientSource).toContain("const equippedLight = equippedDefinition?.light;");
-    expect(clientSource).toContain("equippedLight.profile === 'flicker'");
+    expect(clientSource).toContain('carriedPointLight(equippedLight');
+    expect(readFileSync(new URL('../../../client/src/carried-light.ts', import.meta.url), 'utf8')).toContain("light.profile === 'flicker'");
     expect(clientSource).not.toContain("item.itemKind === 'lantern'");
     expect(clientSource).not.toContain("equipped === 'lantern'");
     expect(clientSource).not.toContain("equipped === 'torch'");

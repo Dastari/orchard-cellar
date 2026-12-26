@@ -80,6 +80,8 @@ export interface ResidentHooks {
   stride?: number;
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
+  /** Somebody else moves them now: they lead a trespasser out of their house. Their own day waits. */
+  taken?: (npcId: bigint) => boolean;
   raining?: boolean;
   hot?: boolean;
   cold?: boolean;
@@ -87,6 +89,8 @@ export interface ResidentHooks {
   climate?: (actor: Site) => ResidentClimate;
   /** Is somebody in the world who has played for less than this and has never spoken to them? */
   awaited?: (npcId: bigint, playedTicks: bigint) => boolean;
+  /** Has a customer knocked or rung for them at night? */
+  called?: (npcId: bigint) => boolean;
   /** Active off-duty player workshop shift target for this resident. */
   enterprise?: EnterpriseResidentTarget;
   /** Per-resident lookup for active player workshop shift targets. */

@@ -87,7 +87,7 @@ describe('NPC/dialogue/quest content definitions', () => {
       'bakery_baker 4294966862', 'bakery_old_baker 4294966861', 'bakery_old_cook 4294966860', 'bakery_seller 4294966863',
       'camp_cook 4294966811', 'camp_guard 4294966812', 'camp_smith 4294966803', 'cartographer 4294966808',
       'cottage_gardener 4294966865', 'cottage_seamstress 4294966866', 'cottage_weigher 4294966867',
-      'ferryman 4294966800', 'guard_captain 4294966814', 'hut_net_mender 4294966868', 'hut_son 4294966869', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
+      'ferryman 4294966800', 'furnisher_father 4294966873', 'guard_captain 4294966814', 'hut_net_mender 4294966868', 'hut_son 4294966869', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
       'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'quay_night_buyer 4294966903', 'school_teacher 4294966864', 'shepherd 4294966807',
       'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'willow_councillor 4294966870', 'willow_midwife 4294966871', 'willow_rope_maker 4294966872',

@@ -16,7 +16,7 @@ function mapWork(app: StudioFrameApp): Work {
     open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } if (map.thingPage) map.closeThing(); map.togglePanel(panel); } };
 }
 function contentWork(app: StudioFrameApp): Work | null {
-  const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;
+  const page = app.content ?? (app.screen === 'map' && app.map?.privacy.open ? app.roomEditor : null), session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;
   return { undoName: session.undoName, redoName: session.redoName, undo: () => { page.settle(); session.undo(); }, redo: () => session.redo(), many, sending: page.goLive.sending, overtaken: conflict !== null, live: `Live: change ${headRevision}`, short: `Live ${headRevision}`, before: page.panel === 'before', wrong: many > 0 ? validation.errors.length + stuck : 0, showWrong: () => { page.panel = null; page.toggle('publish'); }, open: panel => page.toggle(panel) };
 }
 const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'rooms', name: 'Rooms' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }, { id: 'people', name: 'People' }, { id: 'quests', name: 'Quests' }, { id: 'names', name: 'Names' }, { id: 'rules', name: 'Rules' }];

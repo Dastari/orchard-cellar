@@ -1,1 +1,0 @@
-- A narrow bridge or a wall walk without a railing can be stepped onto and off at its ends along the open side too (BUG-258).
