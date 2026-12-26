@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { calendarAt, calendarStepsBetween, changedPace, dayMinutesOf, eveningsAlike, leadBefore, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
+import { aboutRealTime, calendarAt, calendarAtSteady, calendarStepsBetween, changedPace, dayMinutesOf, eveningsAlike, leadBefore, steadyCalendarAt, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
 import { celestialLightingAtTick } from './celestial-lighting.js';
 import { cropDefinition, cropGrowingTimeBetween, cropGrowthAt, cropSeasonalGrowthBetween, moonIsUpAt, realTicksUntilMoonlit, ticksUntilMoonlit } from './crops.js';
 import { objectEnvironmentIntervals } from './object-lifecycle-environment.js';
@@ -109,4 +109,13 @@ it('knows the lengths that show the same hour every evening, or the same few mom
   expect([46, 60, 120, 190, 250, 450, 700].map(eveningsAlike)).toEqual([null, null, null, null, null, null, null]);
   expect([180, 240, 241, 288, 360, 480, 720].map(eveningsAlike)).toEqual(['hour', 'hour', 'hour', 'hour', 'hour', 'hour', 'hour']);
   expect(eveningsAlike(200)).toBe('seasons');
+});
+it('lets a calendar of 46 minutes run on unseen beside a longer day, for all that keeps its real time', () => {
+  const at = 9_000_000n, longer = changedPace(LEAD, at, 200);
+  for (const lead of [LEAD, rows]) { expect(steadyCalendarAt(lead, at)).toBe(calendarAt(lead, at)); expect(calendarAtSteady(lead, at)).toBe(at); }
+  expect(steadyCalendarAt(longer, at)).toBe(calendarAt(longer, at)); expect(steadyCalendarAt(longer, at + DAY) - steadyCalendarAt(longer, at)).toBe(DAY);
+  expect(calendarAtSteady(longer, steadyCalendarAt(longer, at + 200n * 1_200n))).toBe(at + LEAD + DAY);
+});
+it('says in the words of a player how long something lasts', () => {
+  expect([1, 21.1, 46, 92, 184, 274].map(aboutRealTime)).toEqual(['about 1 minute', 'about 21 minutes', 'about 45 minutes', 'about 1.5 hours', 'about 3 hours', 'about 4.5 hours']);
 });

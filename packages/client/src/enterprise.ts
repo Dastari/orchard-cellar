@@ -1,5 +1,6 @@
 import { onInterfaceSize } from '@orchard/ui/interface-size';
 import { bootstrapMachineCatalogue, staffable, type Machine, type MachineCatalogue, type Stack, type Works } from '@orchard/sim/automation';
+import { DAY_MINUTES } from '@orchard/sim/calendar-pace';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
 import { loadUiKitArt, UiRoot, type UiKitArt } from '@orchard/ui/game';
 import { windowUiScale } from './interface-scale.js';
@@ -67,6 +68,8 @@ export interface EnterpriseClientSnapshot {
   readonly busyLabel?: string | null;
   readonly stale?: boolean;
   readonly staleReason?: string | null;
+  /** How long a day lasts in real minutes; 46 where nobody says. */
+  readonly dayMinutes?: number;
 }
 
 export type EnterpriseSnapshotParseResult =
@@ -463,6 +466,8 @@ export function buildEnterpriseUiModel(
     stale,
     staleReason,
   } = snapshot;
+  // A longer day holds several rounds of the same work and wage in one shift.
+  const rounds = Math.ceil((snapshot.dayMinutes ?? DAY_MINUTES) / DAY_MINUTES);
   const activeContracts = state.contracts.filter((c) => c.status !== 'dismissed');
   const staffedMachine = new Map(activeContracts.map((c) => [c.machineId, c.residentName]));
 
@@ -494,7 +499,7 @@ export function buildEnterpriseUiModel(
       roleLabel: titleCase(c.role),
       machineId: c.machineId,
       machineLabel,
-      shiftWindowLabel: `${formatClockTick(c.shiftStartTick)}-${formatClockTick(c.shiftEndTick)}`,
+      shiftWindowLabel: `${formatClockTick(c.shiftStartTick)}-${formatClockTick(c.shiftEndTick)}${rounds > 1 ? `, up to ${rounds} rounds of pay` : ''}`,
       status: c.status,
       attendanceLabel: formatAttendance(c.attendance),
       blockerLabel: formatBlocker(
@@ -804,6 +809,8 @@ export interface EnterpriseOverlayHostOptions {
   readonly host: HTMLElement;
   readonly sendCommand: (commandJson: string) => Promise<unknown>;
   readonly onOpenChange?: (open: boolean) => void;
+  /** How long a day lasts now, in real minutes. */
+  readonly dayMinutes?: () => number;
   readonly loadArt?: () => Promise<UiKitArt>;
   readonly viewportSize?: () => { readonly width: number; readonly height: number; readonly dpr: number };
 }
@@ -819,6 +826,7 @@ export class EnterpriseOverlayHost {
   private readonly controller: EnterpriseController;
   private readonly sendCommand: (commandJson: string) => Promise<unknown>;
   private readonly onOpenChange?: (open: boolean) => void;
+  private readonly dayMinutesFn: () => number;
   private readonly loadArtFn: () => Promise<UiKitArt>;
   private readonly viewportSizeFn: () => { readonly width: number; readonly height: number; readonly dpr: number };
 
@@ -846,6 +854,7 @@ export class EnterpriseOverlayHost {
 
   constructor(options: EnterpriseOverlayHostOptions) {
     this.sendCommand = options.sendCommand;
+    this.dayMinutesFn = options.dayMinutes ?? (() => DAY_MINUTES);
     this.onOpenChange = options.onOpenChange;
     this.loadArtFn =
       options.loadArt ??
@@ -1077,6 +1086,7 @@ export class EnterpriseOverlayHost {
       busyLabel: this.pending?.label ?? null,
       stale: this.stale,
       staleReason: this.staleReason,
+      dayMinutes: this.dayMinutesFn(),
     };
   }
 
