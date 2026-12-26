@@ -8,14 +8,18 @@ import { bootstrapContentRegistry, EQUIPMENT_SLOTS, runtimeMaxStack, projectTimi
 import type { UiKitArt } from '../kit/components/art.js';
 import type { UiMachineWindowElement } from '../kit/components/machine/window.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
+import type { UiRoot } from '../kit/runtime/root.js';
 import { uiScrollThumb } from '../kit/layout/scroll.js';
 const registry = bootstrapContentRegistry();
 /** What the open machine window says: its status, its parts and its backpack are one plain model. */
 const machineOf = (f: { root: { entries(): readonly { element: object }[] } }) => (f.root.entries().map(({ element }) => element as Partial<UiMachineWindowElement>).find(element => element.machine) as UiMachineWindowElement).machine;
-/** Opens the crafting bench's recipe book with the keyboard, as a player would. */
-function openRecipeBook(f: { root: { entries(): readonly { element: { label: string } }[]; focus: { set(element: never, source: 'keyboard'): void }; key(event: { key: string }): unknown; arrange(): void } }): void {
-  const toggle = f.root.entries().find(({ element }) => element.label === 'Recipes')!.element;
-  f.root.focus.set(toggle as never, 'keyboard'); f.root.key({ key: 'Enter' }); f.root.arrange();
+/** Presses a line of the crafting window's list, as a player would. */
+function pickRecipe(f: { root: UiRoot }, id: string): void {
+  const list = f.root.entries().find(({ element }) => element.id === 'crafting.pieces')!.element, name = registry.items.get(`item:${registry.compiled.recipes[id]!.output.itemKind}`)!.displayName;
+  const row = f.root.entries().find(({ element }) => element.kind === 'recipe-row' && element.label.startsWith(name))!.element, { rect } = row; expect(list).toBeDefined();
+  const point = { x: (rect.x + 30) * f.root.zoom, y: (rect.y + 8) * f.root.zoom };
+  for (const type of ['down', 'up'] as const) f.root.pointer({ type, point, button: 0, pointerId: 1 });
+  f.root.arrange(); f.root.arrange();
 }
 function rosterFixture(canManageHomestead = false) {
   const f = fixture('inventory', { width:800,height:270,canManageHomestead });
@@ -161,16 +165,13 @@ describe('production retained inventory authority bridge', () => {
   it('keeps the crafting grid 3x3 across compact and wide viewports without changing focused search', () => {
     const f = fixture('crafting');
     try {
-      openRecipeBook(f);
       const input = f.root.entries().find(({element}) => element.label === 'Search recipes')!.element;
       f.root.focus.set(input, 'keyboard'); f.root.text('plank');
       for (const width of [390, 800, 320, 960]) { f.update({ width }); f.root.arrange(); f.root.arrange(); expect(f.root.focus.current).toBe(input); }
-      // Small screens let the open book take the bench's place; with the book closed the grid is always 3x3.
-      const toggle = f.root.entries().find(({ element }) => element.id === 'crafting.recipe-book')?.element;
-      if (toggle) { f.root.focus.set(toggle, 'keyboard'); f.root.key({ key: 'Enter' }); }
-      else { const close = f.root.entries().find(({ element }) => element.label === 'Close recipe book')!.element; f.root.focus.set(close, 'keyboard'); f.root.key({ key: 'Enter' }); }
+      // On a small screen the list and the piece are two pages; the nine places are always 3x3.
       for (const width of [390, 800, 320, 960]) {
         f.update({ width }); f.root.arrange(); f.root.arrange();
+        if (f.root.entries().every(({ element }) => element.id !== 'crafting.place')) { f.root.focus.set(null); pickRecipe(f, 'planks'); }
         const slots = Array.from({length:9},(_,i)=>f.slot('crafting',i));
         expect(new Set(slots.map(node=>node.rect.x)).size).toBe(3);
         expect(new Set(slots.map(node=>node.rect.y)).size).toBe(3);
@@ -318,9 +319,8 @@ describe('production retained inventory authority bridge', () => {
   it('retains recipe pointer ownership across equivalent live snapshots', () => {
     const f=fixture('crafting');
     try {
-      // Recipes live in the recipe book; "Place in grid" ghost-fills the pattern.
-      openRecipeBook(f);
-      const place=f.root.entries().find(({element})=>element.label==='Place in grid')!.element;
+      pickRecipe(f, 'planks');
+      const place=f.root.entries().find(({element})=>element.id==='crafting.place')!.element;
       f.pointer('down',place); f.update({timeLabel:'06:01'}); f.pointer('up',place);
       expect(f.handlers.ghostFillCraftingRecipe).toHaveBeenCalledExactlyOnceWith('planks');
     } finally { f.dispose(); }
@@ -358,7 +358,6 @@ describe('production retained inventory authority bridge', () => {
   it.each(['inventory','crafting'] as const)('preserves %s filter Escape and Enter handoff without inventory shortcuts', window => {
     const f=fixture(window);
     try {
-      if (window==='crafting') openRecipeBook(f);
       const input=f.root.entries().find(({element})=>element.label===(window==='crafting'?'Search recipes':'Filter items'))!.element;
       f.pointer('move',f.slot(window==='crafting'?'crafting':'backpack',0));
       f.root.focus.set(input,'keyboard'); f.root.text('wood');
@@ -831,12 +830,13 @@ describe.each([[240, 400], [400, 240], [320, 568], [568, 320]])('touch menus %sx
     } finally { f.dispose(); }
   });
 
-  it('opens the recipe book and places a pattern by touch', () => {
+  it('picks a recipe and places its pattern by touch', () => {
     const f = fixture('crafting', phone);
     try {
       const tap = touchMenu(f.root);
-      tap(f.root.entries().find(({ element }) => element.kind === 'button' && element.label === 'Recipes')!.element);
-      tap('crafting.recipes.place');
+      tap(f.root.entries().find(({ element }) => element.kind === 'recipe-row')!.element);
+      expect(f.handlers.ghostFillCraftingRecipe).not.toHaveBeenCalled();
+      tap('crafting.place');
       expect(f.handlers.ghostFillCraftingRecipe).toHaveBeenCalledExactlyOnceWith('planks');
     } finally { f.dispose(); }
   });
@@ -844,7 +844,7 @@ describe.each([[240, 400], [400, 240], [320, 568], [568, 320]])('touch menus %sx
   it('crafts the whole batch by touch', () => {
     const f = fixture('crafting', { ...phone, inventory: [{ container: 'crafting', index: 0, itemKind: 'wood', quantity: 25 }] });
     try {
-      touchMenu(f.root)(f.root.entries().find(({ element }) => element.kind === 'button' && element.label === 'Make all')!.element);
+      touchMenu(f.root)(f.root.entries().find(({ element }) => element.id === 'crafting.make-all')!.element);
       expect(f.handlers.craftInventoryRecipe).toHaveBeenCalledExactlyOnceWith('planks', true);
     } finally { f.dispose(); }
   });
