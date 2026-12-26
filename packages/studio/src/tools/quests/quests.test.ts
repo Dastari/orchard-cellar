@@ -35,8 +35,8 @@ describe('every quest of the game on the board', () => {
       const acts = walk.acts(), act = acts.find(entry => !tried.has(`${walk.here} ${entry.id}`)) ?? acts[0]; tried.add(`${walk.here} ${act?.id}`);
       expect(act, `${id} stops: ${walk.told.join(' ')}`).toBeDefined(); expect(act!.label).not.toMatch(CODE); walk.act(act!.id); }
     expect(walk.over).toBe(true); expect(walk.told.at(-1)).toMatch(/^Ends: /u);
-    // Coming back to a guild pays nothing but the membership: it can be done again and again.
-    const onlyJoins = get(id).endings.every(({ effects = [] }) => effects.length > 0 && effects.every(({ kind }) => kind === 'joinGuild')); expect(walk.player.paid.some(({ kind }) => kind === 'reward')).toBe(!onlyJoins);
+    // Coming back to a guild pays nothing but the membership, and a trial nothing but the higher rank.
+    const onlyStands = get(id).endings.every(({ reward, effects = [] }) => reward === undefined && effects.length > 0 && effects.every(({ kind }) => kind === 'joinGuild' || kind === 'setGuildRank')); expect(walk.player.paid.some(({ kind }) => kind === 'reward')).toBe(!onlyStands);
   });
   const inPeople = ids.filter(id => get(id).offer === undefined);
   it('no new quest leaves its talk with the people: only the ten old ones do', () => { expect(inPeople).toHaveLength(10); });
