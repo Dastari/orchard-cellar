@@ -6,6 +6,7 @@ import {
 import { calendarAt } from '@orchard/sim/calendar-pace';
 import { gameHour, second, type TownServices, type TownTick } from './town-law.js';
 import { isPursued } from './private-answers.js';
+import { forgetThreads, stepThread } from './door-threads.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -20,7 +21,7 @@ export const trespass = table({ name: 'trespass' }, {
 export const area_welcome = table({ name: 'area_welcome' }, { identity: t.identity().primaryKey(), everywhere: t.bool(), newcomer: t.bool(), areas: t.array(t.string()), /** Closed to them whatever the hour. */ blocked: t.array(t.string()), /** Where others are attacked and they are only led out. */ gentle: t.array(t.string()) });
 /** All that a player learns about it, and only about themselves. */
 export const ownPrivateAreasRow = t.row('PrivateAreasView', {
-  everywhere: t.bool(), newcomer: t.bool(), welcome: t.array(t.string()), blocked: t.array(t.string()), gentle: t.array(t.string()), area: t.string(), stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), seenBy: t.u64(),
+  everywhere: t.bool(), newcomer: t.bool(), welcome: t.array(t.string()), blocked: t.array(t.string()), gentle: t.array(t.string()), area: t.string(), stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), seenBy: t.u64(), /** The area at whose door they have found a thread. */ thread: t.string(),
 });
 
 type Identity = Context['sender'];
@@ -57,7 +58,7 @@ const looksFor = (ctx: Context, identity: Identity): boolean => { const stage = 
 const isSought = (ctx: Context, identity: Identity): boolean => looksFor(ctx, identity) || isPursued(ctx, identity);
 
 /** One tick: who is inside, who has gone, whose time is over. It returns everybody who is where they should not be. */
-export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void): readonly Trespasser[] {
+export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void, pulls: (one: Position, area: PrivateAreaDefinition) => void = () => undefined): readonly Trespasser[] {
   const registry = services.registry(ctx), { tick } = env, found: Trespasser[] = [];
   if (registry.privateAreas.size === 0) return found;
   // So many real seconds ago: the hour of that moment, however long a day is.
@@ -79,6 +80,8 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     if (row !== null && area !== null && row.stage !== 'closing' && row.stage !== 'struck' && row.stage !== 'left' && answerTo(area, welcome) === 'strike' && answerTo(area, before) !== 'strike') row = null;
     const spared = area !== null && (areaIsOpen(area, hourBefore) || services.areas.justServed?.(ctx, one.identity, area.id) === true || (kept !== null && (mayBeThere(area, hour, before) || (row === null && answerTo(area, welcome) !== answerTo(area, before)))));
     const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared, seen: false, sought: isSought(ctx, one.identity), answer: 'guard' });
+    const pulled = private_ ? stepThread(ctx, registry, tick, one, spot, closed, spared || row?.stage === 'away') : null;
+    if (pulled !== null) pulls(one, pulled);
     if (row?.stage === 'called' && next.row?.stage !== 'called' && area === null) callOff(one.identity);
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
     if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));
@@ -88,6 +91,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     const busy = looksFor(ctx, one.identity) || ctx.db.town_hand.identity.find(one.identity)?.stage === 'warned';
     found.push({ one, area, unseen: (next.row.stage === 'unseen' || (next.row.stage === 'asked' && tick >= next.row.dueTick)) && !busy });
   }
+  forgetThreads(ctx, registry, env.players);
   // Whoever is gone, or in a scene, did not choose to stay.
   for (const row of [...ctx.db.trespass.iter()]) if (!here.has(row.identity.toHexString()) && row.stage !== 'left' && row.stage !== 'away') keep(ctx, { ...row, stage: 'away', dueTick: 0n, seenBy: 0n });
   return found;
@@ -112,9 +116,9 @@ export function seenInside(ctx: Context, law: TownLawDefinition, tick: bigint, {
 export const isLedOut = (ctx: Context, identity: Identity): boolean => ctx.db.trespass.identity.find(identity)?.stage === 'called';
 
 export function ownPrivateAreasRows(ctx: Context) {
-  const welcome = ctx.db.area_welcome.identity.find(ctx.sender), row = ctx.db.trespass.identity.find(ctx.sender);
+  const welcome = ctx.db.area_welcome.identity.find(ctx.sender), row = ctx.db.trespass.identity.find(ctx.sender), found = ctx.db.door_thread.identity.find(ctx.sender);
   if (welcome === null && row === null) return [];
   // What is remembered outside is no business of the player's sign.
   const inside = row === null || row.stage === 'left' || row.stage === 'away' ? null : row;
-  return [{ everywhere: welcome?.everywhere ?? false, newcomer: welcome?.newcomer ?? false, welcome: welcome?.areas ?? [], blocked: welcome?.blocked ?? [], gentle: welcome?.gentle ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside === null || inside.stage === 'unseen' ? 0n : inside.seenBy }];
+  return [{ everywhere: welcome?.everywhere ?? false, newcomer: welcome?.newcomer ?? false, welcome: welcome?.areas ?? [], blocked: welcome?.blocked ?? [], gentle: welcome?.gentle ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside === null || inside.stage === 'unseen' ? 0n : inside.seenBy, thread: found?.seen === true ? found.area : '' }];
 }

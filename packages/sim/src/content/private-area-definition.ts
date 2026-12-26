@@ -26,6 +26,8 @@ export const AREA_ANSWERS = ['guard', 'throw_out', 'strike'] as const;
 export type AreaAnswer = (typeof AREA_ANSWERS)[number];
 /** The line that goes with it. Nobody writes the line down: it follows from the answer. */
 export const areaLine = (answer: AreaAnswer): 'yellow' | 'red' => answer === 'strike' ? 'red' : 'yellow';
+/** A line across a door frame, in pixels of the plan. */
+export type AreaThread = readonly [number, number, number, number];
 /** Everything a quest can ask for, and besides whether the guards look for somebody or remember them for something they still have. */
 export type AreaConditionContent = QuestConditionContent | { readonly owesTown: true };
 /** `from` 0 `to` 24 is the whole day, for a place that is closed to those on the list `block` alone. */
@@ -52,6 +54,11 @@ export interface PrivateAreaDefinition {
    * enters through a door or another passage: nobody may be known of who only stepped over a line.
    */
   readonly withoutWitness?: true;
+  /**
+   * A thread in the door frame, from one point of the plan to another, in pixels: [x, y, x, y]. Whoever stands low beside it for a moment finds it, and steps
+   * over it low. Whoever walks through it calls a guard, who comes and looks. Whoever is gone by then was never there.
+   */
+  readonly thread?: AreaThread;
   /** One of these is enough to be welcome at any hour: a guild, a rank, a quest under way, an invitation that is remembered. */
   readonly allow: readonly AreaConditionContent[];
   /** One of these is enough to be unwelcome at any hour. This list wins over `allow` and over the hours, and never over a quest that sends somebody there. */
@@ -83,7 +90,7 @@ function outside(value: unknown): NonNullable<PrivateAreaDefinition['out']> {
 export function parsePrivateAreaDefinition(value: string | unknown): PrivateAreaDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid private area JSON'); }
-  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'answer', 'withoutWitness', 'out', 'allow', 'block']);
+  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'answer', 'withoutWitness', 'thread', 'out', 'allow', 'block']);
   if (source['kind'] !== 'private_area') throw new ContentParseError('kind_mismatch', 'kind', 'expected private_area');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const name = source['name'];
@@ -113,6 +120,12 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
       ...(place['area'] === undefined ? {} : { area: matching<string>(place['area'], `${path}.area`, PLACE_ID, 'the id of an area') }) };
   });
   if (source['withoutWitness'] === true && !places.every(place => 'space' in place && place.room === undefined && place.area === undefined)) fail('withoutWitness', 'only for a whole space, which one enters through a door');
+  const thread = source['thread'] as AreaThread | undefined;
+  if (thread !== undefined) {
+    if (!Array.isArray(thread) || thread.length !== 4 || !thread.every(one => Number.isInteger(one) && one >= 0 && one <= 65_535)) fail('thread', 'expected [x, y, x, y] in pixels of the plan');
+    if ((thread[0] === thread[2]) === (thread[1] === thread[3])) fail('thread', 'it is stretched straight across a door frame');
+    if (places.length !== 1 || !('space' in places[0]!) || places[0].room === undefined) fail('thread', 'only at the door of one room');
+  }
   return {
     id: reference(source['id'], 'id', 'private_area'), kind: 'private_area', schemaVersion: 1,
     ...(source['retired'] === undefined ? {} : { retired: source['retired'] === true || fail('retired', 'expected true') as never }),
@@ -123,7 +136,7 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
       const path = `open[${at}]`, span = record(entry, path, ['from', 'to']), from = hour(span['from'], `${path}.from`), to = hour(span['to'], `${path}.to`);
       return from % 24 === to % 24 && !(from === 0 && to === 24 && block.length > 0) ? fail(path, 'a span needs a beginning and an end; open all day, from 0 to 24, only makes sense with somebody to block') : { from, to };
     }),
-    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), answer, ...(source['withoutWitness'] === true ? { withoutWitness: true as const } : {}), allow: conditions('allow'), block,
+    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), answer, ...(source['withoutWitness'] === true ? { withoutWitness: true as const } : {}), ...(thread === undefined ? {} : { thread: [...thread] as const }), allow: conditions('allow'), block,
   };
 }
 

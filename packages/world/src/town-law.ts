@@ -9,7 +9,8 @@ import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
 import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
-import { attends, forgetsNoise, hearTown, stepWoken, WONDER_SECONDS } from './town-hearing.js';
+import { attends, forgetsNoise, hearTown, ringThread, stepWoken, WONDER_SECONDS } from './town-hearing.js';
+import { threadAt } from './door-threads.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
@@ -339,6 +340,11 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
     // Whoever is known already is not looked at for it again. What the hands do meanwhile is written down when it is done.
     if (!wild && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
   }
+  /** The guards on duty who look for nobody, the nearest to a place first. */
+  const nearest = (to: Site): readonly Npc[] => {
+    const hour = gameHour(env.calendarTick), onDuty = guards.filter(({ plan }) => onWatch(hour, plan)).flatMap(({ id }) => { const npc = ctx.db.world_npc.id.find(id), state = ctx.db.town_guard.npcId.find(id); return npc === null || state?.target !== undefined ? [] : [npc]; });
+    return onDuty.sort((a, b) => far(registry, a, to) - far(registry, b, to));
+  };
   const inside = tickPrivateAreas(ctx, services, law, env,
     (one, area) => { const host = peopleIn(ctx, registry, one.spaceId).find(npc => belongs(registry, area, npc.id)); if (host !== undefined) say(ctx, law, host, 'closing', tick); },
     // They have gone by themselves, and the first time that is the end of it. Whoever is known for something else is another matter.
@@ -346,11 +352,10 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
       const known = deedsOf(ctx, identity);
       if (isFirstStay(known)) waive(ctx, known);
       if (known.every(({ kind }) => kind === 'would_not_leave') && ctx.db.town_sought.identity.find(identity)?.stage !== 'sitting') ctx.db.town_sought.identity.delete(identity);
-    }).filter(({ unseen }) => unseen);
+    }, ({ spaceId }, area) => { const at = threadAt(area); if (at !== null) ringThread(ctx, law, tick, { spaceId, ...at }, nearest); }).filter(({ unseen }) => unseen);
   if (env.watch.newNoises.length > 0) {
-    const hour = gameHour(env.calendarTick), onDuty = guards.filter(({ plan }) => onWatch(hour, plan)).flatMap(({ id }) => { const npc = ctx.db.world_npc.id.find(id), state = ctx.db.town_guard.npcId.find(id); return npc === null || state?.target !== undefined ? [] : [npc]; });
     hearTown(ctx, law, env, registry, inside, owned, spaceId => { const door = doors(registry).into.get(spaceId); return spaceId === TOPSIDE_SPACE_ID || (door !== undefined && insideTown(law, door.from)); },
-      to => [...onDuty].sort((a, b) => far(registry, a, to) - far(registry, b, to)));
+      nearest);
   }
   watchRooms(ctx, services, law, env, registry, owned, about, taking, hands, inside);
   watchLand(ctx, services, law, env, registry, owned, inside);

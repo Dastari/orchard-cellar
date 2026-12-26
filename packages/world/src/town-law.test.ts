@@ -44,7 +44,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const db = {
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_heard: table('npcId'), world_noise: table('id', 'maker'), town_deed: table('id'), known_crime: table('id', 'identity'),
+    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_heard: table('npcId'), door_thread: table('identity'), world_noise: table('id', 'maker'), town_deed: table('id'), known_crime: table('id', 'identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
@@ -801,5 +801,44 @@ describe('a town that listens', () => {
   it('lets a child sleep', () => {
     const id = BigInt([...childrenOf(registry).keys()][0]!), it = upright(MIDNIGHT); it.person(id, SMITHY, 14, 24, 'down'); it.db.world_npc.held.get(String(id))!['wanderDirection'] = 'sleep'; it.noise('shout'); it.step(3);
     expect(it.db.world_npc.held.get(String(id))!['wanderDirection']).toBe('sleep');
+  });
+});
+
+describe('a thread in the door frame', () => {
+  /** The lodger's room of the smithy, and a thread where its passage begins. The room lies above it. */
+  const ROOM = 'private_area:ember_and_iron_guest', X = 23, OUTSIDE = 17.5, INSIDE = 13.5, seconds = (count: number) => count * 20;
+  const strung: ContentRegistry = { ...bootstrap, privateAreas: new Map([...bootstrap.privateAreas].map(([id, area]) => [id, id === ROOM ? parsePrivateAreaDefinition({ ...area, thread: [364, 260, 388, 260] }) : area])) };
+  const before = (more: Partial<AreaGuest> = {}) => { const it = town({ registry: strung }); it.welcome(more); it.person(WEST, STREET, 187, 427, 'down'); it.stand({ x: tiles(X + .5), y: tiles(OUTSIDE), low: false }); it.step(10); return it; };
+  const goIn = (it: ReturnType<typeof town>, low: boolean) => { it.stand({ y: tiles(INSIDE), low }); it.step(6); return it; };
+  const row = (it: ReturnType<typeof town>) => it.db.door_thread.held.get('me'), shown = (it: ReturnType<typeof town>) => ownPrivateAreasRows(it.ctx)[0]?.thread;
+  it('calls the nearest guard on duty to look, and says nothing to anybody', () => {
+    const it = goIn(before(), false);
+    expect(it.heard()).toMatchObject({ stage: 'come', spaceId: SMITHY, x: tiles(376 / 16), y: tiles(260 / 16) });
+    expect(it.said()).toEqual([]); expect(it.sought()).toBeUndefined(); expect(it.deeds()).toEqual([]); expect(shown(it)).toBe('');
+  });
+  it('is found by whoever stands low and still beside it for a moment, and by nobody else', () => {
+    const it = before(); it.step(seconds(4)); expect(row(it)?.['seen'], 'upright').toBe(false);
+    it.stand({ low: true, moving: true }); it.step(seconds(4)); expect(row(it)?.['seen'], 'on the move').toBe(false);
+    it.stand({ moving: false }); it.step(seconds(1)); expect(row(it)?.['seen'], 'too short').toBe(false); expect(shown(it)).toBe('');
+    it.step(seconds(2)); expect(row(it)?.['seen']).toBe(true); expect(shown(it)).toBe(ROOM);
+    const far = before(); far.stand({ y: tiles(20.5), low: true }); far.step(seconds(4)); expect(row(far)?.['seen'] ?? false, 'from afar').toBe(false);
+  });
+  it('lets whoever has found it over it low, and not upright', () => {
+    const found = () => { const it = before(); it.stand({ low: true }); it.step(seconds(3)); return it; };
+    const quiet = goIn(found(), true); expect(quiet.heard()).toBeUndefined(); expect(quiet.inside()).toMatchObject({ stage: 'unseen' });
+    quiet.step(seconds(20)); expect(quiet.heard(), 'once inside it is behind them').toBeUndefined();
+    expect(goIn(found(), false).heard()).toMatchObject({ stage: 'come' });
+    // Low alone is not enough: one has to have seen it.
+    const blind = before(); blind.stand({ low: true }); expect(goIn(blind, true).heard()).toMatchObject({ stage: 'come' });
+  });
+  it('is nothing to whoever may go in, to somebody new, and to whoever wakes up inside', () => {
+    expect(goIn(before({ business: new Set([SMITH]) }), false).heard()).toBeUndefined();
+    expect(goIn(before({ newcomer: true }), false).heard()).toBeUndefined();
+    const back = town({ registry: strung }); back.person(WEST, STREET, 187, 427, 'down'); back.stand({ x: tiles(X + .5), y: tiles(INSIDE), low: false }); comesBackInside(back.ctx, strung, back.ctx['sender']); back.step(10); expect(back.heard()).toBeUndefined();
+  });
+  it('is forgotten with the house, and calls nobody while a guard is on the way or they look for somebody', () => {
+    const it = before(); it.stand({ low: true }); it.step(seconds(3)); it.stand({ spaceId: STREET, x: tiles(300), y: tiles(300) }); it.step(6); expect(row(it)).toBeUndefined();
+    const busy = before(); busy.db.town_sought.held.set('other', { identity: 'other', stage: 'called', sinceTick: busy.now(), dueTick: busy.now() + 9_000n, spaceId: SMITHY, x: 0, y: 0, seenTick: busy.now(), besideTick: 0n, guard: 0n }); expect(goIn(busy, false).heard()).toBeUndefined();
+    const twice = goIn(before(), false), first = twice.heard()!['dueTick']; twice.stand({ y: tiles(OUTSIDE) }); twice.step(10); goIn(twice, false); expect(twice.heard()!['dueTick']).toBe(first);
   });
 });

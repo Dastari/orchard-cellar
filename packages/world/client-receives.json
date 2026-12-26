@@ -150,7 +150,7 @@
     "own_player_statistic_milestones": {"columns":["id","identity","statistic_kind","subject_kind","threshold","achieved_tick"],"perCaller":true},
     "own_player_statistics": {"columns":["id","identity","statistic_kind","subject_kind","value","created_tick","updated_tick"],"perCaller":true},
     "own_player_thought": {"columns":["identity","body","tone","issued_tick","expires_tick"],"perCaller":true},
-    "own_private_areas": {"columns":["everywhere","newcomer","welcome","blocked","gentle","area","stage","since_tick","due_tick","seen_by"],"perCaller":true},
+    "own_private_areas": {"columns":["everywhere","newcomer","welcome","blocked","gentle","area","stage","since_tick","due_tick","seen_by","thread"],"perCaller":true},
     "own_quest_talk": {"columns":["npc_id","node_id","menu","page","greeting","stand_in"],"perCaller":true},
     "own_quest_world_items": {"columns":["id","identity","quest_id","objective_id","surface_id","slot","item_kind"],"perCaller":true},
     "own_rest": {"columns":["identity","extra_left","away_since_micros"],"perCaller":true},

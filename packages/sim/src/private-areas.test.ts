@@ -5,7 +5,8 @@ import type { ContentRegistry } from './content/registry.js';
 import { workHours } from './living/harbour.js';
 import { deckLayer } from './deck.js';
 import type { MapDeck } from './map-decks.js';
-import { areaEdges, areaIsOpen, areaNotice, areaOpensTo, answerTo, closedAreasAt, closedDoor, hasPrivateAreas, landAreaEdges, mayBeThere, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
+import { FIXED_UNITS_PER_PIXEL } from './state.js';
+import { besideThread, areaEdges, areaIsOpen, areaNotice, areaOpensTo, answerTo, closedAreasAt, closedDoor, hasPrivateAreas, landAreaEdges, mayBeThere, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
 import { roomPlanForSpace } from './room-plan-space.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { townLawOf } from './town-law.js';
@@ -221,5 +222,18 @@ describe('the line on the floor', () => {
     const area = registry.privateAreas.get('private_area:harbour_provisions_rooms');
     expect(lines).toEqual([{ left: 152, top: 244, right: 176, bottom: 244, area }, { left: 348, top: 244, right: 368, bottom: 244, area }]);
     expect(roomAreaEdges(registry, STORE, plan, size, 12, { everywhere: true, areas: new Set() })).toEqual([]);
+  });
+});
+
+describe('a thread in the door frame', () => {
+  const strung = (more: object) => () => parsePrivateAreaDefinition({ id: 'private_area:back', kind: 'private_area', schemaVersion: 1, name: 'the back room', places: [{ space: 'space:willow_smith', room: 'guest' }], open: [], belongs: [], minds: 'guards', answer: 'guard', allow: [], block: [], thread: [364, 260, 388, 260], ...more });
+  it('is stretched straight across the door of one room', () => {
+    expect(strung({})().thread).toEqual([364, 260, 388, 260]);
+    for (const thread of [[364, 260, 388], [364, 260, 388, 270], [364, 260, 364, 260], [364, -1, 388, -1], [1.5, 2, 9, 2]]) expect(strung({ thread }), JSON.stringify(thread)).toThrow(/pixels|straight/u);
+    for (const places of [[{ space: 'space:willow_smith' }], [{ land: [[5, 3, 4]] }], [{ space: 'space:willow_smith', room: 'guest' }, { space: 'space:willow_smith', room: 'smith' }]]) expect(strung({ places }), JSON.stringify(places)).toThrow(/one room/u);
+  });
+  it('is found from a tile and a half away, and not from farther', () => {
+    const at = (x: number, y: number) => besideThread([364, 260, 388, 260], { x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
+    expect([at(376, 283), at(376, 240), at(345, 260), at(376, 285), at(330, 260)]).toEqual([true, true, true, false, false]);
   });
 });

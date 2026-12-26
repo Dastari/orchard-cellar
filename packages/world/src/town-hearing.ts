@@ -60,6 +60,13 @@ export function hearTown(ctx: Context, law: TownLawDefinition, env: TownTick, re
     for (const npc of hear) if (ctx.db.town_heard.npcId.find(npc.id) === null) keep(ctx, { npcId: npc.id, stage: 'turn', dueTick: tick + second(rule.turnSeconds), ...at });
   }
 }
+/** A thread in a door frame is pulled: the nearest guard on duty comes and looks there. Nobody else hears it, and it does not say who it was. */
+export function ringThread(ctx: Context, law: TownLawDefinition, tick: bigint, at: { readonly spaceId: number; readonly x: number; readonly y: number }, nearest: (to: Site) => readonly Npc[]): void {
+  if ([...ctx.db.town_sought.iter()].some(({ stage }) => stage !== 'sitting')) return;
+  const guards = nearest({ ...at, deck: false }), first = guards[0];
+  if (first === undefined || guards.some(({ id }) => { const stage = ctx.db.town_heard.npcId.find(id)?.stage; return stage === 'come' || stage === 'look'; })) return;
+  keep(ctx, { npcId: first.id, stage: 'come', dueTick: tick + second(law.noise.threadSeconds), spaceId: at.spaceId, x: at.x, y: at.y });
+}
 /** So long somebody wonders who that was. */
 export const WONDER_SECONDS = 6;
 

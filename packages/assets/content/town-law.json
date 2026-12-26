@@ -417,7 +417,8 @@
       "walkSeconds": 45,
       "lookSeconds": 12,
       "againSeconds": 60,
-      "wakeSeconds": 10
+      "wakeSeconds": 10,
+      "threadSeconds": 240
     },
     "buyer": {
       "npc": "npc:quay_night_buyer",
