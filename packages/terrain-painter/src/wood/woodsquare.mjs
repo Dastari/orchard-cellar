@@ -9,7 +9,7 @@
  * solid: [{ x, y (map tiles), rows: ['....', '.##.', '.##.', '####'] }]: where a tile of forest is not closed whole, or an open tile is not open whole; quarter tiles from north to south (woodwalk.mjs).
  */
 import { wood } from './wood.mjs'; import { solidOf } from './woodwalk.mjs'; import { Sheet } from '../cliffs/sheet.mjs'; import { STAND, FOOTING } from '../cliffs/cliff.mjs'; import { mod } from '../cliffs/core.mjs';
-export const VERSION = 7;                                                                     // 7: over water a tree keeps its own level; 6: the inside of a wood is the same everywhere, so it comes from the one roof; before a wall a tree keeps its own level; 5: woods of several kinds; 4: the footprint blocks, height only covers
+export const VERSION = 8;                                                                     // 8: individual crowns at the forest edge; 7: over water a tree keeps its own level; 6: the inside of a wood is the same everywhere, so it comes from the one roof; before a wall a tree keeps its own level; 5: woods of several kinds; 4: the footprint blocks, height only covers
 const FAR = 88, N = 16, SIDE = 9, UP = 8, DOWN = 17;                                                        // DOWN: the tallest tree and two tiles more
 class Wood extends Sheet {
   wants(x, y) { return x > this.left - 200 && x < this.left + this.size + 200 && y > this.top - 200 && y < this.top + this.size + 200; }
@@ -24,7 +24,11 @@ class Wood extends Sheet {
    */
   mark(x, y, c, k) {
     if (x < this.left || y < this.top || x >= this.left + this.size || y >= this.top + this.size || this.full(x >> 5, y >> 5)) return; const m = this.mode, t = (y >> 5) * (this.width >> 5) + (x >> 5), w = this.where[t], own = Math.ceil((m.foot - this.top) / 8 - 1e-6) * 8; let foot = own;
-    if (w && w[1] !== null && own <= w[1]) foot = w[1]; else if (own > ((y >> 5) + 1) * 32 - this.top + FAR) foot = this.front(m.col, own);
+    // A wild tree beside the wood can reach across the next tiles. Let it sort between
+    // the individual crowns there, even when a person could never stand on this tile.
+    if (!this.zone[t]) {
+      if (w && w[1] !== null && own <= w[1]) foot = w[1]; else if (own > ((y >> 5) + 1) * 32 - this.top + FAR) foot = this.front(m.col, own);
+    }
     if (foot > this.low[t]) foot = this.low[t]; else this.low[t] = foot; this.put(STAND, w?.[0] ?? m.level, x, y, c, k, foot);
   }
 }

@@ -109,7 +109,7 @@ export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof
       .map((fall): WallFall => { const name = own?.water(fall.x, fall.y) ?? 'fresh'; return name === 'fresh' ? fall : { ...fall, water: name }; });
     const slopes = ways.filter(({ level: at, x, y, deep }) => near({ x, y: y - at }, REACH) || near({ x, y: y - deep + 1 - at }, REACH));
     for (const stair of here) seen.push(stair.level, stair.x, stair.y, ...(stair.look === undefined ? [] : [stair.look]));
-    for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to, fall.water === 'lava' ? fall.water : `${fall.water ?? 'river'} 2`);
+    for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to, fall.water === 'lava' ? fall.water : `${fall.water ?? 'river'} 3`);
     for (const { x, y, deep, level: at, dir, long, plain } of slopes) seen.push('way', x, y, deep, at, dir, long, ...(plain ? ['plain'] : []));
     const part = worldChunkHash(new TextEncoder().encode(seen.join(' '))).slice(0, 32);
     return { squareX, squareY, key: wallKey(part, own), certain, input: { x0, y0, level, kind, soil, stairs: here, falls: water, ways: slopes, ...(fiery ? { built } : {}) } };
