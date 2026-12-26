@@ -1,4 +1,4 @@
-import { parsePrivateAreaDefinition, type MapPoint, type PrivateAreaDefinition, type SupportedContentDefinition } from '@orchard/sim';
+import { standingRules, parsePrivateAreaDefinition, type MapPoint, type PrivateAreaDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import type { StudioFrameApp } from './app.js';
 import { definitionName, freshWord, plainName, type ContentSession } from './content-session.js';
 import { placeName } from './people-session.js';
@@ -19,9 +19,9 @@ export function freshPrivateRow(definitions: Definitions, name: string, places: 
   return { id: freshWord(name.replace(/^the /iu, ''), word => definitions.has(`private_area:${word}`), 'private_area:') as PrivateAreaDefinition['id'], kind: 'private_area', schemaVersion: 1, name, places, open: [], belongs, minds: belongs.length > 0 ? 'own' : 'guards', answer: 'guard', allow: [], block: [] };
 }
 /** The lists one chooses from, the same for the map and for the rooms. */
-export function privateChoices(app: StudioFrameApp, session: ContentSession | null): Pick<PrivatePanelHost, 'guilds' | 'quests' | 'memories' | 'people'> {
+export function privateChoices(app: StudioFrameApp, session: ContentSession | null): Pick<PrivatePanelHost, 'standings' | 'guilds' | 'quests' | 'memories' | 'people'> {
   const definitions: Definitions = session?.definitions ?? new Map(), of = (kind: 'quest' | 'npc') => [...definitions.values()].filter(entry => entry.kind === kind && (entry as { retired?: boolean }).retired !== true).map(entry => ({ id: entry.id, name: definitionName(entry, entry.id) })).sort((a, b) => a.name.localeCompare(b.name));
-  return { guilds: () => [...app.registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => of('quest'), memories: () => privateMemories(definitions).map(key => ({ id: key, name: plainName(`x.${key}`) })), people: () => of('npc').map(person => { const npc = definitions.get(person.id); return { ...person, words: app.registry && npc?.kind === 'npc' ? placeName(app.registry, npc.home.spaceId) : '' }; }) };
+  return { standings: () => app.registry ? standingRules(app.registry).map(({ holder, name }) => ({ id: holder, name })) : [], guilds: () => [...app.registry?.guilds.values() ?? []].map(({ id, displayName, ranks }) => ({ id, name: displayName, ranks: ranks.map(rank => ({ id: rank.id, name: rank.name })) })), quests: () => of('quest'), memories: () => privateMemories(definitions).map(key => ({ id: key, name: plainName(`x.${key}`) })), people: () => of('npc').map(person => { const npc = definitions.get(person.id); return { ...person, words: app.registry && npc?.kind === 'npc' ? placeName(app.registry, npc.home.spaceId) : '' }; }) };
 }
 /** The tiles of rows as a list. */
 export const tilesOfRows = (rows: readonly (readonly number[])[]): readonly MapPoint[] => rows.flatMap(([tileY, ...spans]) => spans.flatMap((from, at) => at % 2 === 1 ? [] : Array.from({ length: spans[at + 1]! - from + 1 }, (_, step) => ({ tileX: from + step, tileY: tileY! }))));

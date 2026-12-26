@@ -172,10 +172,10 @@ export class StudioFrameApp {
   }
   /** What went live a while ago from a page that is not open now, with the press that takes it back. */
   #lately(): UiElement[] {
-    const pages: readonly ContentPage[] = [this.items, this.talk, this.people, this.quests, this.names, this.roomEditor, this.rules], page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage ? pages.find(({ news, goLive }) => news?.state === 'ready' && goLive.undoable) : undefined;
+    const pages: readonly ContentPage[] = [this.items, this.talk, this.people, this.quests, this.names, this.roomEditor, this.rules], page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage ? pages.find(({ news, goLive }) => goLive.undoRefused || (news?.state === 'ready' && goLive.undoable)) : undefined;
     if (this.game && this.tools && this.root.viewport.width < 1040) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
     if (this.game && this.screen === 'map' && this.#pointed) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(UI_STUDIO_JOBS + 6), top: uiFixed(34) } }, [pointedWindow(this, this.#pointed)])];
-    return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable!.note })])] : [];
+    return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable?.note ?? page.news!.words })])] : [];
   }
   /** The pointer has not moved because the page is new. */
   #show(page: UiElement): void { const old = this.#mounted, session = this.map?.session, hover = session?.hover ?? null; this.root.mount(page); this.#mounted = page; if (old) { this.root.unmount(old); old.dispose(); } if (session && this.screen === 'map') session.hover = hover; this.root.invalidate(true); }

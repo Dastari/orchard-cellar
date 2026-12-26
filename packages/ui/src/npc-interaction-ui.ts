@@ -33,6 +33,7 @@ import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
 export interface NpcInteractionModel {
     readonly socialGreeting?: string;
+    readonly standing?: { readonly name: string; readonly word: string; readonly greeting?: string };
     readonly interactionSessionKey: string;
     readonly knownRecipeIds?: readonly string[];
     readonly sealSessionKey?: string;
@@ -357,9 +358,10 @@ export class NpcInteractionUi {
     /** The first words and what follows them. Whoever asks to be left alone says only that; the answers stay. */
     private words(): string {
         const first = this.model?.questTalk?.greeting === undefined ? this.model?.socialGreeting : undefined;
-        return wantsQuiet(first) ? first! : [first, this.node?.body].filter(Boolean).join(' ');
+        const warm = !first && !this.questPage && this.model?.nodeId === 'greeting' ? this.model.standing?.greeting : undefined;
+        return wantsQuiet(first) ? first! : [first || warm, this.node?.body].filter(Boolean).join(' ');
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', standing: this.model?.standing ? this.model.standing.name + ' · ' + this.model.standing.word : undefined, ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private saleState(): ShopSaleState | undefined { return this.model?.shopSale && { ...this.model.shopSale, buyer: this.model.npcId }; }

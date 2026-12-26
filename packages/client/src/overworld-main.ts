@@ -1,3 +1,4 @@
+import { standingRules } from '@orchard/sim/local-standing';
 import { editorShortcut } from './developer-gate.js';
 import type { Game as DeveloperGame } from './developer-mode.js';
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
@@ -273,7 +274,8 @@ import {
 import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace, checkSpaceLandAction } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
-import { bridgeSurface, footSurface, GameAudioEvents, indoorSurface, picksFlower } from './game-audio.js';
+import { floorOf } from '@orchard/sim';
+import { bridgeSurface, footSurface, GameAudioEvents, picksFlower } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, SailingMusicSignal, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
@@ -1293,7 +1295,7 @@ function lureAim(pointer = worldPointer): { readonly x: number; readonly y: numb
 const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
 const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
 const townResult = (promise: Promise<void>): void => showResult(promise, null, undefined, TOWN_FAILURES);
-const townLaw = new TownLawClient({ signed: () => network.ownPrivateAreas()?.stage === 'called', calls: { own: () => network.ownTownLaw(), ask: good => townResult(network.askForTownGood(good)), take: good => townResult(network.takeTownGood(good)), letGo: () => townResult(network.letGoOfTownGood()),
+const townLaw = new TownLawClient({ signed: () => network.ownPrivateAreas()?.stage === 'called', calls: { standing: () => network.ownLocalStanding(), own: () => network.ownTownLaw(), ask: good => townResult(network.askForTownGood(good)), take: good => townResult(network.takeTownGood(good)), letGo: () => townResult(network.letGoOfTownGood()),
   lock: () => network.ownTownLock(), begin: lock => townResult(network.beginTownLock(lock)), pin: heldMs => townResult(network.setTownPin(heldMs)), ease: () => townResult(network.easeTownLock()),
   putBack: good => showResult(network.putTownGoodBack(good), 'Back in its place', undefined, TOWN_FAILURES), settle: way => townResult(network.settleWithTownGuard(way)),
   sell: good => showResult(network.sellTownGood(good), 'Sold', undefined, TOWN_FAILURES), clear: good => showResult(network.clearTownGood(good), 'Now it is honestly yours', undefined, TOWN_FAILURES) },
@@ -5416,7 +5418,7 @@ function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStati
 function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number, up = false): { readonly biome: string; readonly ground: string } {
   const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
   const tile = terrainIndexAt(terrain, tileX, tileY);
-  return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? indoorSurface(terrain.hearthInteriorFloorStyles?.[tile])
+  return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? floorOf(snapshot.content.registry, activeSpaceDefinition.spaceId, tileX, tileY)
     // Below a deck one walks on the ground, whatever the deck is made of.
     : (up || worldCollision.decks === undefined || deckAt(worldCollision, tileX, tileY) === undefined ? bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? (up ? 'stone_bridge' : undefined) : undefined)
       ?? footSurface(biome, terrain.cellParts?.get(tile)) };
@@ -8237,6 +8239,13 @@ function renderFrame(alpha = 1): void {
     : { spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED };
   const recipesShown = knownRecipes.read({ registry: snapshot.content.registry, identity: snapshot.identityHex, ready: network.gameplayReady,
     knownRecipes: snapshot.knownRecipes, record: network.madeRecord });
+  const showingStanding = overworldUi.openWindow === 'character' || snapshot.activeDialogue !== null || townLaw.talk !== null;
+  const localWords = showingStanding ? network.ownLocalStanding() : [];
+  const localEntries = (showingStanding ? standingRules(snapshot.content.registry) : []).map(rule => {
+    const entry = localWords.find(row => row.holder === rule.holder);
+    const word = entry?.word ?? 'Stranger';
+    return { name: rule.name, word, last: entry?.last, icon: rule.icon, friendBenefit: rule.friendBenefit, hint: rule.hint, people: rule.people, greeting: word === 'Known' || word === 'Friend' || word === 'One of ours' ? rule.greeting : undefined };
+  });
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -8417,6 +8426,7 @@ function renderFrame(alpha = 1): void {
     },
     quests,
     ...(playerVitals === null || snapshot.stats === null || appearance === null || appearanceCatalog === null ? {} : { character: {
+      standing: localEntries,
       progression: runtimeProgression(snapshot.content.registry),
       playerId: snapshot.identityHex ?? 'local',
       displayName: ownProfile?.displayName ?? 'Farmer',
@@ -8513,6 +8523,7 @@ function renderFrame(alpha = 1): void {
   const sceneQuestion = townLaw.talk ?? (snapshot.activeDialogue === null ? sceneStage.question() : null);
   const dialogue = sceneQuestion === null ? snapshot.activeDialogue : { npcId: sceneQuestion.npcId, dialogueId: 'own', nodeId: sceneQuestion.talk.nodeId, socialGreeting: '' };
   if (dialogue === null) greetings.close();
+  const talkingTo = dialogue && runtimeNpcDefinition(snapshot.content.registry, { id: dialogue.npcId, kind: '' });
   npcInteractionUi.update(dialogue === null || !network.gameplayReady ? null : {
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
     ...(network.gameplayReady ? { sealSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`,
@@ -8526,6 +8537,7 @@ function renderFrame(alpha = 1): void {
     shopId: snapshot.merchants.get(dialogue.npcId)?.shopId,
     nodeId: dialogue.nodeId,
     socialGreeting: dialogue.socialGreeting ?? '',
+    standing: talkingTo ? localEntries.find(row => row.people.includes(talkingTo.id)) : undefined,
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
     inventoryRevision: snapshot.playerCells.revision,

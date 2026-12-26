@@ -306,6 +306,7 @@ export * from './quiet-blow.js';
 export * from './quiet-tools.js';
 export * from './watching.js';
 export * from './noises.js';
+export * from './foot-surface.js';
 export * from './lure.js';
 export * from './lock-force.js';
 export * from './travel-pace.js';
@@ -365,3 +366,4 @@ export { legacyObjectEnvironmentIntervals, objectEnvironmentIntervals, type Obje
 
 export * from './timing.js';
 export * from './station-fire.js';
+export * from './local-standing.js';

@@ -1,7 +1,7 @@
-import { HEARTH_INTERIOR_FLOOR_STYLES } from '@orchard/sim/content/world-definition';
+export { bridgeSurface, footSurface, indoorSurface } from '@orchard/sim';
 import { heldVoice, spellAccent } from '@orchard/engine/audio/sound-palette';
 import type { SpellView } from '@orchard/engine/spell-effects';
-import { type CellPart, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
+import { clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
 import { TownBell } from './town-bell.js';
 
@@ -56,48 +56,8 @@ interface Scene {
   readonly hidden?: (xFixed: number, yFixed: number) => boolean;
 }
 
-type DeckTile = { readonly enabled: boolean; readonly tileX: number; readonly tileY: number; readonly prefabId: string };
-const decks = new WeakMap<readonly DeckTile[], Map<string, string>>();
-
-/** Index each resident map window once. Only the walkable deck overrides paving or water. */
-export function bridgeSurface(objects: readonly DeckTile[] | undefined, x: number, y: number): string | undefined {
-  if (!objects) return;
-  let index = decks.get(objects);
-  if (!index) {
-    index = new Map();
-    for (const tile of objects) {
-      if (!tile.enabled || !tile.prefabId.startsWith('bridge-deck-')) continue;
-      const wood = /^bridge-deck-(oak|palm|burnt)-/u.test(tile.prefabId);
-      index.set(tile.tileX + ',' + tile.tileY, wood ? 'oak_bridge' : 'stone_bridge');
-    }
-    decks.set(objects, index);
-  }
-  return index.get(x + ',' + y);
-}
-
-export function indoorSurface(index?: number): string {
-  const floor = index === undefined ? undefined : HEARTH_INTERIOR_FLOOR_STYLES[index];
-  if (floor === 'soil') return 'dirt';
-  if (floor === 'stone' || floor === 'checker' || floor === 'bluetile') return 'stone';
-  return 'wood';
-}
-
 export function picksFlower(kind: string): boolean {
   return /^(?:resource:|crop:)?(?:wild_)?(?:flower|sunflower|moonwort|fireleaf|graveroot)$/u.test(kind);
-}
-
-/** A painted path lies above its ground. Water beneath a deck still sets the coastal ambience. */
-export function footSurface(biome: string, parts?: readonly CellPart[]): string {
-  if (!parts?.length) return biome;
-  const path = parts.findLast(part => part.slot.startsWith('path:'))?.slot.slice(5);
-  if (path === 'boards') return 'boardwalk';
-  if (path) return /dirt|track|trodden|ashway/u.test(path) ? 'dirt' : 'stone';
-  const paving = parts.find(part => part.slot === 'surface')?.family;
-  if (paving === 'village_deck') return 'boardwalk';
-  if (paving && /village_(yard|soot|trail|crag)/u.test(paving)) return 'dirt';
-  if (/water|paving/u.test(biome)) return biome;
-  return parts.find(part => part.slot === 'ground')?.family
-    ?? (parts.some(part => part.slot === 'land' && part.family === 'snow') ? 'snow' : biome);
 }
 
 /** Test the open segment. A source or listener inside its own obstacle is not hidden by it. */

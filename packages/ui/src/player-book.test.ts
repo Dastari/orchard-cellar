@@ -21,6 +21,7 @@ const player = (setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) =>
 /** Every chapter with its page open, by the screen that shows it in the game. */
 const PAGES: Readonly<Record<(typeof UI_GAME_BOOK_CHAPTERS)[number]['id'], () => { readonly root: UiRoot; setBounds(frame: { x: number; y: number; width: number; height: number }, width: number, height: number): void }>> = {
   character: () => { const screen = player(); screen.update(model); return screen; },
+  standing: () => { const screen = player(); screen.open('standing'); screen.update({ ...model, standing: [{ name: 'Willowharbour', word: 'Friend', icon: 'item:fishing_smack', friendBenefit: 'Visit at night.', hint: 'Help at the inn.' }] }); return screen; },
   look: () => { const screen = player(); screen.open('look'); screen.update(model); return screen; },
   skills: () => { const screen = new SkillTreeUi(art, { purchase: () => {}, reset: () => {} }, { points: () => 6, onClose: () => {} }); screens.push(screen); screen.update({ nodes: SKILL_NODE_DEFINITIONS, tracks: [], ranks: [], balanceBronze: 0n }); return screen; },
   quests: () => { const screen = new QuestLog(art, { setPinned: () => {}, drop: () => {} }, { onClose: () => {} }); screens.push(screen); return screen; },
@@ -41,6 +42,26 @@ describe('the player\'s book', () => {
       expect(Math.min(...first!.tabs.map(tab => tab.y))).toBeGreaterThanOrEqual(y); expect(first!.cover.y + first!.cover.height).toBe(y + high);
       expect(x).toBeGreaterThanOrEqual(0); expect(y).toBeGreaterThanOrEqual(0); expect(x + wide).toBeLessThanOrEqual(width); expect(y + high).toBeLessThanOrEqual(height);
     });
+
+  it('turns from a friend to a place where you can make amends, with only the last deed remembered there', () => {
+    const screen = player();
+    screen.open('standing');
+    screen.update({ ...model, standing: [
+      { name: 'Willowharbour', word: 'Friend', icon: 'item:fishing_smack', friendBenefit: 'Visit at night.', hint: 'Help at the inn.', last: 'work' },
+      { name: 'The castle', word: 'Unwelcome', icon: 'item:crown', friendBenefit: 'Visit at night.', hint: 'Stand watch.', last: 'broke_out' },
+    ] });
+    screen.setBounds({ x: 0, y: 0, width: 640, height: 360 }, 640, 360);
+    const read = () => { screen.root.arrange(); return screen.root.entries().map(({ element }) => element); };
+    expect(read().find(e => e.id === 'standing.deed')?.label).toBe('You finished a job for the inn.');
+    screen.root.focus.set(read().find(e => e.id === 'standing.1')!, 'keyboard');
+    screen.root.key({ key: 'Enter' });
+    const page = read();
+    expect(page.find(e => e.id === 'standing.deed')?.label).toBe('You broke out of the cell.');
+    expect(page.find(e => e.id === 'standing.note.Open to you')?.label).toContain('main quest');
+    expect(page.find(e => e.id === 'standing.note.Next · Stranger')?.label).toContain('honest work');
+    expect(page.filter(e => e.id.startsWith('standing.word.')).map(e => e.label)).toEqual(['Unwelcome', 'Stranger', 'Known', 'Friend', 'One of ours']);
+    expect(page.some(e => e.id === 'standing.2')).toBe(false);
+  });
 
   it('undoes back to the look at opening after a visit to other pages, and to the newer one after it was closed', () => {
     const set = vi.fn<(_: CharacterScreenModel['appearance']) => void>(), screen = player(set), quiff = { ...mop, hairKind: 'quiff' };
