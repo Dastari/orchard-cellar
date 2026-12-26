@@ -744,6 +744,15 @@
         "everyTenths": 12
       }
     },
+    "noise": {
+      "nightFromHour": 21,
+      "nightUntilHour": 7,
+      "turnSeconds": 3,
+      "walkSeconds": 45,
+      "lookSeconds": 12,
+      "againSeconds": 60,
+      "wakeSeconds": 10
+    },
     "buyer": {
       "npc": "npc:quay_night_buyer",
       "fromHour": 22,

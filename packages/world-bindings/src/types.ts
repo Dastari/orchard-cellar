@@ -3356,6 +3356,16 @@ export const TownHand = __t.object("TownHand", {
 });
 export type TownHand = __Infer<typeof TownHand>;
 
+export const TownHeard = __t.object("TownHeard", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type TownHeard = __Infer<typeof TownHeard>;
+
 export const TownLawView = __t.object("TownLawView", {
   takenGoods: __t.array(__t.string()),
   takenDays: __t.array(__t.u32()),
