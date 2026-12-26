@@ -151,13 +151,14 @@ interface SpaceWithPlan extends Known { readonly portals?: readonly { readonly f
 /** What an area names has to be there. Regions belong to the map; the editor of the map looks after them. */
 export function privateAreaIssues(definitions: readonly Known[]): readonly { readonly id: string; readonly path: string; readonly message: string }[] {
   const there = new Map(definitions.filter(({ retired }) => retired !== true).map(definition => [definition.id, definition])), found: { id: string; path: string; message: string }[] = [];
-  const holders = new Set([...there.values()].flatMap(definition => definition.kind === 'town_law' ?
-    (definition as TownLawDefinition).standing?.map(rule => rule.holder) ?? [] : []));
+  // Where the law itself cannot be read, that is the fault to name, and not every area that follows from it.
+  const laws = [...there.values()].filter((definition): definition is TownLawDefinition => definition.kind === 'town_law');
+  const holders = laws.length === 0 ? null : new Set(laws.flatMap(law => law.standing?.map(rule => rule.holder) ?? []));
   const doors = [...there.values()].flatMap(definition => definition.kind === 'space' ? (definition as SpaceWithPlan).portals ?? [] : []);
   for (const area of definitions.filter((definition): definition is PrivateAreaDefinition => definition.kind === 'private_area' && definition.retired !== true)) {
     const say = (path: string, message: string): void => { found.push({ id: area.id, path, message }); };
     area.allow?.forEach((condition, at) => {
-      if ('localStanding' in condition && !holders.has(condition.localStanding.holder))
+      if ('localStanding' in condition && holders?.has(condition.localStanding.holder) === false)
         say(`allow[${at}].localStanding.holder`, `${condition.localStanding.holder} has no standing rule`);
     });
     area.belongs.forEach((npc, at) => { if (!there.has(npc)) say(`belongs[${at}]`, `${npc} is not there`); });

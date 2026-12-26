@@ -121,8 +121,11 @@ describe('where one may be', () => {
 describe('nobody is ever caught', () => {
   it('names a way out for every area of the game', () => { expect(privateAreaIssues(bootstrapContentRows().map(({ json }) => typeof json === 'string' ? JSON.parse(json) as never : json as never))).toEqual([]); });
   it('refuses an area without one', () => {
-    const issues = (more: object) => privateAreaIssues([{ id: 'space:cell', kind: 'space' }, parsePrivateAreaDefinition(written(more))]).map(({ path }) => path);
-    expect(issues({ allow: [{ localStanding: { holder: 'missing', atLeast: 'Known' } }] })).toEqual(['allow[0].localStanding.holder']);
+    const issues = (more: object, law: readonly { id: string; kind: string }[] = []) => privateAreaIssues([{ id: 'space:cell', kind: 'space' }, ...law, parsePrivateAreaDefinition(written(more))]).map(({ path }) => path);
+    const stranger = { allow: [{ localStanding: { holder: 'missing', atLeast: 'Known' } }] };
+    expect(issues(stranger, [{ id: 'town_law:here', kind: 'town_law' }])).toEqual(['allow[0].localStanding.holder']);
+    // A law that cannot be read is one fault, and not one more for every area that asks it.
+    expect(issues(stranger)).toEqual([]);
     expect(issues({ out: undefined })).toEqual(['out']); expect(issues({ places: [{ space: 'space:cell' }], out: undefined })).toEqual(['out']);
     expect(issues({ places: [{ space: 'space:cell' }], out: { space: 'space:cell', tileX: 1, tileY: 1 } })).toEqual(['out.space']); expect(issues({ places: [{ space: 'space:cell' }] })).toEqual([]);
   });
