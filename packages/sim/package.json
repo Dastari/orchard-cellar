@@ -128,6 +128,7 @@
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
     "./paving-ground": "./src/paving-ground.ts",
     "./time": "./src/time.ts",
+    "./rain-look": "./src/rain-look.ts",
     "./weather": "./src/weather.ts",
     "./weather-forecast": "./src/weather-forecast.ts",
     "./appearance": "./src/appearance.ts",

@@ -126,3 +126,11 @@ export function copyArt(context: CanvasRenderingContext2D, source: { readonly im
     x * density, y * density, width * density, height * density);
 }
 export function denseCanvas(canvas: HTMLCanvasElement, density: number): void { if (density > 1) markCanvasDensity(canvas, density); }
+/** Draws a rectangle, in native pixels, of a picture that holds `density` pixels for each. Told so, a world pass draws it at once; for one that
+ * looks as if it had no finer copy it reads the transform of the canvas back, which costs more than the drawing. */
+export function drawDense(context: CanvasRenderingContext2D, image: CanvasImageSource, density: number, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {
+  if ((states.get(context)?.scale ?? 1) > 1) {
+    if (canvasDensity(image) !== density) markCanvasDensity(image, density);
+    context.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+  } else context.drawImage(image, sx * density, sy * density, sw * density, sh * density, dx, dy, dw, dh);
+}
