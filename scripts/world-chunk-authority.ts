@@ -444,7 +444,8 @@ export async function run(options: CliOptions, deps: RunDeps): Promise<number> {
 // ---------------------------------------------------------------------------
 // The real world (SDK), refresh and entry point.
 
-export async function connectAuthorityWorld(target: { readonly host: string; readonly database: string }, token: string): Promise<AuthorityWorld> {
+/** A connection whose pending calls fail when it is lost, with the rows the caller asks for. */
+export async function openWorld(target: { readonly host: string; readonly database: string }, token: string, wanted: (tables: WorldTables) => readonly WorldTables[keyof WorldTables][]) {
   const { DbConnection, tables } = await import('@orchard/world-bindings');
   (await import('spacetimedb')).setGlobalLogLevel('warn');
   type Connection = InstanceType<typeof DbConnection>;
@@ -469,9 +470,15 @@ export async function connectAuthorityWorld(target: { readonly host: string; rea
       connection.subscriptionBuilder()
         .onApplied(() => { clearTimeout(timer); resolvePromise(); })
         .onError(context => { clearTimeout(timer); reject(new PipelineError('subscription_failed', EXIT.failed, String(context.event))); })
-        .subscribe([tables.spaceAdminFlag, tables.worldChunkShadow, tables.worldChunkHead, tables.liveMapHead]);
+        .subscribe([...wanted(tables)]);
     });
   } catch (error) { connection.disconnect(); throw error; }
+  return { connection, lost, close: () => { closing = true; connection.disconnect(); } };
+}
+type WorldTables = typeof import('@orchard/world-bindings')['tables'];
+
+export async function connectAuthorityWorld(target: { readonly host: string; readonly database: string }, token: string): Promise<AuthorityWorld> {
+  const { connection, lost, close } = await openWorld(target, token, tables => [tables.spaceAdminFlag, tables.worldChunkShadow, tables.worldChunkHead, tables.liveMapHead]);
   const identity = connection.identity?.toHexString() ?? 'unknown';
   return {
     identityHex: identity,
@@ -496,8 +503,7 @@ export async function connectAuthorityWorld(target: { readonly host: string; rea
       }
       return true;
     },
-    lost,
-    close: () => { closing = true; connection.disconnect(); },
+    lost, close,
   };
 }
 

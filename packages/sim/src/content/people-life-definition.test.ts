@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { remarkFor, roundAt, type RemarkScene } from '../people-days.js';
-import { parsePersonLifeFields } from './people-life-definition.js';
+import { parsePersonLifeFields, requireChildsDay } from './people-life-definition.js';
 
 const stop = { tileX: 4, tileY: 5 };
 const day = { rounds: [{ from: 6, to: 18, act: 'work', stops: [stop, { tileX: 9, tileY: 5, facing: 'left', act: 'talk' }] }, { from: 22, to: 6, act: 'sleep', stops: [stop] }],
@@ -17,6 +17,12 @@ describe('the days of people who live outdoors', () => {
   it('refuses to have somebody at two places in one hour, over midnight too', () => {
     expect(() => parsePersonLifeFields({ rounds: [...day.rounds, { from: 5, to: 7, act: 'eat', stops: [stop] }] })).toThrow('two places at 5');
     expect(() => parsePersonLifeFields({ rounds: [...day.rounds, { from: 2, to: 3, act: 'eat', stops: [stop] }] })).toThrow('two places at 2');
+  });
+  it('reads the house a round is in, and has none of it for a child, who goes home by itself', () => {
+    const { rounds } = parsePersonLifeFields({ rounds: [{ from: 5, to: 22, act: 'sleep', spaceId: 65491, stops: [stop] }] });
+    expect(rounds![0]!.spaceId).toBe(65491); expect(parsePersonLifeFields(day).rounds![0]).not.toHaveProperty('spaceId');
+    expect(() => parsePersonLifeFields({ rounds: [{ from: 5, to: 22, act: 'sleep', spaceId: 65536, stops: [stop] }] })).toThrow('spaceId');
+    expect(() => requireChildsDay([{ from: 15, to: 17, act: 'talk', stayTicks: 400, spaceId: 65491, stops: [stop] }])).toThrow('goes home by itself');
   });
   it('refuses words it does not know', () => {
     expect(() => parsePersonLifeFields({ work: { act: 'juggle' } })).toThrow('$.work.act');

@@ -15,7 +15,8 @@ export interface MapDeck {
   readonly tileX: number; readonly tileY: number;
   /** The terrain height of its floor. */
   readonly height: number;
-  /** One text for each row of tiles: `.` floor, `#` wall or parapet, space for no deck. */
+  /** One text for each row of tiles: `.` floor, `#` wall or parapet, `/` a step of a stair up to the floor, space for no deck. A stair begins at an
+   * end and rises by one step of the terrain on each tile, straight on from there. */
   readonly rows: readonly string[];
   readonly ends: readonly DeckEnd[];
   /** The heaviest that may go over it: people on foot, or riders as well. Left out, carts too. */
@@ -25,12 +26,14 @@ export interface MapDeck {
 export const DECKS_MAX = 128, DECK_SIZE_MAX = 64;
 /** Steps between ground and deck that people, horses and carts need to pass below. */
 export const DECK_HEADROOM = 2;
-const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/u, ROW = /^[.# ]+$/u;
+const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/u, ROW = /^[.#/ ]+$/u;
 const KEYS: readonly string[] = ['id', 'tileX', 'tileY', 'height', 'rows', 'ends', 'bears'], END_KEYS: readonly string[] = ['tileX', 'tileY', 'side', 'way'];
 export const DECK_STEP: Readonly<Record<DeckSide, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const whole = (value: unknown, from: number, to: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= from && value <= to;
 /** What a deck has on this tile: `.`, `#` or a space. */
 export const deckCharAt = (deck: Pick<MapDeck, 'tileX' | 'tileY' | 'rows'>, tileX: number, tileY: number): string => deck.rows[tileY - deck.tileY]?.[tileX - deck.tileX] ?? ' ';
+/** Whether one walks there: the floor, or a step up to it. */
+export const deckWalkable = (char: string | undefined): boolean => char === '.' || char === '/';
 /** The tile outside an end. */
 export const deckEndOutside = ({ tileX, tileY, side }: Pick<DeckEnd, 'tileX' | 'tileY' | 'side'>): { readonly tileX: number; readonly tileY: number } => ({ tileX: tileX + DECK_STEP[side][0], tileY: tileY + DECK_STEP[side][1] });
 
@@ -52,9 +55,9 @@ export function deckError(value: unknown, width: number, height: number): string
   for (const end of ends as readonly unknown[]) {
     if (typeof end !== 'object' || end === null || Object.keys(end).some(key => !END_KEYS.includes(key))) return 'end';
     const { tileX, tileY, side, way } = end as DeckEnd;
-    if (!whole(tileX, 0, width - 1) || !whole(tileY, 0, height - 1) || !DECK_SIDES.includes(side) || !DECK_WAYS.includes(way) || deckCharAt(deck, tileX, tileY) !== '.') return 'end';
+    if (!whole(tileX, 0, width - 1) || !whole(tileY, 0, height - 1) || !DECK_SIDES.includes(side) || !DECK_WAYS.includes(way) || !deckWalkable(deckCharAt(deck, tileX, tileY))) return 'end';
     const outside = deckEndOutside({ tileX, tileY, side }), name = `${tileX},${tileY},${side}`;
-    if (seen.has(name) || (way === 'door' ? deckCharAt(deck, outside.tileX, outside.tileY) === '.' : deckCharAt(deck, outside.tileX, outside.tileY) !== ' ' || outside.tileX < 0 || outside.tileY < 0 || outside.tileX >= width || outside.tileY >= height)) return 'end';
+    if (seen.has(name) || (way === 'door' ? deckWalkable(deckCharAt(deck, outside.tileX, outside.tileY)) : deckCharAt(deck, outside.tileX, outside.tileY) !== ' ' || outside.tileX < 0 || outside.tileY < 0 || outside.tileX >= width || outside.tileY >= height)) return 'end';
     seen.add(name);
   }
   return null;
@@ -76,12 +79,20 @@ export function parseMapDecks(value: unknown, width: number, height: number): re
     .sort((a, b) => a.id < b.id ? -1 : 1);
 }
 
-export interface DeckTile { readonly tileX: number; readonly tileY: number; readonly floor: boolean }
+export interface DeckTile { readonly tileX: number; readonly tileY: number; readonly floor: boolean; /** A step of a stair; one walks there as well. */ readonly step?: true }
 export function* deckTiles(deck: Pick<MapDeck, 'tileX' | 'tileY' | 'rows'>): Generator<DeckTile> {
-  for (const [down, row] of deck.rows.entries()) for (let across = 0; across < row.length; across += 1) if (row[across] !== ' ') yield { tileX: deck.tileX + across, tileY: deck.tileY + down, floor: row[across] === '.' };
+  for (const [down, row] of deck.rows.entries()) for (let across = 0; across < row.length; across += 1) if (row[across] !== ' ') yield { tileX: deck.tileX + across, tileY: deck.tileY + down, floor: deckWalkable(row[across]), ...(row[across] === '/' ? { step: true } : {}) };
 }
 
 export const deckTileKey = (tileX: number, tileY: number): number => tileY * 65_536 + tileX;
+
+/** A stair of a deck: its tiles from the end up to the floor, and the height of the ground it has to begin at. */
+export interface DeckStair { readonly end: DeckEnd; readonly tiles: readonly { readonly tileX: number; readonly tileY: number }[]; readonly from: number }
+export const deckStairs = (deck: MapDeck): readonly DeckStair[] => deck.ends.flatMap(end => {
+  const tiles: { tileX: number; tileY: number }[] = [], [dx, dy] = DECK_STEP[end.side];
+  for (let { tileX, tileY } = end; end.way === 'stairs' && deckCharAt(deck, tileX, tileY) === '/'; tileX -= dx, tileY -= dy) tiles.push({ tileX, tileY });
+  return tiles.length === 0 ? [] : [{ end, tiles, from: deck.height - tiles.length }];
+});
 
 const NONE: readonly MapDeck[] = [];
 /** The decks a published map carries; the same list for the same manifest. */

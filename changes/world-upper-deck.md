@@ -1,5 +1,0 @@
-- Bridges can be walked over and rowed under: the river goes on below them.
-- Places of the land can have a second level above the ground, such as a high bridge over a road. People, animals, horses and carts go over and under the same spot, and whoever is below sees the floor above them turn see-through.
-- Arrows, blows, spells, prompts and things on the ground stay on their own level, and a watcher on a bridge does not see who is right below it.
-- The climbing rope also hangs from the edge of such a place, if there is ground below that one can walk on.
-- Authors: a tool "Decks" in Studio and in Developer Mode paints such places, and the bridge brush also lays a bridge from hill to hill.
