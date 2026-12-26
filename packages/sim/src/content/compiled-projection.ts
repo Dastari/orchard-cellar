@@ -2,6 +2,7 @@ import { AUTHORITY_HZ } from '../net-timing.js';
 import type { Modifier } from '../modifiers.js';
 import type { BlowCounts } from '../smithing.js';
 import type { ItemContentDefinition, ProcessContentDefinition, RecipeContentDefinition, ShopContentDefinition, TradeId } from './definitions.js';
+import type { PotionNature } from '../potions.js';
 import {
   compiledCreatureProjection, compiledCropProjection, compiledSpaceProjection,
   compiledSpawnProjection, compiledStatisticProjection, compiledUpgradeProjection,
@@ -83,6 +84,7 @@ export interface CompiledEffectDefinition {
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
   readonly course?: 'meal' | 'drink';
+  readonly potion?: PotionNature;
 }
 
 function slug(id: string): string {
@@ -101,7 +103,7 @@ function legacyItem(definition: ItemContentDefinition): CompiledItemDefinition {
   };
 }
 
-function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefinition {
+export function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefinition {
   const station = definition.stationRequirement?.objectTag.replace(/^station\./, '');
   const shared = {
     id: slug(definition.id),
@@ -190,6 +192,7 @@ export function compiledProjection(
       modifiers: definition.modifiers, ...(definition.family === undefined ? {} : { family: definition.family }),
       ...(definition.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: definition.scaleModifiersWithStacks }),
       ...(definition.course === undefined ? {} : { course: definition.course }),
+      ...(definition.potion === undefined ? {} : { potion: definition.potion }),
     }])),
     statistics: Object.fromEntries(statistics.filter((definition) => definition.retired !== true)
       .map((definition) => [slug(definition.id), compiledStatisticProjection(definition)])),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
-import type { WorldSound } from '@orchard/engine/audio/recorded';
+import { bootstrapContentRegistry, goodPoint, TILE_SIZE_FIXED, townLawOf, wildChest } from '@orchard/sim';
+import { soundFor, type WorldSound } from '@orchard/engine/audio/recorded';
 import { groundLoudness, OthersHeard, type HeardFrom, type OtherPlayer } from './others-heard.js';
 
 const registry = bootstrapContentRegistry(), tiles = (value: number): number => Math.round(value * TILE_SIZE_FIXED);
@@ -39,7 +39,19 @@ describe('the steps of others', () => {
     expect([heard(4.5, { groundAt: () => 'paving' }), heard(3.7, { groundAt: () => 'boardwalk' }), heard(3.7, {})]).toEqual([true, true, false]);
     expect([heard(2.5, { groundAt: () => 'beach' }), heard(2.5, { raining: true })]).toEqual([false, false]);
     const walls = [{ left: tiles(-9), right: tiles(9), top: tiles(-1.2), bottom: tiles(-1) }];
+    expect(along(1.3, WALK, { walls })[0]?.recording).toBe('step_wall');
+    expect(along(1.3, WALK)[0]?.recording).toBe('step_rug');
     expect([heard(2.5, { walls }), heard(1.3, { walls })]).toEqual([false, true]);
+  });
+  it.each([
+    ['cobble', 'stone'], ['gravel', 'sand'], ['boardwalk', 'step_board'], ['oak_bridge', 'step_oak'],
+    ['stone_bridge', 'step_slab'], ['wood', 'wood_hit'], ['meadow', 'step_rug'], ['rug', 'step_rug'],
+    ['orchard_moss', 'step_moss'], ['snow', 'snow'], ['water', 'splash'],
+  ])('keeps the sound of %s unless a wall stands between the walkers', (ground, recording) => {
+    const groundAt = () => ground;
+    expect(soundFor(along(.8, WALK, { groundAt })[0]!)).toBe(recording);
+    const walls = [{ left: tiles(-9), right: tiles(9), top: tiles(-.6), bottom: tiles(-.4) }];
+    expect(soundFor(along(.8, WALK, { groundAt, walls })[0]!)).toBe(ground === 'water' ? 'splash' : 'step_wall');
   });
   it('are none in the air, in a boat, on another level of the world and through a door', () => {
     expect(along(1, WALK, { aloft: () => true })).toEqual([]);
@@ -54,6 +66,29 @@ describe('the steps of others', () => {
     expect(along(8.5, RUN, { mountOf: () => 'horse' })).toEqual([]);
   });
   it('are silent from somebody who stands', () => { expect(along(1, 0, {}, { moving: false })).toEqual([]); });
+});
+
+describe('a pull heard by another player', () => {
+  it.each([['iron', 6], ['brass', 8], ['steel', 10]] as const)('sounds once at the %s chest and fades beyond its reach', (kind, reach) => {
+    const lock = townLawOf(registry)!.locked.find(row => wildChest(row) && row.lock === kind)!, at = goodPoint(lock);
+    const space = registry.spaces.get(lock.space)!.spaceId;
+    const listen = (away: number, more: Partial<HeardFrom> = {}, equippedKind = 'pry_bar') => {
+      const heard: unknown[] = [], ears = new OthersHeard((...args) => heard.push(args));
+      const from = ear({ space, listener: { x: at.x + tiles(away), y: at.y }, ...more });
+      const row = other({ x: at.x - tiles(1), y: at.y, spaceId: space, equippedKind, low: true });
+      ears.observe([row], from);
+      for (let frame = 0; frame < 3; frame++) ears.observe([{ ...row, actionKind: 'blow_pry', actionStartedTick: 100n }], from);
+      return heard;
+    };
+    expect(listen(reach)).toEqual([[{ action: 'strike', recording: 'pry_bar', reach: reach * 1.6 }, at, space]]);
+    expect(listen(reach + .1)).toEqual([]);
+    expect(listen(reach, {}, 'lantern')).toHaveLength(1);
+    expect(listen(reach / 2, { raining: true })).toHaveLength(1);
+    expect(listen(reach / 2 + .1, { raining: true })).toEqual([]);
+    const walls = [{ left: at.x + tiles(1), right: at.x + tiles(2), top: at.y - tiles(1), bottom: at.y + tiles(1) }];
+    expect(listen(reach / 2 + .1, { walls })).toEqual([]);
+    expect(listen(1, { tick: 107n })).toEqual([]);
+  });
 });
 
 describe('the swings of others', () => {

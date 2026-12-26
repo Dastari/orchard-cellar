@@ -1,3 +1,4 @@
+import { isTaughtMixture } from '../alchemy.js';
 import { validateQuestObjective } from '../quest-objective-rules.js';
 import {
   MAX_QUEST_ANSWERS_PER_PAGE, MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_PAGES_PER_TALK, MAX_QUEST_STAGES, MAX_QUEST_TALKS_PER_STAGE,
@@ -26,7 +27,7 @@ export interface QuestIssue {
   readonly message: string;
 }
 
-export type QuestReferenceKind = 'item' | 'npc' | 'spell' | 'recipe' | 'guild' | 'quest' | 'skill' | 'place';
+export type QuestReferenceKind = 'item' | 'npc' | 'spell' | 'recipe' | 'mixture' | 'guild' | 'quest' | 'skill' | 'place';
 
 /** What the rest of the content knows. A part that is missing is not checked. */
 export interface QuestCheckWorld {
@@ -136,6 +137,7 @@ function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, a
     else if (effect.kind === 'offerReward') effect.options.forEach(({ reward }) => reward.items.forEach((item) => missing('item', item.itemKind)));
     else if (effect.kind === 'learnSpell') missing('spell', effect.spellId);
     else if (effect.kind === 'learnRecipe') missing('recipe', effect.recipeId);
+    else if (effect.kind === 'learnMixture' && !isTaughtMixture(`mixture:${effect.mixture}`)) missing('mixture', `mixture:${effect.mixture}`);
     else if (effect.kind === 'changeStanding') checkHolder(effect.with, world, add, where);
     else if ('guildId' in effect) {
       missing('guild', effect.guildId);

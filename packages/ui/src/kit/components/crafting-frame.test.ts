@@ -46,7 +46,7 @@ it('retains recipe search while updating locks, forwards Shift craft and keeps g
 const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
 /** The bench window on a screen, with the lab's backpack. */
 function bench(snapshot: UiCraftingSnapshot, [width, height, touch = false]: readonly [number, number, boolean?], more: { readonly recipeFilter?: string } = {}) {
-  const { controller, model } = uiLabInventory({ activate: vi.fn() }), calls = { onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn(), onMake: vi.fn(), onLook: vi.fn(), onClose: vi.fn() };
+  const { controller, model } = uiLabInventory({ activate: vi.fn() }), calls = { onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn(), onMake: vi.fn(), onLook: vi.fn(), onTry: vi.fn(), onClose: vi.fn() };
   const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller, crafting: snapshot, ...calls, ...more });
   const root = new UiRoot({ scale: 1 }); root.resize(width, height); root.mount(frame); frame.setCraftingViewport(width, height, touch); root.arrange(); root.arrange();
   const node = (id: string) => { root.arrange(); return root.entries().find(({ element }) => element.id === id)?.element; }, labels = () => { root.arrange(); return root.entries().map(({ element }) => element.label); };
@@ -215,4 +215,20 @@ it('writes the name of a need on two lines where one would cut it', () => {
   const room = measurePixelText('Wooden', 1, 'body') + 4;
   expect(uiNeedNameLines('Stick', room)).toEqual(['Stick']); expect(uiNeedNameLines('Wooden Planks', room)).toEqual(['Wooden', 'Planks']);
   expect(uiNeedNameLines('Wooden Planks', 200)).toEqual(['Wooden Planks']); expect(uiNeedNameLines('Block of Rough Old Stone', room)).toHaveLength(2);
+});
+
+it('offers to try goods that fit nothing one knows, says no more than that, and asks only then', () => {
+  const chosen: UiCraftingSnapshot = { recipes: [PLANKS], selected: 'planks', pattern: ['wood'], output: null }, one = bench(chosen, [1280, 720]);
+  const lay = (itemKind: string | null) => { (one.model.containers as Record<string, ContainerSnapshot>)['crafting'] = { id: 'crafting', capacity: 10, slots: itemKind ? [{ itemKind, quantity: 1 }] : [] }; one.frame.updateCrafting({ ...chosen }); };
+  const button = () => one.node('crafting.make')!, says = () => one.root.entries().find(({ element }) => element.kind === 'bench-status')!.element.label;
+  lay(null); expect(button().label).toBe('Make'); one.press('crafting.make'); expect(one.onMake).toHaveBeenLastCalledWith('planks', 1); expect(one.onTry).not.toHaveBeenCalled();
+  // The beginning of the chosen pattern is no riddle.
+  lay('wood'); expect(button().label).toBe('Make');
+  lay('stone'); expect(button().label).toBe('Try it'); expect(button().disabled).toBe(false); expect(says()).toBe('It fits nothing you know'); one.onMake.mockClear();
+  one.press('crafting.make'); expect(one.onTry).toHaveBeenCalledOnce(); expect(one.onMake).not.toHaveBeenCalled();
+  // Whoever picks a line of the list sees that line and makes it from the bag.
+  const { rect } = one.root.entries().find(({ element }) => element.kind === 'recipe-row')!.element;
+  for (const type of ['down', 'up'] as const) one.root.pointer({ type, point: { x: rect.x + 30, y: rect.y + 8 }, button: 0, pointerId: 1 }); one.root.arrange();
+  expect(button().label).toBe('Make'); lay('stick'); expect(button().label).toBe('Try it');
+  one.dispose();
 });

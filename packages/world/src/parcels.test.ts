@@ -26,6 +26,16 @@ function village() {
 }
 
 describe('the post at the notice board', () => {
+  it('keeps the recipe on a drawing collected by the recipient or taken back by the sender', () => {
+    for (const taker of [bob, alice]) {
+      const { w, send, take, arrive } = village(), itemKind = 'drawing_uncommon', label = 'recipe:travellers_pack';
+      w.give(alice, 'hotbar', 0, { itemKind, quantity: 1, label });
+      send({ inventoryIndex: 0, itemKind, quantity: 1 });
+      expect(ownParcelRows(w.db as never, bob as never)).toMatchObject([{ itemKind, label }]);
+      arrive(); take(taker);
+      expect(w.db.player_container_cell.all().filter(cell => cell['itemKind'] === itemKind)).toMatchObject([{ identity: taker, label, quantity: 1 }]);
+    }
+  });
   it('takes a stack from one bag to the other, for its postage', () => {
     const { w, send, take, purse, arrive } = village(), before = w.goods(); send();
     expect(w.db.parcel.all()).toMatchObject([{ itemKind: 'leek', quantity: 24, sentMicros: 1n, arrivesMicros: THERE }]);

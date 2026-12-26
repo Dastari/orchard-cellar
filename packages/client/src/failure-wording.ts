@@ -16,8 +16,21 @@ export const BENCH_FAILURES: FailureWording = [
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
-  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'], ['recipe_knowledge_required', 'You do not know this recipe yet'], ['recipe_already_known', 'You know this one already'], ['drawing_unreadable', 'Nobody can read this drawing any more'],
   ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
+];
+
+/** Trying goods that fit nothing one knows. */
+export const TRY_FAILURES: FailureWording = [['try_too_soon', 'Give it a moment before you try again'], ['try_hand_full', 'Put down what you hold first']];
+
+/** The Alchemy Bench. It never says whether there is something to find in a pair. */
+export const ALCHEMY_FAILURES: FailureWording = [
+  ['alchemy_not_ready', 'Nobody here knows this craft yet'], ['hands_are_full', 'Finish what lies on the bench first'], ['hands_are_busy', 'It is not finished yet'],
+  ['nothing_at_the_bench', 'Nothing stands on the bench'], ['alchemy_unknown_way', 'That is not done at this bench'], ['alchemy_gives_nothing', 'This gives nothing here'],
+  ['alchemy_ingredient_unknown', 'This gives nothing here'], ['alchemy_size_unknown', 'Make a small batch of it first'], ['skill_level_required', 'You need a higher level for this strength'],
+  ['alchemy_not_by_heart', 'Make it once by hand with every step clean'], ['alchemy_only_by_hand', 'The greater strength is made by hand only'], ['alchemy_jars_full', 'All three jars are full. Draw one off'],
+  ['alchemy_glass_missing', 'You need an empty Glass Tube for each'], ['wrong_step', 'Another step comes first'], ['already_in_the_pot', 'It is in the pot already'], ['nothing_in_the_pot', 'Put something into the pot first'],
+  ['tap_is_open', 'The tap is open already'], ['tap_is_shut', 'The tap is shut'], ['nothing_poured', 'Pour some in first'], ...BENCH_FAILURES,
 ];
 
 /** A bow runs out of arrows, a sling out of pebbles. */
@@ -44,6 +57,11 @@ export const KNOWN_FAILURES = [
   ['pickaxe_tier_too_low', 'This vein needs a stronger pickaxe'],
   ['fishing_requires_water', 'Fishing requires a clear water tile'],
   ['tool_not_damaged', 'Tool is already fully repaired'],
+  ['potion_too_soon', 'You have just drunk one. Wait a moment'],
+  ['potion_weaker', 'A stronger one still works'],
+  ['potion_not_needed', 'You do not need that now'],
+  ['potion_not_here', 'Potions do nothing down here'],
+  ['mixture_known', 'You know this mixture already'],
   ['wrong_tool', 'That needs a different tool'],
   ['target_out_of_range', 'Too far away'],
   ['resource_depleted', 'Nothing left to gather'],

@@ -138,15 +138,20 @@ export const PRE_THROWING_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownNightShop', reason: 'the shopkeeper somebody has just called out of bed; leaving the game ends it, and one knocks again' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_THROWING_REJOIN_EXCLUSIONS,
   { accessor: 'nearDarts', reason: 'nearby darts in flight disappear on landing and carry no character information' },
   { accessor: 'nearLures', reason: 'pebbles that fly or lie near by; each is forgotten a minute after it landed' },
   { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
+  { accessor: 'ownUntoldRecipes', reason: 'the goods of recipes in ownKnownRecipes, which is covered exactly; a release can change them' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -168,7 +173,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'mail' | 'fish_records' | 'treasure_maps' | 'market_stalls' | 'town_law';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'alchemy' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'mail' | 'fish_records' | 'treasure_maps' | 'market_stalls' | 'town_law';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -218,6 +223,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerIndustry', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'trades' },
   { accessor: 'ownHotWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'hot_work' },
   { accessor: 'ownBenchWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'bench_work' },
+  { accessor: 'ownAlchemy', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'alchemy' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'quest_stages' },
@@ -554,7 +560,7 @@ export function compareWorldRejoinSnapshots(
   // they too compare only against themselves. So does the count of old bottles that shops still take at the full price.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
-      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'quest_stages'
+      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'alchemy' || introducedWith === 'quest_stages'
       || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'mail' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' || introducedWith === 'market_stalls' || introducedWith === 'town_law' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);

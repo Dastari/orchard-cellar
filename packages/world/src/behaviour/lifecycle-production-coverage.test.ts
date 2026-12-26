@@ -92,17 +92,17 @@ describe('lifecycle registration versus production raise coverage', () => {
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
       // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron, bread oven, bookbinding bench, apprentice's press and saddler's bench one each, the wild herbs three, the garden gate two, the new pieces of the houses two, the three wheels of the old drains two each.
-      use: { registrations: 135, production: 'raised' },
+      use: { registrations: 136, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // A hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out.
-      secondary: { registrations: 401, production: 'raised' },
+      // Four kinds of drawing, a hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out, potion and leaflet graphs.
+      secondary: { registrations: 437, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
-      useWith: { registrations: 177, production: 'raised' },
+      useWith: { registrations: 178, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 31, production: 'raised' },
-      place: { registrations: 135, production: 'raised' },
+      place: { registrations: 136, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
@@ -174,5 +174,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|bread|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/((?:_plans?|:drawing_\w+|_leaflet|:clear_waters_book|:herbalist_notes)\.data_graph\.read|_potion_(?:minor|standard|greater)\.data_graph\.drink|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|bread|(?:meat|vegetable|fish)_pie|fruit_tart|golden_grape|white_grape|milk|cheese|omelette|cranberry|cranberry_rice|date|date_cake|prickly_pear|saffron_rice)\.data_graph\.eat|:valerian_tea\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

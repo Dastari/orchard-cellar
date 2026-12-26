@@ -55,7 +55,8 @@ export interface UiTradeBenchOptions {
   readonly model: UiTradeBenchModel;
   readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly iconAnimation?: (item: ItemStack) => string;
   /** The nine places of a bench on which things are laid out, and what lies in the way of the chosen pattern. */
-  readonly pattern?: { readonly slots: UiElement; readonly blocked: () => boolean; readonly place: (id: string) => void; readonly clear: () => void; readonly any: () => boolean };
+  readonly pattern?: { readonly slots: UiElement; readonly blocked: () => boolean; readonly place: (id: string) => void; readonly clear: () => void; readonly any: () => boolean;
+    /** What lies there fits nothing one knows, and one may see whether something comes of it. */ readonly loose?: () => boolean; readonly attempt?: () => void };
   /** The place of the finished piece, where the bench has one that can be pressed in its own way. */ readonly result?: UiElement;
   /** The player's backpack, which stands beside the bench or, without room for that, over it. */
   readonly bag?: (room: UiBenchBagRoom) => UiElement; /** How many slots the open bag has. */ readonly bagCapacity?: () => number;
@@ -149,9 +150,10 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
 
   const make = (piece: UiTradeBenchPiece | null, pieces: number) => { if (able(piece) && piece!.pieces >= pieces && pieces > 0) options.onMake(piece!.id, pieces); };
   const lay = () => { const piece = chosen(); if (!pattern) return; if (model.laid || pattern.blocked()) pattern.clear(); else if (piece && !piece.locked && !piece.unknown) pattern.place(piece.id); };
+  const loose = () => pattern?.attempt !== undefined && pattern.loose?.() === true;
   const compact: UiStyle = { padding: 0, minWidth: uiFixed(0), shrink: 0 };
   const makeAll = uiButton({ id: `${id}.make-all`, label: 'Make all', size: 'sm', tone: 'primary', layout: compact, onPress: () => { const piece = chosen(); make(piece, piece?.pieces ?? 0); } });
-  const makeOne = uiButton({ id: `${id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => make(chosen(), 1) });
+  const makeOne = uiButton({ id: `${id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => { if (loose()) pattern!.attempt!(); else make(chosen(), 1); } });
   const forge = uiButton({ id: `${id}.forge`, label: 'Forge', icon: 'flame', size: 'sm', tone: 'success', layout: compact, onPress: () => { const piece = chosen(); if (piece?.forge?.near && able(piece)) options.onForge?.(piece.id); } });
   const binding = uiButton({ id: `${id}.binding`, label: 'Binding', size: 'sm', tone: 'neutral', layout: compact, onPress: () => options.onOpenBinding?.() });
   const place = uiButton({ id: `${id}.place`, label: 'Place', icon: 'load', size: 'sm', tone: 'primary', layout: compact, onPress: lay });
@@ -208,7 +210,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     const hot = piece?.forge?.near === true;
     show(forge, hot); forge.setDisabled(!can);
     show(binding, model.showBinding === true && options.onOpenBinding !== undefined);
-    show(makeOne, known || !piece); makeOne.setDisabled(!can).setProps({ tone: can && !hot ? 'success' : 'primary', icon: hot || shape === 'low' ? undefined : 'tools' });
+    show(makeOne, known || !piece); makeOne.setDisabled(!can && !loose()).setProps({ label: loose() ? 'Try it' : 'Make', tone: can && !hot ? 'success' : 'primary', icon: hot || shape === 'low' ? undefined : loose() ? 'search' : 'tools' });
     show(makeAll, known && (piece?.pieces ?? 0) > 1); makeAll.setDisabled(!can); makeAll.setProps({ label: `${tight ? 'All' : 'Make all'} ${piece?.pieces ?? 0}` });
     if (pattern) {
       const blocked = !!model.laid || pattern.blocked(), any = pattern.any();

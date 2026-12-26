@@ -24,16 +24,16 @@ interface Place { readonly spaceId: number; readonly x: number; readonly y: numb
 export interface SeaHour { readonly weather: WeatherMode; readonly calendarTick: bigint; readonly tick: bigint; /** Real minutes of a day. */ readonly dayMinutes?: number }
 
 /** Puts goods into the hold. What finds no room goes back into the sea. Returns how many pieces came aboard. */
-function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly { readonly itemKind: string; readonly quantity: number }[]): number {
+function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[]): number {
   const row = db.ship_hold.boatId.find(boatId);
   if (row === null) return 0;
   const hold = openHold(db, row), cells = hold.cells.map(cell => ({ ...cell }));
   let stowed = 0;
-  for (const { itemKind, quantity } of drops) {
+  for (const { itemKind, quantity, label } of drops) {
     const most = runtimeMaxStack(registry, itemKind) ?? 1;
     let left = quantity;
-    for (const cell of cells) if (cell.itemKind === itemKind && cell.contents === undefined && cell.durability === 0 && cell.quantity < most) { const more = Math.min(left, most - cell.quantity); cell.quantity += more; left -= more; if (left === 0) break; }
-    for (let index = 0; index < hold.capacity && left > 0; index += 1) if (!cells.some(cell => cell.index === index)) { const more = Math.min(left, most); cells.push({ index, itemKind, quantity: more, durability: 0, lit: false }); left -= more; }
+    for (const cell of cells) if (cell.itemKind === itemKind && cell.label === label && cell.contents === undefined && cell.durability === 0 && cell.quantity < most) { const more = Math.min(left, most - cell.quantity); cell.quantity += more; left -= more; if (left === 0) break; }
+    for (let index = 0; index < hold.capacity && left > 0; index += 1) if (!cells.some(cell => cell.index === index)) { const more = Math.min(left, most); cells.push({ index, itemKind, quantity: more, durability: 0, lit: false, ...(label === undefined ? {} : { label }) }); left -= more; }
     stowed += quantity - left;
   }
   if (stowed > 0) { writeHold(db, hold, cells.sort((a, b) => a.index - b.index)); showLoad(db, boatId); }
