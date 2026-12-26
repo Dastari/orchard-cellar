@@ -99,6 +99,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { lock_crack, ownLockCrackRow, ownLockCrackRows, strikeLock as strikeLockAt, type ForceServices } from './lock-force.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -4151,7 +4152,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
-  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9903,6 +9904,12 @@ export const ownTownLaw = spacetimedb.view(
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
   (view) => ownTownLockRows(view as unknown as WorldReducerContext),
+);
+
+/** The lock the caller strikes at, and how far it has given. */
+export const ownLockCrack = spacetimedb.view(
+  { name: 'own_lock_crack', public: true }, t.array(ownLockCrackRow),
+  (view) => ownLockCrackRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -33188,6 +33195,24 @@ export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); let
 export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
 export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });
 export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
+const forceServices: ForceServices = {
+  held: lureServices.held,
+  strength: ctx => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    return resolvedStatsForRow(ctx, advancePlayerStats(ctx, ctx.sender, tick), ctx.sender, tick).attributes.str;
+  },
+  spendVigour: (ctx, itemKind, costCenti, tick) => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    requireUsableTool(ctx, survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot));
+    spendToolVigour(ctx, ctx.sender, itemKind, tick, false, costCenti, false, true);
+  },
+  wear: (ctx, amount) => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender), slot = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (slot !== null && amount > 0) wearInventoryTool(ctx, slot, amount);
+  },
+};
+/** One blow at a locked chest in the wild, with what is in the hand. */
+export const strikeLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); strikeLockAt(ctx, townServices, forceServices, lock); });
 export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
 /** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
 export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => {

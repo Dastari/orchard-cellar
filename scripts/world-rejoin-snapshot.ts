@@ -133,6 +133,7 @@ export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
   { accessor: 'ownDelveState', reason: 'the run one is in: its rooms, waves and finds go on with the clock and with friends; what is brought home is in the inventory and in ownDelveRecord' },
   { accessor: 'ownTownLock', reason: 'the lock somebody works at just now; letting go or leaving ends it, and what came out of it is covered by ownTownLaw' },
+  { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);
 
 const knownExclusions = [

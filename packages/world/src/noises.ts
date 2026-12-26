@@ -15,7 +15,11 @@ type Db = Pick<Context['db'], 'world_noise'>;
 
 /** Somebody makes a noise at a place. The same one again only lasts longer, so nobody can fill the list with one door. */
 export function makeNoise(db: Db, maker: Context['sender'], place: { readonly spaceId: number; readonly x: number; readonly y: number }, kind: NoiseKind, tick: bigint): void {
-  const { spaceId } = place, x = Math.round(place.x), y = Math.round(place.y), reach = noiseReach(kind);
+  makeNoiseOf(db, maker, place, noiseReach(kind), tick);
+}
+/** The same for a noise whose reach stands in the content. */
+export function makeNoiseOf(db: Db, maker: Context['sender'], place: { readonly spaceId: number; readonly x: number; readonly y: number }, reach: number, tick: bigint): void {
+  const { spaceId } = place, x = Math.round(place.x), y = Math.round(place.y);
   for (const row of db.world_noise.by_maker.filter(maker)) if (row.lure === 0 && row.spaceId === spaceId && row.x === x && row.y === y) {
     db.world_noise.id.update({ ...row, reach: Math.max(reach, row.reach), madeTick: tick });
     return;
