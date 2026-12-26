@@ -29140,6 +29140,42 @@
     ]
   },
   {
+    "id": "recipe:pry_bar",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 12,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 2,
+      "punch": 0
+    },
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:pry_bar",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:locks_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:quarterstaff",
     "kind": "recipe",
     "schemaVersion": 1,

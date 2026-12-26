@@ -30843,6 +30843,42 @@
     }
   },
   {
+    "id": "item:locks_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Locksmith's Handbook",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:pry_bar"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:long_ash_bow",
     "kind": "item",
     "schemaVersion": 1,
