@@ -1262,6 +1262,22 @@ describe('away from the town watch', () => {
     expect(it.pursuit(bob)).toBeUndefined();
     expect(place(it)).toBe(farmhouse);
   });
+  it('remembers the first warning while a visitor hides in the same bedroom', () => {
+    const it = town();
+    it.person(bob, farmhouse, 4, 7, 'down');
+    it.stand({ spaceId: farmhouse, x: tiles(4.5), y: tiles(8.5), low: false });
+    it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: bob });
+    it.person(bob, farmhouse, 4, 7, 'up');
+    it.stand({ low: true });
+    expect(until(it, () => it.inside()?.['stage'] === 'unseen')).toBe(true);
+    expect(it.inside()).toMatchObject({ asked: 1 });
+    expect(ownPrivateAreasRows(it.ctx)[0]).toMatchObject({ seenBy: 0n });
+    it.person(bob, farmhouse, 4, 7, 'down');
+    it.stand({ low: false }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 2, seenBy: bob });
+    expect(it.pursuit(bob)).toBeUndefined();
+  });
   it('does not carry a warning from one household into the next', () => {
     const it = town();
     it.person(bob, farmhouse, 4, 7, 'down');

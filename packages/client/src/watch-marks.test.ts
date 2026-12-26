@@ -63,5 +63,11 @@ describe('the sign over the own head', () => {
     expect([0, .5, 1.6, 4, 10].map(said)).toEqual([[0, 'Harder to see, not to be heard'], [1, 'Harder to see, heard 0.5 tiles away'], [1, 'Harder to see, heard 1.6 tiles away'],
       [2, 'Harder to see, heard 4 tiles away'], [3, 'Harder to see, heard 10 tiles away']]);
   });
+  it('never understates the range and uses at most one decimal place', () => {
+    const label = (reach: number) => ownSign({ low: true, shroud: 0 }, { reach, loud: false }, () => true)!.label;
+    expect(label(256)).toBe('Plain to see, heard 1 tile away');
+    expect(label(332)).toBe('Plain to see, heard 1.3 tiles away');
+    expect(label(333)).toBe('Plain to see, heard 1.4 tiles away');
+  });
   it('comes up by itself after a loud deed', () => { expect(ownSign({ low: false, shroud: 0 }, tiles(10, true), () => true)).toEqual({ icon: 'watch_eye_0', waves: 3, label: 'Plain to see, heard 10 tiles away' }); });
 });
