@@ -71,6 +71,7 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 }
 
 export interface InnState {
+  trade?: import('./town-trade.js').Trade;
   economy?: Economy;
   /** Which meal, and how many times guests off the ferry have asked for fish in it. */
   ferry?: { readonly openTick: number; readonly asked: number };

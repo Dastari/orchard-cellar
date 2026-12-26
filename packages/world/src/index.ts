@@ -32651,7 +32651,9 @@ export const stepWorld = spacetimedb.reducer(
         ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined }, dayMinutesOf(lead));
     }, enterpriseTargetForNpc, (npcId, playedTicks) => isAwaited(onlinePlayers.map(player => player.identity), npcId, playedTicks,
-      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead, npcId => isCalledUp(ctx, npcId));
+      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead, npcId => isCalledUp(ctx, npcId), (from, to) =>
+      onlinePlayers.some(player => player.spaceId === from.spaceId &&
+        [from, to].some(p => Math.hypot(p.x - player.x, p.y - player.y) < TILE_SIZE_FIXED)));
     const occupiedHomesteadSpaces = new Set<number>();
     for (const spaceId of playersBySpace.keys()) {
       if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);

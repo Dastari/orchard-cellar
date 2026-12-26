@@ -41,13 +41,13 @@ export function layFold(map: MapDocumentV3, tables: RowTables): MapDocumentV3 {
   function lane(x: number, y: number, end = x) {
     for (; x <= end; x++) {
       const tile = key(x, y), cell = cells[tile];
-      if (cell?.parts?.some(p => p.slot === 'path:trodden')) continue;
+      if (cell?.parts?.some(p => p.family === 'village_worn')) continue;
       if (cell?.collision || cell?.elevation || cell && cell.surface !== 'grass') throw Error('Changed ground at ' + tile);
-      cells[tile] = { elevation: 0, surface: 'grass', biome: 'plains', ...cell,
-        parts: [...(cell?.parts ?? []), { slot: 'path:trodden', family: 'any' }] };
+      cells[tile] = { elevation: 0, ...cell, surface: 'stone', biome: 'paving',
+        parts: [...(cell?.parts ?? []), { slot: 'surface', family: 'village_worn' }] };
     }
   }
-  lane(460, 361); lane(459, 362, 461); lane(459, 363, 469); lane(463, 364, 477);
+  lane(460, 361); lane(459, 362, 461); lane(459, 363, 470); lane(460, 364, 477);
   lane(467, 360); lane(467, 361); lane(466, 362, 468);
   lane(474, 361); lane(473, 362, 474); lane(471, 363, 479);
   lane(479, 362, 480); lane(480, 361); lane(480, 360); lane(480, 359);

@@ -32,6 +32,7 @@ export function workJob(offer: Offer, registry: WorkRegistry, tick: number, asid
   const no = (label: string): UiWorkAction => ({ id: JSON.stringify({ kind: 'aside', job: offer.shortageId }), label, tone: 'neutral' });
   return { id: offer.shortageId, itemKind: offer.item, title: words.title, way: words.way, asks: `For ${name(offer.issuer)}`, bronze: offer.budgetBronze, status: offer.status,
     ...(offer.status === 'returning' ? {} : { time: `${within(minutesLeft(offer, tick))} left` }), ...(next ? { next } : {}),
+    ...(offer.freight && offer.status === 'yours' ? { extra: 'When time runs out the load goes back unpaid.' } : {}),
     ...(offer.unlock && offer.status !== 'returning' ? { extra: `You can also learn the ${name(offer.unlock.id)} ${offer.unlock.kind}.` } : {}),
     ...(aside ? { aside: true, actions: [no('Look again')] } : { actions: [...offer.actions.map(action => press(JOB_ACTIONS[action])), ...(can('accept') ? [no('Not for me')] : [])] }) };
 }

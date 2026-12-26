@@ -92,6 +92,7 @@ export function tickResidentEconomy(
   awaited?: ResidentHooks['awaited'],
   lead: CalendarLead = calendar - authority,
   called?: ResidentHooks['called'],
+  ferryBusy?: ResidentHooks['ferryBusy'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -99,6 +100,10 @@ export function tickResidentEconomy(
   const initial: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
   const initialRevision = initial.revision;
   let state = initial;
+  if (state.trade && state.trade.active !== !!compiled?.some(c => c.freight?.town === state.trade!.town)) {
+    state.trade.active = !state.trade.active;
+    state.revision++;
+  }
   const stop = nextStop(state);
   const carrier = registry.npcs.get(porter);
   const outside = carrier && ctx.db.world_npc.id.find(BigInt(carrier.runtimeId))?.spaceId === 0;
@@ -116,6 +121,7 @@ export function tickResidentEconomy(
     ...(enterpriseTarget && { enterpriseTarget }),
     ...(awaited && { awaited }),
     ...(called && { called }),
+    ...(ferryBusy && { ferryBusy }),
     ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,
@@ -227,6 +233,7 @@ export function tickResidentEconomy(
     hooks,
     'additional',
     lead,
+    () => state,
   );
   if (sample && state.economy?.lastTick !== tick) {
     // Days as the villagers lived them. A clock that somebody turned gives nobody a second day's work.

@@ -1,3 +1,5 @@
+import { ferryTownPackage } from '../packages/sim/src/living/ferry-town.js';
+import { compileTownRoster } from '../packages/world/src/town-authority.js';
 import { readFileSync } from 'node:fs';
 import { serialize, deserialize } from 'node:v8';
 import { expect, it, vi } from 'vitest';
@@ -56,11 +58,14 @@ type Rows = {
   actors: Map<bigint, Actor>;
   saves: Map<string, Routine>;
   inn?: string;
+  payroll?: string;
 };
 const bench = process.env.ORCHARD_AUTHORITY_BENCH === '1';
 const evening = bench && process.env.ORCHARD_AUTHORITY_EVENING === '1';
 const roster = residents.residentRoster;
-function connect(rows: Rows, registry: typeof content) {
+function connect(rows: Rows, registry: typeof content, second = false) {
+  const compiled = second ? compileTownRoster(registry, ferryTownPackage(registry)) : undefined;
+  const wages = (r: { state: string }) => { rows.payroll = r.state; };
   const save = (r: Routine) => rows.saves.set(r.key, r);
   const store = (r: { snapshot: string }) => {
     rows.inn = r.snapshot;
@@ -76,6 +81,7 @@ function connect(rows: Rows, registry: typeof content) {
       area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: { find: (id: number) => portals.get(id) ?? null } },
+      town_payroll: { town: { find: () => rows.payroll ? { state: rows.payroll } : null, update: wages }, insert: wages },
       inn_supply: {
         town: {
           find: () => (rows.inn ? { snapshot: rows.inn } : null),
@@ -100,6 +106,7 @@ function connect(rows: Rows, registry: typeof content) {
       (row) => rows.actors.set(row.id, row),
       true,
       false,
+      compiled,
     );
   };
 }
@@ -115,7 +122,7 @@ function distribution(values: number[]) {
   };
 }
 
-it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
+it.each(evening ? [500] : bench ? [30, 36, 50, 100, 250, 500] : [30, 36, 50])(
   'runs the shared town planner and inn for %i residents across restart',
   (size) => {
     const registry = { ...content };
@@ -124,7 +131,8 @@ it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
     // Preserve authored IDs and household assignments. Extras share physical sites,
     // not bank accounts. Expand every freight destination variant once.
     const expanded = new WeakMap<typeof base, typeof base>();
-    if (size > base.length)
+    const second = size === 36;
+    if (!second && size > base.length)
       vi.spyOn(residents, 'residentRoster').mockImplementation((...args) => {
         const source = roster(...args);
         let plans = expanded.get(source);
@@ -171,8 +179,15 @@ it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
         ),
         saves: new Map(),
       };
+      if (second) {
+        const [group] = compileTownRoster(registry, ferryTownPackage(registry));
+        for (const { plan } of group!.roster(start, () => true)) {
+          rows.actors.set(plan.id, { ...plan.home!.position, id: plan.id, health: 100, moving: false,
+            facing: plan.facing, wanderDirection: 'home' } as Actor);
+        }
+      }
       const initial = new Map(rows.actors);
-      const step = connect(rows, registry);
+      const step = connect(rows, registry, second);
       const first = new Map<bigint, number>();
       // Optional sustained run follows the same 18:00 crowd through midnight.
       const ticks = evening ? 4500 : bench ? Math.max(400, size * 2) : size * 2;
@@ -245,7 +260,7 @@ it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
       const checkpoint = serialize(rows);
       const began = performance.now();
       const restored: Rows = deserialize(checkpoint);
-      const resume = connect(restored, { ...content });
+      const resume = connect(restored, { ...content }, second);
       const restoreMs = performance.now() - began;
       const restartMs: number[] = [];
       for (const offset of [ticks, ticks + 1, ticks + 602]) {

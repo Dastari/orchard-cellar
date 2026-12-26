@@ -81,6 +81,9 @@ describe('NPC/dialogue/quest content definitions', () => {
       .map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
       ['npc:delve_quartermaster', '4294966920'],
+      ['npc:yarrow_barn', '4294966950'], ['npc:yarrow_general_store', '4294966951'],
+      ['npc:yarrow_picker', '4294966952'], ['npc:yarrow_sorter', '4294966953'],
+      ['npc:yarrow_cook', '4294966954'], ['npc:yarrow_porter', '4294966955'],
     ]);
     // The people of the roads, of the town law, and of the houses the families live in: their ids are kept in the world, so they never change.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
