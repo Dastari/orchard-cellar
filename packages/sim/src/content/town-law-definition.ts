@@ -200,9 +200,20 @@ function place(value: unknown, path: string): TownPlace {
 const HOUR = 24;
 const trade = (value: unknown, path: string): TownTrade => TOWN_TRADES.find(one => one === value) ?? fail(path, `expected ${TOWN_TRADES.join(', ')}`);
 
+/** A law from before there were private areas has neither `trespass` nor the words from `closing` on. The world of a release reads the content of the one
+ * before it until the new content is published, and it must not stand still until then, or it takes no new content either. Such content has no private areas,
+ * so nobody asks for these numbers and nobody says these words. */
+const BEFORE_AREAS = { askSeconds: [20, 10], closingSeconds: 60, forgetMinutes: 10, newcomerMinutes: 120, nearTiles: 3, strike: { damagePermille: 1_000, everyTenths: 12 } };
+function fromBeforeAreas(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null || (json as Source)['kind'] !== 'town_law' || (json as Source)['trespass'] !== undefined) return json;
+  const law = json as Source, words = law['words'], since = TOWN_WORDS.slice(TOWN_WORDS.indexOf('closing'));
+  return { ...law, trespass: BEFORE_AREAS, ...(typeof words !== 'object' || words === null ? {} : { words: { ...Object.fromEntries(since.map(word => [word, ['...']])), ...words } }) };
+}
+
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
+  json = fromBeforeAreas(json);
   const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'chase', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
