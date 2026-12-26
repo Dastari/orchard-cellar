@@ -125,11 +125,14 @@ it('a sale at a union shop fills the shop as any other does, only dearer', () =>
   expect([plain.totalBronze, dearer.totalBronze]).toEqual([10_000n, 11_000n]);
 });
 
-it('has four trials, each asks for its rank and gives it', () => {
+it('grants each trial rank once and teaches Clear Spirit to the Grower', () => {
   guild.ranks.slice(1).forEach((rank, index) => {
     const quest = registry.quests.get(rank.trialQuest!)!;
     expect(quest.offerWhen, rank.id).toContainEqual({ standing: { with: guild.id, atLeast: rank.requiredStanding } });
-    expect(quest.endings[0]!.effects, rank.id).toEqual([{ kind: 'setGuildRank', guild: guild.id, rank: rank.id }]);
+    expect(quest.endings[0]!.effects, rank.id).toEqual([
+      { kind: 'setGuildRank', guild: guild.id, rank: rank.id },
+      ...(rank.id === 'grower' ? [{ kind: 'learnMixture', mixture: 'spirit' }] : []),
+    ]);
     expect(rank.requiredStanding).toBeGreaterThan(guild.ranks[index]!.requiredStanding);
   });
 });
