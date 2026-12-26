@@ -104,6 +104,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
+import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
@@ -4176,7 +4177,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack, quiet_work, quiet_rest, quiet_dart, quiet_source,
-  trespass, area_welcome, area_pursuit, night_guest,
+  trespass, area_welcome, area_pursuit, night_guest, known_crime, town_deed,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -33315,6 +33316,8 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
+/** So long after the last blow a guard waits before they lead somebody away. */
+const LED_AFTER_FIGHT_SECONDS = 5;
 const lureServices: LureServices = {
   registry: contentRegistry,
   requireReady: ropeServices.requireReady,
@@ -33339,6 +33342,11 @@ const townServices: TownServices = {
     requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     if (protectedInScene(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)) throw new SenderError('player_unavailable');
+  },
+  mayBeLed: (ctx, identity) => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (mountedNpcFor(ctx, identity) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
+    try { requireCombatActionReady(ctx, identity, tick); return true; } catch { return false; }
   },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,

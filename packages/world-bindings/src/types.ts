@@ -1096,6 +1096,20 @@ export const InventorySlot = __t.object("InventorySlot", {
 });
 export type InventorySlot = __Infer<typeof InventorySlot>;
 
+export const KnownCrime = __t.object("KnownCrime", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  place: __t.string(),
+  kind: __t.string(),
+  what: __t.string(),
+  owedBronze: __t.u32(),
+  seenBy: __t.u64(),
+  untilMicros: __t.u64(),
+  waived: __t.bool(),
+  when: __t.u64(),
+});
+export type KnownCrime = __Infer<typeof KnownCrime>;
+
 export const LegacyFarmRetirementControl = __t.object("LegacyFarmRetirementControl", {
   id: __t.u8(),
   phase: __t.string(),
@@ -3331,6 +3345,16 @@ export const ThrownLure = __t.object("ThrownLure", {
 });
 export type ThrownLure = __Infer<typeof ThrownLure>;
 
+export const TownDeed = __t.object("TownDeed", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  kind: __t.string(),
+  what: __t.string(),
+  except: __t.u64(),
+  sinceTick: __t.u64(),
+});
+export type TownDeed = __Infer<typeof TownDeed>;
+
 export const TownGuard = __t.object("TownGuard", {
   npcId: __t.u64(),
   leg: __t.u16(),
@@ -3352,6 +3376,7 @@ export const TownHand = __t.object("TownHand", {
   dueTick: __t.u64(),
   x: __t.i32(),
   y: __t.i32(),
+  seenBy: __t.u64(),
 });
 export type TownHand = __Infer<typeof TownHand>;
 
@@ -3367,16 +3392,18 @@ export const TownLawView = __t.object("TownLawView", {
   soughtDueTick: __t.u64(),
   guard: __t.u64(),
   warnedUntil: __t.u64(),
-  settledUntil: __t.u64(),
-  soughtUntil: __t.u64(),
   dearerUntil: __t.u64(),
-  keeper: __t.string(),
   day: __t.u32(),
   clearedToday: __t.u16(),
   soldTo: __t.array(__t.string()),
   soldDays: __t.array(__t.u32()),
   soldBronze: __t.array(__t.u32()),
   trust: __t.u8(),
+  knownKinds: __t.array(__t.string()),
+  knownWhat: __t.array(__t.string()),
+  knownOwed: __t.array(__t.u32()),
+  knownUntil: __t.array(__t.u64()),
+  knownWhen: __t.array(__t.u64()),
 });
 export type TownLawView = __Infer<typeof TownLawView>;
 

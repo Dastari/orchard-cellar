@@ -9,6 +9,7 @@ import { giveEnemyStatus } from './combat-status.js';
 import { alarmEnemy } from './enemy-watch.js';
 import { ASLEEP, isWary, putToSleep, stepSleepers } from './sleep.js';
 import { isAsleep, playerSubject, setSpellState } from './spell-state.js';
+import { noteDeed } from './known-crimes.js';
 import { guardIds } from './town-law.js';
 import type { Watch } from './watching.js';
 import { chunkAt } from './world-rules.js';
@@ -97,8 +98,10 @@ function land(ctx: Context, services: QuietServices, registry: ContentRegistry, 
   if (target === null || outcome === null) return;
   const balance = quietBalance(registry), by = { from: position, owner: ctx.databaseIdentity, tick };
   if (outcome === 'sleeps') {
-    // Seen or not, a guard who was struck is no crime yet. The list of what the town knows of somebody asks here, once there is one.
-    putToSleep(ctx, registry, npc, tick, authored === undefined, changed => services.write(ctx, changed));
+    const guard = target.what.nature === 'guard';
+    putToSleep(ctx, registry, npc, tick, guard, changed => services.write(ctx, changed));
+    // Only the impact can be witnessed. The guard and anyone who only finds them later cannot report it.
+    if (guard) noteDeed(ctx, identity, 'struck_guard', tick, { except: npc.id });
     return;
   }
   if (authored === undefined) return;
