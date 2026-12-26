@@ -16,6 +16,16 @@ describe('connected native sprite rendering',()=>{
   drawConnectedObject(ctx,'wood_fence',10,24,32,0,0,2);
   expect(drawAuthoredOverworldObject).toHaveBeenLastCalledWith(ctx,{name:'prop_cf_join_wood_fence'},'base',2,24,32,0,0,2);
  });
+ it('fetches the sheet of a wall when it is first drawn: the squares of the map do not name what players build',async()=>{
+  const ctx={} as CanvasRenderingContext2D,sheet='prop_cf_join_hedge';
+  const asked=()=>vi.mocked(loadGeneratedAsset).mock.calls.filter(([name])=>name===sheet).length;
+  expect(asked()).toBe(0);
+  expect(drawConnectedObject(ctx,'hedge',6,24,32,0,0,2)).toBe(false);
+  expect(drawConnectedObject(ctx,'hedge',6,24,32,0,0,2)).toBe(false);
+  expect(asked()).toBe(1);
+  await vi.waitFor(()=>expect(drawConnectedObject(ctx,'hedge',6,24,32,0,0,2)).toBe(true));
+  expect(asked()).toBe(1);
+ });
  it('draws a published family frame and reloads changed asset identity',async()=>{
   const original=connectedObjectCatalogue().families[0] as AvailableRuleFamily;
   const catalogue={schemaVersion:1 as const,families:[{...original,masks:[{mask:6,roles:['custom']}],fallback:['custom'],roles:{custom:{frame:{assetId:'published_fence',frame:17},blocksMovement:true,blocksLight:false,variants:[],seasonalRemaps:{}}}}]};
