@@ -19,17 +19,51 @@ export const FOUND_RECIPE_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     await maker.settle(700);
     await maker.lever('crafting', 'fiber', 1, 0);
     await maker.lever('crafting', 'fiber', 1, 2);
+    // The Try it button at the default desktop size. A miss leaves every ingredient in place.
+    const attempt = () => maker.page.mouse.click(778, 593, { delay: 90 });
+    await maker.settle(700);
+    await attempt();
+    await maker.settle(700);
+    await unseen(maker);
+    await maker.shot('missed');
+    await maker.settle(3200);
     await maker.lever('crafting', 'stone', 1, 4);
     await maker.settle(1200);
     await unseen(maker);
     await maker.shot('laid-out');
-    await maker.page.mouse.click(840, 530);
+    await attempt();
     await maker.until('sample-found', `${found} && ${view}.inventoryCursor?.itemKind === 'torch'`);
     await maker.shot('made-one');
     const neighbour = await stage.join(`Bea${tag}`);
     await neighbour.settled();
     await unseen(neighbour);
     console.log('Only the maker has the sample.');
+  },
+  async discover(stage) {
+    const maker = await stage.join(`Kim${tag}`);
+    await maker.settled();
+    // Make the first roll certain for this scene, then give the disposable world its odds back.
+    const id = 'balance:trade_discovery_first_per_mille';
+    const before = await maker.page.evaluate(`${view}.content.registry.balances.get('${id}')`) as { value: number };
+    const odds = async (value: number) => {
+      const expectedRevision = BigInt(await maker.page.evaluate(`String(${view}.content.head.revision)`) as string);
+      await stage.owner.world.connection.reducers.publishContentChangeSet({
+        packId: 'live', expectedRevision, clientMutationId: `discover-${tag}-${value}`, deletes: '[]', note: 'Test learning a recipe by hand',
+        upserts: JSON.stringify([{ id, kind: 'balance', json: JSON.stringify({ ...before, value }) }]),
+      });
+      await maker.until('odds', `${view}.content.registry.balances.get('${id}').value === ${value}`);
+    };
+    await odds(1000);
+    try {
+      await maker.key('KeyC');
+      await maker.settle(800);
+      for (const slot of [0, 1, 3, 4]) await maker.lever('crafting', 'plank', 1, slot);
+      await maker.settle(800);
+      await maker.shot('ready-to-make');
+      await maker.page.mouse.click(798, 534, { delay: 90 });
+      await maker.until('worked-out', `[...${view}.knownRecipes].some(row => row.sourceKind === 'discovery')`);
+      await maker.shot('worked-out');
+    } finally { await odds(before.value); }
   },
   async drawing(stage) {
     const reader = await stage.join(`Lox${tag}`);
