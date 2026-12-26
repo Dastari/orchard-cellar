@@ -1272,6 +1272,8 @@ function rainLandsAt(terrain: TerrainArray, place: WetPlace, liftAt: (x: number,
   return ringHasRoom(terrain, x, y) ? { kind: Landing.Water, lift } : NO_LANDING;
 }
 const lureThrows = new LureThrows({ rows: () => network.nearLures(), lureOf: kind => latestSnapshot.content.registry.items.get(`item:${kind}`)?.lure, nameOf: kind => liveItemLabel(latestSnapshot, kind),
+  canThrow: () => localMount(latestSnapshot) === null && !handsOccupied(latestSnapshot)
+    && (activeSpaceDefinition.generator === 'room_plan' || permittedOnLand(latestSnapshot, 'use')),
   throwAt: aim => { facePredictedTowardTile({ tileX: Math.floor(aim.x / TILE_SIZE_FIXED), tileY: Math.floor(aim.y / TILE_SIZE_FIXED) }); showResult(network.throwLure(aim), null, startLocalPresentation('drop', 0)); }, sound: (sound, place, space) => worldSounds.at(sound, place, space) });
 const lockBreaking = new LockBreaking({ crack: () => network.ownLockCrack(), town: () => network.ownTownLaw(), tell: (words, tone) => { setToast(words, tone, 160); }, sound: (sound, place, space) => worldSounds.at(sound, place, space),
   strike: (lock, action) => { facePredictedTowardTile({ tileX: Math.floor(lock.x * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED), tileY: Math.floor((lock.y - 1) * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED) }); showResult(network.strikeLock(lock.id), null, startLocalPresentation(action, 0), TOWN_FAILURES); } });
@@ -5750,6 +5752,10 @@ function chooseFarmWay(way: FarmWay, before: FarmWay): void {
 }
 
 function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
+  return permittedOnLand(snapshot, 'build');
+}
+
+function permittedOnLand(snapshot: OverworldView, action: 'build' | 'use'): boolean {
   if (snapshot.identityHex === null) return false;
   const home = homesteadOfSpace(snapshot.homesteads, activeSpaceDefinition.spaceId);
   const role = home === undefined ? 'visitor'
@@ -5760,8 +5766,7 @@ function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
     spaceId: activeSpaceDefinition.spaceId,
     generator: activeSpaceDefinition.generator,
     home: home === undefined ? null : { spaceId: home.spaceId, residenceSpaceId: home.residenceSpaceId },
-    role,
-    action: 'build',
+    role, action,
   }).allowed;
 }
 
@@ -8029,7 +8034,7 @@ function renderFrame(alpha = 1): void {
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
     ?? ropePrompt
-    ?? (localMount(snapshot) === null ? lureThrows.prompt(selectedItem(snapshot)) : null)
+    ?? lureThrows.prompt(selectedItem(snapshot))
     ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null));
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'

@@ -16,6 +16,7 @@ interface Host {
   readonly rows: () => Iterable<LureRow>;
   readonly lureOf: (itemKind: string) => ItemLure | undefined;
   readonly nameOf: (itemKind: string) => string;
+  readonly canThrow: () => boolean;
   readonly throwAt: (aim: Vec2Fixed) => void;
   readonly sound: (sound: WorldSound, place: Vec2Fixed, space: number) => void;
 }
@@ -46,10 +47,10 @@ export class LureThrows {
   private readonly heard = new Set<bigint>();
   constructor(private readonly host: Host) {}
 
-  prompt(selected: string): string | null { return this.host.lureOf(selected) === undefined ? null : `[F] Throw the ${this.host.nameOf(selected).toLowerCase()}`; }
+  prompt(selected: string): string | null { return this.host.lureOf(selected) === undefined || !this.host.canThrow() ? null : `[F] Throw the ${this.host.nameOf(selected).toLowerCase()}`; }
   /** Throws what is in the hand. False when it is nothing one throws like that. */
   use(selected: string, aim: Vec2Fixed | null): boolean {
-    if (this.host.lureOf(selected) === undefined) return false;
+    if (this.host.lureOf(selected) === undefined || !this.host.canThrow()) return false;
     if (aim !== null) this.host.throwAt(aim);
     return true;
   }
@@ -91,7 +92,7 @@ export class LureThrows {
   }
   /** The dots of the way it would fly, and a cross where it would land. Nothing when a wall is right before the hand. */
   drawAim(scene: LureScene, selected: string, from: Standing | null, aim: Vec2Fixed | null, map: CollisionMap): boolean {
-    const lure = this.host.lureOf(selected), to = lure === undefined || from === null || aim === null ? null : lureLanding(from, aim, lure, map);
+    const lure = this.host.lureOf(selected), to = lure === undefined || !this.host.canThrow() || from === null || aim === null ? null : lureLanding(from, aim, lure, map);
     if (to === null) return false;
     const far = Math.hypot(to.x - from!.x, to.y - from!.y) / FIXED_UNITS_PER_PIXEL, dots = Math.max(4, Math.round(far / 7));
     for (let dot = 1; dot < dots; dot += 1) { const at = lurePoint(from!, to, dot / dots); block(scene, at.x, scene.projectedY(at.x, at.y, from!.deck === true) - at.up, 1); }
