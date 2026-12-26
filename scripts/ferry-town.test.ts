@@ -1,13 +1,16 @@
 import { expect, it } from 'vitest';
 import {
   AUTHORITY_HZ, bootstrapContentRegistry, hearthInteriorCollision, positionCollides, runtimeSpacePortalPlans,
-  type CollisionMap,
+  type CollisionMap, type PlayerState, movePlayerAtSpeedPermille, SIM_STEPS_PER_AUTHORITY_TICK,
+  hearthFerryApproachClear, hearthFerryLanding, runtimeHearthFerryNetwork,
 } from '@orchard/sim';
+import { footPermille, travelPace } from '../packages/sim/src/travel-pace.js';
 import { ferryTownPackage } from '../packages/sim/src/living/ferry-town.js';
 import { compileTownRoster, checkAdditionalTowns } from '../packages/world/src/town-authority.js';
 import { newRoutine, residentStep, residentStride } from '../packages/world/src/residents.js';
 import { present, residentGround, route, site } from '../packages/world/src/resident-route.js';
 import { rentalFerry } from '../packages/world/src/resident-housing.js';
+import { yardClearance } from './release-map/yarrow.js';
 import { islandCollision } from './object-bounds-walk.js';
 
 const registry = bootstrapContentRegistry();
@@ -36,6 +39,14 @@ it('gives six people a separate shift, bed, table and a walk through their own d
   }
 });
 
+it('clears only the generated iron on the shop step, even when saves allocate the same id elsewhere', () => {
+  const iron = { id: 2000000036, kind: 'ore_iron', spawnSiteId: 300828, tileX: 475, tileY: 361, spaceId: 0 };
+  const base = yardClearance({});
+  for (const change of [{ tileX: 271, tileY: 483 }, { spawnSiteId: 1 }, { spaceId: 1 }, { kind: 'ore_copper' }])
+    expect(yardClearance({ world_resource: [{ ...iron, ...change }] })).toEqual(base);
+  expect(yardClearance({ world_resource: [iron] })).toEqual(new Set([...base, String(iron.id)]));
+});
+
 const file = process.env.ORCHARD_FERRY_MAP;
 it.skipIf(!file)('walks the two freight directions with mature resources and reaches every door and outdoor post', () => {
   const { map, water } = islandCollision(file!);
@@ -57,6 +68,52 @@ it.skipIf(!file)('walks the two freight directions with mature resources and rea
     for (const [i, a] of legs.slice(0, -1).entries())
       expect(route(ground, a, legs[i + 1]!).length, JSON.stringify([a, legs[i + 1]])).toBeGreaterThan(0);
   }
+  // No mount, bonuses or sprint. The fixed ferry is on demand, with no
+  // departure timer. Exercise its real approach and landing checks at each end.
+  const network = runtimeHearthFerryNetwork(registry)!;
+  const plain = footPermille(travelPace(registry), { running: null, low: false });
+  const seconds = [];
+  for (const legs of [[ferry.inbound.to, ferry.outbound.from], [ferry.outbound.to, ...trail, first],
+    [first, ...trail.slice().reverse(), ferry.inbound.from]]) {
+    let player: PlayerState = { position: legs[0]!, facing: 'down', moving: false, location: 'estate' };
+    let steps = 0;
+    for (const [i, a] of legs.slice(0, -1).entries()) {
+      for (const goal of route(ground, a, legs[i + 1]!)) {
+        for (;;) {
+          const dx = goal.x - player.position.x, dy = goal.y - player.position.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) <= 8) break;
+          const direction = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down';
+          let next = movePlayerAtSpeedPermille(player, direction, ground, plain);
+          // Whole steps can put a foot just off a turn. Walk round the corner
+          // with the same inputs a player has, without snapping to the route.
+          if (next.position.x === player.position.x && next.position.y === player.position.y) {
+            const sides = Math.abs(dx) > Math.abs(dy) ? ['up', 'down'] as const : ['left', 'right'] as const;
+            for (const side of sides) {
+              const step = movePlayerAtSpeedPermille(player, side, ground, plain);
+              const beyond = movePlayerAtSpeedPermille(step, direction, ground, plain);
+              if (step.position.x !== beyond.position.x || step.position.y !== beyond.position.y) {
+                next = step;
+                break;
+              }
+            }
+          }
+          if (next.position.x === player.position.x && next.position.y === player.position.y || ++steps > 18000)
+            throw Error('Cannot reach ' + JSON.stringify(goal) + ' from ' + JSON.stringify(player.position));
+          player = next;
+        }
+      }
+    }
+    const dock = [...network.byId.values()].find(d => present(legs.at(-1)!, site(0, d.threshold.tileX, d.threshold.tileY)));
+    if (dock) {
+      expect(hearthFerryApproachClear(player.position, dock, ground)).toBe(true);
+      const dest = [...network.byId.values()].find(d => d !== dock && !d.dangerous)!;
+      expect(hearthFerryLanding(dest, ground, () => true)).toMatchObject(dest.arrival);
+    }
+    seconds.push(steps / (AUTHORITY_HZ * SIM_STEPS_PER_AUTHORITY_TICK));
+  }
+  if (process.env.ORCHARD_AUTHORITY_BENCH) console.log('Unassisted walk in seconds', seconds);
+  // Even a visitor starting at the harbour can go both ways within a single lease.
+  expect(seconds.reduce((n, t) => n + t, 0)).toBeLessThan(480);
   // Walk the actual state machine too. A valid list of paths alone does not prove
   // the porter picks the next waypoint after the ferry or a saved mid-trip goal.
   const plan = roster.find(r => r.member.id === group.freight!.porter)!.plan;
