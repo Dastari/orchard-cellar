@@ -69,13 +69,55 @@ function jobs(): Job[] {
     { kind: 'dialogue', id: all.find(entry => entry.id === 'npc:farmer_bob' && entry.kind === 'npc' && entry.dialogue !== undefined) ? (of('npc', entry => entry.id === 'npc:farmer_bob').dialogue as string) : of('dialogue').id, path: 'nodes', page: 'talk', change: async ed => { await ed.tool('talk'); await ed.type('talk.body', `Good day to you ${tag}.`); } },
     { kind: 'recipe', id: recipe.id, path: 'output.count', page: 'item', change: async ed => { await ed.tool('items'); await ed.press('item.all'); await ed.type('item.pick.search', all.find(entry => entry.id === recipe.output.item)!.displayName); await ed.press(`item.pick.${recipe.output.item}`); await ed.press('item.job.recipe'); await ed.press('item.output.more'); } },
     { kind: 'quest', id: quest.id, path: 'title', page: 'quest', change: async ed => { await ed.tool('quests'); await ed.press('quest.shelf.all'); await ed.type('quest.pick.search', quest.title); await ed.press(`quest.pick.${quest.id}`); await ed.press('quest.job.facts'); await ed.type(`${quest.id}.title`, `${quest.title.slice(0, 20)} ${tag}`); } },
-    { kind: 'space (room)', id: room.id, path: 'roomPlan.rooms.0.wall', page: 'rooms', change: async ed => { await ed.tool('rooms'); await ed.press(`rooms.space.${room.id}`); await ed.press('rooms.job.outline'); await ed.press('rooms.wall.next'); } },
+    { kind: 'space (room)', id: room.id, path: 'roomPlan.rooms.0', page: 'rooms', change: async ed => { await ed.tool('rooms'); await ed.press(`rooms.space.${room.id}`); await ed.press('rooms.job.outline'); await ed.press('rooms.wall.next'); await ed.press('rooms.floor.next'); } },
     rule('enemy', 'enemies', 'health'), rule('encounter', 'enemies', 'radiusTiles'), rule('creature', 'animals', 'wanderRadiusTiles'), rule('spawn', 'animals', 'packCount', entry => entry.packCount !== undefined), rule('crop', 'crops', 'harvestQuantity'), rule('resource', 'crops', 'health.initial'), rule('process', 'making', 'ticksPerUnit'), rule('machine', 'making', 'power.need', entry => entry.power?.need !== undefined), rule('upgrade', 'making', 'maximumRank', entry => entry.maximumRank !== undefined),
     rule('object', 'things', 'components.light.radiusTiles', entry => entry.components.light?.radiusTiles !== undefined), rule('spell', 'magic', 'cooldownTicks'), rule('effect', 'growth', 'durationTicks'), rule('balance', 'numbers', 'value', entry => entry.group !== 'travel' && typeof entry.value === 'number'), rule('place', 'places', 'radius'),
   ];
 }
 
 export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** Paint through the desk. Check both the served revision and the saved terrain, including after F4. */
+  async mapUndo(stage) {
+    const { ed, vera } = await desk(stage);
+    const read = () => {
+      const { revision, documentJson } = stage.owner.mapRow()!;
+      const document = JSON.parse(documentJson);
+      return { revision, terrain: JSON.stringify(document.cells) };
+    };
+    await ed.open();
+    const initial = read();
+    const seen = async (step: number) => {
+      const revision = initial.revision + step;
+      await vera.until('sees map ' + revision, `(() => { const { runtime, readiness } = window.__orchardOverworld.diagnostics().chunks; return readiness?.ready && runtime?.servingRevision === '0:${revision}' && !runtime.pendingRevision; })()`, 180_000);
+      const now = read();
+      if (now.revision !== revision || now.terrain === undefined) throw new Error('Wrong map received');
+      console.log('Observer sees map ' + revision);
+      return now.terrain;
+    };
+    await ed.press('map.job.ground');
+    if (await ed.part('map.set.land-snow')) await ed.press('map.set.land-snow');
+    else { await ed.press('map.sets.all'); await ed.press('map.sets.set.land-snow'); }
+    await ed.press('map.land.tick.path');
+    await ed.press('map.land.part.ground');
+    await ed.press('map.land.choose.snow');
+    await ed.who.shot('developer-land');
+    await ed.press('map.stage'); await ed.who.settle(400); await ed.who.shot('developer-stroke');
+    await ed.page.keyboard.press('Control+z'); await ed.who.settle(250);
+    await ed.press('map.job.path'); await ed.press('map.stage');
+    await ed.press('studio.publish'); await ed.who.settle(1200); await ed.who.shot('developer-map-publish');
+    await ed.press('map.publish.go');
+    if (await ed.part('map.publish.anyway')) await ed.press('map.publish.anyway');
+    const painted = await seen(1);
+    if (painted === initial.terrain) throw new Error('No terrain changed');
+    await ed.who.until('published', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
+    await ed.back(); await ed.open(); await ed.who.shot('developer-map-undo');
+    for (const step of [2, 3, 4]) {
+      await ed.press('map.news.undo');
+      if (await seen(step) !== (step === 3 ? painted : initial.terrain)) throw new Error('Wrong terrain after restore');
+      await ed.who.until('next restore', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
+      await ed.who.shot('developer-map-' + step);
+    }
+  },
   /** In and out three times. */
   async f4(stage) {
     const { ed } = await desk(stage), times: unknown[] = [];
@@ -86,14 +128,20 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   async kinds(stage) {
     const { ed, vera } = await desk(stage), only = process.env['DEVELOPER_KINDS']?.split(','), rows: Record<string, unknown>[] = []; await ed.open(false);
     for (const job of jobs().filter(({ kind }) => !only || only.includes(kind))) {
-      const row: Record<string, unknown> = { kind: job.kind, id: job.id }; rows.push(row);
+      const row: Record<string, unknown> = { kind: job.kind }; rows.push(row);
       try {
         const expression = known(job.id, job.path), was = await vera.page.evaluate(expression); if (await ed.page.evaluate(`(${look}) === null`)) row['open'] = (await ed.open(false)).page;
         await job.change(ed); await ed.press('studio.publish'); await ed.who.until('publishable', `(${look})?.parts.some(part => part.id === '${job.page}.publish.return')`); if (rows.length < 3) await ed.who.shot(`developer-publish-${rows.length}`);
-        const sent = Date.now(); await ed.press(`${job.page}.publish.return`); await vera.until(`sees ${job.kind}`, `${expression} !== ${JSON.stringify(was)}`, 30_000); row['seen'] = Date.now() - sent; row['value'] = `${String(was).slice(0, 24)} > ${String(await vera.page.evaluate(expression)).slice(0, 24)}`;
+        const sent = Date.now(); await ed.press(`${job.page}.publish.return`); await vera.until(`sees ${job.kind}`, `${expression} !== ${JSON.stringify(was)}`, 30_000); row['seen'] = Date.now() - sent; const changed = await vera.page.evaluate(expression);
+        if (job.kind === 'space (room)') {
+          const before = JSON.parse(was), after = JSON.parse(changed);
+          if (before.floor === after.floor || before.wall === after.wall) throw new Error('Both room styles must change');
+        }
         await ed.who.until('back in the game', `(${look}) === null`, 30_000); row['playing'] = Date.now() - sent; await ed.who.settle(300); row['open again'] = (await ed.open(false)).page;
         const undone = Date.now(); await ed.press(`${job.page}.news.undo`); await vera.until(`has ${job.kind} back`, `${expression} === ${JSON.stringify(was)}`, 30_000); row['undone'] = Date.now() - undone;
-        await ed.who.until('undo is told', `(${look})?.parts.some(part => part.id === '${job.page}.news.good')`, 20_000).catch(() => undefined); if (await ed.part(`${job.page}.news.good`)) await ed.press(`${job.page}.news.good`);
+        const again = Date.now(); await ed.press(`${job.page}.news.undo`); await vera.until(`sees ${job.kind} again`, `${expression} === ${JSON.stringify(changed)}`, 30_000); row['redone'] = Date.now() - again;
+        await ed.press(`${job.page}.news.undo`); await vera.until(`has original ${job.kind}`, `${expression} === ${JSON.stringify(was)}`, 30_000);
+        await ed.press(`${job.page}.news.good`);
       } catch (error: unknown) { row['fault'] = error instanceof Error ? error.message : String(error); await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`); if (await ed.part('studio.game')) { const page = job.page; if (await ed.part('studio.publish')) { await ed.press('studio.publish'); for (let turn = 0; turn < 2; turn += 1) if (await ed.part(`${page}.publish.away`)) await ed.press(`${page}.publish.away`); } } }
       console.log(JSON.stringify(row)); await writeFile(join(stage.out, `developer-kinds.json`), JSON.stringify(rows, null, 1));
     }

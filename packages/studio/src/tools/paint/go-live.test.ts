@@ -1,10 +1,12 @@
 import { MAP_CHANGE_TABLES, type MapChangeRowTables } from '@orchard/engine';
-import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, serializeMapDocumentV3, TerrainStroke, type ContentRegistry, type MapDocumentV3, type MapPoint } from '@orchard/sim';
+import { createEmptyMapDocument, plantedFruitTreeId, migrateMapDocumentV2, normalizeMapDocumentV3, serializeMapDocumentV3, TerrainStroke, type ContentRegistry, type MapDocumentV3, type MapPoint } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { StudioPreviousMap } from '../../shell/studio-connection.js';
 import type { MapEditorController } from '../map/editor-controller.js';
 import type { MapEditorModel } from '../map/model.js';
 import type { MapEditorRenderer } from '../map/editor-renderer.js';
+import { LAND_SETS, landPanel } from './land-brush.js';
+import { UiRoot } from '@orchard/ui/studio';
 import { MapGoLive, wayToTheWorld } from './go-live.js';
 import { MapPaintSession } from './session.js';
 
@@ -20,6 +22,7 @@ function table(tables: MapChangeRowTables | null = EMPTY) {
   const model = {
     document: () => mine, publishedDocument: () => live, baseRevision: () => base.revision, dirty: () => mine !== base, publishing: () => publishing, terrainIdentity: () => mine,
     conflictRevision: () => (!publishing && live.revision !== base.revision && mine !== base ? live.revision : null),
+    undo: () => { mine = base; },
     acceptDocument: (next: MapDocumentV3) => { mine = next; }, reloadLatest: () => { mine = base = live; }, publish: vi.fn(async () => { publishing = true; }),
   };
   const renderer = { beginTerrainStroke: () => true, stepTerrainStroke: () => undefined, finishTerrainStroke: () => undefined, cancelTerrainStroke: () => undefined, grownPlants: () => [] }, controller = { liveMarkers: () => [] };
@@ -36,6 +39,47 @@ function table(tables: MapChangeRowTables | null = EMPTY) {
 }
 const asked = async ({ go }: ReturnType<typeof table>) => { go.look(); await vi.waitFor(() => { expect(go.words().value).not.toBe('Looking'); }); };
 
+describe('painting a land at the desk', () => {
+  it('offers the nine outdoor lands and can limit a snow stroke to a single part', () => {
+    expect(LAND_SETS.map(set => set.name)).toEqual(['Meadow', 'Forest', 'Heath', 'Snow', 'Swamp', 'Jungle', 'Mushrooms', 'Desert', 'Ash land']);
+    const { session } = table();
+    session.chooseSet('land-snow');
+    const brush = session.land!;
+    const root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(640, 360);
+    root.mount(landPanel(brush, 'Snow', 360, () => undefined)); root.arrange();
+    const controls = root.entries().map(entry => entry.element.id);
+    for (const part of brush.enabled) expect(controls).toContain('map.land.tick.' + part);
+    expect(controls).toContain('map.land.belt');
+    brush.enabled.clear(); brush.enabled.add('ground'); brush.choices.set('ground', 'snow'); brush.belt = 0;
+    const lay = session.brushSettings(session.set!, 0);
+    expect(lay).toMatchObject({ kind: 'land', land: 'snow', belt: 0 });
+    expect(brush.settings().parts).toEqual({ ground: 'snow' });
+    session.lay(lay, box(20, 20, 1, 1), 'snow');
+    expect(session.document.cells['20,20']?.parts).toEqual(expect.arrayContaining([{ slot: 'belt', family: '0' }, { slot: 'land', family: 'snow' }]));
+    expect(session.document.cells['19,20']?.parts).toContainEqual({ slot: 'belt', family: '0' });
+  });
+  it('changes wild trees with the ground in one undo, preserving planted trees and trees in the belt', () => {
+    const { session } = table(), before = session.document;
+    session.chooseSet('land-snow');
+    session.known = [
+      { id: '7', tileX: 20, tileY: 20, tree: true, kind: 'resource:tree_oak' },
+      { id: String(plantedFruitTreeId(0, 21, 20)), tileX: 21, tileY: 20, tree: true, kind: 'tree_apple' },
+      { id: '8', tileX: 22, tileY: 20, tree: true, kind: 'tree_oak' },
+    ];
+    session.lay(session.land!.settings(), box(20, 20, 2, 1), 'snow');
+    expect(session.document.resourcePlacements).toMatchObject([{ id: '7', kind: 'tree_spruce' }]);
+    expect(session.changes).toHaveLength(1);
+    session.undo(); expect(session.document).toBe(before);
+  });
+  it('limits the step brush and can level from a sample or an explicit height', () => {
+    const { session } = table();
+    session.chooseSet('lower'); session.adjustHeight(12);
+    expect(session.brushSettings(session.set!, 3)).toMatchObject({ change: -8 });
+    session.chooseSet('level'); expect(session.brushSettings(session.set!, 3)).toMatchObject({ elevation: 3 });
+    session.adjustHeight(2); expect(session.brushSettings(session.set!, 3)).toMatchObject({ elevation: 2 });
+  });
+});
+
 describe('from "I am done" to "everybody sees it"', () => {
   it('stays shut until the world has answered, and goes live under the name of what was done', async () => {
     const t = table(); t.paint(box(20, 20, 6, 4)); expect(t.go.ready).toBe(false); expect(await t.go.go('')).toBe(false);
@@ -43,6 +87,60 @@ describe('from "I am done" to "everybody sees it"', () => {
     const sent = t.session.document; expect(await t.go.go('')).toBe(true); expect(t.go.sending).toMatchObject({ words: 'River', count: 1 }); expect(t.session.undoName).toBeNull();
     t.arrive(sent); expect(t.go.follow()).toBe(true); expect(t.go.sending).toBeNull(); expect(t.session.changes).toEqual([]); expect(t.adapter.nameMap).toHaveBeenCalledWith(4, 'River');
     expect(t.session.news?.title).toBe('Live now. Everybody sees it'); expect(t.go.follow()).toBe(false);
+  });
+
+  it('requires consent to repaint the island and forgets consent when the draft changes', async () => {
+    const t = table();
+    t.paint(box(20, 20, 6, 4)); await asked(t);
+    t.model.publish.mockRejectedValueOnce(new Error('island_new_look_not_confirmed:0,0,31,31,4'));
+    expect(await t.go.go('')).toBe(false);
+    const shown = t.go.island!;
+    expect(shown.at).toEqual({ tileX: 15, tileY: 15 });
+    await asked(t); expect(await t.go.go('')).toBe(false);
+    expect(t.model.publish).toHaveBeenCalledOnce();
+    t.go.approveIsland(shown);
+    t.model.publish.mockRejectedValueOnce(new Error('revision_conflict'));
+    await t.go.go('');
+    expect(t.model.publish).toHaveBeenLastCalledWith([shown.id]);
+    t.paint(box(32, 32, 3, 3)); await asked(t); t.go.approveIsland(shown);
+    await t.go.go(''); expect(t.model.publish).toHaveBeenLastCalledWith([]);
+  });
+
+  it('takes back only the confirmed publication and redoes it as another checked map', async () => {
+    const t = table();
+    t.paint(box(20, 20, 6, 4)); await asked(t);
+    const sent = t.session.document;
+    await t.go.go('pond'); t.arrive(sent); t.go.follow();
+    const last = t.go.published.map!;
+    expect(last).toEqual({ revision: 4, again: false });
+    await t.go.undo(last);
+    expect(t.adapter.bringBackMap).toHaveBeenCalledWith('3', 4);
+    t.arrive(flat(3)); t.model.reloadLatest();
+    expect(t.go.published.map).toEqual({ revision: 5, again: true });
+    t.adapter.previousMaps.mockResolvedValue({ live: 5, maps: [{ ...old, id: '98', revision: 4 }], more: true });
+    await t.go.undo(t.go.published.map!);
+    expect(t.adapter.bringBackMap).toHaveBeenLastCalledWith('98', 5);
+    expect(t.go.published.map).toEqual({ revision: 6, again: false });
+  });
+
+  it('refuses a later head, a draft started during lookup and a new obstruction', async () => {
+    const t = table(), last = t.go.published.map = { revision: 3, again: false };
+    t.adapter.previousMaps.mockResolvedValueOnce({ live: 4, maps: [old], more: false });
+    await t.go.undo(last);
+    expect(t.session.news?.words).toContain('Somebody else');
+    const listed = { live: 3, maps: [{ ...old, revision: 2 }], more: false };
+    t.adapter.previousMaps.mockResolvedValue(listed);
+    t.adapter.bringBackMap.mockRejectedValueOnce(new Error('map_player_blocked'));
+    await t.go.undo(last);
+    expect(t.session.news?.state).toBe('refused');
+    expect(t.go.published.map).toBe(last);
+    const pending = t.go.undo(last);
+    t.paint(box(30, 30, 3, 3));
+    await pending;
+    expect(t.adapter.bringBackMap).toHaveBeenCalledOnce();
+    expect(t.session.news?.words).toContain('draft');
+    expect(t.session.changes).toHaveLength(1);
+    expect(await t.go.bringBack(old, 2)).toBe('failed');
   });
 
   it('keeps what is painted while a map is on its way for the next time', async () => {

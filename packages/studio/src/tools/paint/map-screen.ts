@@ -1,5 +1,6 @@
+import { landPanel } from './land-brush.js';
 import { forestTiles } from './forest-path.js';
-import { deckLayer, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
+import { deckFloorId, deckLayer, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource, type UiStudioStageName } from '@orchard/ui/studio';
 import { deckView } from '@orchard/engine/deck-view';
 import { terrainProjectedDepthForElevation, WALK_SOLES, type TerrainArray, type WalkArea } from '@orchard/engine';
@@ -9,7 +10,7 @@ import { MapEditorRenderer } from '../map/editor-renderer.js';
 import type { TerrainAuthoringPalette } from '../map/terrain-authoring-palette.js';
 import { PAINT_MARKS } from '../map/spatial-colours.js';
 import { walkSwatch, WalkView, type WalkSource } from '../map/walk-view.js';
-import { clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
+import { hatchGround, clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import type { StudioFrameApp } from './app.js';
 import { BridgeHand, BRIDGE_PICTURE, bridgeShelf } from './bridges.js';
 import { DeckHand, DECK_PICTURE, deckShelf } from './decks.js';
@@ -60,7 +61,10 @@ export class MapScreen {
   readonly #walk = new WalkView(() => this.app.root.invalidate()); #point: UiPoint | null = null;
 
   constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); if (!app.game) window.addEventListener('keyup', this.keyUp); window.addEventListener('pagehide', this.keep);
-    this.bridges = new BridgeHand(session, () => app.refresh()); this.decks = new DeckHand(session, () => app.refresh()); this.houses = new HouseHand(session, () => app.refresh()); this.regions = new RegionHand(session, () => app.refresh()); this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
+    this.bridges = new BridgeHand(session, () => app.refresh()); this.decks = new DeckHand(session, () => app.refresh()); this.houses = new HouseHand(session, () => app.refresh()); this.regions = new RegionHand(session, () => app.refresh()); this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh(), undefined, app.game?.published, () => {
+      this.note = new CanvasTextEditor({ maxLength: 120 });
+      if (this.panel === 'publish' && session.changes.length === 0) this.panel = null;
+    }); this.live();
     // The draft of an earlier visit is still there: say so, by the names it was made under.
     if (session.model.dirty()) session.earlier = keptChanges(this.drafts, session.model.baseRevision(), keptPlace(this.drafts)?.at ?? PLACES[0]!.at, 1);
   }
@@ -69,7 +73,7 @@ export class MapScreen {
   readonly keep = (): void => { const { session } = this; keepChanges(this.drafts, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(this.drafts, { at: this.middle(), zoom: this.view.zoom }); };
   dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#walk.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
-    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (view?.mapDocument) session.renderer.asLive(view.mapDocument); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
+    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (view?.mapDocument) session.renderer.asLive(view.mapDocument); this.goLive.follow();
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
   }
 
@@ -89,7 +93,10 @@ export class MapScreen {
   get busy(): boolean { return this.session.stroke !== null || this.#landHand.busy || this.bridges.busy || this.decks.busy || this.houses.busy || this.#pan !== null || this.#moving !== null || this.#rowStart !== null || this.#curtainHeld || this.#touches.size > 0; }
   places(): typeof PLACES { return PLACES; }
   things(): readonly Thing[] { const { prefabs } = this.session.document; if (this.#things?.document !== prefabs) this.#things = { document: prefabs, things: mapThings(this.session.document) }; return this.#things.things; }
-  job(id: MapJob): void { this.selected = null; this.thingPage = null; this.regions.rest(); this.privacy.rest(); this.privacy.open = false; this.bridges.cancel(); this.decks.cancel(); this.houses.cancel(); if (id === 'bridges') void this.bridges.open(); if (id === 'decks') void this.decks.open(); if (id === 'houses') void this.houses.open(); if (id !== 'compare') this.goLive.beside = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things' || this.panel === 'sets') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
+  #groundJob: MapJob = 'ground';
+  job(id: MapJob): void {
+    if (isPaintJob(this.session.job)) this.#groundJob = this.session.job;
+    this.selected = null; this.thingPage = null; this.regions.rest(); this.privacy.rest(); this.privacy.open = false; this.bridges.cancel(); this.decks.cancel(); this.houses.cancel(); if (id === 'bridges') void this.bridges.open(); if (id === 'decks') void this.decks.open(); if (id === 'houses') void this.houses.open(); if (id !== 'compare') this.goLive.beside = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things' || this.panel === 'sets') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
   togglePanel(panel: Exclude<MapPanel, null>): void { this.sureToThrow = false; this.sureToBring = null; this.panel = this.panel === panel ? null : panel; if (this.panel === 'publish') { this.session.news = null; this.goLive.error = null; } if (this.panel === 'before') void this.goLive.list(); this.app.refresh(); }
   chooseThing(prefab: MapPrefabDocumentV2): void { this.thingPage = null; this.session.chooseJob(prefab.tags.includes('studio.smart-family') ? 'walls' : 'things'); this.session.thing = prefab; this.panel = null; this.app.refresh(); }
   /** The page of one thing: what it blocks and what it covers. */
@@ -141,7 +148,7 @@ export class MapScreen {
     return { tileX: Math.floor(world.x / 16), tileY: Math.floor(world.y / 16), x: world.x, y: world.y };
   }
   /** The tile up on a deck that the pointer means. */
-  #deckTile(point: UiPoint): MapPoint | null { return this.decks.plane(plane => this.session.tileAt(point, plane)); }
+  #deckTile(point: UiPoint): MapPoint | null { return this.decks.plane(plane => this.session.tileAt(point, plane), this.session.job === 'decks'); }
   /** The tile that the names mean: up on the deck for an area that lies there. */
   #regionTile(point: UiPoint): MapPoint | null { const { privacy, session } = this; return !privacy.open || !privacy.raised ? session.tileAt(point) : privacy.busy ? session.tileAt(point, privacy.plane) : this.#deckTile(point); }
   /** The hand of the Regions tool: it gives names, or it makes private. */
@@ -238,8 +245,11 @@ export class MapScreen {
     if (view.terrain === null) return;
     const { decks: hand, session } = this, meant = this.#pan ? null : hand.meant(), document = meant?.ok ? meant.document : session.document, decks = deckView(view.terrain, deckLayer(document.decks));
     const up: PaintView = decks === undefined ? view : { ...view, terrain: decks.terrain }, { floor, wall, ways } = hand.marks(document);
+    hatchGround(context, view, [...floor, ...wall]);
     if (floor.length > 0) drawPaintTiles(context, up, floor, 'known', { dash: true }); if (wall.length > 0) drawPaintTiles(context, up, wall, 'held', { dash: true }); if (ways.length > 0) drawPaintTiles(context, up, ways, 'good');
-    if (meant !== null && !meant.ok) drawPaintTiles(context, view, [session.hover!], 'bad'); else if (meant === null && session.hover !== null && !this.#pan) drawPaintTiles(context, up, [session.hover], 'hand');
+    const plane = hand.height === null || hand.mode === 'bridge' ? {} : { elevation: hand.height };
+    if (meant !== null && !meant.ok) drawPaintTiles(context, view, [session.hover!], 'bad', plane);
+    else if (meant === null && session.hover !== null && !this.#pan) drawPaintTiles(context, up, [session.hover], 'hand', plane);
   }
   /** The map on the other side of the curtain, when the land is called differently there. */
   #otherNames(): MapDocumentV3 | null { const other = this.goLive.beside?.document ?? this.session.model.publishedDocument(); return other && JSON.stringify(other.regions) !== JSON.stringify(this.session.document.regions) ? other : null; }
@@ -260,7 +270,18 @@ export class MapScreen {
     if ((session.job !== 'things' && session.job !== 'walls') || !session.thing) return [];
     return this.#rowTiles().map((tile, index) => session.thingAt(session.thing!, tile, `studio-hand-${index}`));
   }
+  #below: { source: MapDocumentV3; model: MapEditorModel } | null = null;
   #modelWithGhost(): MapEditorModel {
+    const source = this.session.document;
+    if (isPaintJob(this.session.job) && source.decks?.length) {
+      // Only the picture loses the upper floor. Strokes and checks see the whole document.
+      if (this.#below?.source !== source) {
+        const below = { ...source, decks: [], objects: source.objects.filter(object => object.id !== deckFloorId(object.tileX, object.tileY)) };
+        this.#below = { source, model: this.#modelOf(() => below) };
+      }
+      return this.#below.model;
+    }
+    this.#below = null;
     const bridge = this.session.job === 'bridges' && !this.#pan ? this.bridges.ghost() : null;
     if (bridge) { if (this.#ghost?.document !== bridge) this.#ghost = { key: 'bridge', document: bridge, model: this.#modelOf(() => bridge) }; return this.#ghost.model; }
     const deck = this.session.job === 'decks' && !this.#pan ? this.decks.ghost() : null;
@@ -338,20 +359,26 @@ export class MapScreen {
   #hands(words: readonly { readonly id: string; readonly name: string }[], chosen: string, choose: (id: string) => void): UiElement[] {
     return words.map(entry => ui.studio.hand({ id: `map.hand.${entry.id}`, label: entry.name, picture: { glyph: entry.id === 'one' ? 'hand' : entry.id === 'row' ? 'line' : entry.id as 'brush' }, chosen: chosen === entry.id, onPress: () => choose(entry.id) }));
   }
-  #size(value: string, less: () => void, more: () => void, label = 'Wide'): UiElement {
-    return ui.flex({ width: uiFixed(66), height: uiFixed(42), align: 'center', shrink: 0, gap: 2 }, [ui.text(`${value} ${label}`.trim(), { role: 'header', layout: { height: uiFixed(12) } }), ui.flex({ direction: 'row', gap: 4 }, [ui.button({ id: 'map.size.less', label: '', ariaLabel: 'Smaller', icon: 'minus', size: 'md', layout: { width: uiFixed(28) }, onPress: less }), ui.button({ id: 'map.size.more', label: '', ariaLabel: 'Larger', icon: 'plus', size: 'md', layout: { width: uiFixed(28) }, onPress: more })])]);
+  #size(value: string, less: () => void, more: () => void, label = 'Wide', id = 'map.size'): UiElement {
+    return ui.flex({ width: uiFixed(66), height: uiFixed(42), align: 'center', shrink: 0, gap: 2 }, [ui.text(`${value} ${label}`.trim(), { role: 'header', layout: { height: uiFixed(12) } }), ui.flex({ direction: 'row', gap: 4 }, [ui.button({ id: id + '.less', label: '', ariaLabel: 'Smaller', icon: 'minus', size: 'md', layout: { width: uiFixed(28) }, onPress: less }), ui.button({ id: id + '.more', label: '', ariaLabel: 'Larger', icon: 'plus', size: 'md', layout: { width: uiFixed(28) }, onPress: more })])]);
   }
   #shelf(): UiElement {
     const { session, app } = this, { studio } = ui, job = session.job, room = app.root.viewport.width - UI_STUDIO_JOBS, parts: UiElement[] = [];
     if (isPaintJob(job)) {
       // On a small screen the brush and its size come first: what does not fit beside them is one press away.
-      const sets = paintSetsOf(job), fit = Math.max(3, Math.floor((room - 250) / 50)), often = [session.set?.id, ...session.recent], kept = sets.length <= fit ? sets : [...sets].sort((a, b) => (often.indexOf(a.id) + 1 || 99) - (often.indexOf(b.id) + 1 || 99)).slice(0, fit - 1);
+      const sets = paintSetsOf(job), fit = Math.max(3, Math.floor((room - (job === 'height' ? 390 : 280)) / 50)), often = [session.set?.id, ...session.recent], kept = sets.length <= fit ? sets : [...sets].sort((a, b) => (often.indexOf(a.id) + 1 || 99) - (often.indexOf(b.id) + 1 || 99)).slice(0, fit - 1);
       parts.push(...sets.filter(set => kept.includes(set)).map(set => this.#setChoice(set.id)), ...(kept.length < sets.length ? [studio.choice({ id: 'map.sets.all', label: `All ${sets.length}`, picture: { icon: 'list' }, chosen: this.panel === 'sets', onPress: () => this.togglePanel('sets') })] : []));
       if (session.set?.id.startsWith('forest-')) parts.push(ui.button({ id: 'map.forest.preview', label: (this.#asPlayers ? '✓ ' : '') + 'As players see it', onPress: () => { this.#asPlayers = !this.#asPlayers; app.refresh(); } }));
+      else if (job === 'height') {
+        const level = session.set?.id === 'level';
+        parts.push(studio.gap(), this.#size(level ? session.level === null ? 'From start' : String(session.level) : String(session.stepsHigh),
+          () => session.adjustHeight(-1), () => session.adjustHeight(1), level ? session.level === null ? '' : 'High' : session.stepsHigh === 1 ? 'Step' : 'Steps', 'map.height'));
+        if (level) parts.push(studio.word({ id: 'map.level', label: session.level === null ? 'Set' : 'Sample', onPress: () => { session.level = session.level === null ? 0 : null; app.refresh(); } }));
+      }
       else if (room > 760) { const recent = session.recent.filter(id => paintSet(id).job !== job).slice(0, room > 1200 ? 6 : 3); if (recent.length > 0) parts.push(studio.gap(), ...recent.map(id => { const set = paintSet(id); return studio.choice({ id: `map.recent.${id}`, label: set.name, picture: () => app.pictures.terrain(set.sample), onPress: () => session.chooseSet(id) }); })); }
       parts.push(studio.gap(), this.#size(String(session.size), () => session.changeSize(-1), () => session.changeSize(1)), ...this.#hands(PAINT_SHAPES, session.shape, id => { session.shape = id as typeof session.shape; app.refresh(); }));
-    } else if (job === 'stairs') parts.push(studio.choice({ id: 'map.stairs.steps', label: 'Steps', picture: () => app.pictures.terrain(STEPS_SAMPLE), chosen: true }), studio.gap(),
-      this.#size(String(session.stairWidth), () => { session.stairWidth = Math.max(2, session.stairWidth - 1) as 2; app.refresh(); }, () => { session.stairWidth = Math.min(4, session.stairWidth + 1) as 4; app.refresh(); }), studio.gap(), this.#say('Point at a cliff and press.', 'Steps climb one height and need a straight cliff.', 240));
+    } else if (job === 'stairs') parts.push(studio.choice({ id: 'map.stairs.steps', label: 'Ramp', picture: () => app.pictures.terrain(STEPS_SAMPLE), chosen: true }), studio.gap(),
+      this.#size(String(session.stairWidth), () => { session.stairWidth = Math.max(2, session.stairWidth - 1) as 2; app.refresh(); }, () => { session.stairWidth = Math.min(4, session.stairWidth + 1) as 4; app.refresh(); }), studio.gap(), this.#say('Point at a cliff and press.', 'Ramps climb one height and need a straight cliff.', 240));
     else if (job === 'bridges') parts.push(...bridgeShelf(this, this.bridges, (value, less, more) => this.#size(value, less, more), room));
     else if (job === 'decks') parts.push(...deckShelf(this, this.decks, (value, less, more, label) => this.#size(value, less, more, label), room));
     else if (job === 'houses') parts.push(...houseShelf(this, this.houses, (value, less, more, label) => this.#size(value, less, more, label), room));
@@ -392,6 +419,15 @@ export class MapScreen {
       studio.word({ id: 'map.layers', label: 'Layers', picture: { glyph: 'layers' }, chosen: this.panel === 'layers', onPress: () => this.togglePanel('layers') }), studio.word({ id: 'map.heights', label: 'Heights', chosen: heights, onPress: () => { session.controller.toggleHeightOverlay(); app.refresh(); } }), studio.word({ id: 'map.walk', label: 'Walking', chosen: this.walking, onPress: () => { this.walking = !this.walking; app.refresh(); } }), studio.word({ id: 'map.grid', label: 'Grid', picture: { glyph: 'grid' }, chosen: this.grid, onPress: () => { this.grid = !this.grid; app.refresh(); } }),
       studio.gap({ tall: 14 }), studio.word({ id: 'map.out', label: '-', bold: true, onPress: () => this.#zoom(1) }), studio.word({ id: 'map.zoom', label: `${Math.round(zoom * 50)}%`, onPress: () => this.#zoom(0) }), studio.word({ id: 'map.in', label: '+', bold: true, onPress: () => this.#zoom(-1) }) ] })]));
     floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [studio.slip({ id: 'map.slip', parts: () => session.hover ? [...(this.walking ? [WALK_WORDS[this.#walkArea() ?? 'free']] : []), ...(session.job === 'regions' ? this.#landHand.words(session.hover) : []), ...(session.job === 'decks' ? this.decks.words(session.hover) : []), ...(session.job === 'houses' ? this.houses.slipWords() : []), ...session.words(session.hover)] : [] })]));
+    if ((session.job === 'decks' || isPaintJob(session.job)) && !this.panel && !this.walking) {
+      const upper = session.job === 'decks';
+      floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(room < 500 ? 30 : 4) } }, [
+        studio.band({ edge: 'none', layout: { height: uiFixed(22) }, children: [
+          studio.word({ id: 'map.storey.ground', label: 'Ground', chosen: !upper, onPress: () => { if (upper) this.job(this.#groundJob); } }),
+          studio.word({ id: 'map.storey.deck', label: 'Upper deck', chosen: upper, onPress: () => { if (!upper) this.job('decks'); } }),
+        ] }),
+      ]));
+    }
     if (this.walking) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(4) } }, [studio.band({ edge: 'none', layout: { direction: 'column', align: 'start', padding: { left: 6, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: WALK_LEGEND.map(([area, name, words]) =>
       ui.flex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [ui.studio.picture({ label: name, picture: () => walkSwatch(area), layout: { width: uiFixed(14), height: uiFixed(12) } }), ui.text(name, { role: 'header', layout: { width: uiFixed(56), height: uiFixed(12) } }), studio.quiet(words, { layout: { height: uiFixed(12) } })])) })]));
     const right = this.#right(); if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
@@ -402,6 +438,17 @@ export class MapScreen {
       floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 300) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.fault', state: 'needs', width: 300, title: count > 1 ? `${session.chosenPlace + 1} of ${count}: this place is not right yet` : 'This place is not right yet', words: chosen.words,
         actions: [...session.fixesOf(chosen).map((fix, index) => ui.button({ id: `map.fix.${index}`, label: fix.name, size: 'sm', tone: index === 0 ? 'success' : 'neutral', onPress: () => session.applyFix(chosen, fix) })), ...(count > 1 ? [ui.button({ id: 'map.fault.next', label: 'Next', icon: 'right', size: 'sm', onPress: () => this.#stepPlace(1) })] : []), ...(chosen.fresh ? [ui.button({ id: 'map.fault.undo', label: 'Take it back', icon: 'turn', size: 'sm', onPress: () => session.undo() })] : [])] })]));
     } else if (content) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(8) } }, [contentNews(app.roomEditor, content)]));
+    else if (app.game && this.goLive.published.map && !this.panel && !session.changes.length && (!session.news || session.news.state === 'ready')) {
+      const { goLive } = this, last = goLive.published.map!;
+      const waiting = goLive.working ?? ((session.model.publishedDocument()?.revision ?? 0) < last.revision ? 'Reading the new map' : null);
+      floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 240) / 2))), bottom: uiFixed(8) } }, [
+        studio.note({ id: 'map.news', width: 240, state: waiting ? 'working' : 'ready', title: waiting ?? `Map ${last.revision} published`,
+          actions: waiting ? [] : [
+            ui.button({ id: 'map.news.undo', label: last.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => { void goLive.undo(last); } }),
+            ui.button({ id: 'map.news.good', label: 'Good', icon: 'check', size: 'sm', onPress: () => { delete goLive.published.map; session.news = null; app.refresh(); } }),
+          ] }),
+      ]));
+    }
     else if (session.news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 240) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.news', width: 240, state: session.news.state, title: session.news.title, ...(session.news.words ? { words: session.news.words } : {}) })]));
     if (this.panel === 'things') floats.push(this.#browser(room)); if (this.panel === 'sets') floats.push(this.#allSets());
     return floats;
@@ -410,6 +457,7 @@ export class MapScreen {
   #right(): UiElement | null {
     const { roomEditor } = this.app, content = this.privacy.open ? roomEditor.session : null; if (content && roomEditor.panel) return roomEditor.panel === 'publish' ? contentPublishWindow(roomEditor, content) : contentBeforeWindow(roomEditor, content);
     if (this.panel === 'layers') return this.#layers(); if (this.panel === 'publish') return publishWindow(this); if (this.panel === 'before') return beforeWindow(this); if (this.session.job === 'regions') return regionsPanel(this); if (this.session.job === 'houses') return housePanel(this);
+    if (this.session.land?.open && this.panel === null) return landPanel(this.session.land, this.session.set!.name, this.app.root.viewport.height, this.app.refresh);
     const { session, app } = this, object = this.selected === null ? undefined : session.document.objects.find(({ id }) => id === this.selected); if (!object) return null;
     const prefab = session.document.prefabs.find(({ id }) => id === object.prefabId)!, name = this.#thingOf(prefab), kin = session.document.objects.filter(({ prefabId }) => prefabId === object.prefabId).length;
     return ui.window({ id: 'map.thing', title: name, frame: 'glass', onClose: () => { this.selected = null; app.refresh(); }, layout: { width: uiFixed(RIGHT - 16), gap: 4 }, children: [

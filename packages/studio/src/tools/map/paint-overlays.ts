@@ -17,6 +17,26 @@ export function paintTileCorner(view: PaintView, tileX: number, tileY: number, e
   const lift = terrain === null ? 0 : terrainProjectedDepthForElevation(terrain, level);
   return { x: viewport.x + (tileX * TILE_SIZE_PIXELS - camera.x) * camera.zoom, y: viewport.y + (tileY * TILE_SIZE_PIXELS - lift - camera.y) * camera.zoom, size: TILE_SIZE_PIXELS * camera.zoom };
 }
+// Under an upper deck the lower surface is still there, but the hand cannot change it.
+export function hatchGround(context: CanvasRenderingContext2D, view: PaintView, tiles: readonly MapPoint[]): void {
+  if (!tiles.length) return;
+  const { viewport } = view;
+  context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height); context.clip();
+  context.beginPath();
+  for (const { tileX, tileY } of tiles) {
+    const { x, y, size } = paintTileCorner(view, tileX, tileY);
+    if (x > viewport.x + viewport.width || y > viewport.y + viewport.height || x + size < viewport.x || y + size < viewport.y) continue;
+    for (let offset = size / 2; offset < 2 * size; offset += size / 2) {
+      const start = Math.max(0, offset - size), end = Math.min(size, offset);
+      context.moveTo(x + start, y + end); context.lineTo(x + end, y + start);
+    }
+  }
+  context.globalAlpha = .55;
+  context.lineWidth = 3; context.strokeStyle = PAINT_MARKS.known.shade; context.stroke();
+  context.lineWidth = 1; context.strokeStyle = PAINT_MARKS.known.line; context.stroke();
+  context.restore();
+}
+
 /** Tiles as one shape: a light wash and a line around it, with a dark edge so it reads on snow and on night. */
 export function drawPaintTiles(context: CanvasRenderingContext2D, view: PaintView, tiles: readonly MapPoint[], mark: PaintMark, options: { readonly elevation?: number; readonly pulse?: number; readonly dash?: boolean } = {}): void {
   const { viewport } = view, look: Look = PAINT_MARKS[mark], inside = new Set(tiles.map(({ tileX, tileY }) => key(tileX, tileY)));

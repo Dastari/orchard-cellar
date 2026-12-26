@@ -79,6 +79,14 @@ describe('developer authoring', () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it('keeps only the revision pointers on reconnect for this account and page', () => {
+    const { game } = fixture(), drafts = mapDrafts(game.connection);
+    drafts.published.content = { page: 'quest', draft: 'talk', revision: 7n, again: true };
+    drafts.published.map = { revision: 4, again: false };
+    expect(mapDrafts({ ...game.connection } as DbConnection).published).toBe(drafts.published);
+    expect(mapDrafts(fixture().game.connection).published).toEqual({});
+  });
+
   it('refuses to send anything while the character plays', async () => {
     const { game } = fixture(); let sits = true; const parked = { ...game, current: () => sits }, live = liveMap(parked, () => {}, await openAuthoring(parked, mapDrafts(game.connection))); live.adapter.connect();
     await live.adapter.publishContentChangeSet!({} as never); sits = false; await expect(live.adapter.publishContentChangeSet!({} as never)).rejects.toThrow('not_connected'); await expect(live.adapter.restoreContentRevision!({} as never)).rejects.toThrow('not_connected'); sits = true; await live.adapter.publishContentChangeSet!({} as never); expect(game.connection.reducers.publishContentChangeSet).toHaveBeenCalledTimes(2);
@@ -107,6 +115,21 @@ describe('developer authoring', () => {
     await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce()); expect(quest(author)).toContain('This is a test');
     // What is shown has a proof of its own. What was sent is still known, so the map can tell that nothing changed.
     expect(contentDefinitionRowsHash(author.view().contentDefinitions)).toBe(author.view().contentHead!.contentHash); expect(author.sent()).toBe(game.hash);
+    const live = liveMap(game, () => {}, author);
+    const controller = new StudioShellController(async () => live.adapter, undefined, () => {});
+    controller.chooseEnvironment('local');
+    await controller.connectExplicit();
+    const model = studioPeopleModel(controller, 'write');
+    const entry = model.definitions('quest').find(row => row.id === sample.id)!;
+    model.upsertDefinition({ ...entry, title: 'Another sample' });
+    model.persistDraft();
+    const saved = author.contentDrafts.load('orchard:studio:people-draft');
+    expect(saved).toContain('Another sample');
+    expect(saved).not.toContain('This is a test');
+    expect(saved).toContain('✉');
+    model.restorePersistedDraft();
+    expect(JSON.stringify(model.snapshot().diffs[0]?.after)).toContain('This is a test');
+    controller.disconnect();
     const other = fixture([sample]); other.overrides.push({ scope: 'narrative', revokedAt: 1n });
     const reader = await openAuthoring(other.game, mapDrafts(other.game.connection)); expect(other.game.connection.procedures.readQuestLetters).not.toHaveBeenCalled(); expect(quest(reader)).not.toContain('This is a test');
   });
