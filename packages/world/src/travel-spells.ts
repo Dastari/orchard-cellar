@@ -1,3 +1,4 @@
+import { isPrivateSpace } from '@orchard/sim/private-places';
 import {
   FIXED_UNITS_PER_PIXEL as U, RESIDENCE_BED_TILE, RESIDENCE_ENTRY_TILE, TILE_SIZE_FIXED as T, TRAVEL, anchorTile, blinkTarget, lodestoneNetwork, portalPlace, refusePortalPlace, runtimeResourceObstacle, survivalResourceObstacle, tileAnchor, travelLanding,
   type CollisionObstacle, type Standing, type Vec2Fixed,
@@ -88,6 +89,7 @@ function portalKeepsOff({ ctx, s, player }: SpellMoment): { tileX: number; tileY
 function portalGoal(moment: SpellMoment) {
   const { ctx, s, cast, player } = moment, network = lodestoneNetwork(s.contentRegistry(ctx)), stone = network?.byId.get(cast.subject);
   if (!network || !stone) return 'Choose a lodestone';
+  if (isPrivateSpace(player.spaceId)) return 'There is no free ground for a door here';
   if (s.spaceIsDelve(ctx, player.spaceId)) return 'No door leads out of a delve';
   if ([...ctx.db.player_lodestone.by_identity.filter(player.identity)].length < TRAVEL.portal.stones) return `Wake ${TRAVEL.portal.stones} lodestones first`;
   if (!hasWoken(ctx, player.identity, stone.id)) return `You have not woken the ${stone.name}`;

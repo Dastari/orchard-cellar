@@ -46,6 +46,7 @@ export const travel_cast = table(
   {
     name: 'travel_cast', public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
@@ -59,7 +60,7 @@ export const travel_cast = table(
 );
 /** Somebody has just gone from here or come out here: what everyone near sees of it. Kept for a few seconds. */
 export const travel_passage = table(
-  { name: 'travel_passage', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  { name: 'travel_passage', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }, { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
   { id: t.u64().primaryKey().autoInc(), owner: t.identity(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(), kind: t.string(), coming: t.bool(), x: t.i32(), y: t.i32(), tick: t.u64() },
 );
 /** One end of a door of light. Every door has two rows, so that whoever is near one end knows all about it. */

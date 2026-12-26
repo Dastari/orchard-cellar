@@ -1933,6 +1933,15 @@ export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
 export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
 
+export const OwnPrivatePlaceRecord = __t.object("OwnPrivatePlaceRecord", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+});
+export type OwnPrivatePlaceRecord = __Infer<typeof OwnPrivatePlaceRecord>;
+
+export const OwnPrivatePlaces = __t.object("OwnPrivatePlaces", {});
+export type OwnPrivatePlaces = __Infer<typeof OwnPrivatePlaces>;
+
 export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
 export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 
@@ -2401,6 +2410,13 @@ export const PlayerPredictionState = __t.object("PlayerPredictionState", {
 });
 export type PlayerPredictionState = __Infer<typeof PlayerPredictionState>;
 
+export const PlayerPrivateDoor = __t.object("PlayerPrivateDoor", {
+  id: __t.string(),
+  identity: __t.identity(),
+  door: __t.u32(),
+});
+export type PlayerPrivateDoor = __Infer<typeof PlayerPrivateDoor>;
+
 export const PlayerProcessJobReceipt = __t.object("PlayerProcessJobReceipt", {
   identity: __t.identity(),
   targetKind: __t.string(),
@@ -2747,6 +2763,32 @@ export const PrivateInventory = __t.object("PrivateInventory", {
 });
 export type PrivateInventory = __Infer<typeof PrivateInventory>;
 
+export const PrivatePlace = __t.object("PrivatePlace", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+  hash: __t.string(),
+});
+export type PrivatePlace = __Infer<typeof PrivatePlace>;
+
+export const PrivatePlaceDoor = __t.object("PrivatePlaceDoor", {
+  id: __t.u32(),
+  kind: __t.string(),
+  place: __t.u16(),
+  fromSpace: __t.u16(),
+  fromTileX: __t.u16(),
+  fromTileY: __t.u16(),
+  toSpace: __t.u16(),
+  toTileX: __t.u16(),
+  toTileY: __t.u16(),
+});
+export type PrivatePlaceDoor = __Infer<typeof PrivatePlaceDoor>;
+
+export const PrivateVisit = __t.object("PrivateVisit", {
+  account: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type PrivateVisit = __Infer<typeof PrivateVisit>;
+
 export const ProjectileCharge = __t.object("ProjectileCharge", {
   projectileId: __t.u64(),
   chargeMs: __t.u16(),
@@ -3029,6 +3071,51 @@ export const RogueRunUpgrade = __t.object("RogueRunUpgrade", {
   magnitudePermille: __t.u16(),
 });
 export type RogueRunUpgrade = __Infer<typeof RogueRunUpgrade>;
+
+export const RoomClimbingRope = __t.object("RoomClimbingRope", {});
+export type RoomClimbingRope = __Infer<typeof RoomClimbingRope>;
+
+export const RoomMagicCast = __t.object("RoomMagicCast", {});
+export type RoomMagicCast = __Infer<typeof RoomMagicCast>;
+
+export const RoomPlayerJumpState = __t.object("RoomPlayerJumpState", {});
+export type RoomPlayerJumpState = __Infer<typeof RoomPlayerJumpState>;
+
+export const RoomPlayerPosition = __t.object("RoomPlayerPosition", {});
+export type RoomPlayerPosition = __Infer<typeof RoomPlayerPosition>;
+
+export const RoomSpellState = __t.object("RoomSpellState", {});
+export type RoomSpellState = __Infer<typeof RoomSpellState>;
+
+export const RoomSpyglassLook = __t.object("RoomSpyglassLook", {});
+export type RoomSpyglassLook = __Infer<typeof RoomSpyglassLook>;
+
+export const RoomTravelCast = __t.object("RoomTravelCast", {});
+export type RoomTravelCast = __Infer<typeof RoomTravelCast>;
+
+export const RoomTravelPassage = __t.object("RoomTravelPassage", {});
+export type RoomTravelPassage = __Infer<typeof RoomTravelPassage>;
+
+export const RoomWorldCampfireState = __t.object("RoomWorldCampfireState", {});
+export type RoomWorldCampfireState = __Infer<typeof RoomWorldCampfireState>;
+
+export const RoomWorldChest = __t.object("RoomWorldChest", {});
+export type RoomWorldChest = __Infer<typeof RoomWorldChest>;
+
+export const RoomWorldCombatTarget = __t.object("RoomWorldCombatTarget", {});
+export type RoomWorldCombatTarget = __Infer<typeof RoomWorldCombatTarget>;
+
+export const RoomWorldItem = __t.object("RoomWorldItem", {});
+export type RoomWorldItem = __Infer<typeof RoomWorldItem>;
+
+export const RoomWorldNpc = __t.object("RoomWorldNpc", {});
+export type RoomWorldNpc = __Infer<typeof RoomWorldNpc>;
+
+export const RoomWorldPlaceable = __t.object("RoomWorldPlaceable", {});
+export type RoomWorldPlaceable = __Infer<typeof RoomWorldPlaceable>;
+
+export const RoomWorldProjectile = __t.object("RoomWorldProjectile", {});
+export type RoomWorldProjectile = __Infer<typeof RoomWorldProjectile>;
 
 export const RuntimeContentDefinition = __t.object("RuntimeContentDefinition", {
   id: __t.string(),

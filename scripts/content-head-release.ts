@@ -14,6 +14,7 @@ import { DbConnection, tables } from '@orchard/world-bindings';
 import { CONTENT_ENGINE_VERSION } from '../packages/world/src/content/version.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
+import { placesBeside, sendPlaces } from './private-places.js';
 import { goneOnPurpose } from './content-gone-on-purpose.js';
 import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
 import { assertSpellTrailsKept, spellTrailsBeside } from './spell-trails.js';
@@ -730,13 +731,18 @@ async function main(): Promise<void> {
     // The candidate has marks where the repository keeps the words of a quest back. The world is given the words, and gives out the marks.
     const upserts = withQuestWords(candidate.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']));
     const trails = await spellTrailsBeside(process.env['QUEST_LETTERS_DIR']);
+    // The private places must fit the content as it will be, before anything is changed.
+    const finalRows = new Map<string, ContentHeadCandidate['upserts'][number]>(candidate.expectedDefinitions.map(row => [row.id, row]));
+    for (const row of candidate.upserts) finalRows.set(row.id, row);
+    for (const id of candidate.deletes) finalRows.delete(id);
+    const places = await placesBeside(process.env['QUEST_LETTERS_DIR'], [...finalRows.values()]);
     const untold = await untoldRecipesBeside(process.env['QUEST_LETTERS_DIR']);
     const state = await remoteState(candidate, third);
     try {
       assertCapturedState(state.capture, candidate);
       await assertQuestsKept([...state.capture.definitions, ...candidate.upserts], process.env['QUEST_LETTERS_DIR']);
       const publishContent = candidate.upserts.length + candidate.deletes.length > 0;
-      if (mode === 'apply' && (publishContent || untold !== null || trails.length > 0)) {
+      if (mode === 'apply' && (publishContent || untold !== null || trails.length > 0 || places !== null)) {
         const expectedConfirmation = `publish:${second}:${candidate.database}`;
         if (process.env['CONTENT_HEAD_RELEASE_CONFIRM'] !== expectedConfirmation) {
           fail(`content_release_confirmation_required:${expectedConfirmation}`);
@@ -781,6 +787,7 @@ async function main(): Promise<void> {
         try { await timeout('content_release_untold_recipes', state.connection.reducers.setUntoldRecipes({ recipes: JSON.stringify(untold) })); }
         catch { fail('content_release_untold_recipes_failed'); }
       }
+      if (mode === 'apply' && places !== null) await timeout('content_release_places', sendPlaces(state.connection, places));
       process.stdout.write(`${JSON.stringify({ ok: true, mode, revision: candidate.resultingHead.revision,
         contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length, deletes: candidate.deletes, untoldRecipes: untold?.length ?? null })}\n`);
     } finally { state.connection.disconnect(); }

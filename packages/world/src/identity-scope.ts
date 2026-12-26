@@ -119,6 +119,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_skill_track: { identity: 'character' },
   player_skill_node: { identity: 'character' },
   player_region_discovery: { identity: 'character' },
+  private_visit: { account: 'account' },
+  player_private_door: { identity: 'character' },
   player_rooms_seen: { identity: 'character' },
   fish_record: { identity: 'character' },
   player_rest: { identity: 'character' },

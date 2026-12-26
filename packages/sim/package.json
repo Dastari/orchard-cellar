@@ -102,6 +102,8 @@
     "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
     "./room-plan-space": "./src/room-plan-space.ts",
+    "./private-places": "./src/private-places.ts",
+    "./private-places-fixture": "./src/private-places.fixture.ts",
     "./room-dark": "./src/room-dark.ts",
     "./sight-field": "./src/sight-field.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",

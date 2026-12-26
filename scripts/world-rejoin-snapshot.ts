@@ -145,13 +145,25 @@ export const PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
   { accessor: 'ownUntoldRecipes', reason: 'the goods of recipes in ownKnownRecipes, which is covered exactly; a release can change them' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS,
+  { accessor: 'ownPrivatePlaces', reason: 'derived room plans can change with a release and are verified separately by the publisher' },
+  ...[
+    'roomPlayerPosition', 'roomPlayerJumpState', 'roomWorldItem',
+    'roomWorldProjectile', 'roomWorldPlaceable', 'roomWorldChest',
+    'roomWorldCombatTarget', 'roomWorldNpc', 'roomMagicCast',
+    'roomSpellState', 'roomTravelCast', 'roomTravelPassage',
+    'roomSpyglassLook', 'roomClimbingRope', 'roomWorldCampfireState',
+  ].map(accessor => ({ accessor, reason: 'current room visibility follows the active connection and its position' })),
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

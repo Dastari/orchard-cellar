@@ -10210,6 +10210,8 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE' && !event.repeat) {
     const interaction = targetInteraction(latestSnapshot);
     if (interaction !== null) interaction.activate();
+    // Nothing here to use. The world knows whether there is more to it, and never says so.
+    else if (localMount(latestSnapshot) === null) void network.feelWall().catch(() => undefined);
     event.preventDefault();
     return;
   }
