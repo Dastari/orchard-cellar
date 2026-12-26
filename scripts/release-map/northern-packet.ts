@@ -28,7 +28,7 @@ export function selectPacket(copy: string, mode: 'apply' | 'undo'): void {
   const rowsOf = (file: string) => JSON.parse(read(file)) as { id: string; seaJoin?: unknown }[];
   const land = rowsOf('spaces').find(row => row.id === 'space:northern_lands');
   if (!land || land.seaJoin || !rowsOf('places').some(row => row.id === 'place:shore_quay')) throw Error('Build the disconnected quay first');
-  const changes = Object.entries({ ...crossingRows, spaces: [{ ...land, seaJoin: joinSeas }] }).map(([file, rows]) => {
+  const changes = Object.entries({ ...crossingRows, spaces: [...crossingRows.spaces, { ...land, seaJoin: joinSeas }] }).map(([file, rows]) => {
     const keep = rowsOf(file).filter(row => !rows.some(add => add.id === row.id));
     const after = JSON.stringify([...keep, ...rows].sort((a, b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1));
     return { file, before: read(file), after };

@@ -78,7 +78,7 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const first = plan.places.find(({ zone }) => draft.zones.includes(zone))!, begin = local(first.at[0], first.at[1], 0), { bare: before, full: after } = walkedWithThings(document, registry, [begin.tileX, begin.tileY]), faults: string[] = [];
   const near = (x: number, y: number, far: number): boolean => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (after[(y + dy) * width + x + dx] === 1) return true; return false; };
   if (steinseng) {
-    for (const person of shorePeople) for (const { stops } of person.rounds) for (const { tileX, tileY } of stops) {
+    for (const person of shorePeople) for (const { stops, spaceId } of person.rounds) for (const { tileX, tileY } of spaceId ? [person.home] : stops) {
       if (!near(tileX, tileY, 0)) faults.push(`${person.id} cannot reach ${tileX},${tileY}`);
     }
     for (const [x, y] of thresholds) if (!near(x, y, 0)) faults.push(`Shore door ${x},${y} is unreachable`);

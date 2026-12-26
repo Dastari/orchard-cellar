@@ -1,3 +1,4 @@
+import { touchControlLayout } from '../../packages/ui/src/touch-control-layout.js';
 import { cp, mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { questSeals, sealQuest } from '../../packages/sim/src/content/quest-letters.js';
@@ -17,6 +18,59 @@ async function stands(stage: Stage, who: Traveller, x: number, y: number): Promi
 }
 
 export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** A new browser with the phone viewport. Time to a playable camp, then
+   * the first tile change the server confirms. Repeat from the same spot with a warm view. */
+  async 'shore-phone'(stage) {
+    const control = process.env['LAND_PHONE_QUAY'] === '1';
+    const [x, y] = control ? [659, 975] as const : [644, 891] as const;
+    const visitor = await stage.join('Kit' + tag, 'phone');
+    const page = visitor.page, { width, height } = page.viewportSize();
+    const stick = touchControlLayout(width, height).joystickCenter;
+    const cdp = await page.context().newCDPSession(page);
+    const start = Date.now();
+    await visitor.lever('space', SPACE, x, y);
+    await visitor.until('phone-camp', `(() => {
+      const game = window.__orchardOverworld, s = game.snapshot();
+      return s.players.some(p => p.identity.toHexString() === s.identityHex && Number(p.spaceId) === 1)
+        && game.diagnostics().chunks.runtime.servingRevision?.startsWith('1:') && game.diagnostics().chunks.readiness?.ready && game.connectionStatus().presentation === 'playing'
+        && document.querySelector('#loading-screen')?.hidden;
+    })()`, 60_000);
+    const arrivalMs = Date.now() - start;
+    const firstTile = async () => {
+      const from = visitor.at()!, began = Date.now();
+      await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{...stick,id:1}]});
+      await cdp.send('Input.dispatchTouchEvent', {type:'touchMove',touchPoints:[{x:stick.x + 30,y:stick.y,id:1}]});
+      try {
+        while (Date.now() - began < 10_000) {
+          if (visitor.at()!.tileX > from.tileX) return Date.now() - began;
+          await stage.sleep(10);
+        }
+        throw Error('No step at the camp');
+      } finally {
+        await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+      }
+    };
+    const firstMs = await firstTile();
+    await stage.sleep(900);
+    await visitor.lever('space', SPACE, x, y);
+    await stage.sleep(1200);
+    if (visitor.at()?.tileX !== x) throw Error('No return to the camp');
+    const warmMs = await firstTile();
+    const held = await visitor.page.evaluate('window.__orchardOverworld.diagnostics().chunks.runtime.residentBytes');
+    console.log(control ? 'Quay phone' : 'Camp phone', { arrivalMs, firstMs, warmMs, held });
+  },
+  async 'shore-bedroom'(stage) {
+    const visitor = await stage.join('Cam' + tag);
+    const calendarTick = BigInt(Math.round((3 + dayProgressAtClockTime(22.25)) * AUTHORITY_TICKS_PER_DAY));
+    await stage.owner.world.connection.reducers.setWorldTime({ calendarTick });
+    await stage.sleep(12000);
+    await visitor.lever('space', 'space:shore_mill', 8, 9);
+    await visitor.look(3);
+    await visitor.light(22);
+    await visitor.until('sisters-in-bed', '[...window.__orchardOverworld.snapshot().npcs.values()].filter(p=>Number(p.spaceId)===65463 && p.wanderDirection==="sleep").length===2', 30000);
+    await stage.sleep(1500);
+    await visitor.shot('bedroom-22');
+  },
   'shore-trial': shoreTrial,
   /** Run on both sides of land-publish. Count all fetched squares from a fresh
    * browser through arrival, then leave one islander in play for the tick log. */
@@ -108,7 +162,7 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
         // Lamps and windows follow the calendar, even when the sky is previewed.
         const calendarTick = BigInt(Math.round((3 + dayProgressAtClockTime(hour)) * AUTHORITY_TICKS_PER_DAY));
         await stage.owner.world.connection.reducers.setWorldTime({ calendarTick });
-        await stage.sleep(2000);
+        await eve.light(hour); await stage.sleep(5500);
         await eve.shot(`${name}-${hour}`);
       }
     }

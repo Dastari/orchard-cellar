@@ -39,8 +39,8 @@ const stamps: Record<Settlement, readonly Stamp[]> = {
     [14, 7, 'prop_camp_trough'],
     [6, 7, 'prop_village_hay_cart'],
     [-6, -4, crate],
-    [4, 3, lamp],
-    [-5, 4, lamp],
+    [4, 3, 'prop_village_lamp_quay'],
+    [-5, 4, 'prop_village_lamp_quay'],
     [11, 0, 'prop_camp_picket_line'],
     [13, -1, 'prop_camp_picket_line'],
     [13, 5, 'prop_camp_picket_line'],
@@ -51,7 +51,6 @@ const stamps: Record<Settlement, readonly Stamp[]> = {
     [5, -2, 'scenery_village_waterwheel', 'run'],
     [-8, -3, 'building_cf_barn'],
     [3, 2, 'scenery_village_millstone', 'run'],
-    [-5, -2, board],
     [-10, 2, 'prop_isle_washing'],
     [-5, 4, 'prop_isle_mug_table'],
     [-2, 3, bench],
@@ -64,19 +63,17 @@ const stamps: Record<Settlement, readonly Stamp[]> = {
   ],
   wreck: [
     [0, -3, 'prop_north_wreck'],
-    [-3, -2, 'prop_village_flower_box'],
-    [4, -1, 'prop_village_flower_tub'],
     [-7, -3, 'prop_isle_washing'],
     [-7, 2, 'prop_camp_kitchen'],
     [-7, 5, table],
     [5, 2, 'prop_village_boat_upturned'],
     [8, -1, 'prop_village_net_rack'],
     [9, 3, 'prop_village_anchor'],
-    [-3, 1, board],
     [-11, 0, stores],
     [7, -5, 'prop_cf_barrel', 'closed'],
     [9, -5, crate],
     [12, 1, tent, 'plain'],
+    [-10, -4, tent, 'blue'],
     [4, 5, bench],
     [0, 10, 'prop_village_rowboat_red', 'idle'],
     [-5, 3, lamp],
@@ -117,9 +114,11 @@ export const thresholds = [
   [631, 892],
   [633, 899],
   [751, 869],
-  [744, 868],
+  [744, 867],
+  [425, 873],
   [887, 985],
   [899, 988],
+  [877, 983],
   [437, 875],
   [446, 879],
   [818, 897],
@@ -145,38 +144,82 @@ export function shorePlaces(cells: Record<string, MapDocumentV3CellOverride>): N
     if (key === 'drovers') {
       // Bring the two cart tracks through a single opening beside the trough.
       for (let y = -5; y <= 8; y++) for (let x = -11; x <= 15; x++) cells[at(x, y)] = { surface: 'grass', biome: 'meadow', parts: [land] };
-      line(-12, 5, 0, 1);
-      line(0, 1, 15, 1);
-      line(7, -6, 7, 1);
+      line(-12, 5, -6, 3);
+      line(-6, 3, -2, 1);
+      line(-2, 1, 3, 0);
+      line(3, 0, 8, 1);
+      line(8, 1, 15, 1);
+      line(7, -6, 6, -2);
+      line(6, -2, 7, 1);
       line(7, 1, 10, 9);
-      line(-3, -6, -3, 2);
-      line(4, -6, 4, 1);
-      line(-10, -3, -4, -3);
-      line(-4, -3, -3, -3);
-      line(-8, 4, -8, 6);
-      line(-8, 6, 6, 6);
-      line(6, 6, 7, 1);
+      // The wheel ruts die away before the tents.
+      line(-6, 3, -4, 0);
+      line(-4, 0, -5, -2);
+      line(-5, -2, -8, -3);
+      line(-8, 4, -9, 6);
     } else if (key === 'mill') {
-      // A spring pool behind the wheel, clear of the cart road and the ford.
-      for (let y = -10; y <= -1; ++y)
-        for (let x = 5; x <= 11; ++x) {
-          if (((x - 8) / 3.6) ** 2 + ((y + 5) / 5.4) ** 2 < 1) cells[at(x, y)] = { surface: 'water', biome: 'freshwater', parts: [land] };
+      // The lawn rectangle and two competing path materials made a dark line across the fork.
+      for (let y = -13; y <= 10; y++)
+        for (let x = -10; x <= 26; x++) {
+          const point = at(x, y),
+            cell = cells[point];
+          if (!cell || cell.surface !== 'grass' || (x - 9) ** 2 + (y * 1.5) ** 2 > 275) continue;
+          cells[point] = {
+            ...cell,
+            parts: cell.parts
+              ?.filter((part) => part.family !== 'lawn')
+              .map((part) => (part.slot === 'path:road' ? { ...part, slot: 'path:dirt' as const } : part)) ?? [land],
+          };
         }
+      // A spring above the wheel, a narrow race through it and an open tailrace to the river.
+      const water = (x: number, y: number) => {
+        cells[at(x, y)] = { surface: 'water', biome: 'freshwater', parts: [land] };
+      };
+      for (let y = -11; y < -5; y++) for (let x = 9; x <= 15; x++) if ((x - 12) ** 2 + (y + 8) ** 2 < 8) water(x, y);
+      const bends = [
+        [12, -8],
+        [10, -6],
+        [8, -5],
+        [6, -2],
+        [5, -2],
+        [3, -4],
+        [1, -6],
+        [-5, -7],
+        [-11, -6],
+        [-17, -8],
+        [-22, -8],
+        [-29, -5],
+        [-33, -5],
+        [-38, -7],
+      ] as const;
+      for (const [i, [x, y]] of bends.entries()) {
+        if (!i) continue;
+        const [a, b] = bends[i - 1]!;
+        const n = Math.max(Math.abs(x - a), Math.abs(y - b));
+        for (let t = 0; t <= n; ++t) {
+          const tx = Math.round(a + ((x - a) * t) / n),
+            ty = Math.round(b + ((y - b) * t) / n);
+          water(tx, ty);
+          water(tx, ty - 1);
+          if (tx > 4) water(tx + 1, ty);
+        }
+      }
       line(-1, -1, -1, 5);
-      line(-8, -2, -8, 0);
-      line(-8, 0, -1, 1);
-      line(0, 1, 1, 1);
+      line(-8, -3, -8, 0);
+      line(-8, 0, -5, 0);
+      line(-5, 0, -5, 1);
+      line(-5, 1, 1, 1);
     } else if (key === 'wreck') {
       for (let y = -6; y <= 6; ++y)
         for (let x = -13; x <= 13; ++x) {
           if (Math.abs(x) + y * -2 < 20) cells[at(x, y)] = { surface: 'sand', biome: 'beach', parts: [land] };
         }
-      line(0, -7, 3, -6);
-      line(3, -6, 3, 0);
-      line(3, 0, 0, 0);
-      line(0, 0, -8, 0);
-      line(3, 0, 10, 0);
     } else if (key === 'ferry') {
+      // Two planks across, from the bell path to the moored hull.
+      for (let y = -4; y <= -2; y++)
+        for (let x = -11; x <= -10; x++)
+          cells[at(x, y)] = { surface: 'stone', biome: 'paving', parts: [land, { slot: 'path:boards', family: 'green' }] };
+      path(-9, -2);
       line(1, -2, 1, 1);
       line(-8, -2, -4, 1);
       line(-4, 1, 1, 1);

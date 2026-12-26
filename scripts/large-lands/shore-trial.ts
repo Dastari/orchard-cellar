@@ -50,19 +50,20 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
   };
   const fill = async (items: readonly { item: string; count: number }[]) => {
     if (items.length > BASE_BACKPACK_CAPACITY) throw Error('Too many goods for this trial');
-    for (let i = 0; i < BASE_BACKPACK_CAPACITY + HOTBAR_SLOT_COUNT; i++) {
-      const item = items[i],
-        bag = i < BASE_BACKPACK_CAPACITY;
-      await who.lever(bag ? 'bag' : 'hotbar', item?.item.slice(5) ?? 'stone', item?.count ?? 1, bag ? i : i - BASE_BACKPACK_CAPACITY);
-    }
+    // Each fixture writes one distinct slot. Wait for the whole bag before talking.
+    await Promise.all(
+      Array.from({ length: BASE_BACKPACK_CAPACITY + HOTBAR_SLOT_COUNT }, async (_, i) => {
+        const item = items[i],
+          bag = i < BASE_BACKPACK_CAPACITY;
+        await who.lever(bag ? 'bag' : 'hotbar', item?.item.slice(5) ?? 'stone', item?.count ?? 1, bag ? i : i - BASE_BACKPACK_CAPACITY);
+      }),
+    );
   };
 
   async function talk(target: QuestTalkContent) {
     const clock = target.conditions?.find((c) => 'timeOfDay' in c)?.timeOfDay;
     if (clock) {
-      const calendarTick = BigInt(
-        Math.round((3 + dayProgressAtClockTime((clock.fromMinute / 60 + 1) % 24)) * AUTHORITY_TICKS_PER_DAY),
-      );
+      const calendarTick = BigInt(Math.round((3 + dayProgressAtClockTime((clock.fromMinute / 60 + 1) % 24)) * AUTHORITY_TICKS_PER_DAY));
       await stage.owner.world.connection.reducers.setWorldTime({ calendarTick });
       await stage.sleep(330);
     }
@@ -76,6 +77,8 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
       const npc = registry.npcs.get(target.npc)!;
       num = BigInt(npc.runtimeId);
       await go(npc.home.tileX, npc.home.tileY);
+      // The dawn sweep and a walk through a door can take a few seconds.
+      await who.until('outside', `[...${snapshot}.npcs.values()].some(o=>o.id===${num}n && Number(o.spaceId)===1)`, 30_000);
       const p = await inspect<{ x: number; y: number } | undefined>(`[...${snapshot}.npcs.values()].find(o=>o.id===${num}n)`);
       if (!p) throw Error('Resident missing from yard');
       await go(Math.floor(p.x / TILE_SIZE_FIXED), Math.floor(p.y / TILE_SIZE_FIXED) + 1);
@@ -107,6 +110,9 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
     throw Error('No progress in dialogue');
   }
 
+  // A previous scene may have ended after everyone had gone to bed.
+  const noon = BigInt(Math.round((3 + dayProgressAtClockTime(12)) * AUTHORITY_TICKS_PER_DAY));
+  await stage.owner.world.connection.reducers.setWorldTime({ calendarTick: noon });
   await fill([]);
   let rejoined = false;
   for (let step = 0; step < quest.stages.length + 3; step++) {

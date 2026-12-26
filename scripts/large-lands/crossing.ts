@@ -1,3 +1,4 @@
+import { bedrooms, rooms } from './shore-rooms.js';
 /** Optional content for the disposable world. Keep the public bootstrap pack independent of the map. */
 import shore from '../../packages/assets/content/south-shore.json' with { type: 'json' };
 import waters from '../../packages/assets/content/seas.json' with { type: 'json' };
@@ -65,10 +66,10 @@ const town = law[0]!;
 const standing = { holder: 'shore_quay', name: landing, known: 3, friend: 6, ours: 12, daily: 6,
   recovery: 1, floorDepth: 10, quest: 3, order: 0, work: 0, help: 0, giftBronze: 500,
   friendDiscount: 0, oursDiscount: 0, people: people.map(p => p.id), quests: quests.map(q => q.id),
-  orders: [], concerns: areas.map(a => a.id), shops: [], icon: 'item:rope',
+  orders: [], concerns: [...areas, ...bedrooms].map(a => a.id), shops: [], icon: 'item:rope',
   friendBenefit: 'The keepers let you into their stores.', greeting: `Welcome back to ${landing}.`,
   hint: `Help the keepers at ${landing} and leave their stores when asked.`, losses: { would_not_leave: 2 } };
 export const crossingRows = {
-  seas, 'private-areas': areas, 'town-law': [{ ...town, standing: [...town.standing, standing] }],
+  seas, spaces: rooms, 'private-areas': [...areas, ...bedrooms], 'town-law': [{ ...town, standing: [...town.standing, standing] }],
   places: sites, npcs: people, quests, dialogues,
 };

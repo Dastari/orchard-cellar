@@ -150,3 +150,33 @@ it('fits the smaller shore yards around walkable thresholds, paths and rounds us
     for (const index of targets) expect(full[index], `at ${x + (index % 64) - 32},${y + Math.floor(index / 64) - 32}`).toBe(1);
   }
 });
+
+it('joins the mill wheel to the river, leaves the beach bare and keeps a board only at the camp and quay', () => {
+  const cells: Record<string, MapDocumentV3CellOverride> = {};
+  for (const [x, y] of Object.values(settlements)) {
+    for (let i = -18; i <= 18; i++) for (let j = -18; j <= 18; j++) cells[`${x + i},${y + j}`] = { surface: 'grass', biome: 'meadow' };
+  }
+  const pieces = [...shorePlaces(cells), ...northQuay(cells)];
+  expect(pieces.filter(p => p.asset.endsWith('_notice_board')).map(p => p.tileX).sort()).toEqual([646,657]);
+  const ferry = pieces.find(p => p.asset === 'prop_isle_ferry')!;
+  for (let y = ferry.tileY + 1; y <= 875; y++) for (const x of [ferry.tileX, ferry.tileX + 1])
+    expect(cells[x + ',' + y]!.parts?.at(-1)?.slot).toBe('path:boards');
+  expect(cells['427,875']!.parts?.at(-1)?.slot).toBe('path:dirt');
+  expect(pieces.some(p => p.tileX > 870 && p.asset.includes('flower'))).toBe(false);
+  expect(cells['646,886']!.parts?.some(part => part.slot.startsWith('path:'))).toBe(false);
+  const wheel = pieces.find(p => p.asset.endsWith('_waterwheel'))!;
+  const water = new Set([wheel.tileX + ',' + wheel.tileY]);
+  for (const point of water) {
+    expect(cells[point]?.surface).toBe('water');
+    const [x,y] = point.split(',').map(Number) as [number,number];
+    for (const key of [`${x-1},${y}`,`${x+1},${y}`,`${x},${y-1}`,`${x},${y+1}`]) if (cells[key]?.surface === 'water') water.add(key);
+  }
+  expect(water.has('714,863') && water.has('764,862')).toBe(true);
+  for (const key of ['744,867','744,868','744,869','744,870','747,870','747,871','751,871','751,869'])
+    expect(cells[key]!.parts?.some(part => part.slot === 'path:dirt')).toBe(true);
+  for (let x = 875; x <= 899; x++) {
+    const beach = cells[x + ',986']!;
+    expect(beach.surface).toBe('sand');
+    expect(beach.parts?.some(part => part.slot.startsWith('path:'))).toBe(false);
+  }
+});
