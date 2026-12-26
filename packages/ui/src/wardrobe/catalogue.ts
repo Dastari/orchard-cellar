@@ -128,10 +128,14 @@ export function parseWardrobe(value: unknown): Wardrobe {
 
 /** The poses of a blow (wiki: Systems/Weapon Kinds). Their pictures are in sheets of their own, `<sheet>_blow`, which are fetched when somebody carries a weapon. */
 export const BLOW_GROUP = /^blow_\w+_(down|right|up)$/;
+/** The lever of a pry bar goes like a blow, but few carry one, so its pictures are in `<sheet>_pry`. */
+export const PRY_GROUP = /^blow_pry_(down|right|up)$/;
 /** The cell a frame shows, or undefined when the sheet has no such pose. Frame numbers wrap. */
 export function sheetCell(sheet: WardrobeSheet, group: string, index: number): number | undefined {
   // What does not change in a blow, a hat above all, is drawn as on somebody who stands.
   const blow = BLOW_GROUP.exec(group), still = blow !== null && !sheet.groups.has(group);
-  const pose = sheet.groups.get(still ? `idle_${blow[1]!}` : group); if (still) index = 0;
+  // Both hands are on the bar, and the shield is on the back.
+  const away = still && PRY_GROUP.test(group) && sheet.name.startsWith('worn_shield_') ? sheet.groups.get(`idle_two_${blow[1]!}`) : undefined;
+  const pose = away ?? sheet.groups.get(still ? `idle_${blow[1]!}` : group); if (still) index = 0;
   return pose === undefined ? undefined : sheet.map[pose[0] + (index % pose[1] + pose[1]) % pose[1]];
 }
