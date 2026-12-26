@@ -3122,6 +3122,23 @@ export const TerrainPictureBlob = __t.object("TerrainPictureBlob", {
 });
 export type TerrainPictureBlob = __Infer<typeof TerrainPictureBlob>;
 
+export const ThrownLure = __t.object("ThrownLure", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  item: __t.string(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  x: __t.i32(),
+  y: __t.i32(),
+  deck: __t.bool(),
+  thrownTick: __t.u64(),
+  landsTick: __t.u64(),
+});
+export type ThrownLure = __Infer<typeof ThrownLure>;
+
 export const TownGuard = __t.object("TownGuard", {
   npcId: __t.u64(),
   leg: __t.u16(),
@@ -3673,6 +3690,9 @@ export const WorldNoise = __t.object("WorldNoise", {
   y: __t.i32(),
   reach: __t.u32(),
   madeTick: __t.u64(),
+  lure: __t.u8(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
 });
 export type WorldNoise = __Infer<typeof WorldNoise>;
 
