@@ -22,6 +22,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *                  (play it last: its camp stays)
  *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
  *     guardwall    the Night Guard of Willowharbour on their round over the gate of the castle and down again (TRAVEL_MAP: a map with its step; takes some minutes)
+ *     guardrounds  both guards for one whole cycle: every house of the castle, the wall over the sea, and never both inside at once (the same map; GUARD_MINUTES, 24)
  *     freightbridge   the freight cart of Willowharbour over the bridge to the field: a boat passes below it, and it waits for somebody who stands on the bridge
  *     brickbridge, settsbridge, greenhousebridge, fieldbridge   the bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
  *     castlewall   the walls of the castle in Willowharbour: up the stair, over the gate while somebody goes through below, down and up by rope where that is possible and not elsewhere, and the wall over the sea, by day and by night (TRAVEL_MAP: a map with its step)
@@ -263,6 +264,27 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       if (wall !== '' && !up && y > 361) break;
     }
     check(wall !== '', 'the guard goes up onto the wall', wall); check(seen.includes('142,358 up'), 'and to its end'); check(seen.some((at, index) => index > seen.indexOf('142,358 up') && at.startsWith('158,359') && !at.endsWith('up')), 'and down again by the stair', seen.at(-1));
+  },
+  async guardrounds(stage) {
+    // One cycle of both guards takes twenty minutes. They are on duty together from 18 to 24, so the clock goes back before midnight.
+    // GUARD_HOUR=8 watches the Night Guard alone by day instead: then nobody leaves a visit out.
+    const from = Number(process.env['GUARD_HOUR'] ?? 18.5), held = from >= 18; await watch(stage); await hour(stage, from); const [una] = await pair(stage, 'Uma', 'Vito'); await una.light(19); await comes(una, 150, 342);
+    await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe(['town_guard_west', 'town_guard_east'].map(kind => tables.worldNpc.where(one => one.kind.eq(kind)))));
+    const CASTLE: Readonly<Record<number, string>> = { 65473: 'guard beds', 65474: 'guest rooms', 65475: 'upper floor', 65476: 'right wing', 65477: 'gatehouse', 65478: 'left wing', 65479: 'back rooms', 65480: 'hall' };
+    const start = Date.now(), rooms = new Map<string, string[]>(), last = new Map<string, string>(), wall = new Set<number>(); let both = 0, one = 0, before = start, turned = start, shown = false;
+    for (const minutes = Number(process.env['GUARD_MINUTES'] ?? 24); Date.now() < start + minutes * 60_000; await stage.sleep(200)) {
+      if (held && Date.now() - turned > 8 * 60_000) { turned = Date.now(); await hour(stage, from); }
+      const now = Date.now(), at = `${Math.floor((now - start) / 60_000)}:${String(Math.floor((now - start) / 1000) % 60).padStart(2, '0')}`, guards = [...stage.owner.db.worldNpc.iter()].filter(({ kind }) => kind.startsWith('town_guard_')), inside = guards.filter(({ spaceId }) => CASTLE[spaceId] !== undefined);
+      if (inside.length === 2) both += now - before; else if (inside.length === 1) one += now - before; before = now;
+      for (const guard of guards) {
+        const x = Math.floor(guard.x / 256), y = Math.floor(guard.y / 256), room = CASTLE[guard.spaceId] ?? (guard.deck && y < 340 ? 'sea wall' : guard.deck && y < 360 && y > 350 ? 'gate wall' : 'town'), who = guard.kind.slice(11);
+        if (room === 'sea wall') { wall.add(x); if (!shown && Math.abs(x - 148) < 2) { shown = true; await una.shot('castle-guard-on-the-sea-wall'); } }
+        if (last.get(who) === room) continue; last.set(who, room); if (room !== 'town') rooms.set(room, [...rooms.get(room) ?? [], `${who} ${at}`]); say(`${at} ${who}`, room);
+      }
+    }
+    say('seconds inside', { both: Math.round(both / 1000), one: Math.round(one / 1000) }); say('came by', Object.fromEntries(rooms));
+    check(both < 1000, 'never both guards are inside at once', both); if (held) check(wall.has(97) && wall.has(154), 'the wall over the sea is walked from end to end', [Math.min(...wall), Math.max(...wall)]);
+    const missed = Object.values(CASTLE).filter(room => !rooms.has(room)); if (held) say('left out while both were on duty', missed); else check(missed.length === 0, 'every house of the castle has had a guard in it', missed);
   },
   brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'), fieldbridge: stage => riverBridge(stage, 'field'),
 };

@@ -12,6 +12,14 @@ const scale = (color: RgbColor, value: number): RgbColor => ({ r: Math.round(col
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const faceGate = (south: number, receiver: LightingReceiverClass) => receiver === 'south' ? clamp((south + 0.35) / 0.7) : 1;
 
+const unseen = ({ illumination: { r, g, b } }: CelestialSource, sky: RgbColor): boolean => r <= sky.r && g <= sky.g && b <= sky.b;
+const gone = (source: CelestialSource): CelestialSource => ({ ...source, altitude: 0, intensity: 0, illumination: BLACK });
+/** Every receiver takes the brightest of sky, sun and moon in each colour, and all that weakens the sky weakens them too. So a sun or moon that is nowhere
+ * brighter than the sky changes no pixel, and neither do its shadows: the moon of the day. Without it their shapes are not made; they took as much memory as those of the sun. */
+export function withoutUnseen(sky: CelestialLighting): CelestialLighting {
+  const sun = sky.sun.intensity > 0 && unseen(sky.sun, sky.diffuse), moon = sky.moon.intensity > 0 && unseen(sky.moon, sky.diffuse);
+  return sun || moon ? { ...sky, sun: sun ? gone(sky.sun) : sky.sun, moon: moon ? gone(sky.moon) : sky.moon } : sky;
+}
 /** Each shadow gates only its own light. Local light can fill a moon shadow;
  * warm and cool face contributions remain RGB through the final max resolve. */
 export function resolveReceiverLight(sky: CelestialLighting, receiver: LightingReceiverClass, sunVisibility: number, moonVisibility: number, local: RgbColor = BLACK, contact = 0): ReceiverLightContributions {
@@ -197,8 +205,8 @@ export class CelestialReceiverScene {
   prepare(sky: CelestialLighting, casters: readonly DirectionalCaster[]): void {
     this.prepareSplit(sky, casters, EMPTY_CASTERS);
   }
-  prepareSplit(sky: CelestialLighting, fixed: readonly DirectionalCaster[], moving: readonly DirectionalCaster[], staticIdentity?: number): void {
-    this.frame++;
+  prepareSplit(given: CelestialLighting, fixed: readonly DirectionalCaster[], moving: readonly DirectionalCaster[], staticIdentity?: number): void {
+    const sky = withoutUnseen(given); this.frame++;
     const geometry = (directionalGeometryKey(sky.sun) ?? 0) * 131072 + (directionalGeometryKey(sky.moon) ?? 0);
     this.lookupKey(geometry);
     const staticChanged = staticIdentity === undefined ? fixed !== this.staticCasters : staticIdentity !== this.staticIdentity;

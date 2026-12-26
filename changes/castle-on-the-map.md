@@ -5,3 +5,4 @@
 - The shadows of a crowded place at a low sun no longer run out of room: a level drawn earlier gives way and is prepared again when it is needed.
 - The walks on the walls, the upper floors, the treasury, the bedrooms and the rooms of the guards are private: a line shows it before one steps in, and guards mind. The court hall and the rooms around it are open from 7 to 21.
 - Two chests of the wild stood where the castle is now. One is in the wood west of the town, the other on the shore below the castle.
+- By day the moon no longer costs anything: its shadows, which nobody can see beside the light of the sky, are not made. In a wide view over the castle that is up to a third less memory for shadows.
