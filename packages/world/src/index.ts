@@ -33267,6 +33267,10 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
 const lureServices: LureServices = {
   registry: contentRegistry,
   requireReady: ropeServices.requireReady,
+  requireRoomReady: (ctx, position) => {
+    requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  },
   busyHands: ropeServices.busyHands,
   collision: ropeServices.collision,
   held: ctx => {

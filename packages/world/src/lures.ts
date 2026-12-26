@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { AUTHORITY_HZ, directionFromAim, LURE_REMEMBERED_TICKS, lureFlightTicks, lureLanding, lureTurn, TILE_SIZE_FIXED, type CollisionMap, type ContentRegistry, type Vec2Fixed } from '@orchard/sim';
+import { AUTHORITY_HZ, directionFromAim, LURE_REMEMBERED_TICKS, lureFlightTicks, lureLanding, lureTurn, runtimeSpaceDefinition, TILE_SIZE_FIXED, type CollisionMap, type ContentRegistry, type Vec2Fixed } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
 import { makeLureNoise, makeNoise } from './noises.js';
 import { chunkAt } from './world-rules.js';
@@ -30,6 +30,8 @@ type Position = NonNullable<ReturnType<Context['db']['player_position']['identit
 export interface LureServices {
   readonly registry: (ctx: Context) => ContentRegistry;
   /** Refuses whoever may not act now. */ readonly requireReady: (ctx: Context, position: Position) => void;
+  /** Public rooms have no land owner. Only the ordinary readiness and mount checks apply. */
+  readonly requireRoomReady: (ctx: Context, position: Position) => void;
   readonly busyHands: (ctx: Context) => boolean;
   readonly collision: (ctx: Context, spaceId: number) => CollisionMap;
   /** The kind of thing in the hand. */ readonly held: (ctx: Context) => string;
@@ -40,9 +42,11 @@ export interface LureServices {
 export function throwLure(ctx: Context, services: LureServices, aim: Vec2Fixed): void {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
-  services.requireReady(ctx, position);
+  const registry = services.registry(ctx);
+  if (runtimeSpaceDefinition(registry, position.spaceId)?.generator === 'room_plan') services.requireRoomReady(ctx, position);
+  else services.requireReady(ctx, position);
   if (services.busyHands(ctx)) throw new SenderError('hands_occupied');
-  const item = services.held(ctx), lure = services.registry(ctx).items.get(`item:${item}`)?.lure, tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const item = services.held(ctx), lure = registry.items.get(`item:${item}`)?.lure, tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   if (lure === undefined) throw new SenderError('lure_not_in_hand');
   for (const last of ctx.db.thrown_lure.by_owner.filter(ctx.sender)) if (tick < last.thrownTick + BigInt(lure.waitTicks)) throw new SenderError('lure_too_soon');
   const to = lureLanding(position, aim, lure, services.collision(ctx, position.spaceId));
