@@ -50,6 +50,8 @@ export interface NpcInteractionModel {
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
     /** What this shop asks more and pays less now, in thousandths, because it remembers the player. The overrides hold it already. */
     readonly dearerPermille?: number;
+    /** What a keeper who was called out of bed asks more. They pay as always. */
+    readonly nightDearerPermille?: number;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
     /** The guilds the player has to do with, and the real time their dues are counted by. */
@@ -643,7 +645,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(definition.economy.buy, this.model?.dearerPermille ?? 0)),
+                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(definition.economy.buy, (this.model?.dearerPermille ?? 0) + (this.model?.nightDearerPermille ?? 0))),
                             maximumQuantity: definition.maxStack,
                         }];
                 });

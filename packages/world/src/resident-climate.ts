@@ -34,6 +34,7 @@ export function residentClimate(
   calendarTick: bigint,
   weatherMode: string,
   location: ResidentLocation,
+  dayMinutes?: number,
 ): ResidentClimate {
   const tick = calendarTick < 0n ? 0n : calendarTick;
   const season =
@@ -42,7 +43,7 @@ export function residentClimate(
     return { season, temperatureC: 20, raining: false, hot: false, cold: false, sheltered: true };
   }
   const mode = isWeatherMode(weatherMode) ? weatherMode : 'auto';
-  const raining = location.weather !== false && rainForWeatherMode(mode, tick);
+  const raining = location.weather !== false && rainForWeatherMode(mode, tick, dayMinutes);
   const minute = clockMinutesAtDayProgress(authorityDayProgress(tick));
   const hoursFromPeak = Math.abs(minute / 60 - 14);
   const cooling = Math.round(Math.min(hoursFromPeak, 24 - hoursFromPeak));

@@ -1245,6 +1245,18 @@
       },
       {
         "item": "item:peach"
+      },
+      {
+        "item": "item:cooked_beef"
+      },
+      {
+        "item": "item:cooked_chicken"
+      },
+      {
+        "item": "item:cooked_fish"
+      },
+      {
+        "item": "item:orchard_tea"
       }
     ],
     "currency": {

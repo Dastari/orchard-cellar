@@ -36,7 +36,7 @@ function start() {
 }
 it('rehearses all sixteen households with finite warrants, actual production, restart and exhaustion', () => {
   // Thirteen more live in the houses of the families. They are at their posts too, and the wages of the sixteen stay as they were.
-  expect(posts).toHaveLength(29);
+  expect(posts).toHaveLength(30);
   expect(homes).toHaveLength(16);
   let s = start();
   s = advanceEconomy(registry, s, {

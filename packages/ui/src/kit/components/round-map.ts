@@ -4,6 +4,7 @@ import { uiFixed } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
 import type { UiKitArt } from './art.js';
 import { forecastParts, paintForecastSign, type UiForecast } from './forecast-line.js';
+import { paintPrivateMark, PRIVATE_INK, PRIVATE_PALM, type UiPrivateKind } from './private-sign.js';
 import { uiTooltip } from './tooltip.js';
 import { disc, KeptPicture, ring } from './unit-frame.js';
 import { clipDisc, fill, paintUiUnitWords, uiPixelGrid } from './unit-frame-parts.js';
@@ -19,6 +20,7 @@ export type UiRoundMapSign = 'quest' | 'home' | 'door' | 'treasure';
 export interface UiRoundMapMark { readonly sign: UiRoundMapSign; readonly x: number; readonly y: number }
 export interface UiRoundMapModel {
   /** Empty where the land has no name. */ readonly zone: string; /** A warning about the place, in a word. */ readonly warning?: string;
+  /** One is in a private place: its mark and the word for it stand under the name as long as one is there. */ readonly inPrivate?: UiPrivateKind;
   readonly moon: boolean; readonly watch?: { readonly time: string; /** Season and day. */ readonly date: string }; readonly online?: number;
   /** Tomorrow's weather, while a weather glass is in the room. */ readonly forecast?: UiForecast;
   readonly compass: boolean; readonly fieldMap: boolean; readonly marks?: readonly UiRoundMapMark[];
@@ -31,26 +33,29 @@ const LINE = 11, GAP = 9, NAME_REACH = 6;
 /** A long name makes the map wider, to the left; the glass stays where it is. */
 const NAME_MOST = 150;
 
-interface Piece { readonly words: string; readonly ink: string; readonly people?: boolean; /** The width of all of it, where it is more than words. */ readonly wide?: number; readonly forecast?: UiForecast }
+interface Piece { readonly words: string; readonly ink: string; readonly people?: boolean; /** The width of all of it, where it is more than words. */ readonly wide?: number; readonly forecast?: UiForecast; readonly mark?: UiPrivateKind }
+/** The mark of a private place and the space after it. */
+const MARK = PRIVATE_PALM.width + 3;
 const CREAM = '#ffe8c4', WARNING = '#ffd35c';
 /** What stands under the name. The small map breaks the line of the watch and the people. */
 function linesOf(model: UiRoundMapModel, full: boolean): readonly (readonly Piece[])[] {
   const warning: Piece[] = model.warning ? [{ words: model.warning, ink: WARNING }] : [];
+  const inPrivate: Piece[] = model.inPrivate ? [{ words: 'Private', ink: PRIVATE_INK[model.inPrivate], mark: model.inPrivate }] : [];
   const watch: Piece[] = model.watch ? [{ words: model.watch.time, ink: CREAM }, { words: model.watch.date, ink: CREAM }] : [];
   const people: Piece[] = model.online === undefined ? [] : [{ words: String(model.online), ink: CREAM, people: true }];
   const room = SHAPES[full ? 'full' : 'small'].width, forecast: Piece[] = model.forecast ? [{ words: '', ink: CREAM, forecast: model.forecast, wide: forecastParts(model.forecast, room, measurePixelText).width }] : [];
-  return [warning, ...(full ? [[...watch, ...people], forecast] : [watch, forecast, people])].filter(line => line.length > 0);
+  return [inPrivate, warning, ...(full ? [[...watch, ...people], forecast] : [watch, forecast, people])].filter(line => line.length > 0);
 }
 /** The rows the name takes: none where the land has no name. */
 const nameRows = (model: UiRoundMapModel): number => model.zone ? 1 : 0;
-const pieceWidth = (piece: Piece): number => piece.wide ?? measurePixelText(piece.words) + (piece.people ? 9 : 0);
+const pieceWidth = (piece: Piece): number => piece.wide ?? measurePixelText(piece.words) + (piece.people ? 9 : piece.mark ? MARK : 0);
 const lineWidth = (line: readonly Piece[]): number => line.reduce((sum, piece) => sum + pieceWidth(piece) + GAP, -GAP);
 /** The name stands under the middle of the glass, or ends with the map when it is longer. */
 const nameLeft = (r: UiRect, cx: number, wide: number): number => Math.min(cx - wide / 2, r.x + r.width - wide);
 const nameWidth = (name: string, room: number): number => { const bold = measurePixelText(name, 1, 'bold'); return bold <= room ? bold : measurePixelText(fitPixelText(name, room, 1, 'body')); };
 
 export function uiRoundMapSize(size: UiRoundMapSize, model: UiRoundMapModel): { readonly width: number; readonly height: number } {
-  if (size === 'closed') return { width: UI_ROUND_MAP_CLOSED + (model.zone ? NAME_REACH + measurePixelText(model.zone, 1, 'bold') + 2 : 0), height: UI_ROUND_MAP_CLOSED };
+  if (size === 'closed') return { width: UI_ROUND_MAP_CLOSED + (model.zone ? NAME_REACH + measurePixelText(model.zone, 1, 'bold') + 2 : 0) + (model.inPrivate ? MARK + 2 : 0), height: UI_ROUND_MAP_CLOSED };
   const { width, radius } = SHAPES[size]; return { width: Math.max(width, Math.min(NAME_MOST, measurePixelText(model.zone, 1, 'bold') + 2)), height: Math.ceil(TOP + radius * 2 + 3 + LINE * (nameRows(model) + linesOf(model, size === 'full').length)) };
 }
 export interface UiRoundMapPlaces {
@@ -137,16 +142,18 @@ function paintOverLand(context: CanvasRenderingContext2D, art: UiKitArt, size: E
     line.forEach((piece, index) => {
       if (index) { fill(context, x - GAP / 2 - 1, top + 2.5, 2, 2, INK); fill(context, x - GAP / 2 - .5, top + 3, 1, 1, CREAM); }
       if (piece.people) paintDots(context, PEOPLE.rows, PEOPLE.inks, x, top + .5);
+      if (piece.mark) paintPrivateMark(context, x, top - 2, 1, piece.mark);
       if (piece.forecast) for (const { words, sign, ink, at } of forecastParts(piece.forecast, piece.wide!, measurePixelText).parts) {
         if (sign) paintForecastSign(context, sign, x + at, top);
         if (words) paintUiUnitWords(context, art, words, x + at, top, r.width, { color: ink! });
-      } else paintUiUnitWords(context, art, piece.words, x + (piece.people ? 9 : 0), top, r.width, { color: piece.ink }); x += pieceWidth(piece) + GAP;
+      } else paintUiUnitWords(context, art, piece.words, x + (piece.people ? 9 : piece.mark ? MARK : 0), top, r.width, { color: piece.ink }); x += pieceWidth(piece) + GAP;
     }); });
 }
 /** Folded: the name and the moon. A compass keeps its first arrow on the rim. */
 function paintClosed(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, model: UiRoundMapModel): void {
   uiPixelGrid(context); const radius = UI_ROUND_MAP_CLOSED / 2, cx = r.x + r.width - radius, cy = r.y + radius;
-  paintUiUnitWords(context, art, model.zone, r.x + 1, cy - 3.5, r.width - UI_ROUND_MAP_CLOSED - 2, { font: 'bold', color: '#fff0d2' });
+  const mark = model.inPrivate ? MARK : 0; if (model.inPrivate) paintPrivateMark(context, r.x + 1, cy - 5.5, 1, model.inPrivate);
+  paintUiUnitWords(context, art, model.zone, r.x + 1 + mark, cy - 3.5, r.width - UI_ROUND_MAP_CLOSED - 2 - mark, { font: 'bold', color: '#fff0d2' });
   disc(context, cx, cy, radius - 2, '#1c1420'); paintRim(context, cx, cy, radius, radius - 3, false);
   if (!model.moon) { disc(context, cx, cy, radius - 4, '#3e8948'); disc(context, cx, cy, 2.5, INK); disc(context, cx, cy, 1.75, '#fff3be'); }
 }
@@ -188,7 +195,7 @@ export function uiRoundMap(options: UiRoundMapOptions): UiRoundMapElement {
     onWheel(event) { if (size === 'closed' || event.deltaY === 0 || !options.model()?.fieldMap) return false; options.onZoom(event.deltaY < 0 ? 1 : -1); return true; },
     paint(element, { context, art }) {
       const model = options.model(); if (!art || !model) return; const r = element.rect;
-      if (size === 'closed') { over.draw(context, r, JSON.stringify([model.zone, model.moon]), target => paintClosed(target, art, r, model)); return; }
+      if (size === 'closed') { over.draw(context, r, JSON.stringify([model.zone, model.moon, model.inPrivate]), target => paintClosed(target, art, r, model)); return; }
       const shown = size, places = uiRoundMapPlaces(shown, r, model);
       context.save(); uiPixelGrid(context); clipDisc(context, places.cx, places.cy, places.hole + .5); options.land(context, places.glass, model.tile); context.restore();
       const marks = model.marks?.map(({ sign, x, y }) => [sign, Math.round(x * 2), Math.round(y * 2)]);

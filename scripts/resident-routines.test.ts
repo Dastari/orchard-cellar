@@ -28,7 +28,7 @@ import { present, site } from '../packages/world/src/resident-route.js';
 const registry = bootstrapContentRegistry();
 const plans = residentRoster(registry);
 /** The sixteen of the first town, five of the bakery and the school, five of the two cottages. */
-const RESIDENTS = 29;
+const RESIDENTS = 30;
 const portals = runtimeSpacePortalPlans(registry);
 const lookup = (id: number) => {
   const p = portals.find((row) => row.runtimeId === id);
@@ -113,6 +113,7 @@ it('takes every resident through two days of work, relief and exclusive overnigh
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       resident_routine: { role: { find: () => null } },
       town_routine: { key: { find: (k: string) => rows.get(k) ?? null, update: save }, insert: save },
+      area_pursuit: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: { find: lookup } },
       inn_supply: { town: { find: () => inn, update: store }, insert: store },
@@ -177,7 +178,9 @@ it('takes every resident through two days of work, relief and exclusive overnigh
           if (!attending || !present(next, station.post)) throw Error('Ghost worker');
           // Who carries a meal works at the stops of the delivery, not at a post of the town.
           const carrying = station.role === 'resident_reader' && !present(next, byId.get(next.id)!.post);
-          if (!carrying && townServiceWorker(ctx, registry, station.role, BigInt(t)) !== next.id)
+          // A shop that stays open into the night keeps its keeper there after the shift, unpaid: nobody is written down for those hours.
+          const { end, late } = byId.get(next.id)!, longer = late !== undefined && late.playedTicks === undefined && t % day >= end && t % day < late.end;
+          if (!carrying && !longer && townServiceWorker(ctx, registry, station.role, BigInt(t)) !== next.id)
             throw Error('Ghost worker');
         }
         moods.add(next.residentMood);
