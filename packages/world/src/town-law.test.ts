@@ -5,7 +5,7 @@ vi.mock('spacetimedb/server', () => {
 import { describe, expect, it, vi } from 'vitest';
 import { paperPresent, realDay, authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
-import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
+import { leaveShelf, askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { LOOKS_ROUND, wake } from './sleep.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, openLock, ownTownLockRows, setPin } from './town-locks.js';
@@ -44,6 +44,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
       } }])) };
   };
   const db = {
+    connection_presence_v2: table('connectionId', 'identity'), connection_notice: table('connectionId'), player_stats: table('identity'), character_spell: table('id', 'identity'),
     chance_key: table('id'), player_known_recipe: table('id'),
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
@@ -1272,5 +1273,86 @@ describe('away from the town watch', () => {
     it.db.active_dialogue.held.set('me', { npcId: wizard });
     it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(600);
     expect(place(it)).toBe(observatory); expect(it.inside()).toBeUndefined();
+  });
+});
+
+describe('The marked shelf', () => {
+  const beside = () => {
+    const game = town(), { db, ctx } = game;
+    game.stand({ spaceId: 65514, x: tiles(18.875), y: tiles(8.5), low: true });
+    db.player_stats.held.set('me', { identity: ctx['sender'], healthCenti: 100 });
+    db.connection_presence_v2.held.set('one', { identity: ctx['sender'], connectionId: 'one' });
+    db.connection_notice.held.set('one', { connectionId: 'one' });
+    game.bag.push('tension_iron', 'hook_pick');
+    return game;
+  };
+  it('needs a learned spell and two unbroken seconds low beside the wood, then opens on a page', () => {
+    const game = beside(), { ctx, services, db, step, hand, stand } = game;
+    db.character_spell.held.set('spark', { identity: ctx['sender'], learned: false });
+    step(41);
+    expect(hand()).toBeUndefined();
+    expect(() => beginLock(ctx, services, 'covered_shelf')).toThrow('town_no_lock');
+    db.character_spell.held.set('spark', { identity: ctx['sender'], learned: true });
+    step(40);
+    expect(hand()?.['stage']).toBe('studying');
+    stand({ moving: true }); step(); expect(hand()).toBeUndefined();
+    stand({ moving: false }); step(41); expect(hand()?.['stage']).toBe('covered');
+    stand({ low: false }); step(); expect(hand()).toBeUndefined();
+    stand({ low: true }); step(41);
+    beginLock(ctx, services, 'tower_shelf');
+    easeLock(ctx, services);
+    expect(until(game, () => hand()?.['stage'] === 'reading')).toBe(true);
+    expect(game.deeds()).toEqual([]); expect(db.town_taken.held.size).toBe(0);
+    letGoOfGood(ctx); expect(hand()).toBeUndefined();
+  });
+  it('lights for two seconds, calls the wizard, then waits for safe passage even if the player dismisses the words', () => {
+    const game = beside(), { ctx, services, db, step, hand } = game;
+    db.active_dialogue.held.set('me', { identity: ctx['sender'] });
+    beginLock(ctx, services, 'tower_shelf'); easeLock(ctx, services);
+    step(Number(hand()?.['dueTick']) - Number(game.now()));
+    expect(db.active_dialogue.held.size).toBe(0);
+    step(39); expect(hand()?.['stage']).toBe('marked');
+    step(); expect(hand()?.['stage']).toBe('appearing');
+    step(12); expect(hand()?.['stage']).toBe('speaking');
+    letGoOfGood(ctx); game.mount(true); step();
+    expect(hand()?.['stage']).toBe('waiting'); expect(game.name()?.['ledBy']).toBeUndefined();
+    game.mount(false); step(20);
+    expect(hand()).toBeUndefined(); expect(game.name()?.['ledBy']).toBe(BigInt(registry.npcs.get('npc:tower_library')!.runtimeId));
+    expect(db.player_position.held.get('me')?.['spaceId']).toBe(0);
+    expect(game.deeds()).toEqual([]); expect(db.world_npc.held.size).toBe(0);
+  });
+  it('waits the full six seconds in silence and takes the player to the step', () => {
+    const { ctx, services, db, step, hand } = beside();
+    openLock(ctx, services, law, ctx['sender'], 'tower_shelf'); step(52 + 119);
+    expect(hand()?.['stage']).toBe('speaking'); step();
+    expect(hand()).toBeUndefined(); expect(db.player_position.held.get('me')?.['spaceId']).toBe(0);
+  });
+  it('lets a newcomer read without a visit', () => {
+    const game = beside();
+    game.welcome({ newcomer: true });
+    openLock(game.ctx, game.services, law, game.ctx['sender'], 'tower_shelf');
+    expect(game.hand()?.['stage']).toBe('reading');
+  });
+  it.each(['disconnect', 'death', 'door', 'stairs'])('ends the visit on %s', why => {
+    const { ctx, services, db, stand, step, hand } = beside();
+    openLock(ctx, services, law, ctx['sender'], 'tower_shelf'); step(45);
+    expect(hand()?.['stage']).toBe('appearing');
+    db.character_spell.held.set('spark', { identity: ctx['sender'], learned: true });
+    if (why === 'disconnect') { db.connection_notice.held.clear(); leaveShelf(ctx, ctx['sender']); }
+    if (why === 'death') db.player_stats.held.set('me', { healthCenti: 0 });
+    if (why === 'door') stand({ x: tiles(15), y: tiles(11) });
+    if (why === 'stairs') stand({ spaceId: 0 });
+    step(200); expect(hand()).toBeUndefined(); expect(db.town_name.held.size).toBe(0);
+  });
+  it('keeps simultaneous visits separate and never moves a resident', () => {
+    const { ctx, services, db, step, hand } = beside();
+    const other = { toString: () => 'two', toHexString: () => 'two', isEqual: (value: unknown) => String(value) === 'two' } as unknown as never;
+    db.player_position.held.set('two', { ...db.player_position.held.get('me'), identity: other });
+    db.player_stats.held.set('two', { identity: other, healthCenti: 100 });
+    for (const player of [ctx['sender'], other]) openLock(ctx, services, law, player, 'tower_shelf');
+    step(52);
+    expect(hand()?.['stage']).toBe('speaking'); expect(db.town_hand.held.get('two')?.['stage']).toBe('speaking');
+    leaveShelf(ctx, other); expect(hand()?.['stage']).toBe('speaking'); expect(db.town_hand.held.size).toBe(1);
+    expect(db.world_npc.held.size).toBe(0);
   });
 });

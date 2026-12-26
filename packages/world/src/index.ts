@@ -116,7 +116,7 @@ import { door_thread } from './door-threads.js';
 import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
-import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { leaveShelf, gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { lock_crack, ownLockCrackRow, ownLockCrackRows, strikeLock as strikeLockAt, type ForceServices } from './lock-force.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
@@ -16764,6 +16764,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   const disconnectedId = connectionId;
   if (![...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].some(p =>
     !p.connectionId.isEqual(disconnectedId) && ctx.db.connection_notice.connectionId.find(p.connectionId))) {
+    leaveShelf(ctx, ctx.sender);
     leaveRailSeat(ctx, ctx.sender);
   }
   const disconnectedTrade = tradeForPlayer(ctx, ctx.sender);

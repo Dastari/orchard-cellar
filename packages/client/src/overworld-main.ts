@@ -20,7 +20,7 @@ import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
 import { QUIET_FAILURES, QuietTools } from './quiet-tools.js';
 import { joinArrivals, zoneIsDangerous, ZoneWalk } from './zone-walk.js';
-import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import { TOWER_SHELF, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { RoomSight, type RoomsShown } from './room-sight.js';
 import { LineOfSight, ShutDoors, type InSight } from './line-of-sight.js';
@@ -115,6 +115,7 @@ import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
 import { drawWreckTrail, LockBreaking, type BreakingView } from './lock-breaking.js';
 import { TOWN_ALARM } from '@orchard/sim';
 import { townAlarm } from './town-bell.js';
+import { enqueueShelf } from './tower-shelf.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
 import { PrivateAreas, type AreaView } from './private-areas.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
@@ -1332,7 +1333,7 @@ function nightDearer(snapshot: OverworldView, npcId: bigint): number {
   return nightDearerPermille(snapshot.content.registry, npcId, hour, Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarAt(cropCalendarOffsetForSnapshot(snapshot), before > 0n ? before : 0n))) / 60));
 }
 function townView(snapshot: OverworldView): TownView {
-  return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
+  return { readsMark: snapshot.content.registry.spaces.get(TOWER_SHELF.space)?.spaceId === activeSpaceDefinition.spaceId && Array.from(network.ownSpells()).some(spell => spell.learned), registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
     carries: kind => itemsWithMe(snapshot).get(kind) ?? 0, inHand: (snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex))?.equippedKind ?? 'empty' };
 }
@@ -7573,8 +7574,14 @@ function renderFrame(alpha = 1): void {
   for (const { row, x, y, up } of lureThrows.flying(activeSpaceDefinition.spaceId, renderTickClock.renderTick)) if (art !== null && inSight(x, y) && worldPointVisible(x, y, painter.visible))
     painter.enqueueWorldDepth(x, y, { footY: y, tie: `lure:${row.id}`, draw: () => drawOverworldItem(context, art!, row.item, x, y - up, 0, cameraX, cameraY, scale) });
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
-  townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
-    enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
+  const fittings = { context, cameraX, cameraY, scale,
+    enqueue: (x: number, y: number, item: Parameters<typeof painter.enqueueWorldDepth>[2]) => {
+      if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item);
+    } };
+  townLaw.enqueue(town, { ...fittings, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null });
+  const shelfGlow = town.registry.spaces.get(TOWER_SHELF.space)?.spaceId === town.spaceId && inSight(TOWER_SHELF.x, TOWER_SHELF.y)
+    ? enqueueShelf({ ...fittings, light: (point, y) => pointLights.push(painter.projectedLight(point, y)) },
+      town.registry, network.ownTownLaw(), renderTickClock.renderTick, worldCollision, predicted?.position, snapshot.npcs, snapshot.players) : undefined;
   const breaking = breakingView(snapshot); lockBreaking.update(breaking);
   lockBreaking.enqueue(breaking, { context, cameraX, cameraY, scale, enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
   for (const { craft, pose } of crafts) {
@@ -7756,6 +7763,7 @@ function renderFrame(alpha = 1): void {
   }
   spellStage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);
   travel.stage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);
+  shelfGlow?.();
   // What an enemy is about to do can be seen at night as well: its warning once more, faintly, over the darkness.
   const signs=fightSigns.length===0?0:warningOverDark(frameAmbient);
   if(signs>0){context.save();context.globalAlpha*=signs;for(const draw of fightSigns)draw();context.restore();}

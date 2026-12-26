@@ -245,3 +245,29 @@ it('knows when the shops ask more', () => {
   const it = screen(record({ dearerUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
   expect(of('npc:willow_smith')).toBe(law.memory.dearerPermille); it.set(record({ dearerUntil: MICROS })); expect(of('npc:willow_smith')).toBe(0);
 });
+
+it('warns a reader of the mark before they touch the shelf lock', () => {
+  const it = screen(), spaceId = registry.spaces.get('space:mage_tower_cellar')!.spaceId;
+  const read = (readsMark: boolean) => it.client.interactions(view({ spaceId, readsMark }), { low: true, position: { x: 18.5 * TILE, y: 8.5 * TILE } }, [])
+    .find(row => row.stableId === 'town_lock:tower_shelf')?.prompt;
+  expect(read(false)).toContain('marked shelf');
+  expect(read(true)).toContain('Stay low and still to cover the mark');
+  expect(it.calls.begin).not.toHaveBeenCalled();
+});
+
+it('shows the wizard once, only in the work room, and never repeats the words on the front step', () => {
+  const one = screen(), room = view({ spaceId: 65514 }), wizard = BigInt(registry.npcs.get('npc:tower_library')!.runtimeId);
+  const show = () => one.client.update(room, [], null);
+  one.set(record({ handGood: 'tower_shelf', handStage: 'appearing' })); show();
+  expect(one.client.talk).toBeNull();
+  one.set(record({ handGood: 'tower_shelf', handStage: 'speaking', handSinceTick: 40n, handDueTick: 160n })); show();
+  expect(one.client.talk).toMatchObject({ npcId: wizard, talk: { time: { left: .5 } } });
+  expect(one.client.dismiss()).toBe(true);
+  show(); expect(one.client.talk).toBeNull();
+  one.set(record({ ledBy: wizard, ledAtMicros: MICROS - 5_000_000n }));
+  one.client.update(view({ spaceId: 0 }), [], null);
+  expect(one.client.talk).toBeNull();
+  one.set(record({ handGood: 'covered_shelf', handStage: 'reading' })); show();
+  expect(one.client.talk?.talk.page?.letter).toBe(true);
+  one.set(undefined); show(); expect(one.client.talk).toBeNull();
+});
