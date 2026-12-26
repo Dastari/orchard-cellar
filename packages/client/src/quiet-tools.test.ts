@@ -26,6 +26,9 @@ describe('what the E key offers', () => {
     it.offers([guard])[0]!.activate(); expect(it.calls.use).toHaveBeenCalledWith(GUARD, '', 'down');
     expect(it.offers([guard], { states: [{ subject: `npc:${GUARD}`, kind: 'steady', until: 200n }] })).toEqual([]);
   });
+  it('says nothing about the moves that have to be learned', () => {
+    const it = hands(); expect(it.offers([robber], { inHand: 'bowstring' })).toEqual([]); expect(it.offers([robber], { inHand: 'blowpipe', bag: ['dart_waxed'] })).toEqual([]);
+  });
   it('drags a sleeper, and then only lets go', () => {
     const it = hands(), asleep = { ...robber, wanderDirection: 'asleep' };
     expect(it.offers([asleep], { inHand: 'empty' }).map(({ prompt }) => prompt)).toEqual(['[E] Drag Robber away']);

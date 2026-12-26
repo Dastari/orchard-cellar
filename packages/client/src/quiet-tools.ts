@@ -1,5 +1,5 @@
 import {
-  DARTS, dragReach, isUndead, QUIET_TOOLS, quietBalance, quietOutcome, quietReach, rankOf, TILE_SIZE_FIXED, townLawOf,
+  DARTS, dragReach, isLearnedMove, isUndead, knowsLearnedMoves, QUIET_TOOLS, quietBalance, quietOutcome, quietReach, rankOf, TILE_SIZE_FIXED, townLawOf,
   type ContentRegistry, type Dart, type Direction, type ToolTarget, type Vec2Fixed, type WatcherFacing,
 } from '@orchard/sim';
 import { runtimeHearthEnemyDefinition } from '@orchard/sim/hearth-encounters';
@@ -10,7 +10,7 @@ import { CALM_ACTIVITIES } from './watch-marks.js';
 
 /** What the E key offers with a blowpipe, a cosh or a cloth in the hand, and beside somebody who sleeps. The world decides; this only never offers what it would refuse. */
 export const QUIET_FAILURES: FailureWording = [
-  ['quiet_out_of_reach', 'Too far away, or something is in the way'], ['quiet_no_dart', 'You have no such dart'], ['quiet_no_use', 'That has no use here'], ['quiet_no_tool', 'Your hand is empty'],
+  ['quiet_out_of_reach', 'Too far away, or something is in the way'], ['quiet_no_dart', 'You have no such dart'], ['quiet_no_use', 'That has no use here'], ['quiet_no_tool', 'Your hand is empty'], ['quiet_not_again_yet', 'Not again so soon'],
   ['hands_occupied', 'Your hands are full'], ['action_in_progress', 'One thing at a time'], ['mounted_action_forbidden', 'Get down first'],
 ];
 export interface QuietPerson extends Vec2Fixed { readonly id: bigint; readonly spaceId: number; readonly kind: string; readonly displayName: string; readonly facing: string; readonly health: number; readonly wanderDirection: string }
@@ -26,13 +26,13 @@ export interface QuietCalls {
   readonly use: (npcId: bigint, item: string, towards: Direction) => void; readonly drag: (npcId: bigint) => void; readonly letGo: () => void;
   readonly tell: (words: string) => void;
 }
-const DART_WORDS: Readonly<Record<Dart, string>> = { plain: 'a dart', sleep: 'a sleep dart', poison: 'a poison dart' };
+const DART_WORDS: Readonly<Record<Dart, string>> = { plain: 'a dart', sleep: 'a sleep dart', poison: 'a poison dart', waxed: 'a waxed dart' };
 /** So long the second press on a guard counts. */
 const SURE_TICKS = 80n;
 
 export class QuietTools {
   private asked: { readonly npc: bigint; readonly until: bigint } | undefined;
-  constructor(private readonly calls: QuietCalls) {}
+  constructor(private readonly calls: QuietCalls, private readonly knows = knowsLearnedMoves) {}
 
   interactions(view: QuietView, people: Iterable<QuietPerson>): WorldInteraction<never>[] {
     const own = new Map<string, bigint>(); for (const { subject, kind, until } of view.states) if (until > view.tick && (kind === 'dragging' || kind === 'steady')) own.set(`${subject}|${kind}`, until);
@@ -45,14 +45,15 @@ export class QuietTools {
       if (npc.spaceId !== view.spaceId || npc.health <= 0 || Math.abs(npc.x - player.x) > dartTiles * TILE_SIZE_FIXED || Math.abs(npc.y - player.y) > dartTiles * TILE_SIZE_FIXED) continue;
       const what = this.whatIs(view, npc, guards.has(String(npc.id)), own); if (what === null) continue;
       if (what.asleep && dragReach(player, npc)) { found.push({ kind: 'quiet', stableId: `quiet:drag:${npc.id}`, x: npc.x, y: npc.y, prompt: `[E] Drag ${npc.displayName} away`, activate: () => this.calls.drag(npc.id) }); continue; }
-      if (tool === undefined || !quietReach(tool, player, { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, dartTiles)) continue;
-      const item = darts.find(one => quietOutcome(tool, DARTS[one] ?? null, what) !== null); if (item === undefined) continue;
+      if (tool === undefined) continue;
+      const at = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, item = darts.find(one => { const dart = DARTS[one] ?? null;
+        return quietOutcome(tool, dart, what) !== null && quietReach(tool, player, at, dartTiles, dart) && (!isLearnedMove(tool, dart) || this.knows()); }); if (item === undefined) continue;
       // The one ahead comes first: somebody behind one's back counts as twice as far away.
       const far = Math.hypot(npc.x - player.x, npc.y - player.y) * (ahead(player, npc) ? 1 : 2);
       if (best === undefined || far < best.far) best = { npc, item, what, far };
     }
     if (tool !== undefined && best !== undefined) {
-      const { npc, item, what } = best, name = npc.displayName, words = tool === 'pipe' ? `Blow ${DART_WORDS[DARTS[item]!]} at ${name}` : tool === 'cosh' ? `Strike ${name} down` : `Hold the cloth over ${name}'s mouth`;
+      const { npc, item, what } = best, name = npc.displayName, words = tool === 'pipe' ? `Blow ${DART_WORDS[DARTS[item]!]} at ${name}` : tool === 'cosh' ? `Strike ${name} down` : tool === 'line' ? `Draw the string tight on ${name}` : `Hold the cloth over ${name}'s mouth`;
       const sure = this.asked?.npc === npc.id && this.asked.until > view.tick;
       found.push({ kind: 'quiet', stableId: `quiet:use:${npc.id}`, x: npc.x, y: npc.y, prompt: `[E] ${words}`, activate: () => {
         // Nobody does this to a guard by mistake.
@@ -76,10 +77,10 @@ const ahead = (player: QuietView['player'], npc: Vec2Fixed): boolean => { const 
 const towards = (from: Vec2Fixed, to: Vec2Fixed): Direction => Math.abs(to.x - from.x) > Math.abs(to.y - from.y) ? to.x < from.x ? 'left' : 'right' : to.y < from.y ? 'up' : 'down';
 
 /** How long each move is seen, in ticks. The dart leaves the pipe after a second, and the pipe comes down after that. */
-const SEEN: Readonly<Record<string, readonly [frames: number, ticks: number]>> = { quiet_pipe: [QUIET_FRAMES.pipe, 28], quiet_cosh: [QUIET_FRAMES.cosh, 12], quiet_cloth: [QUIET_FRAMES.cloth, 28] };
+const SEEN: Readonly<Record<string, readonly [frames: number, ticks: number]>> = { quiet_pipe: [QUIET_FRAMES.pipe, 28], quiet_cosh: [QUIET_FRAMES.cosh, 12], quiet_cloth: [QUIET_FRAMES.cloth, 28], quiet_line: [QUIET_FRAMES.line, 48] };
 /** The frame of a quiet move that somebody is in, or null. Whoever drags stays in it until they let go. */
 export function quietAction(actionKind: string, ticks: number, moving: boolean): { readonly kind: string; readonly frame: number } | null {
   if (actionKind === 'quiet_drag') return { kind: actionKind, frame: 0 };
   const seen = SEEN[actionKind];
-  return seen === undefined || moving || ticks < 0 || ticks >= seen[1] ? null : { kind: actionKind, frame: Math.floor(ticks * seen[0] / seen[1]) };
+  return seen === undefined || moving || ticks >= seen[1] ? null : { kind: actionKind, frame: Math.floor(Math.max(0, ticks) * seen[0] / seen[1]) };
 }

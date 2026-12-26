@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  DART_TICKS, DARTS, DRAG_LOST_TILES, dragReach, insideTown, isUndead, positionCollides, QUIET_TICKS, QUIET_TOOLS, quietBalance, quietOutcome, quietReach, rankOf, runtimeHearthEncounterDefinition,
+  DART_TICKS, DARTS, DRAG_LOST_TILES, dragReach, FALL_TICKS, insideTown, isLearnedMove, isUndead, knowsLearnedMoves, LEARNED_REST_TICKS, positionCollides, QUIET_TOOLS, quietTicks, quietBalance, quietOutcome, quietReach, rankOf, runtimeHearthEncounterDefinition,
   runtimeHearthEnemyDefinition, statusBalance, TILE_SIZE_FIXED, townLawOf, trails, venomCenti,
   type CollisionMap, type ContentRegistry, type HearthEnemyProfile, type ToolTarget, type QuietTool, type Standing, type WatcherFacing,
 } from '@orchard/sim';
@@ -17,6 +17,8 @@ import type { WorldReducerContext as Context } from './index.js';
 export const quiet_work = table({ name: 'quiet_work' }, {
   identity: t.identity().primaryKey(), /** The tool, or `drag`. */ way: t.string(), /** The dart that goes in. */ item: t.string(), npcId: t.u64(), dueTick: t.u64(), x: t.i32(), y: t.i32(),
 });
+/** After a learned move: until when the next one has to wait. */
+export const quiet_rest = table({ name: 'quiet_rest' }, { identity: t.identity().primaryKey(), untilTick: t.u64() });
 type Identity = Context['sender'];
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
@@ -29,6 +31,7 @@ export interface QuietServices {
   /** Whether this enemy may be fought from there, with nothing in the way. */ readonly mayFight: (ctx: Context, npc: Npc, identity: Identity, from: Standing) => boolean;
   /** Whether nothing stands between two places. */ readonly clear: (ctx: Context, spaceId: number, from: Standing, to: Standing) => boolean;
   readonly hurt: (ctx: Context, npc: Npc, identity: Identity, damageCenti: number, tick: bigint, from: Standing) => void;
+  /** They fall for good, and only those right beside them hear it. */ readonly fell: (ctx: Context, npc: Npc, identity: Identity, tick: bigint) => void;
   readonly intelligence: (ctx: Context, identity: Identity, tick: bigint) => number;
   /** Whether an enemy may lie there: within the ground of its camp. */ readonly mayLie: (ctx: Context, npc: Npc, to: Standing, collision: CollisionMap) => boolean;
   readonly write: (ctx: Context, npc: Npc) => void;
@@ -61,20 +64,25 @@ const pose = (ctx: Context, position: Position, kind: string, tick: bigint, faci
   ctx.db.player_position.identity.update({ ...position, facing, actionKind: kind, actionStartedTick: tick, authorityTick: tick });
 };
 
-/** The tool in the hand is used on somebody. `item`: the dart that goes in, for the blowpipe. */
-export function beginQuiet(ctx: Context, services: QuietServices, npcId: bigint, item: string): void {
+/** The tool in the hand is used on somebody. `item`: the dart that goes in, for the blowpipe. `knows`: only tests give their own answer. */
+export function beginQuiet(ctx: Context, services: QuietServices, npcId: bigint, item: string, knows = knowsLearnedMoves): void {
   const registry = services.registry(ctx), tick = tickOf(ctx), position = ctx.db.player_position.identity.find(ctx.sender), npc = ctx.db.world_npc.id.find(npcId);
   if (position === null || npc === null || npc.spaceId !== position.spaceId) throw new SenderError('quiet_out_of_reach');
   services.requireReady(ctx, position);
   if (ctx.db.quiet_work.identity.find(ctx.sender) !== null) throw new SenderError('action_in_progress');
   const tool = QUIET_TOOLS[services.inHand(ctx)], dart = DARTS[item] ?? null, target = targetOf(ctx, registry, npc, tick);
   if (tool === undefined) throw new SenderError('quiet_no_tool');
+  const learned = isLearnedMove(tool, dart), rest = learned ? ctx.db.quiet_rest.identity.find(ctx.sender) : null;
+  if (learned && !knows()) throw new SenderError('quiet_no_tool');
+  if (rest !== null && tick < rest.untilTick) throw new SenderError('quiet_not_again_yet');
   if (tool === 'pipe' && (dart === null || !services.has(ctx, ctx.sender, item))) throw new SenderError('quiet_no_dart');
   if (target === null || quietOutcome(tool, dart, target.what) === null) throw new SenderError('quiet_no_use');
-  if (!quietReach(tool, position, { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, quietBalance(registry).dartTiles) || !reaches(ctx, services, npc, ctx.sender, position, target.authored)) throw new SenderError('quiet_out_of_reach');
-  pose(ctx, position, `quiet_${tool}`, tick, facingTo(position, npc));
-  if (QUIET_TICKS[tool] === 0) land(ctx, services, registry, tool, '', ctx.sender, position, npc, tick);
-  else ctx.db.quiet_work.insert({ identity: ctx.sender, way: tool, item: tool === 'pipe' ? item : services.inHand(ctx), npcId, dueTick: tick + BigInt(QUIET_TICKS[tool]), x: position.x, y: position.y });
+  if (!quietReach(tool, position, { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, quietBalance(registry).dartTiles, dart) || !reaches(ctx, services, npc, ctx.sender, position, target.authored)) throw new SenderError('quiet_out_of_reach');
+  const takes = BigInt(quietTicks(tool, dart));
+  // The move of the pipe is a second long. Who looks longer begins it later.
+  pose(ctx, position, `quiet_${tool}`, tool === 'pipe' ? tick + takes - 20n : tick, facingTo(position, npc));
+  if (takes === 0n) land(ctx, services, registry, tool, '', ctx.sender, position, npc, tick);
+  else ctx.db.quiet_work.insert({ identity: ctx.sender, way: tool, item: tool === 'pipe' ? item : services.inHand(ctx), npcId, dueTick: tick + takes, x: position.x, y: position.y });
 }
 const reaches = (ctx: Context, services: QuietServices, npc: Npc, identity: Identity, from: Position, authored: HearthEnemyProfile | undefined): boolean =>
   authored === undefined ? services.clear(ctx, npc.spaceId, from, npc) : services.mayFight(ctx, npc, identity, from);
@@ -90,6 +98,12 @@ function land(ctx: Context, services: QuietServices, registry: ContentRegistry, 
     return;
   }
   if (authored === undefined) return;
+  if (outcome === 'falls') {
+    // The line does it at once. After the dart they stand for three seconds and cannot call out.
+    if (tool === 'line') services.fell(ctx, npc, identity, tick);
+    else setSpellState(ctx.db, { subject: `npc:${npc.id}`, kind: 'stung', spaceId: npc.spaceId, amount: 0, since: tick, until: tick + BigInt(FALL_TICKS), owner: identity });
+    return;
+  }
   if (outcome === 'hurt') { services.hurt(ctx, npc, identity, balance.dartCenti, tick, position); return; }
   if (outcome === 'poisoned') giveEnemyStatus(ctx, registry, npc, authored, { kind: 'poisoned', ticks: DART_TICKS }, { ...by, blowCenti: venomCenti(balance, services.intelligence(ctx, identity, tick)) * 1_000 / Math.max(1, statusBalance(registry).poisoned) });
   if (outcome === 'slowed') giveEnemyStatus(ctx, registry, npc, authored, { kind: 'slowed', ticks: DART_TICKS }, { ...by, blowCenti: 0 });
@@ -129,11 +143,21 @@ export function stepQuietTools(ctx: Context, services: QuietServices, env: Quiet
     if (tick < work.dueTick) continue;
     ctx.db.quiet_work.identity.delete(work.identity);
     if (!services.has(ctx, work.identity, work.item)) continue;
-    const tool = work.way as QuietTool, authored = targetOf(ctx, registry, npc, tick)?.authored;
+    const tool = work.way as QuietTool, dart = DARTS[work.item] ?? null;
+    if (isLearnedMove(tool, dart)) {
+      const rest = { identity: work.identity, untilTick: tick + BigInt(LEARNED_REST_TICKS) };
+      if (ctx.db.quiet_rest.identity.find(work.identity) === null) ctx.db.quiet_rest.insert(rest); else ctx.db.quiet_rest.identity.update(rest);
+    }
+    const authored = targetOf(ctx, registry, npc, tick)?.authored;
     // They were close enough a moment ago; they may have walked on. A cloth that caught nobody is kept.
     const near = quietReach('pipe', position, { x: npc.x, y: npc.y, facing: 'down' }, tool === 'pipe' ? quietBalance(registry).dartTiles + 1 : 1.8) && reaches(ctx, services, npc, work.identity, position, authored);
     if (tool === 'pipe' || near) services.spend(ctx, work.identity, work.item);
     if (near) land(ctx, services, registry, tool, work.item, work.identity, position, npc, tick);
+  }
+  for (const row of [...ctx.db.spell_state.iter()]) if (row.kind === 'stung' && row.until <= tick + 1n) {
+    const npc = ctx.db.world_npc.id.find(BigInt(row.subject.slice('npc:'.length)));
+    ctx.db.spell_state.id.delete(row.id);
+    if (npc !== null && npc.health > 0) services.fell(ctx, npc, row.owner, tick);
   }
   stepSleepers(ctx, registry, tick, env.watch, write);
 }

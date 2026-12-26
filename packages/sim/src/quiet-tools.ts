@@ -29,13 +29,23 @@ export function quietBalance(registry: Pick<ContentRegistry, 'balances'>): Quiet
 /** A venom works for so long, and so long somebody awake is slowed by a dart that should have put them to sleep. */
 export const DART_TICKS = 4 * AUTHORITY_HZ;
 
-export type QuietTool = 'pipe' | 'cosh' | 'cloth';
+export type QuietTool = 'pipe' | 'cosh' | 'cloth' | 'line';
+/**
+ * Two of the moves have to be learned, and nobody teaches them yet: the bowstring as a `line`, and the `waxed` dart. This is the one
+ * switch for both; it will ask what somebody has learned. As long as it says no, nothing is offered and the world refuses.
+ */
+export const knowsLearnedMoves = (): boolean => false;
+export const isLearnedMove = (tool: QuietTool, dart: Dart | null): boolean => tool === 'line' || tool === 'pipe' && dart === 'waxed';
+/** After a learned move, so long until the next one. The fall comes so long after the dart. */
+export const LEARNED_REST_TICKS = 90 * AUTHORITY_HZ, FALL_TICKS = 3 * AUTHORITY_HZ;
 /** The tool a thing in the hand is, by the name of the item. */
-export const QUIET_TOOLS: Readonly<Record<string, QuietTool>> = { blowpipe: 'pipe', cosh: 'cosh', sleeping_cloth: 'cloth' };
+export const QUIET_TOOLS: Readonly<Record<string, QuietTool>> = { blowpipe: 'pipe', cosh: 'cosh', sleeping_cloth: 'cloth', bowstring: 'line' };
 /** So long it takes, standing still. */
-export const QUIET_TICKS: Readonly<Record<QuietTool, number>> = { pipe: AUTHORITY_HZ, cosh: 0, cloth: AUTHORITY_HZ };
-export type Dart = 'plain' | 'sleep' | 'poison';
-export const DARTS: Readonly<Record<string, Dart>> = { dart_plain: 'plain', dart_sleep: 'sleep', dart_poison: 'poison' };
+export const QUIET_TICKS: Readonly<Record<QuietTool, number>> = { pipe: AUTHORITY_HZ, cosh: 0, cloth: AUTHORITY_HZ, line: 2 * AUTHORITY_HZ };
+/** A waxed dart wants a longer look along the pipe. */
+export const quietTicks = (tool: QuietTool, dart: Dart | null): number => QUIET_TICKS[tool] + (dart === 'waxed' ? AUTHORITY_HZ : 0);
+export type Dart = 'plain' | 'sleep' | 'poison' | 'waxed';
+export const DARTS: Readonly<Record<string, Dart>> = { dart_plain: 'plain', dart_sleep: 'sleep', dart_poison: 'poison', dart_waxed: 'waxed' };
 
 /** Bones and spirits: daylight hurts them, and they neither breathe nor bleed. */
 export const isUndead = (kind: string): boolean => /^(?:rogue_)?skeleton|skull|ghost|wraith/u.test(kind);
@@ -54,9 +64,15 @@ export interface ToolTarget {
   /** A guard who was put to sleep a while ago. */ readonly wary: boolean;
 }
 /** What comes of it. Null: there is no use trying, so nothing is offered and nothing is used up. */
-export type QuietOutcome = 'sleeps' | 'shakes_off' | 'slowed' | 'poisoned' | 'hurt' | null;
+export type QuietOutcome = 'falls' | 'sleeps' | 'shakes_off' | 'slowed' | 'poisoned' | 'hurt' | null;
 export function quietOutcome(tool: QuietTool, dart: Dart | null, target: ToolTarget): QuietOutcome {
   const { nature, might, calm, asleep, wary } = target;
+  if (isLearnedMove(tool, dart)) {
+    // Only common people out of town who know of nobody. Never a guard, never the great.
+    if (nature !== 'person' || might === 'boss') return null;
+    if (calm && might === 'common') return 'falls';
+    return tool === 'pipe' ? 'poisoned' : calm ? 'shakes_off' : null;
+  }
   if (tool === 'pipe' && dart !== 'sleep') {
     if (dart === null || nature === 'guard') return null;
     return dart === 'plain' ? 'hurt' : nature === 'lifeless' ? null : 'poisoned';
@@ -70,8 +86,8 @@ export function quietOutcome(tool: QuietTool, dart: Dart | null, target: ToolTar
 
 const apart = (a: Vec2Fixed, b: Vec2Fixed): number => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE_FIXED;
 /** A dart comes from any side. The cosh and the cloth need the back of somebody and the low walk. */
-export function quietReach(tool: QuietTool, actor: Vec2Fixed & { readonly low: boolean }, target: Vec2Fixed & { readonly facing: WatcherFacing }, dartTiles: number): boolean {
-  return tool === 'pipe' ? apart(actor, target) <= dartTiles : actor.low && apart(actor, target) <= ARM_TILES && standsBehind(target, actor);
+export function quietReach(tool: QuietTool, actor: Vec2Fixed & { readonly low: boolean }, target: Vec2Fixed & { readonly facing: WatcherFacing }, dartTiles: number, dart: Dart | null = null): boolean {
+  return tool === 'pipe' ? apart(actor, target) <= dartTiles && (dart !== 'waxed' || actor.low) : actor.low && apart(actor, target) <= ARM_TILES && standsBehind(target, actor);
 }
 export const dragReach = (actor: Vec2Fixed, sleeper: Vec2Fixed): boolean => apart(actor, sleeper) <= ARM_TILES;
 /** Where the sleeper lies after a step of whoever drags them: they trail behind. Null: they stay where they are. */

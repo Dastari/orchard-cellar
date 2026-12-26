@@ -13,9 +13,9 @@ const registry = bootstrapContentRegistry(), T = TILE_SIZE_FIXED, GUARD = BigInt
 function camp() {
   const db = {
     player_position: memoryTable('identity'), world_clock: memoryTable('id'), world_npc: memoryTable('id'), spell_state: memoryTable('id', { by_space: row => row['spaceId'] }), npc_doubt: memoryTable('npcId'), enemy_alarm: memoryTable('npcId'),
-    outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), town_guard: memoryTable('npcId'),
+    outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), quiet_rest: memoryTable('identity'), town_guard: memoryTable('npcId'),
   };
-  const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me }, bag: string[] = [], hurt: number[] = [];
+  const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me }, bag: string[] = [], hurt: number[] = [], fallen: bigint[] = [];
   let tick = 100n, hand = 'cosh', sees = false;
   const person = (id: bigint, x: number, y: number, enemyKind?: string) => {
     db.world_npc.insert({ id, spaceId: 0, x: x * T, y: y * T, deck: false, chunkX: 0, chunkY: 0, facing: 'down', moving: false, health: 40, kind: 'x', wanderDirection: 'watching', authorityTick: 0n });
@@ -26,7 +26,7 @@ function camp() {
   db.player_position.insert({ identity: me, spaceId: 0, x: 10 * T, y: 9 * T, deck: false, low: true, moving: false, facing: 'down', actionKind: 'none', actionStartedTick: 0n });
   const services: QuietServices = {
     registry: () => registry, requireReady: () => undefined, inHand: () => hand, has: (_ctx, _who, item) => bag.includes(item), spend: (_ctx, _who, item) => { bag.splice(bag.indexOf(item), 1); },
-    mayFight: () => true, clear: () => true, hurt: (_ctx, _npc, _who, centi) => { hurt.push(centi); }, intelligence: () => 10, mayLie: (_ctx, _npc, to) => to.x < 14 * T, write: (_ctx, npc) => { db.world_npc.id.update(npc as never); },
+    mayFight: () => true, clear: () => true, hurt: (_ctx, _npc, _who, centi) => { hurt.push(centi); }, fell: (_ctx, npc) => { fallen.push(npc.id); }, intelligence: () => 10, mayLie: (_ctx, _npc, to) => to.x < 14 * T, write: (_ctx, npc) => { db.world_npc.id.update(npc as never); },
   };
   const ctx = { db, sender: me } as never, open: CollisionMap = { width: 64, height: 64, blocked: new Uint8Array(64 * 64) };
   const step = (count = 1) => { for (let n = 0; n < count; n += 1) {
@@ -34,8 +34,8 @@ function camp() {
     stepQuietTools(ctx, services, { tick, players: db.player_position.all() as never, watch: { finds: () => sees } as never, collision: () => open });
   } };
   const player = () => db.player_position.id.find('me')!, npc = (id = 1n) => db.world_npc.id.find(id)!, move = (more: Row) => { db.player_position.id.update({ ...player(), ...more }); };
-  return { db, ctx, services, bag, hurt, step, player, npc, move, hold: (item: string) => { hand = item; }, see: (on: boolean) => { sees = on; }, now: () => tick,
-    use: (id = 1n, item = '') => beginQuiet(ctx, services, id, item), drag: (id = 1n) => beginDrag(ctx, services, id), letGo: () => endQuiet(ctx, me as never), asleep: (id = 1n) => isAsleep(db as never, id, tick), drags: () => dragsSomebody(db as never, me as never) };
+  return { db, ctx, services, bag, hurt, fallen, step, player, npc, move, hold: (item: string) => { hand = item; }, see: (on: boolean) => { sees = on; }, now: () => tick,
+    use: (id = 1n, item = '', knows?: () => boolean) => beginQuiet(ctx, services, id, item, knows), drag: (id = 1n) => beginDrag(ctx, services, id), letGo: () => endQuiet(ctx, me as never), asleep: (id = 1n) => isAsleep(db as never, id, tick), drags: () => dragsSomebody(db as never, me as never) };
 }
 
 describe('the cosh', () => {
@@ -79,6 +79,19 @@ describe('the blowpipe', () => {
   it('only slows somebody who noticed in time', () => {
     const it = armed(); it.bag.push('dart_sleep'); it.use(1n, 'dart_sleep'); it.db.enemy_alarm.insert({ npcId: 1n, seenTick: 0n, x: 0, y: 0 }); it.step(20);
     expect(it.asleep()).toBe(false); expect(it.db.spell_state.id.find('npc:1|slowed')).toMatchObject({ amount: 40 });
+  });
+});
+describe('the moves that have to be learned', () => {
+  const learned = () => true;
+  it('can be done by nobody yet', () => { const it = camp(); it.hold('bowstring'); expect(() => it.use()).toThrow('quiet_no_tool'); it.hold('blowpipe'); it.bag.push('dart_waxed'); expect(() => it.use(1n, 'dart_waxed')).toThrow('quiet_no_tool'); });
+  it('uses up a bowstring in two seconds, and rests for a minute and a half', () => {
+    const it = camp(); it.hold('bowstring'); it.bag.push('bowstring', 'bowstring'); it.use(1n, '', learned); it.step(39); expect(it.fallen).toEqual([]);
+    it.step(); expect(it.fallen).toEqual([1n]); expect(it.bag).toEqual(['bowstring']); expect(() => it.use(1n, '', learned)).toThrow('quiet_not_again_yet'); it.step(1_800); it.use(1n, '', learned);
+    expect(() => camp().use(GUARD, '', learned)).toThrow();
+  });
+  it('lets somebody fall three seconds after the dart, who does nothing until then', () => {
+    const it = camp(); it.hold('blowpipe'); it.move({ y: 15 * T }); it.bag.push('dart_waxed'); it.use(1n, 'dart_waxed', learned); it.step(40); expect(it.bag).toEqual([]); expect(it.fallen).toEqual([]); expect(enemyHeld(it.db as never, 1n, it.now())).toBe(true);
+    it.step(58); expect(it.fallen).toEqual([]); it.step(2); expect(it.fallen).toEqual([1n]);
   });
 });
 it('uses up a cloth', () => { const it = camp(); it.hold('sleeping_cloth'); it.bag.push('sleeping_cloth'); it.use(); it.step(20); expect(it.asleep()).toBe(true); expect(it.bag).toEqual([]); });

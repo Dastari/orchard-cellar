@@ -65,7 +65,7 @@ export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | '
   const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
   if (player.actionKind === 'quiet_drag' && player.moving) return 'drag';
   if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
-  if (player.actionKind === 'quiet_pipe' || player.actionKind === 'quiet_cloth') return gait === 'still' ? 'dart' : gait;
+  if (player.actionKind === 'quiet_pipe' || player.actionKind === 'quiet_cloth' || player.actionKind === 'quiet_line') return gait === 'still' ? 'dart' : gait;
   if (player.actionKind === 'quiet_cosh') return 'cosh';
   if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
   if (player.actionKind === 'swing_sword') return 'fight';

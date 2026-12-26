@@ -119,7 +119,7 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
-import { beginDrag, beginQuiet, dragsSomebody, endQuiet, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
+import { beginDrag, beginQuiet, dragsSomebody, endQuiet, quiet_rest, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -4151,7 +4151,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
-  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, quiet_work,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, quiet_work, quiet_rest,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -28057,7 +28057,8 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
 
 function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
   damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:Standing,
-  xpTrack: 'combat' | 'magic' = 'combat'):number {
+  xpTrack: 'combat' | 'magic' = 'combat',
+  /** Nobody hears it but those right beside. */ unheard = false):number {
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
   if(npc.kind===SERPENT){
     noteFight(ctx,attacker,tick);
@@ -28073,12 +28074,12 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   // Spells and companions have no first blow; an arrow comes with the place it was shot from.
   const target=rank==='elite'||rank==='common'&&profile.elite!==''?'strong':rank;
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',target,
-    alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
+    alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=unheard||permille>1000;
   const blow=fightTakes(ctx,npc.id,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)*dealt/100_000)),tick,attackOrigin!==undefined,phaseOf(ctx,npc.id,authored)?.takenPermille);
   if(blow<=0)return 0;
   showThemself(ctx.db,attacker);
   const hit=Math.min(npc.health,blow),taken=quiet?quietApplied(target,npc.health,hit):hit;
-  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,taken,authored.givesUpBelowPermille,
+  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,taken,unheard?undefined:authored.givesUpBelowPermille,
     quiet&&(target==='strong'||target==='boss'));
   if(!isHelper(profile)){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
@@ -33182,6 +33183,8 @@ const quietServices: QuietServices = {
   mayFight: (ctx, npc, identity, from) => outdoorEnemyDamageAllowed(ctx, npc, identity, from),
   clear: (ctx, spaceId, from, to) => !shotObstructed(from, to, collisionForSpace(ctx, spaceId)),
   hurt: (ctx, npc, identity, damageCenti, tick, from) => { damageOutdoorEnemy(ctx, npc, identity, damageCenti, false, tick, from); },
+  // More than anybody has. The place is their own, so that nothing stands between by then.
+  fell: (ctx, npc, identity, tick) => { damageOutdoorEnemy(ctx, npc, identity, 5_000_000, false, tick, npc, 'combat', true); },
   intelligence: (ctx, identity, tick) => resolvedStatsForRow(ctx, ensurePlayerStats(ctx, identity, tick), identity, tick).attributes.int,
   mayLie: (ctx, npc, to, collision) => {
     const profile = ctx.db.outdoor_enemy_profile.npcId.find(npc.id), definition = profile === null ? null : runtimeHearthEncounterDefinition(contentRegistry(ctx), profile.encounterId), policy = liveIslandCombatPolicy(ctx, npc.spaceId);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { quietBalance, quietOutcome, quietReach, trails, venomCenti, type ToolTarget } from './quiet-tools.js';
+import { isLearnedMove, knowsLearnedMoves, quietBalance, quietOutcome, quietReach, trails, venomCenti, type ToolTarget } from './quiet-tools.js';
 import { stepWithStatus } from './combat-status.js';
 import { TILE_SIZE_FIXED } from './state.js';
 
@@ -26,6 +26,13 @@ describe('what a quiet tool does', () => {
     expect(quietOutcome('pipe', 'poison', { ...calm, nature: 'beast' })).toBe('poisoned'); expect(quietOutcome('pipe', 'poison', { ...calm, nature: 'lifeless' })).toBeNull();
     expect(quietOutcome('pipe', 'plain', { ...calm, nature: 'lifeless' })).toBe('hurt');
   });
+});
+it('keeps the two moves that have to be learned for common people out of town, and for nobody yet', () => {
+  expect(knowsLearnedMoves()).toBe(false); expect(isLearnedMove('line', null)).toBe(true); expect(isLearnedMove('pipe', 'waxed')).toBe(true); expect(isLearnedMove('pipe', 'poison')).toBe(false);
+  expect(quietOutcome('line', null, calm)).toBe('falls'); expect(quietOutcome('pipe', 'waxed', calm)).toBe('falls');
+  expect(quietOutcome('line', null, { ...calm, might: 'strong' })).toBe('shakes_off'); expect(quietOutcome('pipe', 'waxed', { ...calm, calm: false })).toBe('poisoned');
+  for (const other of [{ nature: 'guard' }, { nature: 'beast' }, { nature: 'lifeless' }, { might: 'boss' }] as const) { expect(quietOutcome('line', null, { ...calm, ...other })).toBeNull(); expect(quietOutcome('pipe', 'waxed', { ...calm, ...other })).toBeNull(); }
+  expect(quietReach('pipe', { x: 0, y: T, low: false }, { x: 0, y: 0, facing: 'down' }, 7, 'waxed')).toBe(false);
 });
 it('lets a dart come from any side, and a cosh only from behind in the low walk', () => {
   const target = { x: 0, y: 0, facing: 'down' as const };
