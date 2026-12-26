@@ -97,6 +97,7 @@ function world(initial?: Checkpoint) {
 
   const ctx = {
     db: {
+      area_pursuit: { npcId: { find: () => null } },
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       town_routine: { key: { find: (id: string) => saves.get(id) ?? null, update: save }, insert: save },
       resident_routine: { role: { find: () => null } },
@@ -185,7 +186,7 @@ function report(w: ReturnType<typeof world>) {
 it('sustains autonomous purchases, needs and staffing across a cold restart', () => {
   const days = fixture ? 14 : 3;
   let w = world();
-  expect(plans).toHaveLength(29);
+  expect(plans).toHaveLength(30);
   const history: ReturnType<typeof report>[] = [];
   for (let d = 0; d < days; d++) {
     w.served.clear();
