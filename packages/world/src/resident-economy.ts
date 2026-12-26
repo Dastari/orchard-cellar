@@ -91,6 +91,7 @@ export function tickResidentEconomy(
   enterpriseTarget?: ResidentHooks['enterpriseTarget'],
   awaited?: ResidentHooks['awaited'],
   lead: CalendarLead = calendar - authority,
+  called?: ResidentHooks['called'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -114,6 +115,7 @@ export function tickResidentEconomy(
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
     ...(awaited && { awaited }),
+    ...(called && { called }),
     ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,

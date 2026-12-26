@@ -117,6 +117,7 @@ import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMarketGoodReducer from "./buy_market_good_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
+import CallForShopkeeperReducer from "./call_for_shopkeeper_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
@@ -463,6 +464,7 @@ import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
+import OwnNightShopRow from "./own_night_shop_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
@@ -2019,6 +2021,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnNearbySpellPagesRow),
+  ownNightShop: __table({
+    name: 'own_night_shop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNightShopRow),
   ownOpenChestSlots: __table({
     name: 'own_open_chest_slots',
     indexes: [
@@ -2554,6 +2563,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_market_good", BuyMarketGoodReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
+  __reducerSchema("call_for_shopkeeper", CallForShopkeeperReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),

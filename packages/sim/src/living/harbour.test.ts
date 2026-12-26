@@ -76,10 +76,12 @@ describe('a person\'s day and outfit', () => {
     // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own, the guards, the buyer and the travellers wear clothes.
     expect(everybody.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row).map((row) => row.id).sort());
     for (const id of ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow', 'npc:willow_smith']) expect(registry.npcs.get(id)).not.toHaveProperty('outfit');
-    // Three people of the main island have a bed of their own, and with two more they wait for somebody new; nobody else's day is written down.
+    // Three people of the main island have a bed of their own, and with two more they wait for somebody new. The shops of the village say how one wakes them; nobody else's day is written down.
     const own = ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow'], days = (has: 'bed' | 'waitsForNew') => authored.filter((person) => person.day?.[has]).map((person) => person.id as string).sort();
     expect(days('bed')).toEqual(own); expect(days('waitsForNew')).toEqual([...own, 'npc:willow_carpenter', 'npc:willow_harbour_guide']);
-    expect(authored.filter((person) => 'day' in person)).toHaveLength(5);
+    const shops = ['npc:willow_archivist', 'npc:willow_carpenter', 'npc:willow_furnisher', 'npc:willow_innkeeper', 'npc:willow_smith', 'npc:willow_storekeeper'];
+    expect(authored.filter((person) => person.day?.night).map((person) => person.id as string).sort()).toEqual(shops);
+    expect(authored.filter((person) => 'day' in person).map((person) => person.id as string).sort()).toEqual([...new Set([...days('waitsForNew'), ...shops])].sort());
   });
   it.each([
     [{ hours: { from: 5, to: 12 } }], [{ hours: { from: 8, to: 23 } }], [{ hours: { from: 12, to: 13 } }], [{ hours: { from: 8, to: 12, rest: 12 } }], [{ hours: { from: 8.5, to: 12 } }],

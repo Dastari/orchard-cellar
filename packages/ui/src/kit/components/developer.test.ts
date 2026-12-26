@@ -45,7 +45,7 @@ it('makes a length the one of everybody only after a second press, and warns of 
  show(look(190));press();expect(onDayLook).not.toHaveBeenCalled();expect(button()!.props['label']).toBe('Press again: 190 minutes for everybody');
  show(look(450));expect(button()!.props['label']).toBe('Make a day 450 minutes for everybody');press();show(look(450));press();
  expect(onDayLook.mock.calls.flat()).toEqual([{everybody:450}]);
- expect(said()).toContain('Not tuned yet for another length: rain, and shops at night');expect(said()).not.toContain('Good to know');
+ expect(said()).toContain('Not tuned yet for another length: rain');expect(said()).not.toContain('Good to know');
  onDayLook.mockClear();show(look(480));expect(said()).toContain('always sees the same hour of the day');press();press();expect(onDayLook.mock.calls.flat()).toEqual([{everybody:480}]);
  show(look(20));expect(button()!.disabled).toBe(true);expect(said()).toContain('It can be 46 to 700');
  show(look(200));expect(button()!.disabled).toBe(false);expect(said()).toContain('same few moments of the year');

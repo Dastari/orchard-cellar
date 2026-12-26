@@ -134,6 +134,17 @@ export interface NpcDayContentDefinition {
     /** So many minutes of play make somebody no longer new. */
     readonly playedMinutes: number;
   };
+  /** What they do for customers after the hours of the shop. */
+  readonly night?: {
+    /** Stays at the counter until this full hour every evening: 19 to 23, or 0 to 4 in the night after. */
+    readonly until?: number;
+    /** How a customer calls them when they are in bed: a knock at the door that is closed, or the bell on the counter of a house that is open. */
+    readonly call?: 'knock' | 'bell';
+    /** What they ask more for being woken, in thousandths. */
+    readonly dearerPermille?: number;
+    /** What they say when they come to the counter, one of these each time. */
+    readonly words?: readonly string[];
+  };
 }
 
 interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
@@ -317,7 +328,21 @@ const personDay = (value: unknown): NpcDayContentDefinition => {
     if (until > 4 && until < 19) throw new Error('$.day.waitsForNew.until: expected an hour of the evening or of the night');
     return { until, playedMinutes: boundedInteger(wait.playedMinutes, '$.day.waitsForNew.playedMinutes', 1, 1_440) };
   })();
-  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }), ...(waitsForNew === undefined ? {} : { waitsForNew }) };
+  const night = source.night === undefined ? undefined : (() => {
+    const after = object(source.night, '$.day.night'), until = after.until === undefined ? undefined : boundedInteger(after.until, '$.day.night.until', 0, 23);
+    if (until !== undefined && until > 4 && until < 19) throw new Error('$.day.night.until: expected an hour of the evening or of the night');
+    if (after.call !== undefined && after.call !== 'knock' && after.call !== 'bell') throw new Error('$.day.night.call: expected knock or bell');
+    if (until === undefined && after.call === undefined) throw new Error('$.day.night: expected an hour or a way to call them');
+    if (after.words !== undefined && (!Array.isArray(after.words) || after.words.length === 0 || after.words.length > 8)) throw new Error('$.day.night.words: expected 1..8 lines');
+    const words = (after.words as readonly unknown[] | undefined)?.map((line, index) => {
+      const said = string(line, `$.day.night.words[${index}]`); if (said.length > 80) throw new Error(`$.day.night.words[${index}]: expected at most 80 letters`); return said;
+    });
+    // Whoever can be called has something to say about it.
+    if (after.call !== undefined && words === undefined) throw new Error('$.day.night.words: expected 1..8 lines');
+    return { ...(until === undefined ? {} : { until }), ...(after.call === undefined ? {} : { call: after.call as 'knock' | 'bell' }),
+      ...(after.dearerPermille === undefined ? {} : { dearerPermille: boundedInteger(after.dearerPermille, '$.day.night.dearerPermille', 0, 1_000) }), ...(words === undefined ? {} : { words }) };
+  })();
+  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }), ...(waitsForNew === undefined ? {} : { waitsForNew }), ...(night === undefined ? {} : { night }) };
 };
 
 export function parseNpcDefinition(value: string | unknown): NpcContentDefinition {

@@ -790,7 +790,7 @@ it('a moving piece of the map rests in its own picture, or in the first of its m
   expect(shows(assetName => assetName !== 'scenery_village_waterwheel')).toEqual([[112], [0], turning]);
 });
 
-it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
+it.each([['building_willow_inn', 5.5, 6], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
   const house = prefab('map-house', { placements: [placement('house', assetName, { kind: 'state', name: 'base' })] });
   const records: MapObjectRecords = { id: 'houses', layers: [{ id: 'objects', order: 0 }], prefabs: [house], objects: [{
     id: 'house', prefabId: house.id, prefabRevision: house.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
@@ -805,7 +805,7 @@ it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5]
   };
   const lights = (hour: number, box?: { left: number; top: number; right: number; bottom: number }) => mapObjectPointLights(records, registry, tick(12), true, box, tick(hour));
   // 64 is the column of the day drawing, 80 that of the evening.
-  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, 64]] as const) {
+  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, asleep === 6 ? 80 : 64]] as const) {
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toEqual(column === 64 ? [] : litHouseLights(assetName, 88, 96, hour).map(light => ({ ...light, terrainContactX: 88 })));
   }

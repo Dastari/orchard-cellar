@@ -15,6 +15,6 @@ describe('authored portal prompt wiring', () => {
     expect(main).toContain('authoredSpacePortalPrompt(snapshot.content.registry, portal)');
     expect(main).toContain('if (authoredPortal.authored && authoredPortal.prompt === null) return false;');
     expect(main).toContain('authoredSpacePortalPrompt(snapshot.content.registry, target.portal).prompt');
-    expect(main).toContain('if (authoredPrompt !== null) return `[E] ${authoredPrompt}`;');
+    expect(main).toContain('return `[E] ${authoredPrompt}${');
   });
 });

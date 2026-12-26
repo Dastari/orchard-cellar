@@ -466,6 +466,13 @@ describe('where one should not be', () => {
     };
     for (const [name, lead] of Object.entries(leads)) { expect(comesIn(grace - 40n, lead), name).toBe('closing'); expect(comesIn(grace + 40n, lead), name).not.toBe('closing'); }
   });
+  it('gives time to go to whoever was served at night, when the keeper lies down again', () => {
+    const it = watched(), areas = it.services.areas as { justServed?: (ctx: unknown, identity: unknown, area: string) => boolean };
+    it.welcome({ letIn: new Set(['private_area:ember_and_iron']) }); it.step(200); expect(it.inside()).toBeUndefined();
+    let served = true; areas.justServed = (_ctx, _identity, area) => served && area === 'private_area:ember_and_iron';
+    it.welcome({ letIn: new Set() }); it.step(120); expect(it.inside()).toMatchObject({ stage: 'closing', asked: 0 });
+    served = false; it.step(seconds(rule.closingSeconds) - 120); expect(it.inside()).toMatchObject({ stage: 'closing' }); it.step(240); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+  });
   it('gives whoever comes back into the game inside the same time', () => {
     const it = watched(); it.step(60); it.leaveGame(true); it.step(40); expect(it.inside()).toMatchObject({ stage: 'away' });
     it.leaveGame(false); it.step(10); expect(it.inside()).toMatchObject({ stage: 'closing' });

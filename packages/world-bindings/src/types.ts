@@ -1283,6 +1283,23 @@ export const MovementTimer = __t.object("MovementTimer", {
 });
 export type MovementTimer = __Infer<typeof MovementTimer>;
 
+export const NightGuest = __t.object("NightGuest", {
+  identity: __t.identity(),
+  npcId: __t.u64(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  greeted: __t.bool(),
+});
+export type NightGuest = __Infer<typeof NightGuest>;
+
+export const NightShopView = __t.object("NightShopView", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+});
+export type NightShopView = __Infer<typeof NightShopView>;
+
 export const NpcDoubt = __t.object("NpcDoubt", {
   npcId: __t.u64(),
   seen: __t.bool(),
@@ -1689,6 +1706,9 @@ export type OwnNearbySpellPage = __Infer<typeof OwnNearbySpellPage>;
 
 export const OwnNearbySpellPages = __t.object("OwnNearbySpellPages", {});
 export type OwnNearbySpellPages = __Infer<typeof OwnNearbySpellPages>;
+
+export const OwnNightShop = __t.object("OwnNightShop", {});
+export type OwnNightShop = __Infer<typeof OwnNightShop>;
 
 export const OwnOpenChestSlots = __t.object("OwnOpenChestSlots", {});
 export type OwnOpenChestSlots = __Infer<typeof OwnOpenChestSlots>;
