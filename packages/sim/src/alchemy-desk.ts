@@ -51,7 +51,8 @@ export function atDesk(desk: AlchemyDesk, act: AlchemyAct, at: number, lore: Pic
   return { ok: true, desk: done.work.step === 'settle' ? { ...desk, work: null, jars: [...desk.jars, done.work] } : { ...desk, work: done.work } };
 }
 /** Nothing has been worked through yet, so the goods can still go back into the bag. */
-export const isUntouched = (work: AlchemyWork): boolean => work.steps.length === 0 && work.step === alchemyStepsOf(work)[0];
+export const isUntouched = (work: AlchemyWork): boolean => work.steps.length === 0 && work.step === alchemyStepsOf(work)[0]
+  && work.fire === 0 && work.goods.every((goods) => goods.grain === 0 && !goods.inPot);
 
 /** The bench as its owner sees it. How far something in the pot is, one sees only with goods one knows: without the
  * marks, the time it had its own heat would give them away. */

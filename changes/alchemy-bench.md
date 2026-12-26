@@ -1,3 +1,3 @@
-- The Alchemy Bench: build one at a workbench from planks, iron plates, glass tubes and an Ore Mortar. Grind, heat, distil and mix two goods into something new. Nothing burns down while you are away.
-- A clean batch teaches your hands: from then on the bench makes a mixture you know as last time.
-- What does not work out becomes Dregs. Four of them make Compost.
+- Build an Alchemy Bench at a workbench or borrow the herbalist’s bench. Grind, heat and distil your ingredients, then leave the jars to settle while you’re away. Two people can share a bench and keep their own batches.
+- Try a pair of ingredients or learn a mixture from a leaflet. Once you make a clean batch, choose “As last time” to repeat it. Four lots of Dregs make Compost.
+- Brew potions for health, mana and vigour, or make a draught to help with heat or cold. Clear Spirit makes a draught last longer.

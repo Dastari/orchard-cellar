@@ -38,6 +38,12 @@ function bench(goods: readonly (readonly [string, number])[], lore: unknown = LO
 const RICH = [['parsley', 90], ['garlic', 90], ['water', 9], ['glass_tube', 30], ['arcane_essence', 4]] as const;
 
 describe('the Alchemy Bench on the server', () => {
+  it('distinguishes laying out goods from starting to grind them', () => {
+    const { begin, deps, ctx, count, does } = bench(RICH);
+    begin(); does('stroke'); putAway(deps, ctx);
+    expect(count('water')).toBe(8);
+    expect(count('parsley')).toBeLessThan(90);
+  });
   it('takes the goods, fills the vials and counts for the skill the mixture is for', () => {
     const { begin, grindAll, count, credit, seen } = bench(RICH), before = count('parsley'); begin(); expect(count('parsley')).toBeLessThan(before); expect(count('water')).toBe(8); expect(count('glass_tube')).toBe(30);
     grindAll(3); expect([count('health_potion_minor'), count('glass_tube')]).toEqual([4, 26]);
