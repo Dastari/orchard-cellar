@@ -5299,6 +5299,24 @@
         "piece": "staff_crook"
       }
     },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 17,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 33,
+            "tileY": 11,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "carry"
+    },
     "remarks": [
       {
         "say": "There. A new leaf. I was beginning to worry."
@@ -5333,25 +5351,7 @@
       {
         "say": "The fern’s doing better since I moved it away from the kettle."
       }
-    ],
-    "rounds": [
-      {
-        "from": 6,
-        "to": 17,
-        "act": "work",
-        "stops": [
-          {
-            "tileX": 33,
-            "tileY": 11,
-            "facing": "down"
-          }
-        ],
-        "stayTicks": 400
-      }
-    ],
-    "work": {
-      "act": "carry"
-    }
+    ]
   },
   {
     "id": "npc:tower_gate",
@@ -5416,6 +5416,24 @@
         "piece": "book_quill"
       }
     },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 21,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 22,
+            "tileY": 7,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write"
+    },
     "remarks": [
       {
         "say": "Two bottles of ink, one apology. That comes to twenty."
@@ -5450,25 +5468,7 @@
       {
         "say": "Careful on the steps. They were built for long legs."
       }
-    ],
-    "rounds": [
-      {
-        "from": 6,
-        "to": 21,
-        "act": "work",
-        "stops": [
-          {
-            "tileX": 22,
-            "tileY": 7,
-            "facing": "down"
-          }
-        ],
-        "stayTicks": 400
-      }
-    ],
-    "work": {
-      "act": "write"
-    }
+    ]
   },
   {
     "id": "npc:tower_library",
@@ -5534,6 +5534,24 @@
         "piece": "spell_book"
       }
     },
+    "rounds": [
+      {
+        "from": 9,
+        "to": 22,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 8,
+            "tileY": 13,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write"
+    },
     "remarks": [
       {
         "say": "A thumb is a poor bookmark. Particularly at supper."
@@ -5568,25 +5586,7 @@
       {
         "say": "That shelf is in order. I should like to remember it this way."
       }
-    ],
-    "rounds": [
-      {
-        "from": 9,
-        "to": 22,
-        "act": "work",
-        "stops": [
-          {
-            "tileX": 8,
-            "tileY": 13,
-            "facing": "down"
-          }
-        ],
-        "stayTicks": 400
-      }
-    ],
-    "work": {
-      "act": "write"
-    }
+    ]
   },
   {
     "id": "npc:tower_observatory",
@@ -5650,6 +5650,24 @@
         "piece": "staff_orb"
       }
     },
+    "rounds": [
+      {
+        "from": 11,
+        "to": 22,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 13,
+            "tileY": 14,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "guard"
+    },
     "remarks": [
       {
         "say": "The stars, at least, keep their appointments."
@@ -5684,25 +5702,7 @@
       {
         "say": "The moon is late by half a minute. I fear for my clock."
       }
-    ],
-    "rounds": [
-      {
-        "from": 11,
-        "to": 22,
-        "act": "work",
-        "stops": [
-          {
-            "tileX": 13,
-            "tileY": 14,
-            "facing": "down"
-          }
-        ],
-        "stayTicks": 400
-      }
-    ],
-    "work": {
-      "act": "guard"
-    }
+    ]
   },
   {
     "id": "npc:tower_yard",
@@ -5763,6 +5763,24 @@
         "piece": "wand_twig"
       }
     },
+    "rounds": [
+      {
+        "from": 7,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 465,
+            "tileY": 407,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "guard"
+    },
     "remarks": [
       {
         "say": "Your other left. Yes. Hold that thought."
@@ -5797,25 +5815,7 @@
       {
         "say": "If your sleeve smokes, put the wand down. In that order."
       }
-    ],
-    "rounds": [
-      {
-        "from": 7,
-        "to": 18,
-        "act": "work",
-        "stops": [
-          {
-            "tileX": 465,
-            "tileY": 407,
-            "facing": "down"
-          }
-        ],
-        "stayTicks": 400
-      }
-    ],
-    "work": {
-      "act": "guard"
-    }
+    ]
   },
   {
     "id": "npc:town_guard_east",
