@@ -110,6 +110,8 @@ function buildRoster(registry: ContentRegistry) {
         : null;
     const furniture = assignment && residentFurniture(housing, actor.runtimeId, assignment.interior);
     const wait = actor.day?.waitsForNew, until = actor.day?.night?.until;
+    const late: { readonly end: number; readonly playedTicks?: bigint } | undefined = until !== undefined ? { end: at(until) }
+      : wait && { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) };
     return [
       {
         role,
@@ -123,7 +125,7 @@ function buildRoster(registry: ContentRegistry) {
         start: at(start),
         end: at(end),
         pause: at(rest),
-        ...(until !== undefined ? { late: { end: at(until) } } : wait && { late: { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) } }),
+        ...(late && { late }),
       },
     ];
   });

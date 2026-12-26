@@ -33,7 +33,7 @@ export function nightDoorNote(view: NightView, { toSpace }: Door): string | null
   return opens === null ? notice : `${notice}, in ${aboutRealTime(Number(realTicksUntilHour(view.lead, view.tick, opens)) / 1_200)}`;
 }
 /** The bell on the counter of the inn, and a word at the counter of a shop in which one may be although it is closed. */
-export function counterCalls(view: NightView, call: (keeper: NightKeeper) => void): readonly WorldInteraction[] {
+export function counterCalls(view: NightView, call: (keeper: NightKeeper) => void): readonly WorldInteraction<never>[] {
   const keeper = view.position === null ? null : nightKeeperIn(view.registry, view.spaceId); if (keeper === null || servedBy(view, keeper)) return [];
   const npc = view.npc(keeper.npcId), open = nightShopIsOpen(view.registry, keeper, view.hour);
   // By day one only has to call whoever has fallen asleep behind an open door.
