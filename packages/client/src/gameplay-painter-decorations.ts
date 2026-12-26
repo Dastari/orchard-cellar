@@ -191,7 +191,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
   'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt' | 'decks' | 'upper'
->;
+> & { readonly openCell?: { readonly x: number; readonly y: number } | null };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: ReadonlySet<string> } {
@@ -218,8 +218,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
     const registry = snapshot.content.registry, found = roomPlanForSpace(registry, activeSpaceDefinition.spaceId), plan = roomsShown?.plan ?? found?.plan;
     if (plan !== undefined) {
+      const door = input.openCell;
+      const appeared = !door ? roomsShown?.appeared : (x: number, y: number) => x === door.x && y === door.y ? 0 : roomsShown?.appeared(x, y) ?? 1;
       enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
-        ...(roomsShown === undefined ? {} : { appeared: roomsShown.appeared }), enqueue: enqueueWorldDepth });
+        ...(appeared ? { appeared } : {}), enqueue: enqueueWorldDepth });
       if (plan.waters !== undefined || plan.sluices !== undefined) enqueueRoomWater(plan, turnedWheels(registry, snapshot.placeables), { context, cameraX, cameraY, scale, visible, now: performance.now(), enqueue: enqueueWorldDepth });
       // Where one does not look through walls, no lamp shines through them.
       if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit, found?.sight === 'full' ? roomPlanSightGround(registry, found.plan, found.sizeTiles) : undefined));

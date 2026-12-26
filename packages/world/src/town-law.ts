@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -9,13 +9,14 @@ import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
 import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
-import { attends, forgetsNoise, hearTown, stepWoken, WONDER_SECONDS } from './town-hearing.js';
+import { attends, forgetsNoise, hearTown, ringThread, stepWoken, WONDER_SECONDS } from './town-hearing.js';
+import { threadAt } from './door-threads.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import { ASLEEP, BOTH_LOOK_ROUND, finds, wake, wondersAt } from './sleep.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
 import { ringTownAlarm } from './town-bell.js';
-import { deedsOf, forgetDeeds, isGone, knowCrime, owedDeeds, waive } from './known-crimes.js';
+import { beginSentence, deedsOf, endSentence, forgetDeeds, isGone, knowCrime, owedDeeds, waive } from './known-crimes.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -37,6 +38,7 @@ export const town_hand = table({ name: 'town_hand' }, {
 export const town_name = table({ name: 'town_name' }, {
   identity: t.identity().primaryKey(), warnedUntil: t.u64(), /** No longer used, like `soughtUntil` and `keeper`: what is known is a row of `known_crime`. */ settledUntil: t.u64(), soughtUntil: t.u64(), dearerUntil: t.u64(), keeper: t.string(),
   day: t.u32(), timesToday: t.u16(), clearedToday: t.u16(),
+  ledAtMicros: t.u64().default(0n), ledToCell: t.bool().default(false), ledBy: t.u64().default(0n),
 });
 /** What a player has sold to one buyer on one real day, at the full price. */
 export const town_sold = table({ name: 'town_sold', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] }, {
@@ -47,6 +49,7 @@ export const town_sought = table({ name: 'town_sought' }, {
   identity: t.identity().primaryKey(), /** called, chase, held or sitting */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(),
   /** Where and when they were seen last. */ spaceId: t.u16(), x: t.i32(), y: t.i32(), seenTick: t.u64(), /** Since when a guard stands beside them; 0 for not. */ besideTick: t.u64(),
   /** The guard who holds them. */ guard: t.u64(),
+  /** Wall time, including time away. Zero on rows from before the cell. */ releaseMicros: t.u64().default(0n), leaveTick: t.u64().default(0n),
 });
 export const town_guard = table({ name: 'town_guard' }, {
   npcId: t.u64().primaryKey(), leg: t.u16(), /** The stop of the round on the way to somewhere far, or -1. */ via: t.i16(), target: t.option(t.identity()),
@@ -56,7 +59,7 @@ export const town_guard = table({ name: 'town_guard' }, {
 export const ownTownLawRow = t.row('TownLawView', {
   takenGoods: t.array(t.string()), takenDays: t.array(t.u32()), carriedGoods: t.array(t.string()),
   handGood: t.string(), handStage: t.string(), handSinceTick: t.u64(), handDueTick: t.u64(),
-  soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(),
+  soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(), releaseMicros: t.u64(), cellOpen: t.bool(), ledAtMicros: t.u64(), ledToCell: t.bool(), ledBy: t.u64(),
   warnedUntil: t.u64(), dearerUntil: t.u64(), day: t.u32(), clearedToday: t.u16(),
   /** What was sold to whom, on which day. */ soldTo: t.array(t.string()), soldDays: t.array(t.u32()), soldBronze: t.array(t.u32()), /** How far buyers trust the player. */ trust: t.u8(),
   /** What the guards know and would settle: the deed, what it was about, what is gone since, and until when they remember. */ knownKinds: t.array(t.string()), knownWhat: t.array(t.string()), knownOwed: t.array(t.u32()), knownUntil: t.array(t.u64()), knownWhen: t.array(t.u64()),
@@ -126,7 +129,7 @@ export const apart = (a: Site, b: Site): number => a.spaceId === b.spaceId ? Mat
 
 const nameOf = (ctx: Context, identity: Identity): TownName => ctx.db.town_name.identity.find(identity) ?? GOOD_NAME;
 function keepName(ctx: Context, identity: Identity, name: TownName): void {
-  const row = { settledUntil: 0n, soughtUntil: 0n, keeper: '', ...name, identity };
+  const row = { ledAtMicros: 0n, ledToCell: false, ledBy: 0n, settledUntil: 0n, soughtUntil: 0n, keeper: '', ...name, identity };
   if (ctx.db.town_name.identity.find(identity) === null) ctx.db.town_name.insert(row); else ctx.db.town_name.identity.update(row);
 }
 export const carriedBy = (ctx: Context, identity: Identity) => [...ctx.db.town_taken.by_identity.filter(identity)].filter(({ carried }) => carried);
@@ -145,7 +148,7 @@ export function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWo
 
 // ---- What a player asks for ----
 
-type InRoom = Pick<TownGood, 'space' | 'x' | 'y'> & Pick<TownLock, 'loot'>;
+type InRoom = Pick<TownGood, 'id' | 'space' | 'x' | 'y'> & Pick<TownLock, 'loot'>;
 /** Somebody low, with free hands, in reach of a thing or a lock. */
 export function handsBefore<T extends InRoom>(ctx: Context, services: TownServices, find: (law: TownLawDefinition) => T | null) {
   const { registry, law } = lawOf(ctx, services), good = find(law), position = ctx.db.player_position.identity.find(ctx.sender);
@@ -157,7 +160,9 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   // Only what belongs to somebody needs the low walk.
   if (!position.low && !wildChest(good)) throw new SenderError('town_stand_low');
   const sought = ctx.db.town_sought.identity.find(ctx.sender);
-  if (sought !== null && (sought.stage === 'held' || sought.stage === 'sitting')) throw new SenderError('town_held');
+  if (good.id === CELL_DOOR) {
+    if (sought?.stage !== 'sitting' || sought.leaveTick > 0n || sentenceOver(ctx, sought)) throw new SenderError('town_no_lock');
+  } else if (sought?.stage === 'held' || sought?.stage === 'sitting') throw new SenderError('town_held');
   return { registry, law, good, position };
 }
 /** What lies behind a lock cannot be reached for. */
@@ -208,23 +213,29 @@ export function settleWithGuard(ctx: Context, services: TownServices, way: strin
 /** Everything that is known is settled at once: what is under the coat goes back, what is gone is paid for, and the list is empty. `ready` refuses whoever cannot be led away now. */
 function settle(ctx: Context, services: TownServices, registry: ContentRegistry, law: TownLawDefinition, one: Position, sought: Sought, way: SettleWay, ready?: () => void): void {
   const { identity } = one, purse = Number(ctx.db.player_wallet.identity.find(identity)?.balanceBronze ?? 0n), { bronze, seconds } = settlement(law, owedDeeds(ctx, identity), way, purse), tick = tickOf(ctx), guard = ctx.db.world_npc.id.find(sought.guard);
-  const room = seconds > 0 ? placeOf(registry, law.settle.room) : null;
+  const { cell, room: watch } = law.settle;
+  const room = seconds > 0 ? placeOf(registry, cell === undefined ? watch : { ...watch, tileX: cell.tileX, tileY: cell.tileY }) : null;
   // Nobody is moved into the room with a horse, a cart or a scene around them. To pay all of it always works.
-  if (room !== null) ready?.();
+  if (seconds > 0) {
+    ready?.();
+    if (room === null || !services.mayBeLed(ctx, identity)) throw new SenderError('player_unavailable');
+  }
   if (bronze > 0) pay(ctx, identity, bronze);
   keepName(ctx, identity, settledName(law, nameOf(ctx, identity), nowOf(ctx)));
-  returnAll(ctx, identity); forgetDeeds(ctx, identity);
-  if (guard !== null) say(ctx, law, guard, room === null ? 'thanks' : 'seated', tick);
-  if (room === null) { const led = isLedOut(ctx, identity); ctx.db.town_sought.identity.delete(identity); leadOut(ctx, services, registry, one, led); return; }
-  ctx.db.town_sought.identity.update({ ...sought, stage: 'sitting', sinceTick: tick, dueTick: tick + second(seconds), guard: 0n });
-  services.teleport(ctx, one, room.spaceId, room.x, room.y);
+  returnAll(ctx, identity);
+  if (guard !== null && room === null) say(ctx, law, guard, 'thanks', tick);
+  if (room === null) { forgetDeeds(ctx, identity); ctx.db.town_sought.identity.delete(identity); return; }
+  beginSentence(ctx, identity, bronze);
+  ctx.db.town_sought.identity.update({ ...sought, stage: 'sitting', sinceTick: tick, dueTick: tick + second(seconds), releaseMicros: nowOf(ctx) + BigInt(seconds) * 1_000_000n, guard: 0n });
+  escort(ctx, services, one, room, sought.guard, true);
 }
-/** Whoever still stands where they should not be is taken to the door. */
-function leadOut(ctx: Context, services: TownServices, registry: ContentRegistry, one: Position, led: boolean): void {
-  const door = led ? wayOut(ctx, registry, one) : null;
-  if (door !== null) services.teleport(ctx, one, door.spaceId, door.x, door.y);
+/** Move once in the same transaction. The owner's view carries only the start of the picture. */
+export function escort(ctx: Context, services: TownServices, one: Position, to: Site, ledBy: bigint, ledToCell = false): void {
+  const name = { ...nameOf(ctx, one.identity), ledAtMicros: nowOf(ctx), ledToCell, ledBy };
+  ctx.db.active_dialogue.identity.delete(one.identity);
+  keepName(ctx, one.identity, name);
+  services.teleport(ctx, one, to.spaceId, to.x, to.y);
 }
-
 const BUYER_REACH_TILES = 3;
 function atBuyer(ctx: Context, services: TownServices, id: string) {
   const { registry, law } = lawOf(ctx, services), position = ctx.db.player_position.identity.find(ctx.sender);
@@ -275,7 +286,7 @@ export function townDearer(ctx: Context, registry: ContentRegistry, npcId: bigin
 
 export function ownTownLawRows(ctx: Context, trust = 0) {
   const taken = [...ctx.db.town_taken.by_identity.filter(ctx.sender)], hand = ctx.db.town_hand.identity.find(ctx.sender), sought = ctx.db.town_sought.identity.find(ctx.sender), name = ctx.db.town_name.identity.find(ctx.sender);
-  const known = [...ctx.db.known_crime.by_identity.filter(ctx.sender)].filter(({ waived }) => !waived).sort((a, b) => Number(a.id - b.id));
+  const known = [...ctx.db.known_crime.by_identity.filter(ctx.sender)].filter(({ waived, serving }) => !waived && !serving).sort((a, b) => Number(a.id - b.id));
   if (taken.length === 0 && hand === null && sought === null && name === null && known.length === 0) return [];
   const { warnedUntil, dearerUntil, day, clearedToday } = name ?? GOOD_NAME, sold = [...ctx.db.town_sold.by_identity.filter(ctx.sender)];
   // Whoever is only being looked for learns it from the guards, not from a table.
@@ -283,6 +294,7 @@ export function ownTownLawRows(ctx: Context, trust = 0) {
   return [{ takenGoods: taken.map(({ good }) => good), takenDays: taken.map(row => row.day), carriedGoods: taken.filter(({ carried }) => carried).map(({ good }) => good),
     handGood: hand?.good ?? '', handStage: hand?.stage ?? '', handSinceTick: hand?.sinceTick ?? 0n, handDueTick: hand?.dueTick ?? 0n,
     soughtStage: shown?.stage ?? (sought === null ? '' : 'sought'), soughtDueTick: shown?.dueTick ?? 0n, guard: shown?.guard ?? 0n,
+    releaseMicros: shown?.releaseMicros ?? 0n, cellOpen: (shown?.leaveTick ?? 0n) > 0n, ledAtMicros: name?.ledAtMicros ?? 0n, ledToCell: name?.ledToCell ?? false, ledBy: name?.ledBy ?? 0n,
     warnedUntil, dearerUntil, day, clearedToday,
     soldTo: sold.map(({ buyer }) => buyer), soldDays: sold.map(row => row.day), soldBronze: sold.map(({ bronze }) => bronze), trust,
     knownKinds: known.map(({ kind }) => kind), knownWhat: known.map(({ what }) => what), knownOwed: known.map(({ owedBronze }) => owedBronze), knownUntil: known.map(({ untilMicros }) => untilMicros), knownWhen: known.map(({ when }) => when) }];
@@ -366,7 +378,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const { id } of guards) owned.add(id);
   // Whoever buys at night has a day of their own (`rounds` of their row), so nobody here moves them.
   const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set([...law.goods.map(({ space }) => spaceOf(registry, space)), ...visitedRooms(registry, law)]);
-  const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
+  const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => one.spaceId === roomId || rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
   // The bars that fill.
   const taking = new Map<number, Position[]>(), hands = new Map<string, Hand>();
@@ -378,8 +390,13 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
     if ((!one.low && !wild) || one.moving || one.x !== hand.x || one.y !== hand.y || one.spaceId !== spaceOf(registry, good.space) || services.busyHands(ctx, hand.identity)) { drop(); continue; }
     hands.set(key, hand);
     // Whoever is known already is not looked at for it again. What the hands do meanwhile is written down when it is done.
-    if (!wild && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
+    if (!wild && hand.good !== CELL_DOOR && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
   }
+  /** The guards on duty who look for nobody, the nearest to a place first. */
+  const nearest = (to: Site): readonly Npc[] => {
+    const hour = gameHour(env.calendarTick), onDuty = guards.filter(({ plan }) => onWatch(hour, plan)).flatMap(({ id }) => { const npc = ctx.db.world_npc.id.find(id), state = ctx.db.town_guard.npcId.find(id); return npc === null || npc.health === 0 || npc.wanderDirection === ASLEEP || npc.wanderDirection === 'sleep' || state?.target !== undefined ? [] : [npc]; });
+    return onDuty.sort((a, b) => far(registry, a, to) - far(registry, b, to));
+  };
   const inside = tickPrivateAreas(ctx, services, law, env,
     (one, area) => { const host = peopleIn(ctx, registry, one.spaceId).find(npc => belongs(registry, area, npc.id)); if (host !== undefined) say(ctx, law, host, 'closing', tick); },
     // They have gone by themselves, and the first time that is the end of it. Whoever is known for something else is another matter.
@@ -387,15 +404,13 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
       const known = deedsOf(ctx, identity);
       if (isFirstStay(known)) waive(ctx, known);
       if (known.every(({ kind }) => kind === 'would_not_leave') && ctx.db.town_sought.identity.find(identity)?.stage !== 'sitting') ctx.db.town_sought.identity.delete(identity);
-    }).filter(({ unseen }) => unseen);
+    }, ({ spaceId }, area) => { const at = threadAt(area); if (at !== null) ringThread(ctx, law, tick, { spaceId, ...at }, nearest); }).filter(({ unseen }) => unseen);
   if (env.watch.newNoises.length > 0) {
-    const hour = gameHour(env.calendarTick), onDuty = guards.filter(({ plan }) => onWatch(hour, plan)).flatMap(({ id }) => { const npc = ctx.db.world_npc.id.find(id), state = ctx.db.town_guard.npcId.find(id); return npc === null || npc.health === 0 || npc.wanderDirection === ASLEEP || npc.wanderDirection === 'sleep' || state?.target !== undefined ? [] : [npc]; });
     hearTown(ctx, law, env, registry, inside, owned, spaceId => {
       if (spaceId === TOPSIDE_SPACE_ID) return true;
       const street = outOfDoors(registry, site(spaceId, 0, 0));
       return street !== null && insideTown(law, street.to);
-    },
-      to => [...onDuty].sort((a, b) => far(registry, a, to) - far(registry, b, to)));
+    }, nearest);
   }
   watchRooms(ctx, services, law, env, registry, owned, about, taking, hands, inside);
   watchLand(ctx, services, law, env, registry, owned, inside);
@@ -419,8 +434,17 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const sought of [...ctx.db.town_sought.iter()]) if (sought.stage === 'sitting') {
     const one = player.get(sought.identity.toHexString());
     if (one === undefined) continue;
-    if (one.spaceId !== roomId) ctx.db.town_sought.identity.delete(sought.identity);
-    else if (tick >= sought.dueTick) { ctx.db.town_sought.identity.delete(sought.identity); letOut(ctx, services, registry, law, one); }
+    const over = sentenceOver(ctx, sought);
+    if (over || one.spaceId !== roomId || (sought.leaveTick > 0n && tick >= sought.leaveTick)) {
+      endSentence(ctx, one.identity, !over);
+      if (!over && sought.leaveTick > 0n) {
+        const witness = awakeNear(ctx, registry, one).find(npc => !isChild(registry, npc)
+          && env.watch.notices(npc, owned.has(npc.id) ? law.senses.guards : law.senses.people, [one], undefined, COVER.behindLow).seen !== undefined);
+        if (witness !== undefined) knowCrime(ctx, services, one.identity, 'broke_out', witness.id);
+      }
+      ctx.db.town_sought.identity.delete(one.identity);
+      ctx.db.town_hand.identity.delete(one.identity);
+    }
   }
   for (const one of env.players) if (one.spaceId === roomId && ctx.db.town_sought.identity.find(one.identity)?.stage !== 'sitting') letOut(ctx, services, registry, law, one);
 
@@ -429,6 +453,9 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const id of stepWoken(ctx, law, env)) owned.add(id);
   // Nobody is about: a guard who stands still costs nothing.
   return owned;
+}
+export function sentenceOver(ctx: Context, row: Sought): boolean {
+  return row.releaseMicros > 0n ? nowOf(ctx) >= row.releaseMicros : tickOf(ctx) >= row.dueTick;
 }
 function letOut(ctx: Context, services: TownServices, registry: ContentRegistry, law: TownLawDefinition, one: Position): void {
   const out = placeOf(registry, law.settle.out), now = ctx.db.player_position.identity.find(one.identity);
@@ -595,7 +622,7 @@ function hearHand(ctx: Context, law: TownLawDefinition, registry: ContentRegistr
 }
 function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void {
   const before = ctx.db.town_sought.identity.find(one.identity), seen = { spaceId: one.spaceId, x: one.x, y: one.y, seenTick: tick };
-  if (before === null) ctx.db.town_sought.insert({ identity: one.identity, stage: 'called', sinceTick: tick, dueTick, besideTick: 0n, guard: 0n, ...seen });
+  if (before === null) ctx.db.town_sought.insert({ identity: one.identity, stage: 'called', sinceTick: tick, dueTick, besideTick: 0n, guard: 0n, releaseMicros: 0n, leaveTick: 0n, ...seen });
   else if (before.stage === 'called' || before.stage === 'chase') ctx.db.town_sought.identity.update({ ...before, ...seen });
 }
 
@@ -631,14 +658,24 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
     if (state.target === undefined) meetsKnownFace(ctx, law, env, member.npc, state, about);
     const target = state.target, sought = target === undefined ? null : ctx.db.town_sought.identity.find(target), one = target === undefined ? undefined : player.get(target.toHexString());
     let npc = member.npc;
-    if (target !== undefined && (sought === null || sought.stage === 'sitting' || one === undefined)) {
+    // The same guard goes with them, stands outside the bars and then resumes the round.
+    const escorting = sought?.stage === 'sitting' && tick < sought.sinceTick + second(3);
+    if (escorting) {
+      const room = placeOf(registry, law.settle.room);
+      npc = { ...npc, ...room, deck: false, facing: 'up', moving: false, wanderDirection: 'watching' };
+    } else if (target !== undefined && (sought === null || sought.stage === 'sitting' || one === undefined)) {
+      // The watch room has no street portal. The escort goes back to the watch post.
+      if (npc.spaceId === spaceOf(registry, law.settle.room.space)) {
+        const out = placeOf(registry, law.settle.out);
+        if (out) npc = { ...npc, ...out, deck: false };
+      }
       // They went home. What is known stays known, and nothing is lost.
-      if (sought !== null && one === undefined) ctx.db.town_sought.identity.delete(target);
+      if (sought !== null && sought.stage !== 'sitting' && one === undefined) ctx.db.town_sought.identity.delete(target);
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
     if (state.target !== undefined) forgetsNoise(ctx, npc.id);
-    if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = looksAfter(ctx, law, env, registry, member.plan, npc, state, asleep) ?? waitsFor(npc, state, asked, player, tick)
+    if (!escorting && state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
+    else if (!escorting) npc = looksAfter(ctx, law, env, registry, member.plan, npc, state, asleep) ?? waitsFor(npc, state, asked, player, tick)
       ?? attends(ctx, law, tick, npc, to => go(env, registry, member.plan, npc, state, standingOn(to), law.chase.walkPermille, to), () => state.misses >= 3, () => { Object.assign(state, { via: -1, path: [], goal: '', waitTick: 0n, misses: 0 }); })
       ?? patrol(env, law, registry, member.plan, npc, state, member.duty, () => visitTaken(registry, law, member, crew));
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
@@ -718,7 +755,7 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
     else {
       if (tick >= row.dueTick) {
         // No answer is an answer too: they sit. In a fight, on a ferry, on a horse or in a scene the guard waits beside them until it is over.
-        if (services.mayBeLed(ctx, one.identity)) { settle(ctx, services, registry, law, one, row, 'sit'); free(); }
+        if (services.mayBeLed(ctx, one.identity)) { settle(ctx, services, registry, law, one, row, 'sit'); }
       }
       return standing('watching', facingOf(npc, one));
     }
@@ -733,12 +770,17 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
       const known = deedsOf(ctx, one.identity), guest = services.areas.guest(ctx, one.identity).newcomer === true;
       if (guest || isFirstStay(known) || owedDeeds(ctx, one.identity).length === 0) {
         // The first time that somebody would not leave they are seen to the door, and that is all. Whoever is new in the game never meets more than that.
-        const led = isLedOut(ctx, one.identity);
+        const led = isLedOut(ctx, one.identity) || guest;
+        if (led && !services.mayBeLed(ctx, one.identity)) return standing('watching', facingOf(npc, one));
         if (known.length > 0) returnAll(ctx, one.identity);
         if (guest) forgetDeeds(ctx, one.identity); else waive(ctx, known);
         if (!led) keepName(ctx, one.identity, warnedName(law, nameOf(ctx, one.identity), now));
-        ctx.db.town_sought.identity.delete(one.identity); ctx.db.town_hand.identity.delete(one.identity); say(ctx, law, npc, led ? 'leadOut' : 'moveOn', tick); free();
-        leadOut(ctx, services, registry, one, led);
+        ctx.db.town_sought.identity.delete(one.identity); ctx.db.town_hand.identity.delete(one.identity); say(ctx, law, npc, led && !guest ? 'leadOut' : 'moveOn', tick); free();
+        const door = led ? wayOut(ctx, registry, one) : null;
+        if (door !== null) {
+          escort(ctx, services, one, door, npc.id);
+          return { ...standing('watching'), deck: false, ...door };
+        }
       } else {
         // A summons ends whichever shop or conversation was open. The charge itself stays on the private law view.
         ctx.db.active_dialogue.identity.delete(one.identity);

@@ -7,7 +7,7 @@ import { WorldInteractionRegistry } from './world-interactions.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
 const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, inHand: 'empty', itemName: kind => kind.replaceAll('_', ' '), ...more });
-const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
+const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n, ledAtMicros: 0n, ledToCell: false, ledBy: 0n, cellOpen: false, releaseMicros: 0n,
   warnedUntil: 0n, dearerUntil: 0n, day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, knownWhen: [], knownKinds: [], knownWhat: [], knownOwed: [], knownUntil: [], ...more });
 /** What the guards know of: the deed, what it was about, and what is gone since. */
 const knows = (...deeds: readonly (readonly [string, string, number])[]): Partial<TownRecord> => ({ knownKinds: deeds.map(([kind]) => kind), knownWhat: deeds.map(([, what]) => what), knownOwed: deeds.map(([, , owed]) => owed), knownUntil: deeds.map(() => MICROS + 1n) });
@@ -109,6 +109,28 @@ describe('a guard', () => {
   });
   it('says that a guard was called, unless the sign of the place says it already', () => {
     for (const signed of [false, true]) { const it = screen(record(), signed); it.client.update(view(), [], null); it.set(record({ soughtStage: 'sought' })); it.client.update(view(), [], null); expect(it.sound).toHaveBeenCalledWith('seen'); expect(it.tell).toHaveBeenCalledTimes(signed ? 0 : 1); }
+  });
+  it('speaks after the fade once, then releases without asking the player to settle again', () => {
+    const sitting = record({ soughtStage: 'sitting', ledAtMicros: MICROS, ledBy: EAST, ledToCell: true, releaseMicros: MICROS + 60_000_000n });
+    const it = screen(sitting);
+    it.client.update(view(), [], null); expect(it.client.talk).toBeNull();
+    const awake = view({ micros: MICROS + 4_000_000n });
+    it.client.update(awake, [], null);
+    expect(it.client.talk?.talk.nodeId).toBe('watch:cell');
+    it.client.answer('watch:done'); it.client.update(awake, [], null); expect(it.client.talk).toBeNull();
+    it.set({ ...sitting, soughtStage: '' }); it.client.update(view({ micros: MICROS + 60_000_000n }), [], null);
+    expect(it.client.talk?.talk.nodeId).toBe('watch:release');
+    it.client.dismiss(); expect(it.calls.settle).not.toHaveBeenCalled();
+  });
+  it('offers the door only to its prisoner and counts real seconds remaining', () => {
+    const cell = law.settle.cell!, here = view({ spaceId: registry.spaces.get(law.settle.room.space!)!.spaceId });
+    const player = { low: true, position: { x: cell.x * 16, y: (cell.y - 14) * 16 } };
+    const it = screen(record({ soughtStage: 'sitting', releaseMicros: MICROS + 88_000_000n }));
+    expect(it.client.sitting(here)).toBe('In the cell. 1 minute and 28 seconds left');
+    expect(it.client.sitting(here, '[E] Pick the lock')).toBe('[E] Pick the lock · 1:28 left');
+    expect(screen().client.interactions(here, player, [])).toEqual([]);
+    it.client.interactions({ ...here, carries: () => 1 }, player, [])[0]!.activate();
+    expect(it.calls.begin).toHaveBeenCalledWith('cell_door');
   });
   it('lets the player know how long they still sit', () => { expect(screen(record({ soughtStage: 'sitting', soughtDueTick: 700n })).client.sitting(view())).toBe('Watch room. 30 seconds left'); expect(screen().client.sitting(view())).toBeNull(); });
 });

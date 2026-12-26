@@ -105,6 +105,7 @@ import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTra
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
 import { town_heard } from './town-hearing.js';
+import { door_thread } from './door-threads.js';
 import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
@@ -4183,7 +4184,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack, quiet_work, quiet_rest, quiet_dart, quiet_source,
-  trespass, area_welcome, area_pursuit, town_heard, night_guest, known_crime, town_deed,
+  trespass, area_welcome, area_pursuit, town_heard, door_thread, night_guest, known_crime, town_deed,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -33435,7 +33436,7 @@ const townServices: TownServices = {
   },
   mayBeLed: (ctx, identity) => {
     const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-    if (mountedNpcFor(ctx, identity) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
+    if (mountedNpcFor(ctx, identity) !== null || pullsCart(ctx.db, identity, null) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
     try { requireCombatActionReady(ctx, identity, tick); return true; } catch { return false; }
   },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),

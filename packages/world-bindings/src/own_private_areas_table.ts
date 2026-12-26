@@ -21,4 +21,5 @@ export default __t.row({
   sinceTick: __t.u64().name("since_tick"),
   dueTick: __t.u64().name("due_tick"),
   seenBy: __t.u64().name("seen_by"),
+  thread: __t.string(),
 });

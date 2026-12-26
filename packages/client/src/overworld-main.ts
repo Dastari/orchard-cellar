@@ -175,7 +175,7 @@ import { enqueueGameplayResources, resourceListSelector } from './gameplay-paint
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
-import { SAY_NOTHING, SceneStage } from './scene-stage.js';
+import { escortScreen, SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { OwnFollowers } from './own-followers.js';
 import { drawOwnGlints, drawOwnThing, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
@@ -2012,7 +2012,14 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   if (own?.kind === 'thing') { drawOwnThing(context, own, latestSnapshot.content, art, objectPresentations, rect); return; }
   if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = network.npcRow(npcId);
-  if (npc === undefined) return;
+  if (npc === undefined) {
+    // An escort may already be on patrol again when the last words are spoken.
+    if (townLaw.talk?.npcId === npcId) {
+      const speaker = runtimeNpcDefinition(latestSnapshot.content.registry, { id: npcId, kind: '' });
+      drawResidentPortrait(context, npcLook(speaker, 'standing'), rect);
+    }
+    return;
+  }
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
   if (drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
   drawNpcPortrait(context, art, {
@@ -6958,6 +6965,18 @@ function renderFrame(alpha = 1): void {
   const renderedLocal = renderedLocalBase === null ? null : presentationCorrection.apply(renderedLocalBase, alpha);
   const localAuthority = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
   readClocks(snapshot);
+  const law = snapshot.connected ? network.ownTownLaw() : undefined;
+  const escort = law?.ledAtMicros ? escortScreen(law.ledAtMicros, law.ledToCell, BigInt(Date.now()) * 1_000n) : null;
+  // The move is already complete on the server. Fade the last world pass out before drawing the destination.
+  if (worldArtSettled && !snapshot.ownScene && escort?.cover && !escort.cover.leaves && escort.cover.level < 1) {
+    sceneStage.update(null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: true, escort });
+    renderer.compositeWorld();
+    const context = renderer.beginUi(1), { width, height } = context.canvas;
+    const screen = sceneStage.screenState(width, height, (x, y) => ({ x, y }));
+    if (screen) sceneScreenPainter.draw(context, { x: 0, y: 0, width, height }, 1, screen);
+    renderer.endUi();
+    return;
+  }
   const loadingStage = currentWorldLoadingStage();
   setLoadingScreenStage(loadingStage);
   if (loadingStage.ready !== true || !network.gameplayReady) {
@@ -7113,7 +7132,7 @@ function renderFrame(alpha = 1): void {
   const viewportHeight = frame.layout.height / scale;
   const worldPixels = activeSpaceDefinition.sizeTiles * 16;
   const calmMotion = reducedMotionPreference.matches || readReducedMotion() || readReducedFlashes();
-  sceneStage.update(snapshot.connected ? snapshot.ownScene : null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: calmMotion });
+  sceneStage.update(snapshot.connected ? snapshot.ownScene : null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: calmMotion, escort });
   const sceneCam = far === null && !lightingPreview ? sceneStage.camera(localX, projectedLocalY, (x, y) => terrainProjectedElevationAtFoot(ownGround(terrain), x, y)) : null;
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const greatFoe = bossHud.shown === null || calmMotion || sceneCam !== null || far !== null ? undefined : snapshot.npcs.get(bossHud.shown);
@@ -7319,7 +7338,8 @@ function renderFrame(alpha = 1): void {
   } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
-  const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
+  const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0,
+    openCell: law?.cellOpen ? townLaw.cellDoor(townView(snapshot)) : null };
   ({ farmGround } = enqueueGameplayDecorations(painterContext));
   farmMiniatures.work();
   enqueueGameplayResources({ ...painterContext, farmGround });
@@ -7916,7 +7936,7 @@ function renderFrame(alpha = 1): void {
   }
   const sceneWords = sceneStage.words();
   if (sceneWords !== null) {
-    drawSceneWords(uiContext, kitArt.pixel, canvasUiWidth, canvasUiHeight, sceneWords.body, sceneWords.level, sceneWords.on);
+    drawSceneWords(uiContext, kitArt.pixel, canvasUiWidth, canvasUiHeight, sceneWords.body, sceneWords.level, sceneWords.on, escort ? canvasUiWidth : undefined);
   }
   sceneSkip.update(sceneStage.canSkip, uiWidth, uiHeight);
   const interaction = targetInteraction(snapshot);
@@ -8071,7 +8091,8 @@ function renderFrame(alpha = 1): void {
   const furniturePrompt = furniture === null ? null
     : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
-  const sitting = townLaw.sitting({ tick: Number(snapshot.clock?.authorityTick ?? 0n) });
+  const cellLock = interaction?.kind === 'town_lock' ? nearbyPrompt : null;
+  const sitting = townLaw.sitting(town, cellLock);
   const worldPrompt = sitting !== null ? sitting : furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : withWallHint(contextualPrompt ?? furniturePrompt, localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden && ropePrompt === null
       ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, ownClimber(), openLand, () => climbStrength(snapshot)) : null);

@@ -1,4 +1,4 @@
-import type { AreaAnswer, PrivateAreaDefinition } from './content/private-area-definition.js';
+import type { AreaAnswer, AreaThread, PrivateAreaDefinition } from './content/private-area-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { SpaceContentDefinition } from './content/world-definition.js';
 import { deckEndBetween } from './deck.js';
@@ -260,3 +260,16 @@ export function tilesWithoutWayOut({ width, height, levels = 1 }: { readonly wid
   for (let tile = 0; tile < size * levels; tile += 1) if (stands(tile) && inside(tile) && !free.has(tile)) caught.push(tile);
   return caught;
 }
+
+/** Low and still for so long beside a thread, and one sees it. */
+export const THREAD_SECONDS = 2;
+/** So many pixels away from it, at most. */
+export const THREAD_PIXELS = 24;
+/** Whether somebody stands beside it. The point is the middle of the feet, in the units of a position. */
+export function besideThread([left, top, right, bottom]: AreaThread, { x, y }: Pick<AreaSpot, 'x' | 'y'>): boolean {
+  const atX = x / FIXED_UNITS_PER_PIXEL, atY = y / FIXED_UNITS_PER_PIXEL;
+  return Math.hypot(Math.max(Math.min(left, right) - atX, 0, atX - Math.max(left, right)), Math.max(Math.min(top, bottom) - atY, 0, atY - Math.max(top, bottom))) <= THREAD_PIXELS;
+}
+/** The areas of a space that have one. */
+export const threadedAreas = (registry: ContentRegistry, spaceId: number): readonly (PrivateAreaDefinition & { readonly thread: AreaThread })[] =>
+  (indexOf(registry).spaces.get(spaceId) ?? []).flatMap(({ area }) => area.thread === undefined ? [] : [{ ...area, thread: area.thread }]);

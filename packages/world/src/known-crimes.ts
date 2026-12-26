@@ -8,6 +8,7 @@ export const known_crime = table({ name: 'known_crime', indexes: [{ accessor: 'b
   id: t.u64().primaryKey().autoInc(), identity: t.identity(), /** The law of the place that knows it. */ place: t.string(), kind: t.string(), /** The thing, lock or private area, or nothing. */ what: t.string(),
   /** What was taken and is gone since. */ owedBronze: t.u32(), seenBy: t.u64(), /** Real time in microseconds. */ untilMicros: t.u64(), /** Shown the door for it, without a price. */ waived: t.bool(),
   /** Calendar tick plus one. Zero means that the old book has no date. */ when: t.u64().default(0n),
+  /** Held aside until release, restored only on a breakout. */ serving: t.bool().default(false),
 });
 /** Something was done outside a tick, and nobody has been asked yet who saw it. */
 export const town_deed = table({ name: 'town_deed' }, {
@@ -23,7 +24,7 @@ export function deedsOf(ctx: Context, identity: Identity): readonly Deed[] {
   for (const old of all) if (!kept.includes(old)) ctx.db.known_crime.id.delete(old.id);
   return kept;
 }
-export const owedDeeds = (ctx: Context, identity: Identity): readonly Deed[] => openDeeds([...ctx.db.known_crime.by_identity.filter(identity)], nowOf(ctx));
+export const owedDeeds = (ctx: Context, identity: Identity): readonly Deed[] => openDeeds([...ctx.db.known_crime.by_identity.filter(identity)].filter(deed => !deed.serving), nowOf(ctx));
 
 /**
  * Somebody saw it, so from now on it is known. `seenBy` is who saw it: 0 is nobody, and then nothing has happened.
@@ -36,7 +37,7 @@ export function knowCrime(ctx: Context, services: Pick<TownServices, 'registry' 
   // To stay somewhere is one deed, however often they are told meanwhile.
   const stays = kind === 'would_not_leave' ? known.find(deed => deed.kind === kind && deed.what === what && !deed.waived) : undefined;
   if (stays !== undefined) ctx.db.known_crime.id.update({ ...stays, untilMicros });
-  else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false, when: services.calendarTick(ctx) + 1n });
+  else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false, serving: false, when: services.calendarTick(ctx) + 1n });
 }
 /**
  * They have done it, and the next steps of the town ask whether anybody saw it. It is for a blow or a dart, which comes from a call and not from a tick.
@@ -52,3 +53,19 @@ export function isGone(ctx: Context, identity: Identity, good: TownGood, worth: 
 }
 export function waive(ctx: Context, deeds: readonly Deed[]): void { for (const deed of deeds) ctx.db.known_crime.id.update({ ...deed, waived: true }); }
 export function forgetDeeds(ctx: Context, identity: Identity): void { for (const { id } of [...ctx.db.known_crime.by_identity.filter(identity)]) ctx.db.known_crime.id.delete(id); }
+
+/** Set restitution against the money paid first. It is never charged a second time. */
+export function beginSentence(ctx: Context, identity: Identity, paid: number): void {
+  for (const deed of deedsOf(ctx, identity)) {
+    if (deed.waived) { ctx.db.known_crime.id.delete(deed.id); continue; }
+    const madeGood = Math.min(paid, deed.owedBronze);
+    paid -= madeGood;
+    ctx.db.known_crime.id.update({ ...deed, serving: true, owedBronze: deed.owedBronze - madeGood });
+  }
+}
+export function endSentence(ctx: Context, identity: Identity, escaped: boolean): void {
+  for (const deed of deedsOf(ctx, identity)) if (deed.serving) {
+    if (escaped) ctx.db.known_crime.id.update({ ...deed, serving: false });
+    else ctx.db.known_crime.id.delete(deed.id);
+  }
+}

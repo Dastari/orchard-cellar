@@ -4,7 +4,7 @@ import { deckParts } from './decks.js';
 import type { WorldReducerContext as Context } from './index.js';
 import { belongs } from './private-areas.js';
 import { present, type Site } from './resident-route.js';
-import { apart, awakeNear, BESIDE_TILES, facingOf, levelled, say, second, standingOn, stepTo, wayOut, type TownServices, type TownTick } from './town-law.js';
+import { apart, awakeNear, BESIDE_TILES, escort, facingOf, levelled, say, second, standingOn, stepTo, wayOut, type TownServices, type TownTick } from './town-law.js';
 import { chunkAt } from './world-rules.js';
 
 /**
@@ -85,10 +85,11 @@ function goesAfter(ctx: Context, services: TownServices, law: TownLawDefinition,
       return standing(npc, facingOf(npc, one));
     }
     if (tick - state.besideTick < second(chase.holdTenths / 10)) return standing(npc, facingOf(npc, one));
+    if (!services.mayBeLed(ctx, one.identity)) return standing(npc, facingOf(npc, one));
     // They are seen to the door, and that is all.
     say(ctx, law, npc, 'leadOut', tick);
     const door = wayOut(ctx, registry, one), facing = facingOf(npc, one);
-    if (door !== null) services.teleport(ctx, one, door.spaceId, door.x, door.y);
+    if (door !== null) escort(ctx, services, one, door, npc.id);
     // Nothing is remembered of it.
     ctx.db.trespass.identity.delete(one.identity);
     turnBack(state, tick); return standing(npc, facing);

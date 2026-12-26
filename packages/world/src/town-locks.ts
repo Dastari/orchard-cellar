@@ -1,9 +1,9 @@
 import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
-import { easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
+import { CELL_DOOR, easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
 import { makeNoiseOf } from './noises.js';
 import { knowCrime } from './known-crimes.js';
-import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
+import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, sentenceOver, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -88,6 +88,13 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
   const lock = townLock(law, id), work = ctx.db.town_lock.identity.find(identity);
   if (work !== null) keep(ctx, { ...work, lock: '', pin: 0 });
   ctx.db.town_hand.identity.delete(identity);
+  if (id === CELL_DOOR) {
+    const sentence = ctx.db.town_sought.identity.find(identity);
+    if (sentence?.stage !== 'sitting' || done?.how !== 'picked' || sentenceOver(ctx, sentence)) return;
+    // Give the gate time to open. The town checks for witnesses on the step that takes them out.
+    ctx.db.town_sought.identity.update({ ...sentence, leaveTick: tickOf(ctx) + second(2) });
+    return;
+  }
   forgetOldDays(ctx, identity);
   putUnderCoat(ctx, identity, id, '', false);
   if (done !== undefined && lock !== null && !wildChest(lock)) knowCrime(ctx, services, identity, `${done.how}_${lock.lock}`, done.seenBy, id);

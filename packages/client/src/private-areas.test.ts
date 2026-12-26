@@ -18,7 +18,7 @@ const drawnOn = (areas: PrivateAreas, where: AreaView) => {
   const found: { readonly kind: string; readonly tie: string; readonly x: number; readonly y: number; readonly up: boolean }[] = [], scene: AreaScene = { context: {} as CanvasRenderingContext2D, cameraX: 0, cameraY: 0, scale: 2, inSight: () => true, lift: () => 0, enqueue: (kind, x, y, { tie }, up) => { found.push({ kind, tie: String(tie), x, y, up }); } };
   areas.enqueue(where, [], scene); return found;
 };
-const record = (more: Partial<PrivateAreasRecord> = {}): PrivateAreasRecord => ({ everywhere: false, newcomer: false, welcome: [], blocked: [], gentle: [], area: '', stage: '', sinceTick: 0n, dueTick: 0n, seenBy: 0n, ...more });
+const record = (more: Partial<PrivateAreasRecord> = {}): PrivateAreasRecord => ({ everywhere: false, newcomer: false, welcome: [], blocked: [], gentle: [], area: '', stage: '', sinceTick: 0n, dueTick: 0n, seenBy: 0n, thread: '', ...more });
 function screen(first: PrivateAreasRecord | undefined = record()) {
   let own: PrivateAreasRecord | undefined = first; const eye = vi.fn((seen: boolean) => ({ seen }) as unknown as LoadedAsset);
   return { areas: new PrivateAreas({ own: () => own, eye, person: id => id === 7n ? 'Tavi' : undefined }), set: (next: PrivateAreasRecord | undefined) => { own = next; } };
@@ -50,6 +50,18 @@ describe('before one steps in', () => {
     const boards = (from: number, hour: number): readonly string[] => { const ties: string[] = []; screen().areas.enqueue(view({ spaceId: from, hour, position: at(0, 0) }), [{ fromSpace: from, toSpace: space, fromTileX: 5, fromTileY: 6 }],
       { context: {} as CanvasRenderingContext2D, cameraX: 0, cameraY: 0, scale: 2, inSight: () => true, lift: () => 0, enqueue: (kind, _x, _y, { tie }) => { if (kind === 'wall') ties.push(String(tie)); } }); return ties; };
     expect(boards(0, NIGHT)).toEqual(['private-board:5:6']); expect(boards(0, DAY)).toEqual([]); expect(boards(space, NIGHT)).toEqual([]);
+  });
+});
+
+describe('a thread in the door frame', () => {
+  const rooms = [...registry.privateAreas.values()].find(({ open, places }) => open.length === 0 && places.some(place => 'space' in place && place.space === shopPlace.space))!, back = { ...rooms, places: rooms.places.slice(0, 1) };
+  const thread = [Math.round(line.left), Math.round(line.top), Math.round(line.right), Math.round(line.bottom)] as const;
+  const strung: ContentRegistry = { ...registry, privateAreas: new Map([...registry.privateAreas].map(([id, area]) => [id, id === back.id ? { ...back, thread } : area])) };
+  const look = (own: PrivateAreasRecord, far = 10, where: Partial<AreaView> = {}) => { const { areas } = screen(own), place = view({ registry: strung, position: beside(far * outward), ...where }); return { words: areas.line(place)?.words, thread: drawnOn(areas, place).filter(({ tie }) => tie === 'door-thread').length }; };
+  it('is not there at all for whoever has not found it', () => { expect(look(record()).words).not.toContain('thread'); expect(look(record()).thread).toBe(0); });
+  it('is drawn and named for whoever has, in that house only', () => {
+    expect(look(record({ thread: back.id }))).toEqual({ words: 'A thread in the door frame. Step over it low', thread: 1 });
+    expect(look(record({ thread: back.id }), 10, { spaceId: 0 }).thread).toBe(0); expect(look(record({ thread: back.id }), 60).words).toBeUndefined();
   });
 });
 

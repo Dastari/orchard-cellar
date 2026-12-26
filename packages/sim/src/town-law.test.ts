@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
+  CELL_DOOR, townLock, ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
   parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
@@ -200,7 +200,7 @@ describe('the row of the law', () => {
     const out = { tileX: 160, tileY: 405 };
     const older = { ...law, crimes: undefined, noise: undefined, picking: { ...law.picking, slipTenths: 40 }, settle: { backPermille: 100, payPermille: 2_000, pursePermille: 250, sitSeconds: 120, room: law.settle.room, out },
       memory: { ...law.memory, settledMinutes: 60, soughtMinutes: 120 } };
-    expect(parseTownLawDefinition(JSON.stringify(older))).toEqual({ ...law, settle: { ...law.settle, out } });
+    expect(parseTownLawDefinition(JSON.stringify(older))).toEqual({ ...law, settle: { bronzeAMinute: law.settle.bronzeAMinute, mostSeconds: law.settle.mostSeconds, room: law.settle.room, out } });
     expect(() => parseTownLawDefinition({ ...older, memory: law.memory })).toThrow('memory.settledMinutes');
     expect(() => parseTownLawDefinition({ ...law, crimes: undefined })).toThrow('crimes');
   });
@@ -213,4 +213,17 @@ describe('the row of the law', () => {
     expect(() => parseTownLawDefinition({ ...older, trespass: law.trespass })).toThrow('words.closing');
     expect(() => parseTownLawDefinition({ ...older, words: { ...law.words, wonder: undefined } })).toThrow('words.wonder');
   });
+});
+
+it('keeps the guard entrance and beds outside the bars, with the lock in reach from inside', () => {
+  const room = registry.spaces.get(law.settle.room.space!)!, ground = roomPlanCollisionForSpace(registry, room.spaceId)!;
+  const at = ({ tileX, tileY }: { tileX: number; tileY: number }) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET });
+  const inside = at(law.settle.cell!), door = townLock(law, CELL_DOOR)!;
+  expect(door.lock).toBe('brass'); expect(reachesGood(inside, door)).toBe(true);
+  expect(positionCollides(inside, ground)).toBe(false);
+  for (const spot of [law.settle.room, ...law.guards.map(guard => guard.rest)]) {
+    expect(at(spot).y).toBeGreaterThan(door.y * 16);
+    expect(positionCollides(at(spot), ground)).toBe(false);
+  }
+  for (let x = 0; x < room.sizeTiles * 16; x += 1) expect(positionCollides({ x: x * 16, y: (door.y - 2) * 16 + PLAYER_HITBOX_FOOT_OFFSET }, ground)).toBe(true);
 });

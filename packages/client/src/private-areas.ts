@@ -1,8 +1,8 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { answerTo, areaNotice, areaOpensTo, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
-  type AreaEdge, type CollisionMap, type ContentRegistry, type LandAreaEdge, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
+import { answerTo, areaNotice, areaOpensTo, besideThread, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
+  type AreaEdge, type AreaThread, type CollisionMap, type ContentRegistry, type LandAreaEdge, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
-import { paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, type UiPrivateKind, type UiPrivateNoteModel, type UiPrivateSignModel } from '@orchard/ui/game';
+import { paintDoorThread, paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, type UiPrivateKind, type UiPrivateNoteModel, type UiPrivateSignModel } from '@orchard/ui/game';
 import type { PrivateAreasView } from '@orchard/world-bindings/types';
 
 /**
@@ -73,10 +73,16 @@ export class PrivateAreas {
   line(view: AreaView): UiPrivateNoteModel | null {
     if (view.position === null) return null;
     const inside = this.inside(view); if (inside !== undefined ? this.kind(inside) === 'attacked' : this.host.own()?.area) return null;
-    const { x, y } = feet(view.position), near = this.lines(view).filter(({ area }) => inside === undefined || this.kind(area) === 'attacked').map(line => ({ line, far: away(line, x, y) })).filter(({ far }) => far <= READ).sort((a, b) => a.far - b.far)[0];
+    const { x, y } = feet(view.position), thread = this.thread(view); if (thread !== null && inside === undefined && besideThread(thread, { x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL })) return { kind: 'asked', words: 'A thread in the door frame. Step over it low' };
+    const near = this.lines(view).filter(({ area }) => inside === undefined || this.kind(area) === 'attacked').map(line => ({ line, far: away(line, x, y) })).filter(({ far }) => far <= READ).sort((a, b) => a.far - b.far)[0];
     if (near === undefined) return null;
     const { area } = near.line, kind = this.kind(area), opens = this.opens(area, view.hour);
     return { kind, words: kind === 'attacked' ? `${ATTACKED}: ${area.name}` : opens === null ? titleOf(area, opens) : `${area.name[0]!.toUpperCase()}${area.name.slice(1)}: closed, opens at ${opens}` };
+  }
+  /** A thread one has found, in this room. */
+  private thread({ registry, spaceId }: AreaView): AreaThread | null {
+    const id = this.host.own()?.thread, area = id ? registry.privateAreas.get(id as PrivateAreaDefinition['id']) : undefined, place = area?.places[0];
+    return area?.thread !== undefined && place !== undefined && 'space' in place && registry.spaces.get(place.space)?.spaceId === spaceId ? area.thread : null;
   }
   /** The sign while the world counts one as inside. */
   sign(view: AreaView): UiPrivateSignModel | null {
@@ -116,7 +122,11 @@ export class PrivateAreas {
       scene.enqueue('wall', x, y + 1, { tie: `private-board:${door.fromTileX}:${door.fromTileY}`, draw: () => { paintPrivateBoard(context, foot.x - PRIVATE_BOARD.width / 2 * scale, foot.y - (PRIVATE_BOARD.height + 4) * scale, scale, note.kind); } }, up);
     }
     if (view.position === null) return;
-    const own = feet(view.position);
+    const own = feet(view.position), thread = this.thread(view);
+    if (thread !== null) {
+      const [left, top, right, bottom] = thread, x = (left + right) / 2, y = Math.max(top, bottom), from = at(left, top, x, y, false), to = at(right, bottom, x, y, false);
+      scene.enqueue('floor', x, y, { tie: 'door-thread', draw: () => paintDoorThread(context, from, to, scale) }, false);
+    }
     for (const [index, line] of this.lines(view).entries()) {
       const far = away(line, own.x, own.y); if (far >= SHOWN) continue;
       const strength = Math.min(1, (SHOWN - far) / (SHOWN - WHOLE)), { up, side } = line, kind = this.kind(line.area), along = line.top === line.bottom, middle = (line.top + line.bottom) / 2;
