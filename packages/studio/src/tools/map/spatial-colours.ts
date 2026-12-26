@@ -40,6 +40,11 @@ export const PAINT_MARKS = Object.freeze({
   good: Object.freeze({ fill: 'rgba(90, 210, 90, 0.26)', line: '#9be05c', shade: '#0e2c16' }),
   bad: Object.freeze({ fill: 'rgba(240, 70, 70, 0.32)', line: '#ff7a70', shade: '#3c0c14' }),
 });
+/** The wash on the tiles of a private area, in the colour of its line. The line itself is the one of the game. */
+export const PRIVATE_LINE_COLOURS = Object.freeze({
+  yellow: Object.freeze({ fill: 'rgba(242, 189, 60, 0.24)', line: '#f2bd3c', shade: '#3c200a' }),
+  red: Object.freeze({ fill: 'rgba(216, 67, 74, 0.28)', line: '#e2484c', shade: '#3c0c14' }),
+});
 
 /** Where one can walk: the ground a thing stands on (red), free ground where something covers whoever stands there (blue, dark where
  * nothing of them is left to see), and ground under something (green). Red, green, blue and strength. */

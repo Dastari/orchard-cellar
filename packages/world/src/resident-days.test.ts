@@ -40,6 +40,25 @@ describe('hours of a person\'s own', () => {
   });
 });
 
+describe('the work at the village saw (BUG-263)', () => {
+  const saw = planOf(registry, 'npc:furnisher_father'), post = site(0, 148, 393);
+  /** What the world writes of them after a few seconds at one hour, from where they stood. The saw and its shaft run by this word alone. */
+  const spend = (hour: number, from: ReturnType<typeof site>, hooks: Parameters<typeof residentStep>[10] = {}, paused = false) => {
+    let npc: Parameters<typeof residentStep>[1] = standing(saw.id, from); const state = newRoutine(saw.id), words = new Set<string>(); let away = 0;
+    for (let tick = 0; tick < 400; tick += 1) { npc = { ...npc, ...residentStep(saw, npc, state, at(hour) + tick, at(hour) + tick, paused, lookup, collision, () => true, 1, hooks) }; if (npc.wanderDirection === 'working' && !present(npc, post)) away += 1; if (tick >= 40) words.add(npc.wanderDirection); }
+    return { npc, words, away };
+  };
+  it('is done at the saw from nine to five, by the clock of the game', () => {
+    expect(saw).toMatchObject({ post, facing: 'left', start: at(9), end: at(17) });
+    for (const hour of [10, 12, 16]) { const { npc, words } = spend(hour, post); expect([...words], `${hour}:00`).toEqual(['working']); expect(present(npc, post)).toBe(true); expect(npc.facing).toBe('left'); }
+  });
+  it('is left before the shift, after it and at night, and nobody works from anywhere else', () => {
+    for (const hour of [6, 18, 23, 3]) expect(spend(hour, post).words.has('working'), `${hour}:00`).toBe(false);
+    expect(spend(23, saw.home!.position).words).toEqual(new Set(['sleep'])); expect(spend(12, saw.home!.position).away).toBe(0);
+  });
+  it('stops while somebody talks to them', () => { expect(spend(12, post, {}, true).words).toEqual(new Set(['idle'])); });
+});
+
 describe('a bed of a person\'s own', () => {
   it('lets somebody new live and work in the world, and keeps their purse out of the village', () => {
     const plan = planOf(withPeople({ ...tobit, home: { ...tobit.home, tileX: tobit.home.tileX + 1 }, day: { bed: free } }), 'npc:tobit_inkle');
@@ -47,7 +66,7 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
     // The sixteen of the village, five in the bakery and the school, five in the two cottages, three in the houses on the square, by the river and on the rope walk.
-    expect(residentRoster(registry)).toHaveLength(29);
+    expect(residentRoster(registry)).toHaveLength(30);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {
