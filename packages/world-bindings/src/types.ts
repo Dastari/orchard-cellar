@@ -890,6 +890,12 @@ export const FishingCast = __t.object("FishingCast", {
 });
 export type FishingCast = __Infer<typeof FishingCast>;
 
+export const ForestSquare = __t.object("ForestSquare", {
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type ForestSquare = __Infer<typeof ForestSquare>;
+
 export const FreightLot = __t.object("FreightLot", {
   id: __t.string(),
   ledger: __t.string(),
@@ -964,6 +970,7 @@ export const Homestead = __t.object("Homestead", {
   homeTileX: __t.u16(),
   homeTileY: __t.u16(),
   friendsWelcome: __t.bool(),
+  caveSeed: __t.u32(),
 });
 export type Homestead = __Infer<typeof Homestead>;
 
@@ -1728,6 +1735,17 @@ export type OwnFishRecords = __Infer<typeof OwnFishRecords>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnForestPaths = __t.object("OwnForestPaths", {});
+export type OwnForestPaths = __Infer<typeof OwnForestPaths>;
+
+export const OwnForestRecord = __t.object("OwnForestRecord", {
+  steps: __t.u8(),
+  get squares() {
+    return __t.array(ForestSquare);
+  },
+});
+export type OwnForestRecord = __Infer<typeof OwnForestRecord>;
+
 export const OwnFriend = __t.object("OwnFriend", {
   id: __t.u64(),
   state: __t.string(),
@@ -1906,6 +1924,7 @@ export const OwnPartyMember = __t.object("OwnPartyMember", {
   name: __t.string(),
   online: __t.bool(),
   leads: __t.bool(),
+  inForest: __t.bool(),
 });
 export type OwnPartyMember = __Infer<typeof OwnPartyMember>;
 
@@ -2284,6 +2303,14 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
 
+export const PlayerForestKnown = __t.object("PlayerForestKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type PlayerForestKnown = __Infer<typeof PlayerForestKnown>;
+
 export const PlayerFriend = __t.object("PlayerFriend", {
   id: __t.u64(),
   asker: __t.identity(),
@@ -2325,6 +2352,11 @@ export const PlayerGuild = __t.object("PlayerGuild", {
   paidUntilMicros: __t.u64(),
 });
 export type PlayerGuild = __Infer<typeof PlayerGuild>;
+
+export const PlayerInForest = __t.object("PlayerInForest", {
+  identity: __t.identity(),
+});
+export type PlayerInForest = __Infer<typeof PlayerInForest>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),

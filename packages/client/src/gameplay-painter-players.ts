@@ -65,6 +65,7 @@ type Inputs = Pick<GameplayPainterInputs,
 > & {
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
+  forestVisible?: (x: number, y: number) => boolean;
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
   /** Where a rider of a ferry, a balloon or a ship of a friend stands, or null for everybody else. */
   aboard?: (id: string) => AboardAt | null;
@@ -140,6 +141,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? bench?.footY ?? terrainContactWorldYForPlayer(footY);
+    if (!local && input.forestVisible?.(x, terrainContactY) === false) continue;
     const high = input.upper !== undefined && input.standsHigh !== undefined && aboard === null && !afloat(id)
       && input.standsHigh(xFixed, footYFixed, local ? predicted?.deck : display === null ? player.deck : display.deck);
     const { projectionAt, projectedLight, enqueueWorldDepth, drawSouthFacingReceiver } = levelOf(input, high);

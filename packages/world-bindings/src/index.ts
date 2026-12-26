@@ -466,6 +466,7 @@ import OwnFarmhandsRow from "./own_farmhands_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
+import OwnForestPathsRow from "./own_forest_paths_table";
 import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
 import OwnGuildsRow from "./own_guilds_table";
@@ -2003,6 +2004,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFishingCastRow),
+  ownForestPaths: __table({
+    name: 'own_forest_paths',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnForestPathsRow),
   ownFriends: __table({
     name: 'own_friends',
     indexes: [

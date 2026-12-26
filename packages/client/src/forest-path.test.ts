@@ -1,0 +1,94 @@
+import { expect, it } from 'vitest';
+import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import type { TerrainArray } from '@orchard/engine/terrain-sampling';
+import { WorldItemKind } from '@orchard/engine/renderer';
+import { FOREST, ForestPaths, forestAllows, forestLayers, forestMarker, mappedWood } from './forest-path.js';
+import { Exploration, SightProjection } from './exploration.js';
+import { companyGroups } from './company.js';
+import { KeyedStore } from './net/keyed-store.js';
+import type { OverworldView } from './net/overworld-connection.js';
+import type { TopsideMapRecords } from './topside-map-records.js';
+
+const terrain = {
+  width: 32, height: 32, spaceId: TOPSIDE_SPACE_ID, biomes: new Uint8Array(1024),
+  cellParts: new Map(Array.from({ length: 12 }, (_, i) => [32 * 8 + 6 + i, [{ slot: 'forest', family: 'covered' }]])),
+} as unknown as TerrainArray;
+const id = (name: string) => ({ toHexString: () => name });
+function scene() {
+  const players = new KeyedStore(), actors = new KeyedStore(), speech = new KeyedStore(), things = new KeyedStore();
+  for (const x of [5, 7, 14]) {
+    const identity = id(String(x)), row = { id: BigInt(x), identity, spaceId: TOPSIDE_SPACE_ID, x: (x + .5) * TILE_SIZE_FIXED, y: 8.5 * TILE_SIZE_FIXED };
+    players.set(String(x), row); actors.set(row.id, row); speech.set(row.id, { ...row, speaker: identity });
+    things.set(row.id, { ...row, tileX: x, tileY: 8 });
+  }
+  return { identityHex: 'me', players, npcs: actors, combatTargets: actors, projectiles: actors, worldItems: actors, worldSpeech: speech,
+    resources: things, chests: things, surfaces: things, placeables: things, ownShown: [] } as unknown as OverworldView;
+}
+
+it.each([[5, 5], [6, 7], [13, 14]])('at column %i only the visible player can supply a figure, name, lamp, shadow or speech', (x, seen) => {
+  const forest = new ForestPaths().update(terrain, 'me', x, 8, undefined, false);
+  const view = new SightProjection().project(scene(), { x, y: 8, forest });
+  expect([...view.players].map(p => p.identity.toHexString())).toEqual([String(seen)]);
+  for (const rows of [view.worldSpeech, view.npcs, view.worldItems, view.projectiles, view.chests, view.resources, view.combatTargets, view.placeables])
+    expect([...rows].map(row => row.id)).toEqual([BigInt(seen)]);
+  expect(forestAllows(forest, 7, 8)).toBe(seen === 7);
+});
+
+it('never marks covered ore, people, animals or entrances, and hides outside markers while inside', () => {
+  const paths = new ForestPaths(), outside = paths.update(terrain, 'me', 5, 8, undefined, false);
+  const inside = paths.update(terrain, 'me', 8, 8, undefined, false);
+  expect(forestMarker(outside, 5, 8)).toBe(true);
+  expect(forestMarker(outside, 8, 8)).toBe(false);
+  expect(forestMarker(inside, 8, 8)).toBe(false);
+  expect(forestMarker(inside, 5, 8)).toBe(false);
+});
+
+it('uses forest on the small map and field chart and stores no trace of the route', () => {
+  const paths = new ForestPaths(), memory = new Exploration(32, 32);
+  const records = { objects: [], landmarks: [], prefabs: [] } as unknown as TopsideMapRecords;
+  const observe = (x: number) => memory.observe({ x, y: 8, forest: paths.update(terrain, 'me', x, 8, undefined, false) }, terrain, records, new KeyedStore());
+  observe(5);
+  expect(mappedWood(terrain, 6, 8)).toBe(true);
+  expect(memory.cells[8 * 32 + 6]).toBe(1 + FOREST);
+  const before = memory.page(0);
+  observe(9);
+  expect(memory.page(0)).toEqual(before);
+  const restored = new Exploration(32, 32);
+  restored.restore(0, before);
+  expect(restored.cells[8 * 32 + 6]).toBe(1 + FOREST);
+});
+
+it('reuses a stationary opening across acknowledgements and puts people above the closed picture', () => {
+  const paths = new ForestPaths(), first = paths.update(terrain, 'me', 6, 8, { steps: 3, squares: [] }, false);
+  const ack = { steps: 3, squares: [{ square: 0, bits: new Uint8Array(32).fill(255) }] };
+  expect(paths.update(terrain, 'me', 6, 8, ack, false)).toBe(first);
+  expect(paths.update(terrain, 'me', 7, 8, ack, false)?.open.size).toBe(7);
+  const tree = { tie: 'wood', footY: 80, draw() {} }, actor = { ...tree, kind: WorldItemKind.Player };
+  expect(forestLayers([actor, tree])).toEqual({ under: [tree], over: [actor] });
+});
+
+it('tells the party only that a member is in the forest', () => {
+  const party = [{ identity: id('friend'), name: 'Friend', online: true, leads: true, inForest: true }];
+  const groups = companyGroups({ me: 'me', nowTick: 0n, party, players: [], invites: [], friends: [], mostInParty: 5 });
+  expect(groups.find(group => group.id === 'party')?.rows[0]?.caption).toBe('in the forest');
+});
+
+it('changes the opening for a lamp or new sight, keeping the extra remembered steps private', () => {
+  const paths = new ForestPaths(), known = { steps: 3, squares: [{ square: 0, bits: new Uint8Array(32).fill(255) }] };
+  const fresh = { steps: 3, squares: [] };
+  const sight = (who: string, memory: typeof fresh | typeof known, dark: boolean) => paths.update(terrain, who, 6, 8, memory, dark)!;
+  expect(sight('one', known, true).open.size).toBe(6);
+  expect(sight('two', fresh, true).open.size).toBe(3);
+  expect(sight('two', fresh, false).open.size).toBe(4);
+  expect(sight('two', { ...fresh, steps: 9 }, false).open.size).toBe(10);
+  expect(sight('two', { ...fresh, steps: 9 }, true).open.size).toBe(7);
+});
+
+it('judges a speaker at the feet even when the anchor crossed the next row', () => {
+  const snapshot = scene(), forest = new ForestPaths().update(terrain, 'me', 5, 8, undefined, false);
+  for (const rows of [snapshot.players, snapshot.worldSpeech]) {
+    for (const row of rows) Object.assign(row, { y: 9 * TILE_SIZE_FIXED });
+  }
+  const shown = new SightProjection().project(snapshot, { x: 5, y: 8, forest });
+  expect([...shown.worldSpeech].map(row => row.speaker.toHexString())).toEqual(['5']);
+});

@@ -37,7 +37,7 @@ const same = sha(readFileSync(rows), JSON.stringify(state.contentRows), readFile
 interface Made { readonly step: ReleaseStep; readonly seconds: number; readonly says: readonly string[]; readonly delta: Delta }
 async function makeStep(step: ReleaseStep, documentJson: string): Promise<{ readonly made: Made; readonly documentJson: string }> {
   const folder = join(directory, 'steps', step), key = sha(same, documentJson, String(walkersLater)), kept = join(folder, 'made.json'), result = () => readFileSync(join(folder, 'candidate-map.json'), 'utf8');
-  if (existsSync(kept)) { const old = json<{ key: string; made: Made }>(kept); if (old.key === key) { console.log(`${step}: kept from before`); return { made: old.made, documentJson: result() }; } }
+  if (step !== 'hidden-forest-paths' && existsSync(kept)) { const old = json<{ key: string; made: Made }>(kept); if (old.key === key) { console.log(`${step}: kept from before`); return { made: old.made, documentJson: result() }; } }
   mkdirSync(folder, { recursive: true, mode: 0o700 }); rmSync(kept, { force: true });
   const before = parse(documentJson), started = Date.now();
   writeFileSync(join(folder, 'live-state.json'), JSON.stringify({ ...state, mapRow: { ...state.mapRow, documentJson, contentHash: mapDocumentSemanticHash(before) } }), { mode: 0o600 });

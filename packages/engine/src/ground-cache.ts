@@ -1122,7 +1122,7 @@ export class GroundChunkCache {
           continue;
         }
         if (terrainProjectionStyle(terrain) === 'interior'
-          && terrain.rogueTheme === undefined) {
+          && terrain.rogueTheme === undefined && terrain.delveGround === undefined) {
           if (!terrain.blocked[index]) {
             drawGroundAsset(context, art.caveFloorMiddle, localX, localY);
             drawCellarFloorDetails(

@@ -4,6 +4,8 @@ import type { Game as DeveloperGame } from './developer-mode.js';
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { compassMarks, HomeMemory, questGoalPlace, type CompassPlace } from './compass-marks.js';
+import { NIGHT_EYES_PERCENT } from '@orchard/sim/explorer-skills';
+import { ForestOpening, ForestPaths, forestAllows, forestColor, forestLayers, forestMarker, mappedWood } from './forest-path.js';
 import { FieldChart, mapInstruments } from './exploration-map.js';
 import { recipeAtGrid } from '@orchard/sim/recipe-ways';
 import { isSpyglass, SPYGLASS } from '@orchard/sim/spyglass';
@@ -863,6 +865,7 @@ const explorationWorld = JSON.stringify([
   import.meta.env['VITE_SPACETIMEDB_DATABASE'] ?? 'orchard-cellar-world',
 ]);
 const sightProjection = new SightProjection();
+const forestPaths = new ForestPaths(), forestOpening = new ForestOpening();
 window.addEventListener('pagehide', () => journal.flush());
 document.addEventListener('visibilitychange', () => { if (document.hidden) journal.flush(); });
 let explored: Exploration | undefined;
@@ -1854,7 +1857,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     centerTileX,
     centerTileY,
     identityHex, explored?.revision, roomsShown?.key, eyes?.key,
-    columns, rows, coastPilot, fieldMap,
+    columns, rows, coastPilot, fieldMap, !!nearSight?.forest?.open.size,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
   // A room changes under one's feet: a wall is built, a cellar is dug.
@@ -1867,11 +1870,13 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     if (cacheContext !== null) {
       const hazard = coastPilot ? coastHazards(boatCollision, centerTileX, centerTileY,
         (x, y) => ['water', 'freshwater'].includes(terrainBiomeAt(terrain, x, y))) : null;
+      const chartSight = nearSight && { ...nearSight, forest: undefined };
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = roomsShown?.mapped(x, y) === false || eyes?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = nearSight?.forest?.open.size ? forestColor : mappedWood(terrain, x, y) && chartSight && within(chartSight, x + .5, y + .5) ? forestColor
+            : roomsShown?.mapped(x, y) === false || eyes?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
@@ -1884,7 +1889,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   context.drawImage(minimapTerrainCache.canvas, rect.x + rect.width / 2 - (centerTileX - firstTileX + 0.5) * pixelsPerTile,
     rect.y + rect.height / 2 - (centerTileY - firstTileY + 0.5) * pixelsPerTile, columns * pixelsPerTile, rows * pixelsPerTile);
   const marker = (worldX: number, worldY: number, color: string, size: number): void => {
-    if (!inSight(worldX, worldY)) return;
+    if (!inSight(worldX, worldY) || !forestMarker(nearSight?.forest, worldX / 16, worldY / 16)) return;
     const x = rect.x + rect.width / 2 + (worldX / 16 - centerTileX - 0.5) * pixelsPerTile;
     const y = rect.y + rect.height / 2 + (worldY / 16 - centerTileY - 0.5) * pixelsPerTile;
     if (x < rect.x || y < rect.y || x >= rect.x + rect.width || y >= rect.y + rect.height) return;
@@ -1910,12 +1915,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       const id = player.identity.toHexString();
       if (player.spaceId !== activeSpaceDefinition.spaceId || id === identityHex
         || snapshot.profiles.get(id)?.online !== true) continue;
-      marker(player.x / FIXED_UNITS_PER_PIXEL, player.y / FIXED_UNITS_PER_PIXEL, '#64b7e8', 3);
+      marker(player.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(player.y / FIXED_UNITS_PER_PIXEL), '#64b7e8', 3);
     }
   }
   const entrances = keenSensesEntrances(
     spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
-      .filter(entrance => !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
+      .filter(entrance => forestMarker(nearSight?.forest, entrance.tileX, entrance.tileY) && !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
     explorerSkills(snapshot).keenSenses, centerTileX, centerTileY);
   for (const entrance of entrances) drawEntranceMarker(context, minimapEntrancePoint(rect, pixelsPerTile,
     entrance.tileX - centerTileX, entrance.tileY - centerTileY), entrance.leads);
@@ -2670,13 +2675,14 @@ function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPla
 }
 /** The arrows of the Pocket Compass on the round map. */
 function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
-  if (predicted === null) return [];
+  if (predicted === null || nearSight?.forest?.open.size) return [];
+  const here = { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) };
   const { registry } = snapshot.content, account = snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex);
   let farm: CompassPlace | undefined;
   for (const row of snapshot.homesteads) if (row.owner.toHexString() === account) farm = { spaceId: TOPSIDE_SPACE_ID, tileX: row.overworldTileX, tileY: row.overworldTileY };
   return compassMarks({ registry, outdoors: activeSpaceDefinition.environment === 'outdoor', home: homeMemory.at(account, farm), treasure: [...snapshot.playerCells.carried()].some(({ itemKind, quantity }) => itemKind === TREASURE_MAP && quantity > 0) ? snapshot.treasure.get('own') ?? null : null, doors: snapshot.portals,
-    here: { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) },
-    goals: quests.filter(quest => quest.pinned).flatMap(quest => { const place = questGoalNow(snapshot, quest); return place ? [place] : []; }) });
+    here, goals: quests.filter(quest => quest.pinned).flatMap(quest => { const place = questGoalNow(snapshot, quest); return place ? [place] : []; }) })
+    .filter(mark => forestMarker(nearSight?.forest, here.tileX + mark.x, here.tileY + mark.y));
 }
 
 /** A quest-authored private resource is derived from private progress rather
@@ -4990,7 +4996,8 @@ function targetGatherableResource(snapshot: OverworldView): WorldResource | null
 function targetInteractionTile(): { readonly tileX: number; readonly tileY: number } | null {
   if (predicted === null) return null;
   if (worldPointer !== null) return hoveredInteractionTile;
-  return facedInteractionTile(predicted.position.x, predicted.position.y, predicted.facing);
+  const tile = facedInteractionTile(predicted.position.x, predicted.position.y, predicted.facing);
+  return forestAllows(nearSight?.forest, tile.tileX, tile.tileY) ? tile : null;
 }
 
 function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | null {
@@ -5087,6 +5094,7 @@ function refreshHoveredInteractionTile(): void {
     terrainProjectionPixels,
     activeSpaceDefinition.sizeTiles,
   );
+  if (hoveredInteractionTile && !forestAllows(nearSight?.forest, hoveredInteractionTile.tileX, hoveredInteractionTile.tileY)) hoveredInteractionTile = null;
 }
 
 function placementTileBlocked(
@@ -5110,6 +5118,7 @@ function placementTileBlocked(
   });
   const cells = footprintReference === undefined ? [tile]
     : runtimeObjectFootprintTiles(snapshot.content.registry, { ...footprintReference, ...tile }, 'placement');
+  if (cells.some(cell => !forestAllows(nearSight?.forest, cell.tileX, cell.tileY))) return true;
   const farm = farmSpaceNow();
   return cells.length === 0 || cells.some(cell => worldPlacementTileIsBlocked(worldCollision, cell, players))
     || (farm !== null && farmUseRefusal(farm, cells, 'build') !== null);
@@ -5954,7 +5963,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   for (const player of snapshot.players) {
     const id = player.identity.toHexString();
     // In a scene nobody else is there to trade with.
-    if (sceneStage.playing || id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
+    if (!forestAllows(nearSight?.forest, player.x / TILE_SIZE_FIXED, terrainContactWorldYForPlayer(player.y / FIXED_UNITS_PER_PIXEL) / 16)
+      || sceneStage.playing || id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
       || snapshot.profiles.get(id)?.online !== true) continue;
     const dx = player.x - predicted.position.x;
     const dy = player.y - predicted.position.y;
@@ -7079,7 +7089,7 @@ function renderFrame(alpha = 1): void {
   const ownX = (cameraJump?.x ?? standing?.x ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
   const ownY = (cameraJump?.footY ?? standing?.y ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
   // Through a spyglass the whole picture is of a place far away: everything below that draws goes by this point.
-  const far = spyglass.frame({ x: ownX, y: ownY, outside: hasPublishedGround(activeSpaceDefinition),
+  const far = spyglass.frame({ x: ownX, y: ownY, outside: hasPublishedGround(activeSpaceDefinition) && !nearSight?.forest?.open.size,
     worldSizeTiles: activeSpaceDefinition.sizeTiles, now: performance.now(), calm: reducedMotionPreference.matches });
   const localX = far?.x ?? ownX, localY = far?.y ?? ownY;
   const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
@@ -7106,8 +7116,16 @@ function renderFrame(alpha = 1): void {
     doors: shutDoors.of(snapshot, activeSpaceDefinition.spaceId), dark: roomsShown, remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
   const roomsInSight = eyes?.rooms ?? roomsShown;
   nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : roomsInSight && { x: 0, y: 0, rooms: roomsInSight };
+  const forestX = Math.floor(ownX / 16), forestY = Math.floor(ownContactY / 16);
+  const night = island && mappedWood(terrain, forestX, forestY) && (lightingPreview
+    ? lightingPreview.clockHours < 6 || lightingPreview.clockHours >= 19
+    : streetlampState('{}', dayLook.skyTick(snapshotTimingClocks(snapshot))).lit);
+  const lamp = night ? equippedLightRow(snapshot) : null;
+  const forest = forestPaths.update(island ? terrain : undefined, snapshot.identityHex, forestX, forestY,
+    snapshot.forest, night && !(lamp && lamp.lit !== false) && !lightPreviewKind);
+  if (nearSight) nearSight.forest = forest;
   // Two tiles more than the round, for what is wider than its feet.
-  sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
+  sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), forest, radius: SPYGLASS.radius + 2 };
   explored = undefined;
   if (roomsInSight && sight) snapshot = sightProjection.project(snapshot, sight, eyes ? { x: 0, y: 0, rooms: eyes.still } : sight);
   else if (sight) {
@@ -7322,10 +7340,12 @@ function renderFrame(alpha = 1): void {
   const farmPlots = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? farmPlotTargets(snapshot.homesteads) : [];
   const clearStandTiles = clearStandTilesFor(terrain, debugEntitiesHidden ? [] : industry.occupiedTiles());
   // Whoever walks is judged by the ground for walkers; nobody afloat is asked for.
+  // Use the existing sky lift in every lighting mode. Even the last open tile gets at least one third light.
+  const pathLight = forest?.open.size && night ? Math.ceil(100 / (3 * NIGHT_EYES_PERCENT)) : 0;
   const painterInput = {
     decks: deckView(terrain, worldCollision.decks), localOnDeck: far === null && predicted?.deck === true,
     standsHigh: (x: number, y: number, deck: boolean | undefined) => standsUp({ x, y }, deck, worldCollision),
-    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness, clearStandTiles,
+    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: Math.max(pathLight, explorerSkills(snapshot).nightEyes), brightness: sceneStage.brightness, clearStandTiles,
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView: far !== null,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,
@@ -7417,7 +7437,7 @@ function renderFrame(alpha = 1): void {
       },
     });
   }
-  enqueueGameplayPlayers({ ...painterContext, inShafts: (id, mount) => mount === null ? haulers.has(id) : shafts.has(mount), passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
+  enqueueGameplayPlayers({ ...painterContext, forestVisible: (x, y) => forestAllows(forest, x / 16, y / 16), inShafts: (id, mount) => mount === null ? haulers.has(id) : shafts.has(mount), passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   enqueueFootPuffs(snapshot, terrain, painterContext, painter.renderedPlayerAnchors);
@@ -7668,15 +7688,16 @@ function renderFrame(alpha = 1): void {
   }
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);
-  openCoverRoundPlayer(sortedWorldDepthItems, { context, cameraX, cameraY, scale, now: painterSortStartedAt, localTie: `player:${snapshot.identityHex}` });
+  if (!forest?.open.size) openCoverRoundPlayer(sortedWorldDepthItems, { context, cameraX, cameraY, scale, now: painterSortStartedAt, localTie: `player:${snapshot.identityHex}` });
   if (farmPlots.length > 0) openFarmPlotCover(sortedWorldDepthItems, farmPlots.map(({ plot }) => plot), projectionAt, { x: localX, y: projectedLocalY }, { context, cameraX, cameraY, scale });
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
   const painterDrawStartedAt = performance.now();
   let painterWeatherMs = 0;
   const rainLight = !seasonalDynamic ? undefined
     : (draw: () => void): void => { withWorldReceiverLight(context, celestialPass.renderer!.frames, frameAmbient, draw); };
-  const seenItems = lineOfSight.part(sortedWorldDepthItems, context);
+  const seenItems = forestOpening.active(forest, renderStarted) ? forestLayers(sortedWorldDepthItems) : lineOfSight.part(sortedWorldDepthItems, context);
   for (const item of seenItems.under) item.draw();
+  forestOpening.draw(context, terrain, forest, cameraX, cameraY, scale, frame.layout.width, frame.layout.height, renderStarted);
   lineOfSight.draw(context, cameraX, cameraY, scale, frame.layout.width, frame.layout.height);
   renderItems += drawSortedWorldDepthQueue(
     seenItems.over,
@@ -7904,7 +7925,7 @@ function renderFrame(alpha = 1): void {
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const target = alpha <= 0 ? null : caveWhispererTarget([
       ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
-        .filter(entrance => !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
+        .filter(entrance => forestMarker(nearSight?.forest, entrance.tileX, entrance.tileY) && !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
       ...(snapshot.rogueRun?.phase === 'doors' ? [...snapshot.rogueRoomExits].map(exit => ({ tileX: exit.tileX, tileY: exit.tileY, leads: 'outside' as const })) : []),
     ], explorerSkills(snapshot).caveWhisperer, activeSpaceDefinition.environment === 'outdoor', tileX, tileY);
     if (target !== null && (target.tileX !== tileX || target.tileY !== tileY)) {

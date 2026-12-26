@@ -58,6 +58,12 @@ export const PAINT_SETS: readonly PaintSet[] = [
   water('sea', 'Sea', 'Salt water. A beach comes by itself', 'water', rect(7, 0, 9, 16)),
   ...PAVING_FAMILIES.map((family): PaintSet => ({ id: short(family.id), job: 'path', name: ({ trail: 'Trail', crag: 'Crag path', mown: 'Mown', yard: 'Earth yard', worn: 'Quay', brick: 'Brick', setts: 'Setts', deck: 'Planks' } as Readonly<Record<string, string>>)[short(family.id)] ?? family.label, noun: family.label.toLowerCase(),
     words: family.label, lay: always({ kind: 'path', family: family.id }), sample: { id: short(family.id), view: VIEW, strokes: [{ lay: { kind: 'path', family: family.id }, tiles: rect(5, 7, 11, 5) }] } })),
+  ...(['under', 'covered'] as const).map((family): PaintSet => ({
+    id: 'forest-' + family, job: 'path', name: family === 'covered' ? 'Hidden forest path' : 'Forest path',
+    noun: 'forest path', words: family === 'covered' ? 'A way hidden under the trees' : 'An open way under the trees',
+    lay: always({ kind: 'forest', family }),
+    sample: { id: 'forest-' + family, view: VIEW, strokes: [{ lay: { kind: 'ground', biome: 'forest', surface: 'grass' }, tiles: rect(0, 0, 16, 16) }] },
+  })),
   ...MADE_WAYS.map(({ id, label, words }): PaintSet => ({ id, job: 'path', name: label, noun: label.toLowerCase(), words, lay: always({ kind: 'path', family: id }), sample: { id, way: id, view: VIEW, strokes: [] } })),
   height('raise', 'Raise', 'One step up', always({ kind: 'height', change: 1 }), { kind: 'height', change: 1 }),
   height('lower', 'Lower', 'One step down', always({ kind: 'height', change: -1 }), { kind: 'height', change: -1 }, rect(6, 5, 4, 5), { x: 6, y: 4, width: 4, height: 3 }),
