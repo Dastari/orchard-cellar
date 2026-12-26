@@ -22,7 +22,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *                  (play it last: its camp stays)
  *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
  *     guardwall    the Night Guard of Willowharbour on their round over the gate of the castle and down again (TRAVEL_MAP: a map with its step; takes some minutes)
- *     guardrounds  both guards for one whole cycle: every house of the castle, the wall over the sea, and never both inside at once (the same map; GUARD_MINUTES, 24)
+ *     guardrounds  both guards for one whole cycle: every house of the castle, the wall over the sea, and never both inside at once (the same map; GUARD_MINUTES, 24; more on a busy computer)
  *     freightbridge   the freight cart of Willowharbour over the bridge to the field: a boat passes below it, and it waits for somebody who stands on the bridge
  *     brickbridge, settsbridge, greenhousebridge, fieldbridge   the bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
  *     castlewall   the walls of the castle in Willowharbour: up the stair, over the gate while somebody goes through below, down and up by rope where that is possible and not elsewhere, and the wall over the sea, by day and by night (TRAVEL_MAP: a map with its step)
