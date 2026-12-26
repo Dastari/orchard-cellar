@@ -1,3 +1,4 @@
+import { hunt } from './shore-hunt.js';
 /** A fresh local character per staged errand. Travel and supplies are test
  * fixtures. Only the client's normal dialogue and movement may advance a run.
  * LAND_LETTERS is the same private folder as for land-publish. Never log words. */
@@ -13,15 +14,35 @@ const game = 'window.__orchardOverworld',
   snapshot = game + '.snapshot()';
 const land = 'space:northern_lands';
 
-async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition): Promise<void> {
+// Work backwards from the requested ending, following the authored lines.
+function choices(quest: QuestContentDefinition, ending: string) {
+  const next = new Map<string, string | undefined>();
+  const reached = new Set([ending]);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const step of quest.stages) {
+      if (reached.has(step.id)) continue;
+      const line = step.lines.find((line) => reached.has(line.to));
+      if (!line) continue;
+      reached.add(step.id);
+      next.set(step.id, line.trigger.kind === 'choice' ? line.trigger.choice : undefined);
+      changed = true;
+    }
+  }
+  if (!reached.has(quest.start)) throw Error('No way to the requested ending');
+  return next;
+}
+
+async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition, ending: string): Promise<void> {
+  const plan = choices(quest, ending);
   const registry = bootstrapContentRegistry(),
     id = quest.id.slice('quest:'.length);
   const inspect = <T>(expression: string): Promise<T> => who.page.evaluate(expression);
   const run = () =>
-    inspect<{ stage?: string; ended: boolean; state?: string }>(`(() => {
+    inspect<{ stage?: string; ended?: string; state?: string }>(`(() => {
     const world = ${snapshot}, key = row => row.questId === ${JSON.stringify(id)};
     const current = [...world.questRuns.values()].find(key);
-    return {stage:current?.stage, ended:!!current?.ending, state:[...world.quests.values()].find(key)?.state};
+    return {stage:current?.stage, ended:current?.ending, state:[...world.quests.values()].find(key)?.state};
   })()`);
   const go = async (x: number, y: number) => {
     await who.lever('space', land, x, y);
@@ -60,11 +81,13 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
     );
   };
 
-  async function talk(target: QuestTalkContent) {
+  async function talk(target: QuestTalkContent, choice?: string) {
     const clock = target.conditions?.find((c) => 'timeOfDay' in c)?.timeOfDay;
     if (clock) {
       const calendarTick = BigInt(Math.round((3 + dayProgressAtClockTime((clock.fromMinute / 60 + 1) % 24)) * AUTHORITY_TICKS_PER_DAY));
-      await stage.owner.world.connection.reducers.setWorldTime({ calendarTick });
+      await stage.owner.world.connection.reducers.setWorldTime({
+        calendarTick,
+      });
       await stage.sleep(330);
     }
     let num: bigint;
@@ -88,7 +111,10 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
     // A question can return to its opening page. Do not keep asking it.
     const asked = new Set<string>();
     for (let page = 0; page < 2 * target.pages.length + 2; page++) {
-      const shown = await inspect<{ node: string; ids: string[] } | null>(`(() => {
+      const shown = await inspect<{
+        node: string;
+        ids: string[];
+      } | null>(`(() => {
         const talk = ${snapshot}.questTalk;
         return talk && {node:talk.nodeId, ids:[...talk.menu,...(talk.page?.answers??[])].filter(a=>!a.lacks).map(a=>a.id)};
       })()`);
@@ -100,8 +126,8 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
       }
       const answers = target.pages.find((p) => p.id === shown.node.split('/')[3])?.answers;
       const next =
-        answers?.find((a) => a.pulls && shown.ids.includes(a.id)) ??
-        answers?.find((a) => shown.ids.includes(a.id) && a.to && a.to !== 'menu' && !asked.has(shown.node + '/' + a.id));
+        answers?.find((a) => a.pulls && (a.pulls.kind !== 'choice' || a.pulls.choice === choice) && shown.ids.includes(a.id)) ??
+        answers?.find((a) => !a.pulls && shown.ids.includes(a.id) && a.to && a.to !== 'menu' && !asked.has(shown.node + '/' + a.id));
       if (!next) throw Error('No available answer');
       asked.add(shown.node + '/' + next.id);
       await choose(next.id);
@@ -112,12 +138,17 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
 
   // A previous scene may have ended after everyone had gone to bed.
   const noon = BigInt(Math.round((3 + dayProgressAtClockTime(12)) * AUTHORITY_TICKS_PER_DAY));
-  await stage.owner.world.connection.reducers.setWorldTime({ calendarTick: noon });
+  await stage.owner.world.connection.reducers.setWorldTime({
+    calendarTick: noon,
+  });
   await fill([]);
   let rejoined = false;
   for (let step = 0; step < quest.stages.length + 3; step++) {
     const progress = await run();
-    if (progress.state === 'turned_in' && progress.ended && rejoined) return;
+    if (progress.state === 'turned_in' && progress.ended && rejoined) {
+      if (progress.ended !== ending) throw Error('Reached a different ending');
+      return;
+    }
     const current = quest.stages.find((o) => o.id === progress.stage);
     if (current && !rejoined) {
       await who.page.reload({ waitUntil: 'domcontentloaded' });
@@ -132,13 +163,23 @@ async function play(stage: Stage, who: Traveller, quest: QuestContentDefinition)
       await go(tileX, tileY);
       await who.key('KeyS', 300);
       await stage.sleep(250);
+      if ((await run()).stage !== current?.id) continue;
+    }
+    const fight = current?.goals.find((g) => g.kind === 'statistic');
+    if (fight?.kind === 'statistic' && fight.place && current) {
+      await hunt(stage, who, fight.place, fight.subjectKind, () => run().then((r) => r.stage !== current.id));
       continue;
     }
     const items = current?.goals.flatMap((g) => (g.kind === 'collect' ? g.items : [])) ?? [];
     if (items.length) await fill(items);
-    const target = current ? current.talks?.find((t) => t.pages.some((p) => p.answers?.some((a) => a.pulls))) : quest.offer;
+    const choice = current && plan.get(current.id);
+    const target = current
+      ? current.talks?.find((t) =>
+          t.pages.some((p) => p.answers?.some((a) => a.pulls && (a.pulls.kind !== 'choice' || a.pulls.choice === choice))),
+        )
+      : quest.offer;
     if (!target) throw Error('No talk for this stage');
-    await talk(target);
+    await talk(target, choice);
   }
   throw Error('No completed ending');
 }
@@ -152,16 +193,32 @@ export async function shoreTrial(stage: Stage) {
   if (!quests.length) throw Error('No staged shore quests');
   const failures: string[] = [];
   const tag = Date.now().toString(36).slice(-4);
-  for (const [index, quest] of quests.entries()) {
-    const written = all.find((row) => row.id === quest.id);
-    if (!written) throw Error('Missing private quest');
+  const only = process.env['LAND_TRIALS']?.split(' ');
+  const cases = quests.flatMap((q) =>
+    q.endings.flatMap(({ id }, i) => {
+      const key = q.id.slice(6) + '/' + id;
+      return (only ? only.includes(key) : i === 0) ? [{ key, quest: q.id, ending: id }] : [];
+    }),
+  );
+  if (!cases.length || (only && cases.length !== only.length)) throw Error('Unknown shore trial');
+  for (const [index, { key, quest, ending }] of cases.entries()) {
     const who = await stage.join('Ada' + tag + index);
+    const played = new Set<string>();
+    const finish = async (id: string, goal?: string): Promise<void> => {
+      if (played.has(id)) return;
+      const written = all.find((row) => row.id === id);
+      if (!written) throw Error('Missing private quest');
+      for (const before of written.prerequisites ?? []) await finish(before);
+      await play(stage, who, written, goal ?? written.endings[0]!.id);
+      played.add(id);
+      if (id !== quest) console.log('Prerequisite passed', id);
+    };
     try {
-      await play(stage, who, written);
-      console.log('PASS', quest.id);
+      await finish(quest, ending);
+      console.log('PASS', key);
     } catch (error) {
-      failures.push(quest.id);
-      console.error('Failed shore trial', quest.id, error instanceof Error ? error.message : 'unknown error');
+      failures.push(key);
+      console.error('Failed shore trial', key, error instanceof Error ? error.message : 'unknown error');
     } finally {
       await who.page.context().close();
     }

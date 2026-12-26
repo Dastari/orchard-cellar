@@ -1,3 +1,6 @@
+import { runtimeHearthEncounterDefinition, newOutdoorEncounter } from '@orchard/sim';
+import { placeAreas, placeContains } from '../packages/sim/src/content/place-definition.js';
+import { packs } from './large-lands/shore-encounters.js';
 import { houseDoors, stepRounds, type WalkingPerson } from '../packages/world/src/people-rounds.js';
 import { site } from '../packages/world/src/resident-route.js';
 import { residentPillow } from '../packages/client/src/gameplay-residents.js';
@@ -23,7 +26,7 @@ const land = { id: 'space:northern_lands', kind: 'space', schemaVersion: 1, spac
   seaJoin: joinSeas, knockoutPlaces: quay.knockoutPlaces };
 const definitions = new Map<string, { id: string; kind: string }>();
 for (const row of [...bootstrapContentDefinitions(), land, ...quay.places, ...Object.values(crossingRows).flat()]) definitions.set(row.id, row);
-const { registry, report } = buildContentRegistry([...definitions.values()].map(json => ({ id: json.id, kind: json.kind, json })));
+const { registry, report } = buildContentRegistry([...definitions.values()].map(json => ({ id: json.id, kind: json.kind, json })), {authoredIds: new Set(crossingRows.encounters.map(row=>row.id))});
 
 it('opens only the private copy, with a continuous sea in both directions', () => {
   expect(report.errors).toEqual([]);
@@ -54,7 +57,7 @@ it('keeps private stores on their own shore and leaves the public pier and road 
 });
 
 it('only offers sealed errands from residents on the shore', () => {
-  expect(crossingRows.quests).toHaveLength(12);
+  expect(crossingRows.quests).toHaveLength(23);
   for (const { id, giver } of crossingRows.quests) {
     expect(crossingRows.npcs.find(row => row.id === giver)?.questGiver).toContain(id);
     const quest = [...registry.quests.values()].find(row => row.id === id)!;
@@ -117,7 +120,6 @@ it('keeps the ten other residents and all of their work on shore, covering every
     for (const id of area.belongs) expect(jobs.has(id)).toBe(true);
   }
   for (const q of crossingRows.quests) {
-    expect(q.stages!.some(stage => stage.goals.some(goal => goal.kind === 'statistic'))).toBe(false);
     for (const required of q.prerequisites ?? []) expect(crossingRows.quests.some((quest) => quest.id === required)).toBe(true);
   }
 });
@@ -155,5 +157,41 @@ it('walks from each shore door to a separate pillow and back to the same land in
   for (const room of crossingRows.spaces) {
     expect(base.spaces.has(room.id as `space:${string}`)).toBe(false);
     for (const item of room.roomPlan.things) expect(registry.recipes.has(item.object.replace('object:', 'recipe:') as `recipe:${string}`),item.object).toBe(true);
+  }
+});
+
+it('places each foe in its area and keeps pursuits out of sleeping and working places', () => {
+  const area = placeAreas(registry);
+  const number = new Set<number>();
+  for (const {place,row} of packs) {
+    expect(base.encounters.has(row.id as `encounter:${string}`)).toBe(false);
+    expect(registry.encounters.get(row.id as `encounter:${string}`)?.spaceId).toBe(1);
+    expect(number.has(row.runtimeIndex)).toBe(false);
+    number.add(row.runtimeIndex);
+    const projected = runtimeHearthEncounterDefinition(registry, row.runtimeId)!;
+    expect(newOutdoorEncounter(row.runtimeId, 1, projected.reward, 1).generation).toBe(1n);
+    expect(row.members.length).toBeLessThanOrEqual(3);
+    expect(row.roles).toContain('off_road');
+    for (const other of packs) if (other.place === place && other.row !== row) {
+      for (const m of other.row.members) {
+        expect(Math.max(Math.abs(row.tileX-m.tileX),Math.abs(row.tileY-m.tileY)),row.id).toBeGreaterThan(row.radiusTiles+2);
+      }
+    }
+    const reach = row.radiusTiles+2;
+    for (const person of crossingRows.npcs) for (const round of person.rounds) {
+      if (round.spaceId !== undefined) continue;
+      for (const point of round.stops)
+        expect(Math.max(Math.abs(row.tileX-point.tileX),Math.abs(row.tileY-point.tileY))).toBeGreaterThan(reach+2);
+    }
+    for (const member of row.members) {
+      expect(placeContains(area(place)!, {spaceId:1,x:(member.tileX+.5)*T,y:(member.tileY+.5)*T}),row.id).toBe(true);
+      expect(Math.max(Math.abs(row.tileX-member.tileX),Math.abs(row.tileY-member.tileY))).toBeLessThanOrEqual(row.radiusTiles);
+      expect(registry.enemies.get(member.enemy as `enemy:${string}`)?.retired).not.toBe(true);
+    }
+  }
+  for (const q of registry.quests.values()) if (q.giver.startsWith('npc:shore_')) for (const stage of q.stages) for (const goal of stage.goals) {
+    if (goal.kind !== 'statistic') continue;
+    const members = packs.filter(p=>p.place===goal.place).flatMap(p=>p.row.members);
+    expect(members.filter(m=>goal.anySubject || m.enemy==='enemy:'+goal.subjectKind).length).toBeGreaterThanOrEqual(goal.count!);
   }
 });

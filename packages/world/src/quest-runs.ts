@@ -2,7 +2,7 @@ import { guildRowId } from './guilds.js';
 import { rememberLocal } from './place-standing.js';
 import { contractRefusal, contractFor, payContract } from './ashguard.js';
 import { SenderError, table, t } from 'spacetimedb/server';
-import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { calendarAtAuthorityTick, runtimeStatisticDefinition, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
   abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, questLineCounter, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
@@ -159,7 +159,20 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
   };
   const bronze = ctx.db.player_wallet.identity.find(identity)?.balanceBronze;
   return {
-    ...counts, statistic: (kind, subject) => s.statisticValue(ctx, identity, kind, subject),
+    ...counts,
+    statistic: (kind, subject) => {
+      // Item counters have a row per item and no row for the total. A condition
+      // without an item asks how many in all. Other reads keep the exact key.
+      if (subject === '') {
+        const definition = runtimeStatisticDefinition(s.registry(ctx), kind);
+        if (definition?.subject === 'item_kind' && definition.aggregation === 'counter') {
+          let total = 0n;
+          for (const row of ctx.db.player_statistic.by_identity.filter(identity)) if (row.statisticKind === kind) total += row.value;
+          return total;
+        }
+      }
+      return s.statisticValue(ctx, identity, kind, subject);
+    },
     questState: stateOf, questEnding: (questId) => ctx.db.player_quest_run.id.find(questRowId(identity, questId))?.ending,
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),

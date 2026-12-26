@@ -127,7 +127,7 @@ import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { beginBlow, dropBlow, markEnemy, noteStrike, player_blow, readyBlow, ripostePercent, turnAside } from './blow-state.js';
-import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } from './camp-changes.js';
+import { campHasOtherPeople, campIsSeen, campsToSettle, onWatch, type CampsToSettle } from './camp-changes.js';
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
@@ -9274,7 +9274,7 @@ function installHearthResourceSites(ctx: WorldReducerContext, expectedMapRevisio
     regions,
   }, registry))
     throw new SenderError('hearth_resource_route_conflict');
-  if (activeHearthEncounterDefinitions(registry).some(camp => camp.members.some(member => {
+  if (activeHearthEncounterDefinitions(registry).some(camp => camp.spaceId === TOPSIDE_SPACE_ID && camp.members.some(member => {
     const home = { x: (member.tileX + .5) * TILE_SIZE_FIXED, y: (member.tileY + .5) * TILE_SIZE_FIXED };
     return !outdoorMovementAllowed(policy, camp, home, home, collision);
   }))) throw new SenderError('hearth_resource_camp_conflict');
@@ -28238,7 +28238,10 @@ function settleOutdoorCamps(ctx:WorldReducerContext,definitions:readonly HearthE
   onlinePlayers:readonly PlayerPositionRow[],islandPolicy:CombatRegionPolicy|undefined):void {
   const registry=contentRegistry(ctx);
   for(const id of campsToSettle(ctx.db,registry,CAMPS_TO_SETTLE)) {
-    const camp=ctx.db.outdoor_encounter.id.find(id),definition=definitions.find(row=>row.id===id);
+    const definition=definitions.find(row=>row.id===id);
+    // Unvisited camps stay on the list until somebody sets foot on that land.
+    if(definition && definition.spaceId!==TOPSIDE_SPACE_ID && !onlinePlayers.some(player=>player.spaceId===definition.spaceId))continue;
+    const camp=ctx.db.outdoor_encounter.id.find(id);
     if(camp===null||!campHasOtherPeople(ctx.db,registry,camp,definition,OUTDOOR_NPC_ID_BASE+BigInt((definition?.runtimeIndex??0)*16))){CAMPS_TO_SETTLE.ids.delete(id);continue;}
     if(campIsSeen(ctx.db,registry,id,onlinePlayers))continue;
     if(definition===undefined) {
@@ -28247,8 +28250,7 @@ function settleOutdoorCamps(ctx:WorldReducerContext,definitions:readonly HearthE
       continue;
     }
     const space=definition.spaceId,island=space===TOPSIDE_SPACE_ID,players=onlinePlayers.filter(player=>player.spaceId===space);
-    // As every camp of a land, it sleeps while nobody is on it.
-    if(!island&&players.length===0)continue;
+    if(!onWatch(definition,()=>cropCalendarTick(ctx)))continue;
     const away=campReturnTiles(registry,definition,space,OUTDOOR_SIGHT_PADDING_TILES),policy=island?islandPolicy:liveIslandCombatPolicy(ctx,space);
     if(players.some(player=>outdoorInsideCamp(definition,player,away))
       ||policy===undefined||!policy.allowsHostileDamage({spaceId:space,tileX:definition.tileX+.5,tileY:definition.tileY+.5}))continue;
@@ -28287,7 +28289,16 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     const getCollision=()=>definition.spaceId===TOPSIDE_SPACE_ID?collisionFor(definition)
       :campCollision??=outdoorCollisionMap(ctx,undefined,landRuntime(ctx,definition.spaceId),definition.spaceId,[definition]);
     const away=campReturnTiles(registry,definition,definition.spaceId,OUTDOOR_SIGHT_PADDING_TILES),near=players.some(player=>outdoorInsideCamp(definition,player,away));
-    if(camp===null) {
+    // At a change of watch let a fight finish and wait until nobody can see the camp.
+    // Keep the row, generation and seed. A completed camp still owes its whole cooldown.
+    if(!near&&!camp?.activated&&camp?.phase!=='returning'&&!onWatch(definition,()=>cropCalendarTick(ctx))) {
+      if(camp!==null&&camp.phase!=='completed'&&camp.phase!=='resting') {
+        clearOutdoorAdds(ctx,definition.id,()=>true);clearPatches(ctx,definition.id);
+        ctx.db.outdoor_encounter.id.update({...camp,phase:'resting'});
+      }
+      continue;
+    }
+    if(camp===null||camp.phase==='resting') {
       // Prewarm the seven authored bodies before anyone can see an arrival;
       // waiting for proximity would exclude the first visitor at the dock.
       if(policy!==undefined&&!near&&tick%20n===0n)spawnOutdoorEncounter(ctx,definition,tick,policy,getCollision());
@@ -28366,7 +28377,10 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       for(const {npc} of members)if(npc!.wanderDirection!=='dormant')updateWorldNpc(ctx,{...npc!,moving:false,wanderDirection:'dormant',authorityTick:tick});
       continue;
     }
+    // Those keeping off the roads let passers-by go. A path cannot stop a fight already begun.
+    const ignoreRoad=!camp.activated&&!hurt&&definition.roles.includes('off_road');
     const targets=players.filter(player=>outdoorInsideCamp(definition,player,2)&&!inMist(ctx.db,player,tick)
+      &&!(ignoreRoad&&publishedRuntime(ctx,definition.spaceId)?.staticView.onPath?.(Math.floor(player.x/TILE_SIZE_FIXED),Math.floor(player.y/TILE_SIZE_FIXED)))
       &&combatElevationAt(collision,player.x,player.y,player.deck,metAt(ctx,collision,player).afloat)===definition.elevation
       &&outdoorHostileSegment(policy,player,player));
     // A lit brazier keeps its guardian awake while challengers are in the arena.
@@ -31397,7 +31411,8 @@ function expirePresenceLeases(
 function landIsOpen(ctx: WorldReducerContext, land: string): boolean {
   const registry = contentRegistry(ctx), network = runtimeHearthFerryNetwork(registry), dock = network?.byId.get(land); if (!network || !dock) return false;
   if (liveIslandCombatPolicy(ctx)?.regionAt({ spaceId: network.spaceId, tileX: dock.arrival.tileX, tileY: dock.arrival.tileY })?.id !== dock.availabilityRegion) return false;
-  return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
+  return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition =>
+    definition.spaceId !== network.spaceId || ctx.db.outdoor_encounter.id.find(definition.id) !== null);
 }
 
 export const stepWorld = spacetimedb.reducer(

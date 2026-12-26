@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { questSeals, sealQuest } from '../../packages/sim/src/content/quest-letters.js';
 import { readQuestFolder } from '../quest-letters.js';
+import { shoreRoads } from './shore-roads.js';
 import { shoreTrial } from './shore-trial.js';
 import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, dayProgressAtClockTime } from '../../packages/sim/src/index.js';
 import type { WorldChunkManifest } from '../../packages/sim/src/world-chunk.js';
@@ -72,6 +73,7 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     await visitor.shot('bedroom-22');
   },
   'shore-trial': shoreTrial,
+  'shore-roads': shoreRoads,
   /** Run on both sides of land-publish. Count all fetched squares from a fresh
    * browser through arrival, then leave one islander in play for the tick log. */
   async 'land-willow'(stage) {

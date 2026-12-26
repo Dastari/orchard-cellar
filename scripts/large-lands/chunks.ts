@@ -15,7 +15,7 @@ import { landPublication, landTerrain, placedInLand } from './land-chunks.js';
 import { readPlan, wildOfZones, type Box } from './plan.js';
 import { quayContent } from './quay-content.js';
 import { checkQuay, QUAY } from './north-quay.js';
-import { checkShore, checkShoreWindows } from './check-shore.js';
+import { checkShore, checkShoreFoes, checkShoreWindows } from './check-shore.js';
 import { thingsOnLand } from './things.js';
 
 const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
@@ -60,6 +60,7 @@ const byHash = new Map(manifest.chunks.map((head, index) => [head.contentHash, b
 if (north && runtime.complete) {
   checkQuay(runtime.ground, runtime.water);
   checkShore(runtime.ground);
+  checkShoreFoes(runtime, document);
   checkShoreWindows(manifest);
   const names = worldChunkMapRegions(manifest);
   for (const [x, y] of [[QUAY.tileX, QUAY.tileY], [658, 986], [667, 986]] as const) {
