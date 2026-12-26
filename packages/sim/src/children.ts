@@ -33,8 +33,8 @@ export function keptWhole<R extends Row & Whole>(registry: ContentRegistry, row:
 
 /** On bread day they are out all day. */
 const BREAD_DAY_FROM = 8;
-/** Every seventh day, counted from the first day of the world (Vision-D10). A day begins at six in the morning. */
-export const BREAD_DAY_EVERY = 7n;
+/** Every fifth day, counted from the first day of the world (Pace-D2; the seventh before days were long). A day begins at six in the morning. */
+export const BREAD_DAY_EVERY = 5n;
 export const isBreadDay = (calendarTick: bigint): boolean => (authorityDayIndex(calendarTick) + 1n) % BREAD_DAY_EVERY === 0n;
 const BEDTIME = 21, WAKING = 7;
 
