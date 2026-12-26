@@ -158,7 +158,7 @@ it.each([46, 200])('serves only partial batches to the house after supper on a %
   const sample = (s: InnState, tick: number) =>
     advanceEconomy(registry, s, { town: 'willowharbour', revision: s.revision, tick });
   for (const cooked of [2, 1, 3]) {
-    const before = sample({ ...original, cooked, served: 3 - cooked, servedAtClosing: 3 - cooked }, end - 1);
+    const before = sample({ ...original, cooked, served: 3 - cooked, ...(cooked < 3 ? { servedAtClosing: 3 - cooked } : {}) }, end - 1);
     expect(before.cooked).toBe(cooked);
     const after = sample(JSON.parse(JSON.stringify(before)), end);
     expect(after.cooked).toBe(cooked === 3 ? 3 : 0);
@@ -225,4 +225,28 @@ it('clears an unsold saved portion at the new supper deadline after a change of 
   expect(advanceEconomy(registry, before, {
     town: 'willowharbour', tick: moved.service!.window.serviceEndTick, revision: before.revision,
   })).toMatchObject({ cooked: 0, served: 3 });
+});
+
+it.each([46, 200])('gives a whole unsold batch to the house after one full day on a %i-minute day', minutes => {
+  const lead = changedPace(0n, 0n, minutes);
+  const at = (time: number) => Number(tickAtCalendar(lead, BigInt(time)));
+  let saved = openInn(registry);
+  saved.cooked = 3;
+  const close = (number: number, slot: 0 | 1 | 2) => {
+    const open = mealWindowForDay(number, slot).openTick;
+    const s = evening(registry, JSON.parse(JSON.stringify(saved)), at(open), open, lead);
+    const end = s.service!.window.serviceEndTick;
+    const before = advanceEconomy(registry, s, { town: 'willowharbour', revision: s.revision, tick: end - 1 });
+    expect(before.cooked).toBe(3);
+    saved = advanceEconomy(registry, before, { town: 'willowharbour', revision: before.revision, tick: end });
+    expect(saved.fish.accounts[0]!.bronze).toBe(before.fish.accounts[0]!.bronze);
+  };
+  for (const [number, slot] of [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1]] as const) {
+    close(number, slot);
+    expect(saved, `${number}/${slot}`).toMatchObject({ cooked: 3, served: 0 });
+  }
+  close(1, 2);
+  expect(saved).toMatchObject({ cooked: 0, served: 3 });
+  expect(saved.servedAtClosing).toBeUndefined();
+  expect(saved.fish.jobs[0]?.id.startsWith('supper/')).toBe(true);
 });
