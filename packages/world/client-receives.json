@@ -38,6 +38,7 @@
     "space_portal": ["id","kind","from_space","from_tile_x","from_tile_y","to_space","to_tile_x","to_tile_y"],
     "spell_state": ["id","space_id","subject","kind","amount","since","until","owner"],
     "spyglass_look": ["identity","space_id","chunk_x","chunk_y","way","aboard","x","y","start","turned"],
+    "thrown_lure": ["id","owner","item","space_id","chunk_x","chunk_y","from_x","from_y","x","y","deck","thrown_tick","lands_tick"],
     "travel_cast": ["id","owner","space_id","chunk_x","chunk_y","kind","x","y","stone","to","start","ends","ready"],
     "travel_passage": ["id","owner","space_id","chunk_x","chunk_y","kind","coming","x","y","tick"],
     "travel_portal": ["id","door","owner","entrance","space_id","chunk_x","chunk_y","x","y","other_space","other_x","other_y","stone","opened","closes","guests"],

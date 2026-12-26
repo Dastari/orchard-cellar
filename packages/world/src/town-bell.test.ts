@@ -39,7 +39,7 @@ describe('the alarm of the town bell', () => {
     const { lines, ctx } = town(), me = { spaceId: 0, x: 7, y: 9 };
     const speech = file.statements.find((part): part is ts.VariableStatement => ts.isVariableStatement(part) && part.declarationList.declarations[0]?.name.getText(file) === 'sendWorldSpeech')!;
     const reducer = speech.declarationList.declarations[0]!.initializer as ts.CallExpression, speak = real(reducer.arguments[1]!.getText(file), {
-      SenderError: Refused, requireAuthorizedSender: () => undefined, accountOf: (who: unknown) => who, normalizeChatMessage: (body: string) => body, CHAT_SEND_COOLDOWN_MICROS: 0n, recordPlayerStatistic: () => undefined,
+      SenderError: Refused, makeNoise: () => undefined, requireAuthorizedSender: () => undefined, accountOf: (who: unknown) => who, normalizeChatMessage: (body: string) => body, CHAT_SEND_COOLDOWN_MICROS: 0n, recordPlayerStatistic: () => undefined,
     }) as (ctx: unknown, said: { kind: string; body: string }) => void;
     const one = <T>(row: T) => ({ identity: { find: () => row }, id: { find: () => row } });
     const player = { ...ctx, senderAuth: { jwt: null }, timestamp: { microsSinceUnixEpoch: 1n }, db: { world_speech: { ...ctx.db.world_speech, by_speaker: { filter: () => [] } }, membership: one(null), character_profile: one({ nameChosen: true }),

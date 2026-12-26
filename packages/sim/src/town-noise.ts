@@ -1,4 +1,5 @@
 import type { TownLawDefinition } from './content/town-law-definition.js';
+import type { LureTurn } from './lure.js';
 import { LOUD_TILES } from './noises.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { onWatch } from './town-law.js';
@@ -22,4 +23,6 @@ export function townAnswer(where: NoiseWhere, reach: number): TownAnswer {
     wakes: loud,
   };
 }
+/** Something thrown on purpose clacks as loud everywhere. The first draws the guard who hears it, the ones after only turn heads. It never says anything about who threw it. */
+export const lureAnswer = (turn: LureTurn): TownAnswer => ({ people: 'turn', guard: turn === 1 ? 'come' : 'turn', wakes: false });
 export const isNight = (law: TownLawDefinition, hour: number): boolean => onWatch(hour, { fromHour: law.noise.nightFromHour, untilHour: law.noise.nightUntilHour });

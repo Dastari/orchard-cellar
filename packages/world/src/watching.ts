@@ -1,7 +1,7 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
-  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type MapLampSource,
+  biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, lureDraws, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
   type PlacedNoise, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -60,7 +60,9 @@ export interface Watch {
   /** Works out the cover of the players whose turn it is, a fifth of them each tick. */
   readonly settleCovers: () => void;
   /** One look and one listen of a shy animal. With `behindLow` it goes over counters and tables too, which then hide somebody by that much and no more. `sure` names whom it is sure of. */
-  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Place } | { readonly mood: 'sure'; readonly towards: Player };
+  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Place; /** Something thrown clacked beside it: an animal runs from that. */ readonly lure?: StandingNoise } | { readonly mood: 'sure'; readonly towards: Player };
+  /** Where something thrown has just landed. */
+  readonly clacks: readonly StandingNoise[];
   /** The noises that began in this tick, each of them once: for those who do not take turns with looking. */
   readonly newNoises: readonly StandingNoise[];
   /** Whether somebody hears one of them, with walls and rain. 1,000 hears like a person awake, 500 like somebody asleep. */
@@ -139,9 +141,9 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   const misted = new Map<Player, boolean>();
   const inTheMist = (player: Player): boolean => { let hidden = misted.get(player); if (hidden === undefined) misted.set(player, hidden = inMist(ctx.db, player, tick)); return hidden; };
   /** The clearest sight and the first noise, of everybody who is about. */
-  const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => {
+  const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number, alarmed = false) => {
     const watcher = { x: npc.x, y: npc.y, deck: npc.deck, facing: npc.facing as WatcherFacing };
-    let share: number | null = null, seen: Player | undefined, heard: Place | undefined;
+    let share: number | null = null, seen: Player | undefined, heard: Place | undefined, placed: StandingNoise | undefined;
     for (const player of among) {
       if (player.spaceId !== npc.spaceId) continue;
       const notice = noticeOf?.(player) ?? 1000, target = seenAs(player);
@@ -157,13 +159,16 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
         () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
     }
-    // A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it.
-    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && among.some(({ identity }) => identity.isEqual(noise.maker))
+    // Whoever is sure of somebody already does not care for a pebble. A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it. A pebble is thrown from outside, so there only counts where it lands.
+    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && !(alarmed && noise.lure > 0) && (noise.lure > 0 || among.some(({ identity }) => identity.isEqual(noise.maker)))
       && hearsPlaced(noise, npc, { raining: at(npc.spaceId)?.place.raining === true, hearing: () => common.hearingPermille,
-        walled: () => at(npc.spaceId)?.lines.blocked(watcher, noise) === true })) { heard = noise; break; }
-    return { share, seen, heard };
+        walled: () => at(npc.spaceId)?.lines.blocked(watcher, noise) === true })) {
+        placed = noise; heard = noise.lure === 0 ? noise : lureDraws(npc, { ...noise, turn: noise.lure as LureTurn }); break;
+      }
+    return { share, seen, heard, placed };
   };
   return {
+    clacks: (loud.noises ?? []).filter(({ lure }) => lure > 0),
     settleCovers: () => {
       for (const [index, player] of players.entries()) {
         const before = ctx.db.player_cover.identity.find(player.identity);
@@ -189,7 +194,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       const before = ctx.db.npc_doubt.npcId.find(npc.id);
       if (!looksAtTick(npc.id, tick)) return { mood: before === null ? 'calm' : 'doubt' };
       const awake = asleep ? { ...senses, sightTiles: 0, hearingPermille: senses.hearingPermille / 2 } : senses;
-      const { share, seen, heard } = perceive(npc, awake, among, noticeOf, behindLow);
+      const { share, seen, heard, placed } = perceive(npc, awake, among, noticeOf, behindLow);
       const outcome = lookAgain(before, share, heard !== undefined, tick), towards = seen ?? heard;
       if (outcome.mood !== 'doubt') {
         if (before !== null) ctx.db.npc_doubt.npcId.delete(npc.id);
@@ -197,13 +202,14 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       }
       const place = towards ?? before ?? npc;
       if (before === null) ctx.db.npc_doubt.insert({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
-      else if (outcome.doubt !== before) ctx.db.npc_doubt.npcId.update({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
-      return towards === undefined ? { mood: 'doubt' } : { mood: 'doubt', towards };
+      // A new noise somewhere else draws whoever still wonders about the last one.
+      else if (outcome.doubt !== before || seen === undefined && placed !== undefined) ctx.db.npc_doubt.npcId.update({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
+      return towards === undefined ? { mood: 'doubt' } : { mood: 'doubt', towards, ...(seen === undefined && (placed?.lure ?? 0) > 0 ? { lure: placed! } : {}) };
     },
     newNoises: (loud.noises ?? []).filter(({ madeTick }) => tick === madeTick + 1n),
     hears: (npc, noise, hearingPermille) => hearsPlaced(noise, npc, { raining: at(npc.spaceId)?.place.raining === true, hearing: () => hearingPermille, walled: () => at(npc.spaceId)?.lines.blocked(npc, noise) === true }),
     notices: (npc, senses, among, noticeOf, behindLow) => {
-      const { seen, heard } = perceive(npc, senses, among, noticeOf, behindLow);
+      const { seen, heard } = perceive(npc, senses, among, noticeOf, behindLow, true);
       return seen !== undefined ? { seen } : heard !== undefined ? { heard } : {};
     },
   };

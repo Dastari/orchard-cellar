@@ -126,6 +126,7 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { landLures, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
@@ -4161,7 +4162,7 @@ const spacetimedb = schema({
   market_till,
   market_good,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, enemy_alarm, enemy_fight, enemy_patch,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
   trespass, area_welcome, area_pursuit, town_heard, night_guest, known_crime, town_deed,
@@ -27318,7 +27319,7 @@ function panicNearbyWildlife(
 }
 
 /** A shy animal is sure of somebody: it flees, and its herd with it. */
-function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: PlayerPositionRow, authorityTick: bigint): void {
+function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: Pick<PlayerPositionRow, 'identity' | 'x' | 'y'>, authorityTick: bigint): void {
   const definition = runtimeWildlifeDefinition(contentRegistry(ctx), species);
   if (definition === null) return;
   const panicUntilTick = authorityTick + BigInt(definition.panic.durationTicks);
@@ -27827,8 +27828,9 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(watchful&&camp.phase==='active'&&!camp.activated&&hurt&&!near&&tick>=camp.lastNearbyTick+600n){
       camp={...camp,phase:'returning',returnStartedTick:tick};ctx.db.outdoor_encounter.id.update(camp);
     }
-    // Nobody near: a camp at rest needs no step. Whoever still looks for a noise first walks home.
-    if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))) {
+    // Nobody near, and no pebble landed there: a camp at rest needs no step. Whoever still looks for a noise first walks home.
+    if(!camp.activated&&camp.phase!=='returning'&&!players.some(player=>outdoorInsideCamp(definition,player,6))
+      &&!watch.clacks.some(place=>place.spaceId===definition.spaceId&&outdoorInsideCamp(definition,place,6))) {
       if(tick<(SLEEPING_CAMPS.get(definition.id)??0n))continue;
       if(campWatchers(ctx,definition,camp.generation,tick).every(({npc})=>atRest(ctx,npc))){SLEEPING_CAMPS.set(definition.id,tick+20n);continue;}
     }
@@ -32031,6 +32033,7 @@ export const stepWorld = spacetimedb.reducer(
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
       .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));
+    landLures(ctx.db, contentRegistry(ctx), authorityTick);
     const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
       const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
       if (collision === undefined || space === undefined) return null;
@@ -32535,6 +32538,12 @@ export const stepWorld = spacetimedb.reducer(
           const found = watch.look(npc, senses, runtimeWildlifeSleepingAtTick(wildlifeRegistry, wildlifeProfile.species, calendarTick) === true);
           if (found.mood === 'sure') {
             startleWildlife(ctx, npc, wildlifeProfile.species, found.towards, authorityTick);
+            recordTickRowTouch(updateCounters, 'npcUpdates');
+            continue;
+          }
+          if (found.mood === 'doubt' && found.lure !== undefined) {
+            // No animal goes and looks at what clacks beside it. It runs, so one can drive it.
+            startleWildlife(ctx, npc, wildlifeProfile.species, { identity: found.lure.maker, x: found.lure.x, y: found.lure.y }, authorityTick);
             recordTickRowTouch(updateCounters, 'npcUpdates');
             continue;
           }
@@ -33206,6 +33215,23 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
 });
 /** So long after the last blow a guard waits before they lead somebody away. */
 const LED_AFTER_FIGHT_SECONDS = 5;
+const lureServices: LureServices = {
+  registry: contentRegistry,
+  requireReady: ropeServices.requireReady,
+  busyHands: ropeServices.busyHands,
+  collision: ropeServices.collision,
+  held: ctx => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    return survival === null ? 'empty' : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot)?.itemKind ?? 'empty';
+  },
+  take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
+};
+/** Throws the pebble in the hand towards a place, so that others look there. It harms nobody. */
+export const throwLure = spacetimedb.reducer({ x: t.i32(), y: t.i32() }, (ctx, aim) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  throwLureAt(ctx, lureServices, aim);
+});
 const townServices: TownServices = {
   registry: contentRegistry,
   calendarTick: ctx => cropCalendarTick(ctx),

@@ -11,7 +11,7 @@ import { beginLock, easeLock, openLock, ownTownLockRows, setPin } from './town-l
 import { knowCrime, noteDeed } from './known-crimes.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
 import { levelOf } from './decks.js';
-import { makeNoise, noisesNow } from './noises.js';
+import { makeLureNoise, makeNoise, noisesNow } from './noises.js';
 import { residentStride } from './residents.js';
 import { present, site, type Site } from './resident-route.js';
 import { roomRadiance, watchTick, type WatchedPlace } from './watching.js';
@@ -87,7 +87,9 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   /** Held by a guard with the goblet under the coat, which somebody saw them take. */
   const caught = () => { carry(); knows(`took_${townGood(law, GOBLET)!.size}`, GOBLET); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
   const noise = (kind: NoiseKind, spaceId = SMITHY, x = 15, y = 24) => makeNoise(db as never, me as never, { spaceId, x: tiles(x + .5), y: tiles(y + .5) }, kind, tick);
-  return { noise, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  /** A pebble that lands here, thrown from the other end of the room. */
+  const pebble = (turn: 1 | 2 | 3, x = 13, y = 26) => makeLureNoise(db as never, { maker: me as never, spaceId: SMITHY, x: tiles(x + .5), y: tiles(y + .5), reach: tiles(6), fromX: tiles(x + .5), fromY: tiles(y - 9.5) }, turn, tick);
+  return { noise, pebble, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 const until = (it: ReturnType<typeof town>, done: () => boolean, most = 1_600) => { for (let n = 0; n < most && !done(); n += 5) it.step(5); return done(); };
@@ -763,6 +765,16 @@ describe('a town that listens', () => {
     expect(faces.size).toBe(4); expect(it.heard()).toMatchObject({ stage: 'look' });
     it.step(10); expect(it.heard()).toMatchObject({ stage: 'quiet' }); it.noise('shout'); it.step(20); expect(it.heard()).toMatchObject({ stage: 'quiet' });
     it.step(seconds(rule.againSeconds)); expect(it.heard()).toBeUndefined(); it.noise('shout'); it.step(2); expect(it.heard()).toMatchObject({ stage: 'come' }); quiet(it);
+  });
+  it('sends the guard who hears a pebble, turns heads for the second and looks for the hand after the third', () => {
+    const with_ = (turn: 1 | 2 | 3, x = 17, y = 26) => { const it = upright(); it.person(WEST, SMITHY, x, y, 'right'); it.person(SMITH, SMITHY, 13, 28, 'down'); it.pebble(turn); it.step(2); return it; };
+    const first = with_(1); expect(first.heard()).toMatchObject({ stage: 'come', x: tiles(13.5), y: tiles(26.5) }); expect(first.doubt()).toBeDefined(); expect(first.said()).toEqual([]); quiet(first);
+    const second = with_(2); expect(second.heard()).toMatchObject({ stage: 'turn' }); expect(second.guard(WEST)).toMatchObject({ facing: 'left', moving: false }); quiet(second);
+    const third = with_(3); expect(third.heard()).toMatchObject({ stage: 'turn', y: tiles(16.5) }); expect(third.guard(WEST)).toMatchObject({ facing: 'up' }); quiet(third);
+    // It is too small a thing to fetch a guard for who has not heard it.
+    expect(with_(1, 30, 26).heard()).toBeUndefined();
+    // Nor does it tell on somebody who should not be there.
+    const inside = upright(MIDNIGHT); inside.person(WEST, SMITHY, 17, 26, 'right'); inside.pebble(2); inside.step(2); expect(inside.said()).toEqual([]);
   });
   it('sends nobody for a noise that nobody hears, nor while they look for somebody', () => {
     const alone = upright(); alone.person(WEST, STREET, 167, 396, 'down'); alone.noise('shout'); alone.step(2); expect(alone.heard()).toBeUndefined();

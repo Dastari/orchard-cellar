@@ -1,5 +1,5 @@
 import { table, t } from 'spacetimedb/server';
-import { insideTown, isChild, isNight, townAnswer, TOPSIDE_SPACE_ID, type ContentRegistry, type NoiseWhere, type TownLawDefinition } from '@orchard/sim';
+import { insideTown, isChild, isNight, lureAnswer, townAnswer, TOPSIDE_SPACE_ID, type ContentRegistry, type LureTurn, type NoiseWhere, type TownLawDefinition } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
 import { isPursuing } from './private-answers.js';
 import type { Trespasser } from './private-areas.js';
@@ -31,17 +31,19 @@ export function hearTown(ctx: Context, law: TownLawDefinition, env: TownTick, re
     const topside = noise.spaceId === TOPSIDE_SPACE_ID;
     if (topside && !insideTown(law, noise)) continue;
     const where: NoiseWhere = inside.some(({ one }) => one.identity.isEqual(noise.maker)) || ctx.db.town_hand.identity.find(noise.maker) !== null ? 'shut' : topside && isNight(law, gameHour(env.calendarTick)) ? 'night' : 'open';
-    const does = townAnswer(where, noise.reach), at = { spaceId: noise.spaceId, x: noise.x, y: noise.y }, place = { ...at, deck: false };
+    // After the third pebble they look to where it came from.
+    const thrown = noise.lure > 0, does = thrown ? lureAnswer(noise.lure as LureTurn) : townAnswer(where, noise.reach), { x, y } = noise.lure === 3 ? { x: noise.fromX, y: noise.fromY } : noise;
+    const at = { spaceId: noise.spaceId, x, y }, place = { ...at, deck: false };
     const people = does.people === 'nothing' && does.guard !== 'come' ? [] : awakeNear(ctx, registry, at).filter(npc => !guardIds.has(npc.id) && watch.hears(npc, noise, senses.people.hearingPermille));
     if (!topside && does.people !== 'nothing') for (const npc of people) {
       if (isPursuing(ctx, npc.id) || ctx.db.npc_doubt.npcId.find(npc.id) !== null) continue;
-      ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(does.people === 'wonder' ? WONDER_SECONDS : rule.turnSeconds), x: noise.x, y: noise.y });
+      ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(does.people === 'wonder' ? WONDER_SECONDS : rule.turnSeconds), x, y });
       if (does.people === 'wonder' && !isChild(registry, npc)) say(ctx, law, npc, 'wonder', tick);
     }
     // Children sleep through everything.
     if (does.wakes) for (const npc of sleepersNear(ctx, registry, at)) if (!guardIds.has(npc.id) && !isChild(registry, npc) && watch.hears(npc, noise, ASLEEP_PERMILLE)) {
       keep(ctx, { npcId: npc.id, stage: 'woken', dueTick: tick + second(rule.wakeSeconds), ...at });
-      if (ctx.db.npc_doubt.npcId.find(npc.id) === null) ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(rule.wakeSeconds), x: noise.x, y: noise.y });
+      if (ctx.db.npc_doubt.npcId.find(npc.id) === null) ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(rule.wakeSeconds), x, y });
       say(ctx, law, npc, 'wonder', tick);
       env.write({ ...npc, moving: false, facing: facingOf(npc, place), wanderDirection: 'watching', authorityTick: tick });
     }
@@ -50,8 +52,9 @@ export function hearTown(ctx: Context, law: TownLawDefinition, env: TownTick, re
     const guards = nearest(place), hear = guards.filter(npc => watch.hears(npc, noise, senses.guards.hearingPermille));
     // One of them comes, never both, and not again for every sound of the next minute.
     const busy = guards.some(({ id }) => { const heard = ctx.db.town_heard.npcId.find(id); return heard !== null && heard.stage !== 'turn'; });
-    if (does.guard === 'come' && !busy && reaches(noise.spaceId) && (hear.length > 0 || people.some(npc => !isChild(registry, npc)))) {
-      const first = guards[0];
+    if (does.guard === 'come' && !busy && reaches(noise.spaceId) && (hear.length > 0 || (!thrown && people.some(npc => !isChild(registry, npc))))) {
+      // A pebble is too small a thing to fetch a guard for: only one who hears it goes.
+      const first = thrown ? hear[0] : guards[0];
       if (first !== undefined) keep(ctx, { npcId: first.id, stage: 'come', dueTick: tick + second(rule.walkSeconds), ...at });
     }
     for (const npc of hear) if (ctx.db.town_heard.npcId.find(npc.id) === null) keep(ctx, { npcId: npc.id, stage: 'turn', dueTick: tick + second(rule.turnSeconds), ...at });

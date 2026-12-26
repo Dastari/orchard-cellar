@@ -212,7 +212,7 @@ describe('a noise that is no step', () => {
   /** A shot of a noise at a place, made by `maker`, for an animal that looks the other way. */
   const doubt = (x: number, y: number, kind: NoiseKind, { raining = false, blocked = [] as readonly number[], maker = 'a', spaceId = 0 } = {}) => {
     const world = field({ radiance: 0, raining, blocked }); world.add('a', 28, 28); const [a] = [...world.position.values()];
-    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind), madeTick: 0n } as never);
+    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind), madeTick: 0n, lure: 0 } as never);
     const found = world.tick(100n, { facing: 'up' });
     return found?.mood === 'doubt' ? { x: found.towards!.x / TILE_SIZE_FIXED, y: found.towards!.y / TILE_SIZE_FIXED } : null;
   };
@@ -228,6 +228,23 @@ describe('a noise that is no step', () => {
   it('comes from a pick in a lock for as long as somebody works at it', () => {
     const mood = (y: number, picks: boolean) => { const world = field({ radiance: 0 }); world.add('a', 8, y); if (picks) world.pickers.add('a'); return world.tick(900n, { facing: 'up' })?.mood; };
     expect([mood(10.5, true), mood(11.5, true), mood(10.5, false)]).toEqual(['doubt', 'calm', 'calm']);
+  });
+});
+describe('a pebble that clacks', () => {
+  /** One that lands south of the animal, thrown from the west by somebody far off. */
+  const clack = (world: ReturnType<typeof field>, lure: number, y = 13) => { world.noises.length = 0; world.noises.push({ maker: world.position.get('a')!['identity'], spaceId: 0, x: tiles(8), y: tiles(y), reach: tiles(6), lure, madeTick: 0n, fromX: tiles(0), fromY: tiles(8) } as never); };
+  const dark = () => { const world = field({ radiance: 0 }); world.add('a', 28, 28); return world; };
+  it('draws a watcher there, the second only turns the head and the third looks to the one who threw', () => {
+    const towards = [1, 2, 3].map(lure => { const world = dark(); clack(world, lure); const found = world.tick(100n, { facing: 'up' }); return found?.mood === 'doubt' ? found.towards : null; });
+    expect(towards).toEqual([{ x: tiles(8), y: tiles(13) }, { x: tiles(8), y: tiles(9) }, { x: tiles(7), y: tiles(8) }]);
+  });
+  it('says that it was thrown, so that an animal runs; a door says no such thing', () => {
+    const world = dark(); clack(world, 1); expect(world.tick(100n, { facing: 'up' })).toHaveProperty('lure');
+    const other = dark(); clack(other, 0); expect(other.tick(100n, { facing: 'up' })).not.toHaveProperty('lure');
+  });
+  it('draws on whoever still wonders about the last noise', () => {
+    const world = dark(); clack(world, 1); world.tick(100n, { facing: 'up' });
+    clack(world, 1, 4); expect(world.tick(105n, { facing: 'up' })).toMatchObject({ mood: 'doubt', towards: { y: tiles(4) } });
   });
 });
 it('hears a hammer and a saw as long as the work lasts, and no needle', () => {
@@ -256,6 +273,9 @@ describe('the world', () => {
     expect(source).toContain('noises: noisesNow(ctx.db, authorityTick),');
     expect(source).toContain("picksLock: identity => ['picking', 'easing'].includes(");
     for (const made of ["for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door',", "if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout',", "position, thrown ? 'hook' : 'rope',", "?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip',"]) expect(source).toContain(made);
+  });
+  it('lets an animal run from the place where a pebble clacked, and not go and look', () => {
+    expect(source).toMatch(/if \(found\.mood === 'doubt' && found\.lure !== undefined\) \{[^}]*startleWildlife\(ctx, npc, wildlifeProfile\.species, \{ identity: found\.lure\.maker, x: found\.lure\.x, y: found\.lure\.y \}, authorityTick\);/u);
   });
   it('asks for free hands and feet before anybody walks low', () => {
     expect(source).toMatch(/const mayWalkLow = input !== null && !mounted[\s\S]{0,120}!handsOccupiedFor\(ctx, row\.identity\)/u);
