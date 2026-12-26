@@ -8,6 +8,7 @@ import releasePackage from '../../package.json' with { type: 'json' };
 import { createPwaServiceWorker } from './pwa-service-worker.js';
 import { hashedFileServing } from './hashed-file-serving.js';
 import { worldChunkServing } from './world-chunk-serving.js';
+import { WORLD_CODE } from './src/fetch-ahead.js';
 
 export function developmentCsp(html: string): string {
   const withViteStyles = html.replace(
@@ -79,6 +80,24 @@ export function preloadedChunks(): Plugin {
   };
 }
 
+/** The files with the code of the world that the page does not fetch at once. It only names them; the camp fetches them when its
+ * own pictures are there (`fetch-ahead.ts`). */
+export function worldCode(): Plugin {
+  return {
+    name: 'orchard-world-code',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler(html, { bundle }) {
+      const files = Object.values(bundle ?? {}).flatMap(output => output.type === 'chunk' ? [output] : []);
+      const world = files.find(file => file.facadeModuleId?.endsWith('/src/overworld-main.ts'));
+      if (world === undefined) throw new Error('No code of the world to name');
+      const wanted = [world.fileName];
+      for (const name of wanted) for (const next of files.find(file => file.fileName === name)?.imports ?? []) if (!wanted.includes(next)) wanted.push(next);
+      const later = wanted.map(name => `/${name}`).filter(href => !html.includes(href));
+      return [{ tag: 'meta', attrs: { name: WORLD_CODE, content: later.join(' ') }, injectTo: 'head' as const }];
+    } },
+  };
+}
+
 // The private editor trial must never inherit the normal development proxy to port 3000.
 export function trialProxy(env: Record<string, string | undefined>) {
   const port = Number(env.ORCHARD_TRIAL_WORLD_PORT);
@@ -127,7 +146,7 @@ export default defineConfig(({ command, mode }) => {
   },
   plugins: [
     clientStudioBoundary(),
-    preloadedChunks(),
+    preloadedChunks(), worldCode(),
     developerBuild(pwaBuildId),
     shippedContent(),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.

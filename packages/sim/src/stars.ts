@@ -1,6 +1,7 @@
 import type { FarmStarsContentDefinition } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
-import { cropGrowthAt, cropSeasonalGrowthBetween, type CropDefinition } from './crops.js';
+import { calendarAt, type CalendarLead } from './calendar-pace.js';
+import { cropGrowingTimeBetween, cropGrowthAt, winterCover, type CropDefinition } from './crops.js';
 import { SEASONS, type Season } from './time.js';
 import { seasonAtCalendarTick, yearAtCalendarTick } from './season-ticks.js';
 export { seasonAtCalendarTick, yearAtCalendarTick };
@@ -85,10 +86,12 @@ export interface CropStarsInput {
   readonly growthTicks: bigint;
   readonly growthUpdatedAtTick: bigint;
   readonly composted: boolean;
+  /** When straw was laid over the bed; 0 or nothing for a bare one. */
+  readonly strawAtTick?: bigint;
   readonly watered: boolean;
   readonly wateredAtTick: bigint;
   readonly automaticallyWatered: boolean;
-  readonly calendarOffsetTicks: bigint;
+  readonly calendarOffsetTicks: CalendarLead;
   readonly greenhouse: boolean;
   /** What the ground is, in the words of the farm rules or of the map. */
   readonly land: string | null;
@@ -101,7 +104,7 @@ export function cropRipeTick(input: CropStarsInput): bigint | null {
   const { definition, growthTicks, growthUpdatedAtTick, authorityTick } = input;
   if (growthTicks >= definition.growthTicks) return growthUpdatedAtTick;
   const ripeAt = (tick: bigint) => cropGrowthAt(definition, growthTicks, growthUpdatedAtTick, input.wateredAtTick, tick,
-    input.watered, input.automaticallyWatered, input.calendarOffsetTicks, input.greenhouse).mature;
+    input.watered, input.automaticallyWatered, input.calendarOffsetTicks, winterCover(input.greenhouse, input)).mature;
   if (!ripeAt(authorityTick)) return null;
   let early = growthUpdatedAtTick, late = authorityTick;
   while (early < late) {
@@ -117,10 +120,13 @@ export function cropStars(registry: Pick<ContentRegistry, 'balances'>, input: Cr
   if (rules === null) return { stars: 0, points: 0, parts: [] };
   const most = rules.crop, loves = rules.loves.find(({ item }) => item === `item:${definition.harvestItemKind}`);
   const ripe = cropRipeTick(input), until = ripe ?? authorityTick, offset = input.calendarOffsetTicks;
-  const lived = cropSeasonalGrowthBetween(input.plantedAtTick + offset, until + offset,
-    input.greenhouse || definition.seasonless === true, definition.grows === 'night');
+  const whole = input.greenhouse || definition.seasonless === true, night = definition.grows === 'night', strawAt = input.strawAtTick ?? 0n;
+  // Before the straw came the winter was no time to grow, so nobody could have watered better.
+  const lived = strawAt > 0n && !whole
+    ? cropGrowingTimeBetween(offset, input.plantedAtTick, strawAt < until ? strawAt : until, false, night) + cropGrowingTimeBetween(offset, strawAt, until, 'straw', night)
+    : cropGrowingTimeBetween(offset, input.plantedAtTick, until, whole, night);
   const grown = ripe !== null ? definition.growthTicks : cropGrowthAt(definition, input.growthTicks, input.growthUpdatedAtTick,
-    input.wateredAtTick, authorityTick, input.watered, input.automaticallyWatered, offset, input.greenhouse).growthTicks;
+    input.wateredAtTick, authorityTick, input.watered, input.automaticallyWatered, offset, winterCover(input.greenhouse, input)).growthTicks;
   // Compost gave a quarter of the growth at once: that part never needed water. The first minutes until the can comes are free.
   const wanted = input.composted ? grown - definition.growthTicks / 4n : grown;
   const dry = lived - (wanted > 0n ? wanted : 0n) - BigInt(rules.dryGraceTicks);
@@ -130,7 +136,7 @@ export function cropStars(registry: Pick<ContentRegistry, 'balances'>, input: Cr
   return forecast(rules, [
     { id: 'soil', most: most.soil, points: share(most.soil, soilShare(loves, input.land)) },
     { id: 'season', most: most.season, points: share(most.season, definition.grows === undefined
-      ? seasonShare(loves?.season, seasonAtCalendarTick(until + offset)) : 1) },
+      ? seasonShare(loves?.season, seasonAtCalendarTick(calendarAt(offset, until))) : 1) },
     { id: 'water', most: most.water, points: share(most.water, waterShare) },
     { id: 'ripe', most: most.ripe, points: waited <= BigInt(rules.ripeTicks) ? most.ripe : 0 },
     { id: 'food', most: most.food, points: input.composted ? most.food : 0 },

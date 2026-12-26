@@ -18,6 +18,7 @@ import { siteError } from '../automation/model.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { AUTHORITY_TICKS_PER_DAY, clockMinutesAtDayProgress, dayProgressAtClockTime } from '../time.js';
 import { chooseOpportunity } from './intentions.js';
+import { DAY_MINUTES } from '../calendar-pace.js';
 import { calendarHourTicks, type Wellbeing } from './needs.js';
 
 export const ENTERPRISE_LIMITS = {
@@ -163,6 +164,8 @@ export interface EmploymentContract {
   shiftSequence: number;
   lastSettledSequence: number;
   lastShiftCalendarDay: number;
+  /** When the present round of work and pay began. Only on a day longer than 46 minutes. */
+  roundTick?: number;
   currentShift: ActiveShiftLedger | null;
   totalPaidBronze: number;
   totalWorkUnits: number;
@@ -279,9 +282,20 @@ export interface PhysicalPresence {
   readonly urgentNeed?: boolean;
 }
 
+/**
+ * A shift is paid once, for so much work, and lasts as long as it did on a day of 46 minutes. A longer day holds several
+ * such rounds in the same hours: whoever has done the work of one begins the next when its time has come, for the same wage.
+ */
+export function nextEnterpriseRound(contract: Pick<EmploymentContract, 'roundTick' | 'shiftStartTick' | 'shiftEndTick' | 'commuteTicks'>, tick: number, dayMinutes: number): boolean {
+  if (dayMinutes <= DAY_MINUTES || contract.roundTick === undefined) return false;
+  return tick - contract.roundTick >= contract.shiftEndTick - Math.max(0, contract.shiftStartTick - contract.commuteTicks);
+}
+
 export interface EnterpriseStepInput {
   readonly tick: number;
   readonly calendarTick: number;
+  /** How long a day lasts, in real minutes; 46 where nobody says. */
+  readonly dayMinutes?: number;
   /** Authoritative physical presence observations keyed by residentId.
    * If omitted for a resident, uses pure commute simulation with `allowSimulatedCommute`. */
   readonly presence?: Readonly<Record<string, PhysicalPresence>>;
@@ -1272,6 +1286,9 @@ export function stepEnterprise(
 
   const timeOfDay = input.calendarTick % AUTHORITY_TICKS_PER_DAY;
   const calendarDay = Math.floor(input.calendarTick / AUTHORITY_TICKS_PER_DAY);
+  const dayMinutes = input.dayMinutes ?? DAY_MINUTES;
+  // On a day of 46 minutes nothing of it is written down.
+  const beginRound = (contract: EmploymentContract): void => { if (dayMinutes > DAY_MINUTES) contract.roundTick = input.tick; else delete contract.roundTick; };
   const workerSite: Site = {
     ...site,
     actor: state.owner,
@@ -1353,7 +1370,7 @@ export function stepEnterprise(
     }
 
     // Calendar rewind guard: if this calendarDay already settled for this contract, do not reopen or pay twice.
-    if (!contract.currentShift && contract.lastShiftCalendarDay >= calendarDay) {
+    if (!contract.currentShift && contract.lastShiftCalendarDay >= calendarDay && !nextEnterpriseRound(contract, input.tick, dayMinutes)) {
       if (contract.attendance !== 'off_shift') {
         contract.attendance = 'off_shift';
         changed = true;
@@ -1372,11 +1389,13 @@ export function stepEnterprise(
         }
         continue;
       }
+      beginRound(contract);
       changed = true;
     } else if (contract.currentShift.calendarDay < 0) {
       // Initial funded shift from hiring offer binds to its first actual calendar day.
       contract.currentShift.calendarDay = calendarDay;
       contract.lastShiftCalendarDay = calendarDay;
+      beginRound(contract);
       changed = true;
     } else if (contract.currentShift.calendarDay < calendarDay) {
       // Previous day's shift rolled past midnight without explicit end step: settle it first, then open today.
@@ -1392,6 +1411,7 @@ export function stepEnterprise(
         changed = true;
         continue;
       }
+      beginRound(contract);
     }
 
     const shift = contract.currentShift;

@@ -1,4 +1,5 @@
 import type { ContentRegistry, TimingProjection } from '@orchard/sim';
+import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { runtimeResourceDefinition } from '@orchard/sim/content/runtime';
 import { projectTiming } from '@orchard/sim/timing';
 import { TREE_REGROWTH_PROGRESS_MAX } from '@orchard/sim/tree-regrowth';
@@ -38,7 +39,7 @@ export class GrowthTimingHoverIndex {
 }
 
 const projectedResources = new WeakMap<WorldResource, { registry: ContentRegistry; tick: bigint; raining: boolean; timing: TimingProjection | null }>();
-export function projectResourceTiming(registry: ContentRegistry, row: WorldResource, tick: bigint, raining: boolean, calendarOffset = 0n): TimingProjection | null {
+export function projectResourceTiming(registry: ContentRegistry, row: WorldResource, tick: bigint, raining: boolean, calendarOffset: CalendarLead = 0n): TimingProjection | null {
   const cached = projectedResources.get(row);
   if (cached && cached.registry === registry && cached.tick === tick && cached.raining === raining) return cached.timing;
   const definition = runtimeResourceDefinition(registry, row);

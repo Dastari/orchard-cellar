@@ -2,7 +2,7 @@ import type { UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiGameMenu, type UiGameMenuElement, type UiGameMenuAction, type UiGameMenuModel } from '../kit/components/game-menu.js';
 import { uiSettings, UI_SETTINGS_TABS, type UiSettingsElement, type UiSettingsModel, type UiSettingsOptions, type UiSettingsTab } from '../kit/components/settings.js';
-import { uiDeveloper, type UiDeveloperElement, type UiDeveloperModel, type UiDeveloperAction } from '../kit/components/developer.js';
+import { uiDeveloper, type UiDayLook, type UiDeveloperElement, type UiDeveloperModel, type UiDeveloperAction } from '../kit/components/developer.js';
 import { uiButton } from '../kit/components/button.js';
 import { developerDesk } from '../developer-desk.js';
 import { UiElement } from '../kit/runtime/element.js';
@@ -38,6 +38,7 @@ export interface SystemMenuCommands {
   readonly experimentalWebGL: NonNullable<UiSettingsOptions['onExperimentalWebGL']>;
   readonly touch: NonNullable<UiSettingsOptions['onTouchPreferences']>;
   readonly time: (fraction: number) => void;
+  readonly dayLook?: (look: UiDayLook) => void;
 }
 
 /** The column inside a window that holds this part, so that a further row lines up with the ones it has. */
@@ -93,7 +94,8 @@ export class SystemMenus {
       else this.view = uiDeveloper({ model, tab: this.developerTab, availableTabs: ['world', 'render'],
         onTab: tab => { if (tab === 'world' || tab === 'render') this.developerTab = tab; },
         onBack: this.commands.back, onAction: action => { if (this.model?.canAdministerWorld) this.commands.action(action); },
-        onTime: value => { if (this.model?.canAdministerWorld) this.commands.time(value); } });
+        onTime: value => { if (this.model?.canAdministerWorld) this.commands.time(value); },
+        onDayLook: look => { if (this.model?.canAdministerWorld) this.commands.dayLook?.(look); } });
       if (this.desk) columnOf(this.view, 'developer.pages').append(this.desk);
       this.root.mount(new UiElement({ id: 'game.system-host', style: { display: window === 'developer' ? 'stack' : 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
         props: { singlePointer: true, touchScroll: true }, children: [this.view], pointerMode: 'capture', onPointer: () => true,

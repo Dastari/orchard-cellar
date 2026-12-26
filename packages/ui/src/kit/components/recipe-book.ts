@@ -35,23 +35,25 @@ export interface UiRecipeBookOptions {
 }
 const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e', BAD = '#9e2835';
 const ROWS_PER_PAGE = 7;
+/** A line is a 16 px picture with a pixel of paper above and below it, so the pictures of two lines never touch. */
+const ROW_HEIGHT = 18, ICON = 16;
 
 /** One recipe line on the left page: output icon, name and a ready check. */
 function recipeRow(entry: UiRecipeBookEntry, selected: () => boolean, options: UiRecipeBookOptions): UiElement {
   return new UiElement({ id: options.id ? `${options.id}.recipe.${entry.id}` : undefined, kind: 'recipe-row', label: entry.name, focusable: true, pointerMode: 'capture',
-    style: { height: uiFixed(16), shrink: 0, alignSelf: 'stretch' },
+    style: { height: uiFixed(ROW_HEIGHT), shrink: 0, alignSelf: 'stretch' },
     onPointer(event, element) { if (event.type === 'up' && containsPoint(element.clip, event.point)) { options.onSelect(entry.id); return true; } return event.type === 'down'; },
     onKey(event) { if (event.key === 'Enter' || event.key === ' ') { options.onSelect(entry.id); return true; } return false; },
     paint(element, { context, art, hovered, focused }) {
       if (!art) return;
-      const r = element.rect, active = selected();
+      const r = element.rect, active = selected(), top = r.y + (r.height - ICON) / 2;
       paintUiRowWash(context, r, { selected: active, hovered, focused });
       const asset = options.artwork?.[entry.output.itemKind], source = asset && uiItemFrame(asset, itemDefinition(entry.output.itemKind)?.iconAnimation);
-      if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + 1, r.y, 16, 16);
+      if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + 1, top, ICON, ICON);
       const ink = entry.status === 'locked' ? MUTED : INK;
-      const label = fitPixelText(entry.name, r.width - 34, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, label, r.x + 20, r.y + 4, { color: ink });
-      if (entry.status === 'ready') paintUiSkin(context, art.skin.icon, 'glyph.check', { x: r.x + r.width - 14, y: r.y, width: 16, height: 16 });
+      const label = fitPixelText(entry.name, r.width - 20 - (entry.status === 'ready' ? ICON : 0), 1, art.pixel.font);
+      drawPixelText(context, art.pixel, label, r.x + 20, top + 4, { color: ink });
+      if (entry.status === 'ready') paintUiSkin(context, art.skin.icon, 'glyph.check', { x: r.x + r.width - ICON, y: top, width: ICON, height: ICON });
     },
   });
 }
@@ -88,7 +90,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
     options.onSelect(id);
   };
   const rowOptions = { ...options, onSelect: choose };
-  const list = uiFlex({ direction: 'column', gap: 0, height: uiFixed(ROWS_PER_PAGE * 16), shrink: 0 }, []);
+  const list = uiFlex({ direction: 'column', gap: 0, height: uiFixed(ROWS_PER_PAGE * ROW_HEIGHT), shrink: 0 }, []);
   const pager = uiText('', { align: 'center', layout: { width: 'grow' } });
   const right = uiScrollArea({ label: 'Recipe details', gap: 4, width: uiFixed(128), height: uiFixed(164), padding: { right: 12 }, shrink: 0 });
   const detail = (entry: UiRecipeBookEntry | null): UiElement[] => entry ? [
@@ -133,7 +135,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
   const search = uiInput({ id: options.id ? `${options.id}.search` : undefined, label: 'Search recipes', placeholder: 'Search', value: query, maxLength: 24, clearable: true, search: true,
     onChange(value) { query = value; page = 0; refresh(); options.onQuery?.(value); } });
   const turn = (step: number) => { page = Math.max(0, page + step); refresh(); };
-  const left = uiFlex({ direction: 'column', gap: 4, width: uiFixed(128), shrink: 0 }, [
+  const left = uiFlex({ direction: 'column', gap: 2, width: uiFixed(128), shrink: 0 }, [
     search, list,
     uiFlex({ direction: 'row', align: 'center', alignSelf: 'stretch' }, [
       uiGlyphButton({ glyph: 'glyph.previous', chrome: 'none', label: 'Previous page', onPress: () => turn(-1) }), pager,

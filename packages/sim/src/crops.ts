@@ -1,3 +1,4 @@
+import { calendarAt, calendarTicksIn, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import {
   AUTHORITY_TICKS_PER_DAY,
@@ -97,10 +98,14 @@ export interface CropGrowthSnapshot {
   readonly inSeason: boolean;
   /** A night crop by day: it keeps what it has and waits. */
   readonly asleep: boolean;
+  /** Winter, but under straw: it grows at half speed. */
+  readonly slowed: boolean;
 }
 
 const CROP_ACTIVE_SEASON_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 3);
 const CROP_YEAR_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 4);
+
+const isCropWinter = (calendarTick: bigint): boolean => (calendarTick > 0n ? calendarTick : 0n) % CROP_YEAR_TICKS >= CROP_ACTIVE_SEASON_TICKS;
 
 function activeSeasonTicksBefore(tick: bigint): bigint {
   const safe = tick > 0n ? tick : 0n;
@@ -135,10 +140,32 @@ export function ticksUntilMoonlit(calendarTick: bigint, moonlitTicks: bigint): b
   return nights * DAY_TICKS + MOON_RISES + target - nights * MOONLIT_TICKS_PER_DAY - from;
 }
 
+/** How long it takes in real ticks until a night crop has had so many of them by moonlight, at any length of the day. */
+export function realTicksUntilMoonlit(lead: CalendarLead, tick: bigint, moonlitTicks: bigint): bigint {
+  if (moonlitTicks <= 0n) return 0n;
+  const calendarTick = calendarAt(lead, tick);
+  return tickAtCalendar(lead, calendarTick + ticksUntilMoonlit(calendarTick, calendarTicksIn(lead, moonlitTicks))) - tick;
+}
+
 /** Why a seed cannot go into the ground here; null when it can. A fruit tree has no crop definition. */
 export function cropPlantingRefusal(definition: Pick<CropDefinition, 'grows'> | null, underground: boolean): 'crop_needs_daylight' | 'crop_needs_darkness' | null {
   const dark = definition?.grows === 'dark';
   return dark === underground ? null : dark ? 'crop_needs_darkness' : 'crop_needs_daylight';
+}
+
+/** What keeps a crop going in winter: `true` under glass or in a cellar, where there is none; `straw` over an open bed, where it
+ * grows at half speed; `false` where it sleeps until spring. */
+export type WinterCover = boolean | 'straw';
+/** `strawAtTick`: when the bed was covered, 0 for a bare one. The straw lies until the crop is gone. */
+export const winterCover = (greenhouseProtected: boolean, crop: { readonly strawAtTick?: bigint } | undefined): WinterCover =>
+  greenhouseProtected || ((crop?.strawAtTick ?? 0n) > 0n && 'straw');
+
+/** Why straw over this bed would be wasted; null when it helps. */
+export function strawRefusal(definition: Pick<CropDefinition, 'seasonless' | 'grows'>, crop: { readonly strawAtTick?: bigint }, greenhouseProtected: boolean, mature: boolean):
+'bed_already_covered' | 'crop_already_mature' | 'crop_needs_no_straw' | null {
+  if (winterCover(false, crop) === 'straw') return 'bed_already_covered';
+  if (mature) return 'crop_already_mature';
+  return greenhouseProtected || definition.seasonless === true || definition.grows === 'dark' ? 'crop_needs_no_straw' : null;
 }
 
 /** Spring through autumn are the broad outdoor growing window. This prefix
@@ -146,16 +173,25 @@ export function cropPlantingRefusal(definition: Pick<CropDefinition, 'grows'> | 
 export function cropSeasonalGrowthBetween(
   fromCalendarTick: bigint,
   toCalendarTick: bigint,
-  greenhouseProtected = false,
+  greenhouseProtected: WinterCover = false,
   nightOnly = false,
 ): bigint {
   if (toCalendarTick <= fromCalendarTick) return 0n;
-  // The growing seasons are whole days, so the nights in them keep their place.
-  const grown = (tick: bigint) => {
-    const active = greenhouseProtected ? tick : activeSeasonTicksBefore(tick);
-    return nightOnly ? moonlitTicksBefore(active) : active;
-  };
+  const grown = growingTicksBefore(greenhouseProtected, nightOnly);
   return grown(toCalendarTick) - grown(fromCalendarTick);
+}
+/** The growing seasons are whole days, so the nights in them keep their place. */
+const growingTicksBefore = (cover: WinterCover, nightOnly: boolean) => (tick: bigint): bigint => {
+  const lit = (at: bigint) => nightOnly ? moonlitTicksBefore(at) : at;
+  if (cover === true) return lit(tick);
+  const active = lit(activeSeasonTicksBefore(tick));
+  // Under straw the winter counts half, night for night.
+  return cover === 'straw' ? active + (lit(tick > 0n ? tick : 0n) - active) / 2n : active;
+};
+/** The real time between two moments in which a crop could grow. Crops grow by the real clock; the calendar only says when. */
+export function cropGrowingTimeBetween(lead: CalendarLead, fromTick: bigint, toTick: bigint, greenhouseProtected: WinterCover = false, nightOnly = false): bigint {
+  return greenhouseProtected === true && !nightOnly && typeof lead !== 'bigint' ? (toTick > fromTick ? toTick - fromTick : 0n)
+    : realTicksWhile(lead, fromTick, toTick, growingTicksBefore(greenhouseProtected, nightOnly));
 }
 
 const LEGACY_DAY_TICKS = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
@@ -235,8 +271,8 @@ export function cropGrowthAt(
   currentTick: bigint,
   hasBeenWatered = true,
   automaticallyWatered = false,
-  calendarOffsetTicks = 0n,
-  greenhouseProtected = false,
+  calendarOffsetTicks: CalendarLead = 0n,
+  greenhouseProtected: WinterCover = false,
 ): CropGrowthSnapshot {
   const growthStart = automaticallyWatered
     ? growthUpdatedAtTick
@@ -245,16 +281,11 @@ export function cropGrowthAt(
   const growthEnd = automaticallyWatered
     ? currentTick
     : currentTick < wateredUntil ? currentTick : wateredUntil;
-  const seasonProtected = greenhouseProtected || definition.seasonless === true;
+  const seasonProtected: WinterCover = definition.seasonless === true || greenhouseProtected;
   const intervalGrowth = (automaticallyWatered || hasBeenWatered) && growthEnd > growthStart
-    ? cropSeasonalGrowthBetween(
-      growthStart + calendarOffsetTicks,
-      growthEnd + calendarOffsetTicks,
-      seasonProtected,
-      definition.grows === 'night',
-    )
+    ? cropGrowingTimeBetween(calendarOffsetTicks, growthStart, growthEnd, seasonProtected, definition.grows === 'night')
     : 0n;
-  const accumulated = storedGrowthTicks + intervalGrowth;
+  const accumulated = storedGrowthTicks + intervalGrowth, calendarTick = calendarAt(calendarOffsetTicks, currentTick);
   const growthTicks = accumulated < definition.growthTicks ? accumulated : definition.growthTicks;
   const remainingTicks = definition.growthTicks - growthTicks;
   const progress = definition.growthTicks === 0n
@@ -271,10 +302,9 @@ export function cropGrowthAt(
     wateredUntilTick: automaticallyWatered
       ? currentTick + (definition.wateringTicks ?? CROP_WATERING_TICKS)
       : wateredAtTick + (definition.wateringTicks ?? CROP_WATERING_TICKS),
-    inSeason: seasonProtected
-      || (((currentTick + calendarOffsetTicks) > 0n ? currentTick + calendarOffsetTicks : 0n)
-        % CROP_YEAR_TICKS) < CROP_ACTIVE_SEASON_TICKS,
-    asleep: definition.grows === 'night' && !moonIsUpAt(currentTick + calendarOffsetTicks),
+    inSeason: seasonProtected !== false || !isCropWinter(calendarTick),
+    slowed: seasonProtected === 'straw' && isCropWinter(calendarTick),
+    asleep: definition.grows === 'night' && !moonIsUpAt(calendarTick),
   };
 }
 

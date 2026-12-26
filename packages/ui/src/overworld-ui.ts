@@ -3,10 +3,11 @@ import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import type { UiArrivalModel } from './kit/components/hud-chrome.js';
-import type { UiPrivateSignModel } from './kit/components/private-sign.js';
+import type { UiPrivateNoteModel, UiPrivateSignModel } from './kit/components/private-sign.js';
 import { GameHud, type GameHudMenu, type GameHudModel, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
+import type { UiDayLook, UiDeveloperModel } from './kit/components/developer.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult, tradeBalance } from '@orchard/sim/trades';
@@ -298,6 +299,10 @@ export function hasEquippedWatch(
     && runtimeItemDefinition(registry, slot.itemKind)?.tags.includes('gear.ring') === true);
 }
 
+/** The watch goes with the sun of this screen, and says so while that is only a look. */
+export function watchFace(model: Pick<OverworldUiModel, 'timeLabel' | 'dateLabel' | 'dayLook'>): { readonly time: string; readonly date: string } {
+  return typeof model.dayLook?.minutes === 'number' ? { time: model.dayLook.sun, date: 'Only a look' } : { time: model.timeLabel, date: model.dateLabel };
+}
 /** Time, date and season stand on the screen for the wearer of a watch, and for everyone in a room with a clock. */
 export function timeIsShown(model: Pick<OverworldUiModel, 'inventory' | 'contentRegistry' | 'clockInRoom'>): boolean {
   return model.clockInRoom === true || hasEquippedWatch(model.inventory, model.contentRegistry);
@@ -422,12 +427,13 @@ export interface OverworldUiModel {
   readonly lightingQuality?: LightingQuality;
   readonly lightingFallbackReason?: string | null;
   readonly cellarOrePreview?: boolean;
+  readonly dayLook?: UiDeveloperModel['dayLook'];
   readonly fullscreen?: boolean;
   readonly fullscreenAvailable?: boolean;
   readonly pwaUpdateStatus?: PwaUpdateStatus;
   readonly prompt: string | null;
   /** A second line under the prompt, or alone: the place is private or closed. */
-  readonly promptNote?: string | null;
+  readonly promptNote?: UiPrivateNoteModel | null;
   readonly toast: string | null;
   readonly toastKind?: 'info' | 'success' | 'failure';
   readonly skillPointNotice?: SkillPointNotice | null;
@@ -493,6 +499,7 @@ export interface OverworldUiCallbacks {
   readonly setLightingQuality?: (quality: LightingQuality) => void;
   readonly setLightingModel?: (model: LightingModel) => void;
   readonly toggleCellarOrePreview?: () => void;
+  readonly lookAtDay?: (look: UiDayLook) => void;
   readonly travelHearthFerry?: (from:HearthFerryDock,to:HearthFerryDock)=>Promise<void>;
   readonly claimOutdoorReward?: (id:string)=>Promise<void>;
   readonly setQuestPinned: (questId: string, pinned: boolean) => void;
@@ -1452,7 +1459,7 @@ export class OverworldUi {
       ...(model.arrival ? { arrival: model.arrival } : {}), ...(model.privateSign ? { privateSign: model.privateSign } : {}), ...(model.questsAt ? { questsAt: model.questsAt } : {}),
       zone: { title: (model.dangerNotice ? model.dangerPlace : undefined) ?? model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
-        ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
+        ...(timeIsShown(model) ? { watch: { ...watchFace(model), moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.forecast ? { forecast: model.forecast } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
@@ -1506,6 +1513,7 @@ export class OverworldUi {
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
+      dayLook: look => { if (this.model.canAdministerWorld) this.callbacks.lookAtDay?.(look); },
       action: action => {
         switch (action) {
           case 'resume': this.openWindow = null; break;
@@ -2777,7 +2785,7 @@ export class OverworldUi {
     this.itemSlotContent = this.itemContainerContent();
     if (this.watchStatusOutput !== null) {
       const watchStatus = timeIsShown(model)
-        ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
+        ? watchStatusLabel(watchFace(model).time, watchFace(model).date, model.moonPhase)
         : '';
       const forecast = model.forecast ? `${forecastLabel(model.forecast)}.` : '';
       const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
@@ -4206,7 +4214,7 @@ export class OverworldUi {
       }
       if (!this.zoneCollapsed && timeIsShown(this.model)
         && containsPoint(this.layout.watchStatus, this.pointer)) {
-        return watchStatusLabel(this.model.timeLabel, this.model.dateLabel, this.model.moonPhase);
+        return watchStatusLabel(watchFace(this.model).time, watchFace(this.model).date, this.model.moonPhase);
       }
     }
     if (this.openWindowValue === 'crafting') {

@@ -19,7 +19,9 @@
       "npc:willow_carpenter"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:alder_workshop_rooms",
@@ -41,7 +43,9 @@
       "npc:willow_carpenter"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_gatehouse_beds",
@@ -61,7 +65,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_guard_rooms",
@@ -84,7 +90,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_guest_rooms",
@@ -99,7 +107,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_house",
@@ -125,7 +135,9 @@
     ],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_offices",
@@ -145,7 +157,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_right_wing_beds",
@@ -165,7 +179,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_servants",
@@ -181,7 +197,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_treasury",
@@ -197,7 +215,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_upper_floor",
@@ -212,7 +232,9 @@
     "open": [],
     "belongs": [],
     "minds": "guards",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:castle_walls",
@@ -234,7 +256,9 @@
       "tileX": 148,
       "tileY": 356
     },
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:ember_and_iron",
@@ -256,7 +280,9 @@
       "npc:willow_smith"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:ember_and_iron_rooms",
@@ -278,7 +304,9 @@
       "npc:willow_smith"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:fishermans_hut",
@@ -301,7 +329,9 @@
       "npc:hut_son"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:fishermans_hut_rooms",
@@ -328,7 +358,9 @@
       "npc:hut_son"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:harbour_provisions",
@@ -350,7 +382,9 @@
       "npc:willow_storekeeper"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:harbour_provisions_rooms",
@@ -372,7 +406,9 @@
       "npc:willow_storekeeper"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:harbour_watch_room",
@@ -391,7 +427,9 @@
       "tileX": 167,
       "tileY": 396
     },
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:reedbank_cottage",
@@ -415,7 +453,9 @@
       "npc:cottage_gardener"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:reedbank_cottage_rooms",
@@ -447,7 +487,9 @@
       "npc:cottage_gardener"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:thread_and_timber",
@@ -469,7 +511,9 @@
       "npc:willow_furnisher"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:thread_and_timber_rooms",
@@ -491,7 +535,9 @@
       "npc:willow_furnisher"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:wayfarers_archive",
@@ -513,7 +559,9 @@
       "npc:willow_archivist"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:wayfarers_archive_rooms",
@@ -531,7 +579,9 @@
       "npc:willow_archivist"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_bakery",
@@ -556,7 +606,9 @@
       "npc:bakery_old_cook"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_bakery_bakehouse",
@@ -577,7 +629,8 @@
       "npc:bakery_old_cook"
     ],
     "minds": "own",
-    "leave": [
+    "answer": "guard",
+    "allow": [
       {
         "allOf": [
           {
@@ -595,7 +648,8 @@
           }
         ]
       }
-    ]
+    ],
+    "block": []
   },
   {
     "id": "private_area:willow_bakery_rooms",
@@ -628,7 +682,9 @@
       "npc:bakery_old_cook"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_lantern_ellis",
@@ -646,7 +702,9 @@
       "npc:willow_resident_reader"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_lantern_kitchen",
@@ -665,7 +723,9 @@
       "npc:willow_innkeeper"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_lantern_mara",
@@ -683,7 +743,9 @@
       "npc:willow_innkeeper"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_lantern_nell",
@@ -701,7 +763,9 @@
       "npc:willow_cook"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_lantern_pip",
@@ -719,7 +783,9 @@
       "npc:willow_harbour_guide"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_river_house",
@@ -741,7 +807,9 @@
       "npc:willow_midwife"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_river_house_rooms",
@@ -763,7 +831,9 @@
       "npc:willow_midwife"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_rope_walk",
@@ -785,7 +855,9 @@
       "npc:willow_rope_maker"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_rope_walk_rooms",
@@ -807,7 +879,9 @@
       "npc:willow_rope_maker"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_school",
@@ -829,7 +903,9 @@
       "npc:school_teacher"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_school_rooms",
@@ -851,7 +927,9 @@
       "npc:school_teacher"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_square_house",
@@ -873,7 +951,9 @@
       "npc:willow_councillor"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
   },
   {
     "id": "private_area:willow_square_house_rooms",
@@ -895,6 +975,28 @@
       "npc:willow_councillor"
     ],
     "minds": "own",
-    "leave": []
+    "answer": "guard",
+    "allow": [],
+    "block": []
+  },
+  {
+    "id": "private_area:willow_tide_house_berth",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the berth",
+    "places": [
+      {
+        "space": "space:willow_tide_house",
+        "room": "berth"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:quay_night_buyer"
+    ],
+    "minds": "own",
+    "answer": "guard",
+    "allow": [],
+    "block": []
   }
 ]
