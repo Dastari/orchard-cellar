@@ -65,6 +65,14 @@ export function paintPrivateLine(pen: Pen, from: { readonly x: number; readonly 
   paintPrivateMark(pen, middle.x - 5 * scale, along ? middle.y - 15 * scale : middle.y - 5.5 * scale, scale, kind);
 }
 
+/** A thread across a door frame, tied to a small nail at either end, for whoever has found it. Its ends are in device dots; `up`: how high over the floor it is. */
+export function paintDoorThread(pen: Pen, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale = 1, up = 3): void {
+  const lift = up * scale, dot = scale / 2, left = Math.min(from.x, to.x), top = Math.min(from.y, to.y), wide = Math.abs(to.x - from.x), high = Math.abs(to.y - from.y);
+  pen.fillStyle = INK; pen.fillRect(left - dot, top - lift - dot, wide + dot * 3, high + dot * 3);
+  pen.fillStyle = LIGHT; pen.fillRect(left, top - lift, wide + dot, high + dot);
+  for (const { x, y } of [from, to]) { pen.fillStyle = INK; pen.fillRect(x - dot * 2, y - lift - dot * 2, dot * 5, dot * 5); pen.fillStyle = STEEL; pen.fillRect(x - dot, y - lift - dot, dot * 3, dot * 3); }
+}
+
 /** The sign while one is where one should not be. */
 export interface UiPrivateSignModel {
   /** Left out: one is asked to leave. */ readonly kind?: UiPrivateKind;

@@ -94,7 +94,7 @@ function personWords(before: NpcContentDefinition, after: NpcContentDefinition):
   return words.join('. ') || 'Another order';
 }
 /** What is different about a private area, one word for each answer of its panel. */
-const PRIVATE_FACTS: Readonly<Record<string, string>> = { name: 'Name', places: 'Where it lies', open: 'Hours', allow: 'Who may come in', block: 'Who may never come in', belongs: 'Whose place it is', minds: 'Who minds it', answer: 'What they do', withoutWitness: 'Whether they have to see you', out: 'Where people end up' };
+const PRIVATE_FACTS: Readonly<Record<string, string>> = { name: 'Name', places: 'Where it lies', open: 'Hours', allow: 'Who may come in', block: 'Who may never come in', belongs: 'Whose place it is', minds: 'Who minds it', answer: 'What they do', withoutWitness: 'Whether they have to see you', thread: 'The thread in the door', out: 'Where people end up' };
 /** What a change does, in a line: "Price 20, was 10". */
 export function changeWords(diff: DefinitionDiff): string {
   if (diff.before?.kind === 'dialogue' && diff.after?.kind === 'dialogue') return talkWords(diff.before, diff.after);

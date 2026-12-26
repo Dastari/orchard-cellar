@@ -630,6 +630,15 @@ export const DelveWins = __t.object("DelveWins", {
 });
 export type DelveWins = __Infer<typeof DelveWins>;
 
+export const DoorThread = __t.object("DoorThread", {
+  identity: __t.identity(),
+  area: __t.string(),
+  sinceTick: __t.u64(),
+  seen: __t.bool(),
+  inside: __t.bool(),
+});
+export type DoorThread = __Infer<typeof DoorThread>;
+
 export const EarnedSpellHint = __t.object("EarnedSpellHint", {
   key: __t.string(),
   hint: __t.string(),
@@ -2698,6 +2707,7 @@ export const PrivateAreasView = __t.object("PrivateAreasView", {
   sinceTick: __t.u64(),
   dueTick: __t.u64(),
   seenBy: __t.u64(),
+  thread: __t.string(),
 });
 export type PrivateAreasView = __Infer<typeof PrivateAreasView>;
 

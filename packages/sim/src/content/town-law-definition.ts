@@ -177,6 +177,8 @@ export interface TownLawDefinition {
     readonly againSeconds: number;
     /** So long somebody sits up whom a noise has woken. */
     readonly wakeSeconds: number;
+    /** So long a guard is on the way to a thread that was pulled at the most. That may be far off. */
+    readonly threadSeconds: number;
   };
   readonly buyer: {
     readonly npc: `npc:${string}`;
@@ -364,7 +366,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       closingSeconds: whole(trespass, 'trespass', 'closingSeconds', 10, 600), forgetMinutes: whole(trespass, 'trespass', 'forgetMinutes', 0, 1_440), newcomerMinutes: whole(trespass, 'trespass', 'newcomerMinutes', 0, 1_440), nearTiles: whole(trespass, 'trespass', 'nearTiles', 0, 8),
       strike: { damagePermille: whole(strike, 'trespass.strike', 'damagePermille', 1, 1_000), everyTenths: whole(strike, 'trespass.strike', 'everyTenths', 3, 100) },
     },
-    noise: numbers(source['noise'], 'noise', { nightFromHour: HOUR, nightUntilHour: HOUR, turnSeconds: 60, walkSeconds: 300, lookSeconds: 300, againSeconds: 3_600, wakeSeconds: 300 }),
+    noise: numbers(source['noise'], 'noise', { nightFromHour: HOUR, nightUntilHour: HOUR, turnSeconds: 60, walkSeconds: 300, lookSeconds: 300, againSeconds: 3_600, wakeSeconds: 300, threadSeconds: 900 }),
     buyer: { npc: reference(buyer['npc'], 'buyer.npc', 'npc'), fromHour: whole(buyer, 'buyer', 'fromHour', 0, HOUR), untilHour: whole(buyer, 'buyer', 'untilHour', 0, HOUR), payPermille: whole(buyer, 'buyer', 'payPermille', 0, 1_000),
       fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24) },
     fences,
