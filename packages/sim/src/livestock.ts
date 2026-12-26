@@ -30,10 +30,11 @@ export function farmLivestock(registry: Pick<ContentRegistry, 'balances'>): Farm
   return null;
 }
 export const calendarDay = (calendarTick: bigint): number => Number((calendarTick > 0n ? calendarTick : 0n) / BigInt(AUTHORITY_TICKS_PER_DAY));
-const inWinter = (day: number): boolean => seasonAtCalendarTick(BigInt(day) * BigInt(AUTHORITY_TICKS_PER_DAY)) === 'winter';
-/** Whether winter had come when a day of the animals began, in a world whose day may be longer than theirs. */
-export const winterOnFarmDay = (lead: CalendarLead) => (day: number): boolean =>
-  seasonAtCalendarTick(calendarAtSteady(lead, BigInt(day) * BigInt(AUTHORITY_TICKS_PER_DAY))) === 'winter';
+/** The winter date when this animal day began, or null while the herd can graze. */
+export const winterOnFarmDay = (lead: CalendarLead) => (day: number): number | null => {
+  const tick = calendarAtSteady(lead, BigInt(day) * BigInt(AUTHORITY_TICKS_PER_DAY));
+  return seasonAtCalendarTick(tick) === 'winter' ? calendarDay(tick) : null;
+};
 
 export const newFarmAnimal = (rules: FarmLivestockFields, day: number): FarmAnimalState =>
   ({ bornDay: day, settledDay: day, strokedDay: day - 1, givenDay: day, care: rules.startCare, hungry: false });
@@ -47,22 +48,27 @@ const kept = (rules: FarmLivestockFields, care: number): number => Math.max(rule
  * In winter each eats one hay a day from the racks. Only the last days count, so a long absence costs no more than a short one.
  */
 export function settleFarmAnimals<Row extends FarmAnimalState>(
-  rules: FarmLivestockFields, animals: readonly Row[], hay: number, today: number, isWinter: (day: number) => boolean = inWinter,
+  rules: FarmLivestockFields, animals: readonly Row[], hay: number, today: number, winterDate = winterOnFarmDay(0n),
 ): { readonly animals: readonly Row[]; readonly hayEaten: number } {
   let left = hay;
   const rows = animals.map((row) => ({ ...row }));
   const first = Math.max(Math.min(today, ...rows.map(({ settledDay }) => settledDay)), today - rules.catchUpDays);
+  let previous = winterDate(first - 1);
   for (let day = first; day < today; day += 1) {
-    const winter = isWinter(day);
+    const winter = winterDate(day);
     for (const row of rows) {
       if (row.settledDay > day) continue;
-      const fed = !winter || left > 0;
-      if (winter && fed) left -= 1;
+      // settledDay and hungry already record the last meal. A newborn or a
+      // herd beyond the catch-up limit still needs its first ration.
+      const alreadyFed = winter === previous && !row.hungry && day > row.bornDay && (day > first || row.settledDay >= first);
+      const fed = winter === null || alreadyFed || left > 0;
+      if (winter !== null && !alreadyFed && fed) left -= 1;
       const change = (fed ? rules.careFed : -rules.careHungry) + (row.strokedDay >= day ? rules.careStroked : -rules.careForgotten);
       // Grass and hay alone keep an animal content, no more. The rest of the way is the farmer's.
       const next = kept(rules, row.care + change);
       Object.assign(row, { care: change > 0 && row.strokedDay < day ? Math.max(row.care, Math.min(next, rules.contentCare)) : next, hungry: !fed });
     }
+    previous = winter;
   }
   return { animals: rows.map((row) => ({ ...row, settledDay: Math.max(row.settledDay, today) })), hayEaten: hay - left };
 }
