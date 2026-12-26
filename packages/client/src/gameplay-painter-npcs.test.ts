@@ -1,8 +1,11 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
-import { residentPillow, warmResidentSheets } from './gameplay-residents.js';
-import { activeHearthInteriors, bootstrapContentRegistry, bootstrapContentRows, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
+import { lanternLook, npcLook, residentPillow, warmResidentSheets } from './gameplay-residents.js';
+import { activeHearthInteriors, authorityTickAtDayProgress, bootstrapContentRegistry, bootstrapContentRows, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
+import type { PointLight } from '@orchard/engine/lighting';
+import { carriedLook } from '@orchard/ui/wardrobe';
+import { carriedPointLight } from './carried-light.js';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { LoadedAsset } from '@orchard/ui';
 import { listedHouses } from '@orchard/sim/listed-houses-fixture';
@@ -67,14 +70,14 @@ function renderNpc(
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
     readonly boatShake?: number; readonly visible?: { left: number; top: number; right: number; bottom: number }; readonly effectPhase?: number; readonly reducedMotion?: boolean;
-    readonly quest?: 'offer' | 'complete';
+    readonly quest?: 'offer' | 'complete'; readonly calendarTick?: bigint;
   } = {},
 ) {
   const drawImage = vi.fn();
   const queued: WorldDepthItem[] = [];
   const targetableEntities: unknown[] = [];
   const nameplates: unknown[] = [];
-  const questMarkerAnchors: unknown[] = [];
+  const questMarkerAnchors: unknown[] = [], pointLights: PointLight[] = [];
   const npc = options.npc ?? worldNpc();
   enqueueGameplayNpcs({
     debugEntitiesHidden: false,
@@ -85,7 +88,7 @@ function renderNpc(
         ? new Map([[npc.id, { npcId: npc.id, shopId: 'shop:any' }]]) : new Map(),
       rogueEnemyProfiles: new Map(options.rogue ? [[npc.id, {}]] : []),
       outdoorEnemyProfiles: new Map(),
-      clock: { authorityTick: 105n },
+      clock: { authorityTick: 105n }, ...(options.calendarTick === undefined ? {} : { environment: { calendarTick: options.calendarTick } }),
     },
     npcDisplay: new Map(options.current ? [[npc.id, options.current]] : []),
     previousNpcDisplay: new Map(options.previous ? [[npc.id, options.previous]] : []),
@@ -97,6 +100,7 @@ function renderNpc(
     NPC_HIT_HOP_MS: 100,
     reducedMotionPreference: { matches: options.reducedMotion ?? true },
     visible: options.visible ?? { left: 0, top: 0, right: 320, bottom: 320 },
+    collectLights: true, lightVisible: { left: -200, top: -200, right: 520, bottom: 520 }, pointLights, projectedLight: (light: PointLight) => light,
     questMarkerForNpc: () => options.quest ?? null,
     questMarkerAnchors,
     projectedWorldY: (_x: number, y: number) => y,
@@ -122,7 +126,7 @@ function renderNpc(
       blocked: new Uint8Array(1), horseJumpableTerrain: new Uint8Array(1), elevations: new Int16Array(1),
       dirtCliffRoles: new Uint8Array(1), dirtTerraces: new Uint8Array(1) },
   } as unknown as Parameters<typeof enqueueGameplayNpcs>[0]);
-  return { queued, targetableEntities, nameplates, questMarkerAnchors, drawImage };
+  return { queued, pointLights, targetableEntities, nameplates, questMarkerAnchors, drawImage };
 }
 
 describe('authored NPC painter authority', () => {
@@ -130,6 +134,21 @@ describe('authored NPC painter authority', () => {
     for (const mock of Object.values(engine)) mock.mockClear();
   });
 
+  it('gives a guard the light and the lantern of a player after dark, also while they are just outside the picture', () => {
+    const registry = bootstrapContentRegistry(), NOON = authorityTickAtDayProgress(0n, .25), NIGHT = authorityTickAtDayProgress(0n, .7), light = registry.items.get('item:lantern')!.light!;
+    const definition = registry.npcs.get('npc:town_guard_east')!, id = BigInt(definition.runtimeId);
+    const guard = (x: number) => ({ ...worldNpc(), id, kind: definition.runtimeKind!, definitionId: definition.id, spaceId: 0, wanderDirection: 'watching', x: x * FIXED_UNITS_PER_PIXEL, y: 48 * FIXED_UNITS_PER_PIXEL });
+    const shown = (x: number, calendarTick: bigint) => renderNpc(registry, {}, { npc: guard(x), calendarTick });
+    expect(shown(32, NIGHT).pointLights).toEqual([carriedPointLight(light, 32, 48, id, 105n)]);
+    expect(shown(32, NOON).pointLights).toEqual([]);
+    const beside = shown(-20, NIGHT); expect([beside.pointLights.length, beside.queued.length, beside.nameplates.length]).toEqual([1, 0, 0]);
+    expect(shown(-20, NOON).queued).toEqual([]);
+    expect(renderNpc(registry, {}, { calendarTick: NIGHT }).pointLights).toEqual([]);
+    const look = npcLook(definition, 'watching')!;
+    expect([true, false].map(lit => lanternLook(look, lit).figure.held)).toEqual([carriedLook('lantern', true), carriedLook('lantern', false)]);
+    expect(lanternLook(look, true)).toBe(lanternLook(look, true)); // one look, one drawing
+    const asleep = npcLook(definition, 'sleep')!; expect(lanternLook(asleep, false)).toBe(asleep);
+  });
   it('shows no quest sign over somebody asleep, and shows it again when they are up', () => {
     const registry = bootstrapContentRegistry(), signs = (wanderDirection: string) => renderNpc(registry, {}, { npc: { ...worldNpc(), wanderDirection }, quest: 'offer' }).questMarkerAnchors;
     expect(signs('idle')).toEqual([expect.objectContaining({ kind: 'offer' })]); expect(signs('sleep')).toEqual([]);

@@ -3,9 +3,9 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, parsePrivateAreaDefinition, privateAreasAt, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, parsePrivateAreaDefinition, privateAreasAt, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
-import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
+import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
@@ -207,6 +207,88 @@ describe('guards', () => {
     const climbed = chased(way([{ tileX: 8, tileY: 24, side: 'w', way: 'stairs' }]), true, [5, 24, 'right']); climbed.step(200);
     expect(climbed.sought()).toMatchObject({ stage: 'held' }); expect(climbed.guard()).toMatchObject({ deck: true });
   });
+  describe('on the wall over the gate of the castle', () => {
+    const FLOOR = '..............', wall: MapDeck = { id: 'castle-gate-wall', tileX: 142, tileY: 353, height: 4, rows: [`${' '.repeat(14)}....`, `${' '.repeat(14)}....`, ...Array.from({ length: 3 }, () => `${' '.repeat(14)}..//`), `${FLOOR}..`, '################'].map(row => row.padEnd(18)),
+      ends: [158, 159].map(tileX => ({ tileX, tileY: 357, side: 's' as const, way: 'stairs' as const })) };
+    const regions: MapRegion[] = [{ id: 'castle-gate-wall', name: 'the wall', kind: 'private', deck: true, rows: [[353, 156, 159], [354, 156, 159], [355, 156, 159], [356, 156, 159], [357, 156, 159], [358, 142, 157]] }];
+    const plan = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!, foot = plan.round.findIndex(({ tileX, tileY }) => tileX === 158 && tileY === 359);
+    const there = () => { const it = town({ decks: [wall], regions }); for (let x = 142; x <= 157; x += 1) for (const y of [358, 359]) if (x < 146 || x > 149) it.shut(x, y);
+      // Under the stair and the floor beside it is masonry, as in the castle.
+      for (let x = 156; x <= 159; x += 1) for (let y = 353; y <= 357; y += 1) it.shut(x, y); it.person(WEST, STREET, 158, 359, 'up');
+      it.db.town_guard.held.set(String(WEST), { npcId: WEST, leg: foot + 1, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 158, 359) }); return it; };
+    const tile = (it: ReturnType<typeof town>) => { const { x, y, deck } = it.guard(WEST) as { x: number; y: number; deck?: boolean }; return [Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED), deck === true]; };
+    it('they go up, to its end, and down again', () => {
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); const been = new Set<string>(); for (let n = 0; n < 60; n += 1) { it.step(20); been.add(tile(it).join()); }
+      expect([...been].some(at => at.startsWith('142,358') && at.endsWith('true')), [...been].join(' ')).toBe(true); expect(tile(it)[2]).toBe(false);
+    });
+    it('the way back from the stair is walked to its end, though it leads round a corner that is farther away', () => {
+      // As in the castle: from the foot of the stair the way to the court goes round its far side.
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false });
+      for (let y = 353; y <= 400; y += 1) it.shut(155, y);
+      const back = plan.round.findIndex(({ tileX, tileY }, at) => at > foot && tileX === 158 && tileY === 359) + 1; it.db.town_guard.held.set(String(WEST), { ...it.db.town_guard.held.get(String(WEST))!, leg: back });
+      const been = new Set<string>(); let seconds = 0; while (it.db.town_guard.held.get(String(WEST))!['leg'] === back && seconds < 40) { it.step(20); seconds += 1; been.add(tile(it).join()); }
+      expect(seconds, [...been].join(' ')).toBeLessThan(25); expect([...been].filter(at => at.endsWith('true'))).toEqual([]);
+    });
+    it('a bridge that begins at its banks is a piece of the street: they stop on it and go on, and do not look for the wall', () => {
+      const bridge: MapDeck = { id: 'river', tileX: 137, tileY: 379, height: 0, rows: ['......', '......'], ends: [379, 380].flatMap(tileY => [{ tileX: 137, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 142, tileY, side: 'e' as const, way: 'level' as const }]) };
+      const it = town({ decks: [wall, bridge], regions }), whole = guardRound(law, plan), on = whole.findIndex(({ tileX, tileY }) => tileX === 140 && tileY === 380); expect(whole[on + 1]).toMatchObject({ tileX: 129, tileY: 380 });
+      for (let x = 137; x <= 142; x += 1) for (let y = 370; y <= 390; y += 1) it.shut(x, y);
+      it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); it.person(WEST, STREET, 146, 380, 'left'); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 146, 380) });
+      it.db.town_guard.held.set(String(WEST), { npcId: WEST, leg: on, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
+      let seconds = 0; while (tile(it)[0] as number > 130 && seconds < 40) { it.step(20); seconds += 1; expect(tile(it)[1]).toBeGreaterThan(376); }
+      expect(tile(it).slice(0, 2)).toEqual([130, 380]); expect(seconds).toBeLessThan(20);
+    });
+    it('whoever is up there without leave is asked twice, and then led down', () => {
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(150.5), y: tiles(358.5), low: false, deck: true }); let asked = 0, seconds = 0;
+      while (it.db.player_position.held.get('me')!['y'] === tiles(358.5) && seconds < 120) { it.step(20); seconds += 1; asked = Math.max(asked, Number(it.inside()?.['asked'] ?? 0)); }
+      const { tileX, tileY } = registry.privateAreas.get('private_area:castle_walls')!.out!, { x, y } = it.db.player_position.held.get('me') as { x: number; y: number };
+      expect([Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED), asked]).toEqual([tileX, tileY, 2]);
+    });
+    it('whoever is called to the town leaves it at once, by the stair', () => {
+      const it = there(); it.stand({ spaceId: SMITHY }); it.db.world_npc.held.set(String(WEST), { ...it.guard(WEST), ...site(STREET, 145, 358), deck: true });
+      it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n });
+      const way: number[] = []; let seconds = 0; while (tile(it)[2] === true && seconds < 60) { way.push(tile(it)[0] as number); it.step(20); seconds += 1; }
+      expect(way).toEqual([...way].sort((a, b) => a - b)); expect(seconds, way.join()).toBeLessThan(9); expect(it.sought()).toMatchObject({ stage: 'called' });
+    });
+  });
+  describe('in the rooms of the castle', () => {
+    const room = (name: string) => registry.spaces.get(`space:castle_${name}` as 'space:x')!.spaceId, UPPER = room('upper'), plan = law.guards.find(({ npc }) => npc === 'npc:town_guard_west')!, whole = guardRound(law, plan);
+    const on = (it: ReturnType<typeof town>, id: bigint, leg: number) => it.db.town_guard.held.set(String(id), { npcId: id, leg, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
+    const called = (it: ReturnType<typeof town>) => it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n });
+    it('they go through all of them, door by door and up the stairs, and out again', () => {
+      const it = town(), first = whole.findIndex(({ space }) => space === 'space:castle_ground'); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); it.person(WEST, STREET, 147, 356, 'up'); on(it, WEST, first);
+      const been: number[] = []; for (let n = 0; n < 260 && it.db.town_guard.held.get(String(WEST))!['leg'] as number <= first + law.visits![0]!.length; n += 1) { it.step(20); const at = it.guard(WEST)['spaceId'] as number; if (been.at(-1) !== at) been.push(at); }
+      expect(been).toEqual([STREET, ...['ground', 'back_rooms', 'upper', 'back_rooms', 'guests', 'back_rooms', 'ground'].map(room), STREET]);
+    });
+    it('whoever is upstairs without leave is asked twice, and then led out before the great door', () => {
+      const it = town(); it.stand({ spaceId: UPPER, x: tiles(30.5), y: tiles(9.5), low: false }); it.person(WEST, UPPER, 27, 9, 'right'); on(it, WEST, whole.findIndex(({ space }) => space === 'space:castle_upper'));
+      let seconds = 0, asked = 0; for (; it.db.player_position.held.get('me')!['spaceId'] === UPPER && seconds < 120; seconds += 1) { it.step(20); asked = Math.max(asked, Number(it.inside()?.['asked'] ?? 0)); }
+      const { spaceId, x, y } = it.db.player_position.held.get('me') as { spaceId: number; x: number; y: number }; expect([spaceId, Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED), asked]).toEqual([STREET, 138, 344, 2]);
+    });
+    it('whoever is called from up there comes down and out by the nearest way', () => {
+      const it = town(); it.carry(); it.person(WEST, UPPER, 30, 9, 'down'); on(it, WEST, 0); called(it); const been: number[] = [];
+      for (let n = 0; n < 240 && it.sought()?.['stage'] !== 'held' && been.at(-1) !== STREET; n += 1) { it.step(5); const at = it.guard(WEST)['spaceId'] as number; if (been.at(-1) !== at) been.push(at); }
+      expect(been).toEqual([UPPER, room('back_rooms'), room('ground'), STREET]);
+    });
+    it('somebody off duty is woken when the guard on duty is at the far end of the castle, and not for a way through the town', () => {
+      const bed = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!.rest, goes = (space: number, x: number, y: number) => { const it = town(); it.carry(); it.person(WEST, space, x, y, 'down'); it.person(EAST, WATCH_ROOM, bed.tileX, bed.tileY, 'down'); called(it); it.step(10 * 20); return [WEST, EAST].map(id => it.db.town_guard.held.get(String(id))?.['target'] !== undefined); };
+      expect(goes(UPPER, 30, 9)).toEqual([false, true]); expect(goes(STREET, 150, 418)).toEqual([true, false]);
+    });
+    it('never both of them are inside: the second goes on with the round', () => {
+      const evening = authorityTickAtDayProgress(0n, 14 / 24), first = whole.findIndex(({ space }) => space === 'space:castle_ground'), east = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!, theirs = guardRound(law, east).findIndex(({ space }) => space?.startsWith('space:castle_')), rooms = new Set(law.visits!.flat().map(({ space }) => registry.spaces.get(space!)!.spaceId));
+      const both = (inside: boolean) => { const it = town({ calendarTick: evening }); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); on(it, WEST, first); on(it, EAST, theirs);
+        it.person(WEST, inside ? room('ground') : STREET, inside ? 23 : 147, inside ? 31 : 356, 'up'); it.person(EAST, STREET, 153, 345, 'up'); let most = 0, been = 0;
+        for (let n = 0; n < 400; n += 1) { it.step(10); const count = [WEST, EAST].filter(id => rooms.has(it.guard(id)['spaceId'] as number)).length; most = Math.max(most, count); been += count; } return [most, been > 0]; };
+      expect(both(true)).toEqual([1, true]); expect(both(false)).toEqual([1, true]);
+      // By day the other one is asleep, whatever stop they were at, and keeps nobody out.
+      const it = town(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); on(it, WEST, first); on(it, EAST, theirs); it.person(EAST, WATCH_ROOM, 4, 7, 'down'); it.person(WEST, STREET, 147, 356, 'up'); it.step(20); expect(it.db.town_guard.held.get(String(WEST))!['leg']).toBe(first);
+    });
+    it('nobody goes from room to room in a house that is not on a round', () => {
+      const inner = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).find(({ fromSpace, toSpace }) => fromSpace !== 'space:island' && toSpace !== 'space:island' && !law.visits!.flat().some(({ space }) => space === toSpace || space === fromSpace))!;
+      const far = registry.spaces.get(inner.toSpace)!.spaceId, it = town(); it.carry(); it.person(WEST, registry.spaces.get(inner.fromSpace)!.spaceId, inner.fromTileX, inner.fromTileY, 'down');
+      it.stand({ spaceId: far }); it.db.town_sought.held.set('me', { ...called(it).get('me')!, spaceId: far }); it.step(100); expect(it.guard(WEST)['spaceId']).not.toBe(far);
+    });
+  });
   it('let somebody go who carries nothing', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach();
     // By day the guard is off duty: they are woken first, and may have started for their room.
@@ -242,6 +324,12 @@ describe('guards', () => {
     const beds = room.roomPlan!.things!.filter(({ object }) => object.endsWith('_bed')).map(({ at: [x, y] }) => `${(x - 8) / 16},${y / 16}`);
     expect(beds.sort()).toEqual(law.guards.map(({ rest }) => `${rest.tileX},${rest.tileY}`).sort());
     expect(room.roomPlan!.things!.filter(({ object }) => /(?:chest|trunk)$/u.test(object))).toHaveLength(2);
+  });
+  it('bring the light of their lantern into the place where they are, after dark', () => {
+    const AFTER = authorityTickAtDayProgress(0n, .8), it = town(); it.person(EAST, STREET, 169, 396, 'down'); it.person(WEST, WATCH_ROOM, 5, 7, 'down'); it.person(SMITH, STREET, 160, 390, 'down');
+    const lamps = (space: number, tick = AFTER) => guardLamps(it.ctx, registry, space, tick);
+    expect(lamps(STREET)).toEqual([expect.objectContaining({ x: tiles(169.5), y: tiles(396.5), reach: tiles(registry.items.get('item:lantern')!.light!.radiusTiles), byClock: false })]);
+    expect([lamps(WATCH_ROOM), lamps(STREET, NOON)]).toEqual([[], []]);
   });
   it('cost nothing while nobody is in the town', () => {
     const it = town(); it.stand({ spaceId: STREET, x: tiles(20), y: tiles(20) }); it.person(WEST, STREET, 165, 392, 'down'); it.step(2); it.writes.mockClear(); it.step(40);

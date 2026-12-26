@@ -30,6 +30,15 @@ describe('the walls of the old house', () => {
   });
 });
 
+describe('the colours of a castle', () => {
+  it('turns every tone of the wood, the stones, both cloths and the brass, and leaves plaster and paint', () => {
+    const castle = artStyleMap('castle'), { plaster, paint, brick, ...turned } = HOUSE_RAMPS, tones = Object.values(turned).flat();
+    for (const colour of tones) expect(castle(colour), colour.toString(16)).not.toBe(colour);
+    expect(new Set(tones.map(castle)).size).toBe(tones.length);
+    for (const colour of [...plaster, ...paint, ...brick]) expect(castle(colour)).toBe(colour);
+  });
+});
+
 describe('the pale colours', () => {
   it('has a colour of its own for every tone, and no tone twice', () => {
     const pale = artStyleMap('country'), tones = Object.entries(HOUSE_RAMPS).filter(([name]) => name !== 'brass').flatMap(([, ramp]) => ramp);

@@ -39,6 +39,8 @@ jobs:
           spacetime: 'true'
       - run: npm run lifecycle:integrity
       - run: npm run content:validate
+      # The module of a release lives with the old content until the new one is out: this code has to read what is on main.
+      - run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main && npm run content:older
       - run: npm run build -w @orchard/world
       - run: scripts/check-world-bindings.sh
       # Three players in an empty world: what does one of them receive?

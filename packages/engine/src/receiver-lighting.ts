@@ -1,7 +1,7 @@
 import { renderOperationCounters } from '@orchard/ui';
 import { buildActorShadowStamps, type ActorShadowStamp } from './actor-shadow-stamps.js';
 import { maximumLight, type CelestialLighting, type CelestialSource } from './celestial-lighting.js';
-import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster, type DirectionalShadowMask } from './directional-shadows.js';
+import { ACTIVE_MASK_BUDGETS, directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster, type DirectionalShadowMask } from './directional-shadows.js';
 import type { RgbColor } from './lighting.js';
 import type { LightingReceiver, LightingReceiverClass, ReceiverLightContributions } from './lighting-types.js';
 import { LightingIdentities, LightingNumericKey } from './lighting-numeric-key.js';
@@ -12,6 +12,14 @@ const scale = (color: RgbColor, value: number): RgbColor => ({ r: Math.round(col
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const faceGate = (south: number, receiver: LightingReceiverClass) => receiver === 'south' ? clamp((south + 0.35) / 0.7) : 1;
 
+const unseen = ({ illumination: { r, g, b } }: CelestialSource, sky: RgbColor): boolean => r <= sky.r && g <= sky.g && b <= sky.b;
+const gone = (source: CelestialSource): CelestialSource => ({ ...source, altitude: 0, intensity: 0, illumination: BLACK });
+/** Every receiver takes the brightest of sky, sun and moon in each colour, and all that weakens the sky weakens them too. So a sun or moon that is nowhere
+ * brighter than the sky changes no pixel, and neither do its shadows: the moon of the day. Without it their shapes are not made; they took as much memory as those of the sun. */
+export function withoutUnseen(sky: CelestialLighting): CelestialLighting {
+  const sun = sky.sun.intensity > 0 && unseen(sky.sun, sky.diffuse), moon = sky.moon.intensity > 0 && unseen(sky.moon, sky.diffuse);
+  return sun || moon ? { ...sky, sun: sun ? gone(sky.sun) : sky.sun, moon: moon ? gone(sky.moon) : sky.moon } : sky;
+}
 /** Each shadow gates only its own light. Local light can fill a moon shadow;
  * warm and cool face contributions remain RGB through the final max resolve. */
 export function resolveReceiverLight(sky: CelestialLighting, receiver: LightingReceiverClass, sunVisibility: number, moonVisibility: number, local: RgbColor = BLACK, contact = 0): ReceiverLightContributions {
@@ -65,6 +73,21 @@ interface CoveragePlane extends ReceiverCoverageBounds {
   readonly spare: ReceiverCoverageChannels[];
   usedFrame: number;
   bytes: number;
+}
+/** Counts the levels that give way because the shadows of a view need more than they may take, and says so when it happens more than once a second:
+ * then somebody has built higher or more crowded than the budget was measured for (wiki: Roadmap/Shadows on Phones). */
+export class LevelsGivenWay {
+  private since = -Infinity;
+  private inSecond = 0;
+  private said = -Infinity;
+  constructor(private readonly clock: () => number = () => performance.now(),
+    private readonly say: () => void = () => console.warn('Shadow levels give way more than once a second: this view needs more than the budget of its shadows')) {}
+  note(): void {
+    renderOperationCounters.shadowLevelsGivenWay++;
+    const now = this.clock();
+    if (now - this.since >= 1_000) { this.since = now; this.inSecond = 0; }
+    if (++this.inSecond > 1 && now - this.said >= 60_000) { this.said = now; this.say(); }
+  }
 }
 interface PreparedPlane {
   readonly fixed: PreparedCaster[]; readonly moving: PreparedCaster[];
@@ -144,6 +167,7 @@ export class CelestialReceiverScene {
   private readonly moonTable = new Float64Array(768);
   private tableSkyRevision = -1;
   private prepared = new Map<number, PreparedPlane>();
+  private readonly givenWay = new LevelsGivenWay();
   private preparedBytes = 0;
   private generation = 0;
   /** Any input change, including moving bodies: raw GPU fields. */
@@ -181,8 +205,8 @@ export class CelestialReceiverScene {
   prepare(sky: CelestialLighting, casters: readonly DirectionalCaster[]): void {
     this.prepareSplit(sky, casters, EMPTY_CASTERS);
   }
-  prepareSplit(sky: CelestialLighting, fixed: readonly DirectionalCaster[], moving: readonly DirectionalCaster[], staticIdentity?: number): void {
-    this.frame++;
+  prepareSplit(given: CelestialLighting, fixed: readonly DirectionalCaster[], moving: readonly DirectionalCaster[], staticIdentity?: number): void {
+    const sky = withoutUnseen(given); this.frame++;
     const geometry = (directionalGeometryKey(sky.sun) ?? 0) * 131072 + (directionalGeometryKey(sky.moon) ?? 0);
     this.lookupKey(geometry);
     const staticChanged = staticIdentity === undefined ? fixed !== this.staticCasters : staticIdentity !== this.staticIdentity;
@@ -311,7 +335,7 @@ export class CelestialReceiverScene {
       if (valid) {
         let bytes = 0;
         for (const mask of unique) bytes += directionalMaskBytes(mask);
-        if (bytes <= this.cache.budgetBytes) {
+        if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) {
           this.prepared = job.prepared;
           this.preparedBytes = bytes;
         } else {
@@ -395,6 +419,15 @@ export class CelestialReceiverScene {
     }
     target.length = casters.length; return masksChanged;
   }
+  private activeMaskBytes(): number {
+    const unique = this.activeMasks; unique.clear();
+    for (const current of this.prepared.values()) for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) {
+      for (const item of cohortIndex === 0 ? current.fixed : current.moving) { unique.add(item.sun); unique.add(item.moon); }
+    }
+    let bytes = 0;
+    for (const mask of unique) bytes += directionalMaskBytes(mask);
+    return bytes;
+  }
   private atHeight(height: number): PreparedPlane {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let plane = this.prepared.get(height);
@@ -411,13 +444,13 @@ export class CelestialReceiverScene {
     if (masksChanged) {
       // Count each mask once across active planes. The cache and plane budgets
       // remain independent, because active references survive cache eviction.
-      const unique = this.activeMasks; unique.clear();
-      for (const current of this.prepared.values()) for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) {
-        for (const item of cohortIndex === 0 ? current.fixed : current.moving) { unique.add(item.sun); unique.add(item.moon); }
+      let bytes = this.activeMaskBytes();
+      // A low sun over many levels: the level prepared first gives way and is prepared again when it is needed.
+      for (const other of this.prepared.keys()) {
+        if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) break;
+        if (other !== height) { this.givenWay.note(); this.prepared.delete(other); bytes = this.activeMaskBytes(); }
       }
-      let bytes = 0;
-      for (const mask of unique) bytes += directionalMaskBytes(mask);
-      if (bytes > this.cache.budgetBytes) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
+      if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
       this.preparedBytes = bytes;
     }
     return plane;

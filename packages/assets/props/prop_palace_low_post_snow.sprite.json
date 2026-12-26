@@ -1,0 +1,69 @@
+{
+  "name": "prop_palace_low_post_snow",
+  "category": "props",
+  "size": [
+    10,
+    18
+  ],
+  "anchor": [
+    5,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "....12....",
+        "..221522..",
+        ".31115883.",
+        "2111158882",
+        "2111555843",
+        ".21155583.",
+        ".34a55503.",
+        "2764440072",
+        "2766444072",
+        "2766444072",
+        "2766444072",
+        "2166444092",
+        "2116444112",
+        "2111111112",
+        "3000000003",
+        "3000000003",
+        "3000000003",
+        ".33333333."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "castle",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#b79c80",
+    "1": "#ffffff",
+    "2": "#2c3a58",
+    "3": "#1f1926",
+    "4": "#d3bb95",
+    "5": "#eaf1f7",
+    "6": "#e6d4ae",
+    "7": "#4a5c80",
+    "8": "#d6e1ec",
+    "9": "#35293a",
+    "a": "#f5e9c8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_palace_low_post_snow.hd2.png",
+  "sourcePath": "packages/assets/detail/castle/prop_palace_low_post_snow.hd2.png"
+}
