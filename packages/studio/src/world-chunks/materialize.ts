@@ -34,6 +34,7 @@ import { cellFlags } from '@orchard/sim/cell-flags';
 import { decksOver } from '@orchard/sim/deck';
 import { worldChunkMapDecks } from '@orchard/sim/map-decks';
 import { mapHouses } from '@orchard/sim/map-houses';
+import { connectedObjectCatalogue, mapObjectConnectionMasks } from '@orchard/sim/connected-objects';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
@@ -71,6 +72,15 @@ function assetStrings(value: unknown, result: Set<string>): void {
     if (['asset', 'assetId', 'assetName', 'sheetAssetId', 'insetAssetId', 'rampAssetId', 'waterfallAssetId', 'stairAssetId', 'ladderAssetId'].includes(key) && typeof item === 'string') result.add(item);
     else assetStrings(item, result);
   }
+}
+/** The pictures of each object that joins its neighbours, by the id of the object. It is drawn from the sheets of its family and not from
+ * the picture its prefab names, and the families are asked the same way as when it is drawn (map-object-presentation.ts). */
+function joinedPictures(document: MapDocumentV3): ReadonlyMap<string, ReadonlySet<string>> {
+  const families = new Map<string, Set<string>>();
+  for (const family of connectedObjectCatalogue().families) {
+    const pictures = new Set<string>(); assetStrings(family, pictures); families.set(family.id, pictures);
+  }
+  return new Map([...mapObjectConnectionMasks(document)].map(([id, { family }]) => [id, families.get(family) ?? new Set<string>()]));
 }
 function collisionMetadata(collision: CollisionMap): ChunkJson {
   return json({
@@ -340,8 +350,13 @@ export function materializeWorldChunks(snapshot: WorldChunkSnapshot, row: LiveMa
   // Conservative terrain closure until per-biome art dependency analysis is integrated.
   assetStrings(TERRAIN_CLIFF_FAMILIES, commonAssets);
   assetStrings(TERRAIN_SURFACE_FAMILIES, commonAssets);
-  for (const tileset of registry.tilesets.values()) assetStrings(tileset, commonAssets);
+  for (const { ruleCatalogue, ...ground } of registry.tilesets.values()) {
+    assetStrings(ground, commonAssets);
+    // Walls, fences and hedges that join themselves are written down with the tilesets, but they are objects: see `joinedPictures`.
+    for (const family of ruleCatalogue?.families ?? []) if (family.kind !== 'connect4') assetStrings(family, commonAssets);
+  }
   for (const id of chunkTerrainAssetIds()) commonAssets.add(id);
+  const joined = joinedPictures(snapshot.document);
   const byChunk = new Map<string, WorldChunkRecord[]>();
   for (const record of sourceRecords) {
     const key = `${Math.floor(record.tileX / WORLD_CHUNK_SIZE)}:${Math.floor(record.tileY / WORLD_CHUNK_SIZE)}`;
@@ -366,6 +381,7 @@ export function materializeWorldChunks(snapshot: WorldChunkSnapshot, row: LiveMa
       if (record.kind === 'objects') {
         const prefab = snapshot.document.prefabs.find(prefab => prefab.id === value['prefabId']);
         if (prefab) assetStrings(prefab, assets);
+        for (const asset of joined.get(String(value['id'])) ?? []) assets.add(asset);
       }
       if (record.kind === 'generatedResource') {
         const resource = [...registry.resources.values()].find(resource => resource.runtimeKind === value['kind']);
