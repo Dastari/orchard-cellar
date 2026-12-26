@@ -2822,13 +2822,36 @@
       {
         "id": "greeting",
         "speaker": "{name:npc:tower_garden}",
-        "body": "Mind the lamp. It’s a wisp, you see. Cup your hands round it. Feel how cool it is? Ask {first:npc:tower_gate} for a wand and try it yourself.",
+        "body": "Come in. Mind the pot on the step. That one’s just put out a root.",
         "mode": "dialogue",
         "choices": [
+          {
+            "id": "lamp",
+            "label": "What lights the lamps?",
+            "nextNodeId": "lamp"
+          },
           {
             "id": "about",
             "label": "Why keep herbs up here?",
             "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "lamp",
+        "speaker": "{name:npc:tower_garden}",
+        "body": "Mind the lamp. It’s a wisp, you see. Cup your hands round it. Feel how cool it is? Ask {first:npc:tower_gate} for a wand and try it yourself.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
           },
           {
             "id": "leave",
