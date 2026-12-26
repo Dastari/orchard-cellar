@@ -23314,6 +23314,16 @@ const campServices: CampServices = {
     deletePlaceableCells(ctx.db, row.id);
     ctx.db.station_fire.placeableId.delete(row.id);
     ctx.db.object_lifecycle_state.placeableId.delete(row.id);
+    if (remove && row.kind === 'camp_stump_seat') {
+      // The stump is walk-through. An occupant can stand exactly where the seat was,
+      // even if their neighbours have filled every other tile since they sat down.
+      const seat = ctx.db.player_seat.placeableId.find(row.id);
+      if (seat) {
+        const sitting = ctx.db.player_position.identity.find(seat.identity);
+        ctx.db.player_seat.identity.delete(seat.identity);
+        if (sitting?.actionKind === 'sitting') ctx.db.player_position.identity.update({ ...sitting, actionKind: 'none' });
+      }
+    }
     if (remove) ctx.db.world_placeable.id.delete(row.id);
     else ctx.db.world_placeable.id.update({ ...row, barrelSealedTick: undefined, barrelSealedBy: undefined, smeltStartTick: undefined, cookStartTick: undefined, cookStartedBy: undefined,
       cookInputKind: undefined, processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined });

@@ -20,9 +20,25 @@ describe('working before the first deed', () => {
       const object = registry.objects.get(`object:${row.kind}`)!;
       expect(object?.retired ?? !object, row.kind).toBe(false);
       expect(runtimePlaceableBlocksMovement(registry, { ...row, definitionId: object.id, open: false }), row.kind).toBe(false);
-      if (row.kind !== 'camp_bedroll') expect(object.components.interactions?.some(action => action.verb === 'use'), row.kind).toBe(true);
+      if (!['camp_bedroll', 'camp_tent', 'camp_stump_seat'].includes(row.kind)) expect(object.components.interactions?.some(action => action.verb === 'use'), row.kind).toBe(true);
     }
     expect(runtimePlaceableBlocksMovement(registry, { id: 10n, kind: 'chest', open: false })).toBe(true);
+  });
+
+  it('fits the tent, a working seat and three beds inside the pitch without crossing the walking lane', () => {
+    expect(registry.objects.get('object:camp_stump_seat')?.components.seats).toHaveLength(1);
+    const taken = new Set(['-1,2', '0,2', '1,2']);
+    for (const [kind, x, y] of CAMP_PIECES) {
+      const width = kind === 'workbench' ? 2 : 1;
+      for (let i = 0; i < width; i++) {
+        expect(Math.max(Math.abs(x + i), Math.abs(y))).toBeLessThanOrEqual(2);
+        expect(taken.has([x + i, y].join(','))).toBe(false);
+        taken.add([x + i, y].join(','));
+      }
+    }
+    expect(taken.has('-1,1')).toBe(false);
+    expect(taken.has('2,1')).toBe(false);
+    expect(CAMP_PIECES.length).toBeLessThanOrEqual(8);
   });
 
   it('can reach every opening pattern without buying a station, owning a farm or borrowing another player’s goods', () => {
@@ -63,7 +79,8 @@ describe('working before the first deed', () => {
       expect(pitchRefusal(centre, { ...plain, kind: (x, y) => x === 6 && y === 5 ? road : 'meadow' }, () => null)).toBe('camp_road');
     }
     expect(treeOverPitch(centre, 6, 7)).toBe(true);
-    expect(treeOverPitch(centre, 6, 9)).toBe(false);
+    expect(treeOverPitch(centre, 6, 9)).toBe(true); // crown above the seat
+    expect(treeOverPitch(centre, 6, 10)).toBe(false);
     expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');
     for (let i = 2; i <= 6; i++) for (let j = 1; j <= 5; j++) {
       const there = (x: number, y: number) => x === i && y === j;

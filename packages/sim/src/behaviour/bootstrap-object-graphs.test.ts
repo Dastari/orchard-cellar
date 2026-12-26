@@ -65,7 +65,7 @@ describe('bootstrap authored object behaviour parity', () => {
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
       'object:anvil', 'object:apprentice_bookbinders_press', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bookbinders_bench', 'object:bread_oven',
-      'object:camp_cooking_fire', 'object:campfire', 'object:cauldron',
+      'object:camp_cooking_fire', 'object:camp_stump_seat', 'object:campfire', 'object:cauldron',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:forge_hearth', 'object:fruit_press', 'object:furnace', 'object:greenhouse',

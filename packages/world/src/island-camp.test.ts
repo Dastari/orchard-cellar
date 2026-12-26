@@ -123,7 +123,7 @@ describe('island loans', () => {
     expect(db.world_placeable.all()).toEqual([old]);
     expect(db.island_camp.all()).toEqual([]);
     expect(db.borrowed_station.all()).toEqual([]);
-    expect(returns).toEqual(['owner/camp_bedroll', 'visitor/campfire', 'owner/chest', 'owner/workbench', 'owner/furnace',
+    expect(returns).toEqual(['owner/camp_bedroll', 'visitor/campfire', 'owner/chest', 'owner/workbench', 'owner/furnace', 'owner/camp_tent', 'owner/camp_stump_seat',
       'owner/0/29/42', 'owner/0/30/42', 'owner/0/31/42']);
   });
 
@@ -131,7 +131,7 @@ describe('island loans', () => {
     const { db, as, services } = world();
     expireLoans(as(visitor, 10n * CAMP_OFFLINE_MICROS), services);
     expect(() => changeCamp(as(visitor), services, true)).toThrow('camp_not_pitched');
-    expect(db.world_placeable.all()).toHaveLength(5);
+    expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
     changeCamp(as(owner), services, true);
     expect(db.world_placeable.all()).toHaveLength(0);
   });

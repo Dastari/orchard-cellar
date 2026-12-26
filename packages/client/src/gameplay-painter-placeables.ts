@@ -1,3 +1,4 @@
+import { isCampPiece } from '@orchard/sim';
 import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
 import {columnFrame,connectedObjectPicture,drawConnectedObject,slantColumns,type PictureColumn} from '@orchard/engine/connected-objects';
@@ -285,6 +286,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         }, footY, flat ? 'flat' : 'south');
       }
       // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
+      // Bring the borrowed tent’s threshold down to the pillow. Keep its foot on the row behind the bed.
+      const pictureY = placeable.kind === 'camp_tent' && isCampPiece(placeable.id) ? y + 14 : y;
       const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
       const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
       const feeder = authoredDefinition?.components.farming?.feeder;
@@ -298,7 +301,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         tie: `placeable:${placeable.id}`,
         // A fence reaches to the waist and hides nobody.
         ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
-          ? spriteCover(presentation.authored ? presentation.sprite?.asset : null, presentation.sprite?.animation ?? 'base', 0, x, y, presentation.sprite?.scale)
+          ? spriteCover(presentation.authored ? presentation.sprite?.asset : null, presentation.sprite?.animation ?? 'base', 0, x, pictureY, presentation.sprite?.scale)
           : spriteCover(art.itemIcons[placeable.kind], 'base', 0, x, y)) } : {}),
         draw: () => {
           const drawPlaceable = (): void => {
@@ -314,7 +317,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
-                x, y, cameraX, cameraY,
+                x, pictureY, cameraX, cameraY,
                 scale, authoredSprite.scale, pressContents, presentation.appearance?.lighting.receivesGlobal ?? true,
               );
               return;

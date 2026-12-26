@@ -8,8 +8,9 @@ const CAMP_BASE = 10_000_000_000n;
 const PUBLIC_BASE = 9_000_000_000n;
 export const CAMP_OFFLINE_MICROS = 24n * 60n * 60n * 1_000_000n;
 export const CAMP_PIECES = [
-  ['camp_bedroll', 0, 0], ['campfire', -2, 0], ['chest', 2, 0],
-  ['workbench', -2, -2], ['furnace', 2, -2],
+  ['camp_bedroll', 0, 0], ['campfire', 0, 1], ['chest', 1, 0],
+  ['workbench', -2, 0], ['furnace', 2, 0],
+  ['camp_tent', 0, -1], ['camp_stump_seat', 1, 1],
 ] as const;
 export const CAMP_BEDS = [-1, 0, 1] as const;
 export const campPieceId = (pitch: bigint, index: number): bigint => CAMP_BASE + pitch * 8n + BigInt(index);
@@ -61,7 +62,7 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
     if (kind === 'dirt_terrace' || farmLandRule(kind)?.over === 'road') return 'camp_road';
   }
   if (ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
-  for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 5; y++) {
+  for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 6; y++) {
     if (ground.tree(x, y) !== null && treeOverPitch(centre, x, y)) return 'camp_tree';
   }
   for (let x = tileX - 2; x <= tileX + 2; x++) for (let y = tileY - 2; y <= tileY + 2; y++) {
