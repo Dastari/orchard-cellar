@@ -943,8 +943,8 @@
         "name": "Old Camp Chest",
         "lock": "iron",
         "space": "space:island",
-        "x": 1880,
-        "y": 5726,
+        "x": 1400,
+        "y": 6350,
         "loot": "loot:wild_chest_iron"
       },
       {
@@ -976,11 +976,11 @@
       },
       {
         "id": "wild_headwater",
-        "name": "Chest on the Hill",
+        "name": "Chest on the Shore",
         "lock": "brass",
         "space": "space:island",
-        "x": 2200,
-        "y": 5710,
+        "x": 1368,
+        "y": 5758,
         "loot": "loot:wild_chest_brass"
       },
       {

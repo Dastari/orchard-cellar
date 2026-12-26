@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta,
-  deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
+  deckFaults, mapDocumentSemanticHash, movePlayerAtSpeedPermille, parseMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, townLawOf,
   type CollisionMap, type Direction, type PlayerState, type TerrainTransition,
 } from '../packages/sim/src/index.js';
 import { deckRope } from '../packages/sim/src/climbing-rope.js';
@@ -49,6 +49,12 @@ describe('the castle in the north of Willowharbour', () => {
     const { walk } = createIslandWalker(built.document), [start] = CASTLE_GOALS, seen = new Set([start!.at.join()]), queue = [start!.at];
     for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) { const next = `${x + a},${y + b}`; if (seen.has(next) || !walk(x, y, a, b) || !walk(x + a, y + b, -a, -b)) continue; seen.add(next); queue.push([x + a, y + b]); }
     expect(CASTLE_GOALS.filter(({ at }) => !seen.has(at.join())).map(({ what }) => what)).toEqual([]);
+  });
+
+  it('has no chest of the wild inside its walls', () => {
+    // From the western wall to the end of the right wing, and from the sea wall to the gate.
+    const wild = townLawOf(registry)!.locked.filter(({ loot }) => loot !== undefined).map(({ id, x, y }) => ({ id, x: x / 16, y: y / 16 })); expect(wild.length).toBeGreaterThan(5);
+    expect(wild.filter(({ x, y }) => x > 92 && x < 180 && y > 326 && y < 361).map(({ id }) => id)).toEqual([]);
   });
 
   it('moves the shore out and never in, digs its lake on land only, and keeps the neck of the lake', () => {
