@@ -5,42 +5,14 @@ import { URL } from 'node:url';
 // Run from repo root with node --import tsx scripts/village-browser-run.mjs.
 // PLAYWRIGHT_MODULE can point to an existing playwright-core/index.mjs.
 // Set GENERATED_ASSETS to a compatible local packages/assets/generated directory.
-import { build } from 'vite';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { villageBundle } from './village-browser-bundle.mjs';
+import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const output = process.env.EVIDENCE_DIR || '/tmp/village-browser';
 mkdirSync(output, { recursive: true });
-// Resolve workspace exports against this checkout even with shared dependencies.
-const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring', 'terrain-painter'].flatMap(
-  (name) => {
-    const dir = resolve('packages', name);
-    const pkg = JSON.parse(readFileSync(dir + '/package.json', 'utf8'));
-    return Object.entries(pkg.exports ?? {})
-      .filter(([, v]) => typeof v === 'string')
-      .map(([key, v]) => ({
-        find: new RegExp('^@orchard/' + name + key.slice(1) + '$'),
-        replacement: resolve(dir, v),
-      }));
-  },
-);
-const result = await build({
-  configFile: false,
-  publicDir: false,
-  logLevel: 'error',
-  resolve: { alias },
-  build: {
-    target: 'esnext',
-    write: false,
-    minify: false,
-    rollupOptions: {
-      input: 'scripts/village-browser-fixture.js',
-      output: { codeSplitting: false },
-    },
-  },
-});
-const bundle = result.output.find((x) => x.type === 'chunk').code;
+const bundle = await villageBundle();
 const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--disable-gpu'],
