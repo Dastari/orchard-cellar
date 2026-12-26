@@ -40,6 +40,7 @@ jobs:
       - run: npm run lifecycle:integrity
       - run: npm run content:validate
       - run: npm run build -w @orchard/world
+      - run: scripts/check-world-bindings.sh
       - run: npm run typecheck:parallel
       # The scripts of releases and trials: a fault in them stops a release.
       - run: npm run world:release:typecheck

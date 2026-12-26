@@ -72,6 +72,7 @@
     "./content/natural-object": "./src/content/natural-object.ts",
     "./behaviour/data-graph": "./src/behaviour/data-graph.ts",
     "./streetlamp": "./src/streetlamp.ts",
+    "./calendar-pace": "./src/calendar-pace.ts",
     "./celestial-lighting": "./src/celestial-lighting.ts",
     "./map-appearance": "./src/content/map-appearance.ts",
     "./tile-light": "./src/tile-light.ts",
