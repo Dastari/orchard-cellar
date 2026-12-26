@@ -2,7 +2,7 @@ import { chanceNumber } from './chance.js';
 import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, shelfLock, roomHolds, FIXED_UNITS_PER_PIXEL, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -33,7 +33,7 @@ export const town_taken = table({ name: 'town_taken', indexes: [{ accessor: 'by_
 });
 /** What the hands of a player are doing at a thing or a lock. */
 export const town_hand = table({ name: 'town_hand' }, {
-  identity: t.identity().primaryKey(), good: t.string(), /** asked, taking, picking, easing or warned */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), x: t.i32(), y: t.i32(),
+  identity: t.identity().primaryKey(), good: t.string(), /** For goods, locks, and the visit at the shelf. */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(), x: t.i32(), y: t.i32(),
   /** Who saw them at it and called; 0 for nobody. The hands may go on. */ seenBy: t.u64().default(0n),
 });
 /** What a town thinks of a player. No row is a good name. */
@@ -157,6 +157,7 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   if (position === null) throw new SenderError('player_not_ready');
   services.requireReady(ctx, position);
   if (good === null) throw new SenderError('town_no_such_thing');
+  if (answeringShelf(ctx.db.town_hand.identity.find(ctx.sender)?.stage)) throw new SenderError('hands_occupied');
   if (services.busyHands(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (spaceOf(registry, good.space) !== position.spaceId || !reachesGood(position, good)) throw new SenderError('out_of_range');
   // Only what belongs to somebody needs the low walk.
@@ -189,7 +190,11 @@ export function takeGood(ctx: Context, services: TownServices, id: string): void
   keepHand(ctx, { ...hand, stage: 'taking', sinceTick: tick, dueTick: tick + BigInt(takingTicks(law, good, honestWorth(registry, good.item))), x: position.x, y: position.y });
 }
 export function letGoOfGood(ctx: Context): void {
-  if (ctx.db.town_hand.identity.find(ctx.sender)?.stage !== 'warned') ctx.db.town_hand.identity.delete(ctx.sender);
+  const hand = ctx.db.town_hand.identity.find(ctx.sender);
+  if (hand === null || hand.stage === 'warned') return;
+  // An answer and closing the dialogue both end the speech. The ordinary escort check still runs.
+  if (hand.stage === 'speaking') keepHand(ctx, { ...hand, dueTick: tickOf(ctx) });
+  else if (!answeringShelf(hand.stage)) ctx.db.town_hand.identity.delete(ctx.sender);
 }
 /** Puts a thing back in its place, as if it had never been gone. */
 export function putGoodBack(ctx: Context, services: TownServices, id: string): void {
@@ -375,6 +380,53 @@ function towerStep(registry: ContentRegistry): Site | undefined {
   const hall = spaceOf(registry, 'space:mage_tower_ground');
   return hall === undefined ? undefined : outOfDoors(registry, site(hall, 0, 0))?.to;
 }
+const answeringShelf = (stage?: string) => stage === 'marked' || stage === 'appearing' || stage === 'speaking' || stage === 'waiting';
+/** The connection lease can outlive a closed client. End the visit with the connection itself. */
+export function leaveShelf(ctx: Context, identity: Identity): void {
+  const hand = ctx.db.town_hand.identity.find(identity);
+  if (hand && shelfLock(hand.good)) ctx.db.town_hand.identity.delete(identity);
+}
+
+/** The private hand already follows the lock. The mark and the visit live only on that same row. */
+function studyShelf(ctx: Context, one: Position, tick: bigint): void {
+  if (!one.low || one.moving || !reachesGood(one, TOWER_SHELF) || ctx.db.town_hand.identity.find(one.identity) !== null) return;
+  if (![...ctx.db.connection_presence_v2.by_identity.filter(one.identity)].some(p => ctx.db.connection_notice.connectionId.find(p.connectionId))) return;
+  if (![...ctx.db.character_spell.by_identity.filter(one.identity)].some(spell => spell.learned)) return;
+  if ((ctx.db.player_stats.identity.find(one.identity)?.healthCenti ?? 0) <= 0) return;
+  keepHand(ctx, { identity: one.identity, good: TOWER_SHELF.id, stage: 'studying', sinceTick: tick, dueTick: tick + second(2), x: one.x, y: one.y, seenBy: 0n });
+}
+function stepShelf(ctx: Context, services: TownServices, registry: ContentRegistry, one: Position, hand: Hand, tick: bigint): boolean {
+  const { identity, stage, dueTick } = hand;
+  const cellar = registry.spaces.get(TOWER_SHELF.space);
+  if (one.spaceId !== cellar?.spaceId || !cellar.roomPlan?.rooms.some(room => room.id === 'work_room' && roomHolds(room, one.x / FIXED_UNITS_PER_PIXEL, one.y / FIXED_UNITS_PER_PIXEL)) || (ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) <= 0) {
+    leaveShelf(ctx, identity); return true;
+  }
+  if (stage === 'picking' || stage === 'easing') return false;
+  if (stage === 'studying' || stage === 'covered') {
+    if (!one.low || one.moving || one.x !== hand.x || one.y !== hand.y) leaveShelf(ctx, identity);
+    else if (stage === 'studying' && tick >= dueTick) keepHand(ctx, { ...hand, stage: 'covered' });
+    return true;
+  }
+  if (stage === 'reading') {
+    if (tick >= dueTick || !reachesGood(one, TOWER_SHELF)) leaveShelf(ctx, identity);
+    return true;
+  }
+  if (tick < dueTick) return true;
+  const next = (stage: string, seconds: number) => keepHand(ctx, { ...hand, stage, sinceTick: tick, dueTick: tick + second(seconds) });
+  if (stage === 'marked') next('appearing', .6);
+  else if (stage === 'appearing') {
+    ctx.db.active_dialogue.identity.delete(identity);
+    next('speaking', 6);
+  } else if (!services.mayBeLed(ctx, identity)) {
+    // Nothing holds the controls during combat. Resume only when the usual escort rules allow it.
+    next('waiting', 1);
+  } else {
+    const wizard = registry.npcs.get(TOWER_SHELF.owner), door = towerStep(registry);
+    leaveShelf(ctx, identity);
+    if (wizard && door) escort(ctx, services, one, door, BigInt(wizard.runtimeId));
+  }
+  return true;
+}
 /** Where somebody is led to who should not be here. */
 export function wayOut(ctx: Context, registry: ContentRegistry, one: Position): Site | null {
   const out = registry.privateAreas.get(ctx.db.trespass.identity.find(one.identity)?.area as `private_area:${string}`)?.out;
@@ -399,17 +451,20 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set([...law.goods.map(({ space }) => spaceOf(registry, space)), ...visitedRooms(registry, law)]);
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => one.spaceId === roomId || rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
+  const cellar = spaceOf(registry, TOWER_SHELF.space);
+  for (const one of env.players) if (one.spaceId === cellar) studyShelf(ctx, one, tick);
   // The bars that fill.
   const taking = new Map<number, Position[]>(), hands = new Map<string, Hand>();
   for (const hand of [...ctx.db.town_hand.iter()]) {
     const key = hand.identity.toHexString(), one = player.get(key), lock = townLock(law, hand.good), good = townGood(law, hand.good) ?? lock, wild = wildChest(lock), drop = (): void => { ctx.db.town_hand.identity.delete(hand.identity); };
     if (one === undefined || good === null) { drop(); continue; }
+    if (shelfLock(hand.good) && stepShelf(ctx, services, registry, one, hand, tick)) continue;
     if (hand.stage === 'asked') { if (askedAnswer(hand.sinceTick, tick) === 'forgotten') drop(); continue; }
     if (hand.stage === 'warned') { if (tick >= hand.dueTick) drop(); continue; }
     if ((!one.low && !wild) || one.moving || one.x !== hand.x || one.y !== hand.y || one.spaceId !== spaceOf(registry, good.space) || services.busyHands(ctx, hand.identity)) { drop(); continue; }
     hands.set(key, hand);
     // Whoever is known already is not looked at for it again. What the hands do meanwhile is written down when it is done.
-    if (!wild && hand.good !== CELL_DOOR && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
+    if (!wild && hand.good !== CELL_DOOR && !shelfLock(hand.good) && hand.seenBy === 0n) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
   }
   /** The guards on duty who look for nobody, the nearest to a place first. */
   const nearest = (to: Site): readonly Npc[] => {

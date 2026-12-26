@@ -2,7 +2,7 @@ import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -14,6 +14,7 @@ import type { WorldInteraction } from './world-interactions.js';
 export type TownRecord = TownLawView;
 export type TownLockRecord = TownLockView;
 export interface TownView {
+  readonly readsMark?: boolean;
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
   readonly purse: bigint; /** How many of a kind are in the bag and in the pouches in it. */ readonly carries: (kind: string) => number; /** What the own hand holds. */ readonly inHand: string; readonly itemName: (kind: string) => string;
 }
@@ -213,7 +214,7 @@ function drawCellGate({ context, scale, cameraX, cameraY }: TownScene, door: Tow
 export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
   private arrival = 0n;
-  private open: 'guard' | 'buyer' | 'notice' | null = null;
+  private open: 'guard' | 'buyer' | 'notice' | 'shelf' | null = null;
   talk: { readonly npcId: bigint; readonly talk: NpcQuestTalk } | null = null;
   private buyerPage: BuyerPage = 'hello';
   private afterHours = false;
@@ -232,6 +233,7 @@ export class TownLawClient {
   }
   answer(id: string): boolean {
     if (this.talk === null) return false;
+    if (this.open === 'shelf') return this.dismiss();
     if (this.open === 'notice') { this.closeWindow(); return true; }
     if (this.open === 'buyer') {
       if (id === 'buyer:bye') this.closeWindow();
@@ -250,6 +252,7 @@ export class TownLawClient {
   }
   dismiss(): boolean {
     if (this.talk === null) return false;
+    if (this.open === 'shelf') this.host.calls.letGo();
     this.shut = this.open === 'guard'; this.closeWindow();
     return true;
   }
@@ -285,12 +288,16 @@ export class TownLawClient {
     }
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
     const door = record?.soughtStage === 'sitting' && !record.cellOpen ? townLock(law, CELL_DOOR) : null;
-    for (const lock of door === null ? law.locked : [door]) {
+    const atShelf = spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId;
+    const locks: readonly TownLock[] = door ? [door] : atShelf && (!record || !shelfLock(record.handGood) || ['studying', 'covered'].includes(record.handStage)) ? [...law.locked, TOWER_SHELF] : law.locked;
+    for (const lock of locks) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
       const work = calls.lock(), oils = law.picking.oil !== undefined && !ownKey && key === null && view.inHand === lockTool(law.picking.oil.item) && !(work?.oiled === lock.id && Number(work.oiledTick) > view.tick);
       // Whoever has nothing to open it with only learns that it is locked.
-      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
+      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: lock.id === TOWER_SHELF.id && view.readsMark
+        ? `[E] ${oils ? 'Oil' : ready ? 'Pick' : 'Try'} the shelf lock. ${record?.handStage === 'covered' ? 'The mark is covered.' : 'Stay low and still to cover the mark.'}`
+        : `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
         activate: () => { if (key !== null || ownKey || oils || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
     if (!player.low) return found;
@@ -314,6 +321,7 @@ export class TownLawClient {
   }
   private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
     if (!npcId) return;
+    if (where === 'outside' && view.registry.npcs.get(TOWER_SHELF.owner)?.runtimeId === String(npcId)) return;
     const wizard = view.registry.npcs.get('npc:tower_observatory')?.runtimeId === String(npcId);
     const body = where === 'outside' && wizard ? 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.'
       : where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
@@ -349,6 +357,23 @@ export class TownLawClient {
       }
     }
     this.showLock(law, record, view);
+    const visit = shelfLock(now.good) && (now.stage === 'reading' || now.stage === 'speaking') && spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId;
+    if (!visit && this.open === 'shelf') this.closeWindow();
+    if (visit && before?.stage !== now.stage) {
+      this.closeWindow(); host.suspend(); this.open = 'shelf';
+      const npcId = BigInt(view.registry.npcs.get(TOWER_SHELF.owner)!.runtimeId);
+      this.talk = { npcId, talk: { nodeId: `shelf:${now.due}`, menu: [], page: now.stage === 'reading' ? {
+        letter: true, speaker: 'A note to the morning watch', answers: [],
+        body: 'Please turn the jars a quarter turn each morning. The blue one likes the window. Keep the green one well away from the tea. If the empty one starts humming, hum back. It generally stops.',
+      } : {
+        speaker: guardName(view, people, npcId), body: 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.',
+        answers: [{ id: 'shelf:done', label: 'I understand.', final: false }],
+      } } };
+    }
+    if (this.open === 'shelf' && this.talk && now.stage === 'speaking' && record) {
+      const left = Math.max(0, Math.min(1, (Number(now.due) - view.tick) / Number(now.due - record.handSinceTick)));
+      this.talk = { ...this.talk, talk: { ...this.talk.talk, time: { left, hurry: left < .2 } } };
+    }
     if (now.sought !== 'held') { this.shut = false; if (this.open === 'guard') this.closeWindow(); }
     else if (this.open !== 'guard' && !this.shut) { this.closeWindow(); this.showGuard(view, people); }
     // Shut by hand: from now on the player opens it again by speaking with the guard.

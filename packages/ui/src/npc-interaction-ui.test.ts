@@ -518,3 +518,13 @@ it('shows a local word beside speech and preserves personal greetings', () => {
     ui.update({ ...model, standing: undefined });
     expect(shownCell(ui, 'dialogue.standing')).toBe(false);
 });
+
+it('reads a letter on paper and closes it by key without choosing a dialogue answer', () => {
+    const questTalk = { nodeId: 'note', menu: [], page: { speaker: 'A note', letter: true, body: 'A short page.', answers: [] } };
+    const { ui, callbacks } = fixture({ nodeId: questTalk.nodeId, questTalk });
+    expect(node(ui, 'talk.letter').rect.width).toBeGreaterThan(0);
+    expect(ui.windowTop).not.toBeNull();
+    ui.root.key({ key: 'Escape' });
+    expect(callbacks.closeDialogue).toHaveBeenCalledTimes(1);
+    expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+});
