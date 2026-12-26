@@ -10006,7 +10006,7 @@ export const nearLures = spacetimedb.view(
 /** The lock the caller works at. */
 export const ownTownLock = spacetimedb.view(
   { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
-  (view) => ownTownLockRows(view as unknown as WorldReducerContext),
+  (view) => ownTownLockRows(view as unknown as WorldReducerContext, townServices),
 );
 
 /** The lock the caller strikes at, and how far it has given. */

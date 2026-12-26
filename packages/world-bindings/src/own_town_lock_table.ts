@@ -12,11 +12,12 @@ import {
 
 export default __t.row({
   lock: __t.string(),
-  pin: __t.u8(),
+  completed: __t.u8(),
   slips: __t.u8(),
   tries: __t.u8(),
-  seed: __t.u32(),
-  sinceTick: __t.u64().name("since_tick"),
+  riseMs: __t.u16().name("rise_ms"),
+  bandFrom: __t.u16().name("band_from"),
+  bandTo: __t.u16().name("band_to"),
   oiled: __t.string(),
   oiledTick: __t.u64().name("oiled_tick"),
 });
