@@ -353,6 +353,10 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly tradeRanks?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
+  /** What kind of thing it is. Whoever makes one of a family by hand may discover another of it. */
+  readonly family?: string;
+  /** Whether it can be discovered while making something of its family. */
+  readonly discoverable?: boolean;
   readonly output: ItemQuantity;
   readonly skillRequirement?: { readonly skillNode: string; readonly minimumRank: number };
   readonly stationRequirement?: {
@@ -927,6 +931,7 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
   if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
   if ((source.workSeconds !== undefined || source.waitSeconds !== undefined) && station === undefined) fail('invalid_type', '$.workSeconds', 'a recipe that takes time needs a station');
   if (source.tradeRanks !== undefined && trade === undefined) fail('invalid_type', '$.tradeRanks', 'fine work needs a trade');
+  if (source.discoverable !== undefined && source.family === undefined) fail('invalid_type', '$.discoverable', 'only a recipe with a family can be discovered');
   const shared = {
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
@@ -936,6 +941,8 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
     ...(source.waitSeconds === undefined ? {} : { waitSeconds: integer(source.waitSeconds, '$.waitSeconds', 1) }),
     ...(source.tradeRanks === undefined ? {} : { tradeRanks: integer(source.tradeRanks, '$.tradeRanks', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
+    ...(source.family === undefined ? {} : { family: stringValue(source.family, '$.family') }),
+    ...(source.discoverable === undefined ? {} : { discoverable: booleanValue(source.discoverable, '$.discoverable') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {
       skillNode: stringValue(skillRequirement.skillNode, '$.skillRequirement.skillNode'),
@@ -1608,6 +1615,7 @@ function parseLootEntry(value: unknown, path: string): LootEntryDefinition {
     ...(source.flags === undefined ? {} : { flags: strings(source.flags, `${path}.flags`) }),
     target: hasItem ? {
       item: itemId(target.item, `${path}.target.item`),
+      ...(target.recipe === undefined ? {} : { recipe: definitionId(target.recipe, 'recipe', `${path}.target.recipe`) as `recipe:${string}` }),
       min: integer(target.min, `${path}.target.min`, 1),
       max: integer(target.max, `${path}.target.max`, 1),
     } : {

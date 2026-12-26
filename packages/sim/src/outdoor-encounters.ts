@@ -11,6 +11,7 @@ export interface EncounterContribution {
 }
 export interface EncounterRewardLine {
   readonly itemKind: string;
+  /** What stands on the stack: the recipe of a drawing. */ readonly label?: string;
   readonly minimum: number;
   readonly maximum: number;
   readonly chanceBasisPoints: number;
@@ -26,7 +27,7 @@ const WHOLE_SHARE:EncounterShare={experience:1000,drops:1000};
 export interface EncounterGrant {
   readonly identity: string;
   readonly combatExperience: number;
-  readonly items: readonly {readonly itemKind:string;readonly quantity:number}[];
+  readonly items: readonly {readonly itemKind:string;readonly quantity:number;readonly label?:string}[];
 }
 export interface EncounterCompletion {
   readonly key: string;
@@ -100,15 +101,16 @@ export function damageOutdoorEncounter(state:OutdoorEncounterState,identity:stri
   const eligible=contributions.filter(row=>tick>=row.lastUsefulTick&&tick-row.lastUsefulTick<=OUTDOOR_CONTRIBUTION_LIFETIME_TICKS
     &&row.damageCenti+Math.floor(row.supportCenti/2)>=threshold);
   const grants=eligible.map(row=>{
-    const items=new Map<string,number>(),part=share(row.identity);
+    const items=new Map<string,{readonly itemKind:string;readonly quantity:number;readonly label?:string}>(),part=share(row.identity);
     for(const [index,drop] of reward.drops.entries()) {
       const seed=[worldSeed,state.encounterId,state.generation,reward.revision,row.identity,index];
       if(statelessRoll([...seed,'chance'],10000)>=drop.chanceBasisPoints*part.drops/1000)continue;
       const quantity=drop.minimum+statelessRoll([...seed,'quantity'],drop.maximum-drop.minimum+1);
-      if(quantity>0)items.set(drop.itemKind,(items.get(drop.itemKind)??0)+quantity);
+      const key=`${drop.itemKind}|${drop.label??''}`;
+      if(quantity>0)items.set(key,{itemKind:drop.itemKind,quantity:(items.get(key)?.quantity??0)+quantity,...(drop.label===undefined?{}:{label:drop.label})});
     }
     return {identity:row.identity,combatExperience:Math.round(reward.combatExperience*part.experience/1000),
-      items:[...items].map(([itemKind,quantity])=>({itemKind,quantity}))};
+      items:[...items.values()]};
   });
   const completion={key:`${state.encounterId}:${state.generation}`,encounterId:state.encounterId,generation:state.generation,
     completedTick:tick,rewardRevision:reward.revision,grants};
@@ -134,8 +136,8 @@ export function parseEncounterRewardProfile(json:string):EncounterRewardProfile 
   const drops=row.drops.map((entry:unknown):EncounterRewardLine=>{
     if(entry===null||typeof entry!=='object'||Array.isArray(entry))throw new Error('invalid_encounter_rewards');
     const drop=entry as Record<string,unknown>;
-    if(typeof drop.itemKind!=='string'||typeof drop.minimum!=='number'||typeof drop.maximum!=='number'||typeof drop.chanceBasisPoints!=='number')throw new Error('invalid_encounter_rewards');
-    return {itemKind:drop.itemKind,minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints};
+    if(typeof drop.itemKind!=='string'||typeof drop.minimum!=='number'||typeof drop.maximum!=='number'||typeof drop.chanceBasisPoints!=='number'||(drop.label!==undefined&&typeof drop.label!=='string'))throw new Error('invalid_encounter_rewards');
+    return {itemKind:drop.itemKind,minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints,...(drop.label===undefined?{}:{label:drop.label})};
   });
   const profile={revision:row.revision,combatExperience:row.combatExperience,drops};validateRewardProfile(profile);return profile;
 }

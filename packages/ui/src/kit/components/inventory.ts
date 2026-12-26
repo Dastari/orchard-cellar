@@ -3,6 +3,7 @@ import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { itemDefinition } from '@orchard/sim/item-containers';
+import { drawnRecipe } from '@orchard/sim/drawings';
 import { labelStars } from '@orchard/sim/stars';
 import { uiDurabilityFraction } from '../../item-durability.js';
 import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
@@ -139,14 +140,15 @@ function scratchCanvas(width: number, height: number): HTMLCanvasElement | Offsc
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; return canvas;
 }
 const silhouettes = new WeakMap<object, Map<string, CanvasImageSource>>();
-/** A flat silhouette of item art at its fitted size, cached per image, frame and size. */
-function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number, density: number, ink: string): CanvasImageSource | null {
+/** A flat silhouette of item art at its fitted size, cached per image, frame and size. With `color` the art keeps its light and dark and only takes the hue of the ink. */
+function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number, density: number, ink: string, how: 'source-in' | 'color' = 'source-in'): CanvasImageSource | null {
   let variants = silhouettes.get(image as object); if (!variants) { variants = new Map(); silhouettes.set(image as object, variants); }
-  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}:${ink}`, cached = variants.get(key); if (cached) return cached;
+  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}:${ink}${how === 'color' ? ':ink' : ''}`, cached = variants.get(key); if (cached) return cached;
   const canvas = scratchCanvas(width * density, height * density), target = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
   if (!canvas || !target) return null;
   target.imageSmoothingEnabled = false; if (density > 1) target.scale(density, density); drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height);
-  target.globalCompositeOperation = 'source-in'; target.fillStyle = ink; target.fillRect(0, 0, width, height);
+  target.globalCompositeOperation = how; target.fillStyle = ink; target.fillRect(0, 0, width, height);
+  if (how === 'color') { target.globalCompositeOperation = 'destination-in'; drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height); }
   if (variants.size >= 64) variants.clear(); variants.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }
 /** Item art fitted into the icon well, as drawn for stacks, ghosts and silhouettes. */
@@ -207,7 +209,7 @@ export function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt
   // change it.
   if (item && body.renderContent) {
     context.save(); if (disabled) context.globalAlpha *= .5;
-    body.renderContent(context, uiSlotIconRect(r), item, { ghost }); context.restore();
+    body.renderContent(context, uiSlotIconRect(r), item, { ghost }); paintDrawnPiece(context, r, slotArt, item); context.restore();
   } else if (item) {
     const icon = resolveUiSlotIcon(slotArt, item);
     if (icon) {
@@ -219,11 +221,24 @@ export function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt
       if (disabled) context.globalAlpha *= .5;
       if (item.lit === false) { context.filter = 'brightness(42%) saturate(55%)'; context.globalAlpha *= .88; }
       drawArt(context, image, source.x, source.y, source.width, source.height, at.x, at.y, at.width, at.height);
+      paintDrawnPiece(context, r, slotArt, item);
       context.restore();
     }
   } else if (!locked && body.placeholder) paintUiSlotPlaceholder(context, art, r, slotArt, body.placeholder, light && !disabled);
   paintLookSlotOver(context, r, view);
   context.globalAlpha = before;
+}
+/** On a drawing stands the piece it teaches, in brown ink on the sheet: its own art with the light and dark kept, so the paper shows through where it is bright. */
+const DRAWING_INK = '#8a5a34';
+/** Where the piece stands on the 16 px sheet, above its measuring line. */
+const DRAWN_PIECE = { x: 3, y: 2, size: 10 } as const;
+function paintDrawnPiece(context: CanvasRenderingContext2D, r: UiRect, slotArt: UiSlotArt, item: ItemStack): void {
+  const registry = item.label === undefined ? undefined : uiSlotArtRegistry(slotArt), drawn = registry === undefined ? null : drawnRecipe(registry, item.itemKind, item.label);
+  const icon = drawn === null ? null : resolveUiSlotIcon(slotArt, { itemKind: drawn.output.itemKind }); if (!icon) return;
+  const well = uiSlotIconRect(r), scale = well.width / 16, at = fitIcon({ x: well.x + DRAWN_PIECE.x * scale, y: well.y + DRAWN_PIECE.y * scale, width: DRAWN_PIECE.size * scale, height: DRAWN_PIECE.size * scale }, icon.source);
+  const piece = itemSilhouette(icon.image, icon.source, at.width, at.height, artSurfaceDensity(context, icon.image), DRAWING_INK, 'color'); if (!piece) return;
+  const before = context.globalCompositeOperation; context.globalCompositeOperation = 'multiply';
+  context.drawImage(piece, at.x, at.y, at.width, at.height); context.globalCompositeOperation = before;
 }
 /** What belongs in an empty slot, as a flat shape in the ink of its glass. */
 function paintUiSlotPlaceholder(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, slotArt: UiSlotArt, placeholder: UiSlotPlaceholderSource, calm: boolean): void {

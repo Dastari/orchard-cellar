@@ -100,6 +100,14 @@ describe('item world-adapter row-write parity', () => {
     expect(writer).toContain("'recipes_learned', BigInt(newRecipeIds.length), authorityTick");
   });
 
+  it('learns from a drawing what stands on it, once, and leaves the sheet to whoever knows it', () => {
+    const start = writer.indexOf("kind === 'learnDrawing'"), check = writer.slice(start, writer.indexOf("kind === 'pickupAsItem'", start));
+    expect(check).toContain('drawnRecipe(registry, selected.itemKind, selected.label)');
+    expect(check).toContain("if (recipe === null) throw new SenderError('drawing_unreadable')");
+    expect(check).toContain("if (recipeBookShows(ctx.db, ctx.sender, registry, recipe.id)) throw new SenderError('recipe_already_known')");
+    expect(writer).toContain('learnDrawing: () => {');
+  });
+
   it('matches atomic repair material, bronze, durability, and statistics writes', () => {
     expect(writer).toContain("kind === 'repairSelected'");
     expect(writer).toContain('placeableAtFacingTile(ctx, actorPosition())?.id !== anvil.id');

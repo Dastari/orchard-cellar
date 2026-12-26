@@ -77,7 +77,7 @@ import { isVine, vineOnSlope } from '@orchard/sim/vines';
 import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
-import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
+import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, TRY_FAILURES, type FailureWording } from './failure-wording.js';
 import { childAsleep, ITEM_PICKUP_REACH_FIXED, keeperAsleep, NIGHT_PRICE_GRACE_SECONDS, nightDearerPermille, ROGUE_DOOR_REACH_FIXED } from '@orchard/sim';
 import { comesToDoor, counterCalls, knockAt, NIGHT_FAILURES, nightDoorNote, type NightView } from './night-shops.js';
 import { SignInAgain } from './sign-in-card.js';
@@ -1745,6 +1745,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   ),
   returnInventoryCursor: () => { void network.returnInventoryCursor().catch(() => undefined); },
   craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll).then(() => worldSounds.action('craft')), craftAll ? 'Stack crafted' : 'Item crafted'),
+  tryGoods: () => showResult(network.tryGoods().then(() => {
+    // The world says nothing about a try that failed. What came of one lies in the hand, and learning it has its own words.
+    if (network.view().inventoryCursor === null) setToast('Nothing comes of it', 'info'); else worldSounds.action('craft');
+  }), null, undefined, TRY_FAILURES),
   makeAtStation: (recipeId, pieces) => showResult(network.makeAtStation(recipeId, pieces).then(() => { if (recipeAtGrid(latestSnapshot.content.registry.compiled.recipes[recipeId]?.station)) worldSounds.action('craft'); }), null, undefined, BENCH_FAILURES),
   benchWork: {
     start: (recipeId, pieces) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.startWork(bench.id, recipeId, pieces), null, undefined, BENCH_FAILURES); },

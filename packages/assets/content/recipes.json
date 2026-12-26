@@ -97,6 +97,8 @@
     "id": "recipe:anvil",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:anvil",
       "count": 1
@@ -127,6 +129,8 @@
     "id": "recipe:apprentice_bookbinders_press",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:apprentice_bookbinders_press",
       "count": 1
@@ -154,6 +158,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 45,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:archer_gloves",
       "count": 1
@@ -214,6 +220,7 @@
     "id": "recipe:arrow_shell_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:arrow_shell_scroll",
       "count": 3
@@ -241,6 +248,8 @@
     "id": "recipe:arrows",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:arrow",
       "count": 4
@@ -270,6 +279,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 4,
+    "family": "woodwork_staves_and_wands",
     "output": {
       "item": "item:ash_staff",
       "count": 1
@@ -293,6 +303,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 4,
+    "family": "woodwork_staves_and_wands",
     "output": {
       "item": "item:ash_wand",
       "count": 1
@@ -314,6 +325,7 @@
     "id": "recipe:axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
     "output": {
       "item": "item:axe",
       "count": 1
@@ -387,6 +399,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 7,
+    "family": "leather_bags",
     "output": {
       "item": "item:backpack",
       "count": 1
@@ -422,6 +435,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 11,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:bandana",
       "count": 1
@@ -623,6 +637,8 @@
     "id": "recipe:beehive",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:beehive",
       "count": 1
@@ -980,6 +996,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 22,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:boater",
       "count": 1
@@ -1007,6 +1024,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 36,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:bobble_hat",
       "count": 1
@@ -1057,6 +1075,8 @@
     "id": "recipe:bookbinders_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:bookbinders_bench",
       "count": 1
@@ -1087,6 +1107,7 @@
     "id": "recipe:bottled_storm",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:bottled_storm",
       "count": 1
@@ -1110,6 +1131,8 @@
     "id": "recipe:bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:bow",
       "count": 1
@@ -1142,6 +1165,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 72,
+    "family": "woodwork_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:bow_horn",
       "count": 1
@@ -1174,6 +1199,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 52,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:bow_long",
       "count": 1
@@ -1206,6 +1232,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 28,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:bow_short",
       "count": 1
@@ -1238,6 +1265,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 96,
+    "family": "woodwork_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:bow_vine",
       "count": 1
@@ -1349,6 +1378,7 @@
     "id": "recipe:bread",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "dishes",
     "output": {
       "item": "item:bread",
       "count": 2
@@ -1372,6 +1402,8 @@
     "id": "recipe:bread_oven",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:bread_oven",
       "count": 1
@@ -1404,6 +1436,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 48,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:breeches",
       "count": 1
@@ -1436,6 +1469,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 57,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:brigandine",
       "count": 1
@@ -2063,6 +2097,7 @@
     "id": "recipe:calm_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:calm_scroll",
       "count": 3
@@ -2090,6 +2125,8 @@
     "id": "recipe:camp_cooking_fire",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:camp_cooking_fire",
       "count": 1
@@ -2118,6 +2155,8 @@
     "id": "recipe:campfire",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:campfire",
       "count": 1
@@ -2224,6 +2263,8 @@
     "id": "recipe:cauldron",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:cauldron",
       "count": 1
@@ -2335,6 +2376,7 @@
     "id": "recipe:charged_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:charged_dust",
       "count": 5
@@ -2356,6 +2398,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 46,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:chef_jacket",
       "count": 1
@@ -2388,6 +2431,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 36,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:chefs_hat",
       "count": 1
@@ -2566,6 +2610,7 @@
     "id": "recipe:cinder_heart",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:cinder_heart",
       "count": 1
@@ -2743,6 +2788,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 44,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:cloth_hood",
       "count": 1
@@ -2886,6 +2932,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 34,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:cook_apron",
       "count": 1
@@ -2916,6 +2963,8 @@
     "id": "recipe:cooking_fire",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:cooking_fire",
       "count": 1
@@ -2951,6 +3000,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 20,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:cooks_headscarf",
       "count": 1
@@ -3043,6 +3093,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 8,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:copper_bow",
       "count": 1
@@ -3411,6 +3462,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 73,
+    "family": "woodwork_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:crossbow_heavy",
       "count": 1
@@ -3443,6 +3496,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 51,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:crossbow_light",
       "count": 1
@@ -3500,6 +3554,8 @@
     "id": "recipe:crucible",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:crucible",
       "count": 1
@@ -3530,6 +3586,8 @@
     "id": "recipe:crusher",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:crusher",
       "count": 1
@@ -3560,6 +3618,8 @@
     "id": "recipe:crystal_bed",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:crystal_bed",
       "count": 1
@@ -3769,6 +3829,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 111,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:crystal_mantle",
       "count": 1
@@ -3858,6 +3920,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 65,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:curled_boots",
       "count": 1
@@ -4080,6 +4144,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 43,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:dance_shoes",
       "count": 1
@@ -4231,6 +4297,7 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
     "output": {
       "item": "item:delver_memorial_planter",
       "count": 1
@@ -4353,6 +4420,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 16,
+    "family": "woodwork_boats",
+    "discoverable": true,
     "output": {
       "item": "item:dray_frame",
       "count": 1
@@ -4418,6 +4487,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 29,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:dungarees",
       "count": 1
@@ -4443,6 +4513,8 @@
     "id": "recipe:dye_vats",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:dye_vats",
       "count": 1
@@ -4468,6 +4540,7 @@
     "id": "recipe:ember_phial",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:ember_phial",
       "count": 4
@@ -4545,6 +4618,7 @@
     "id": "recipe:fair_wind_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:fair_wind_scroll",
       "count": 3
@@ -4612,6 +4686,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 12,
+    "family": "woodwork_boats",
+    "discoverable": true,
     "output": {
       "item": "item:farm_cart_frame",
       "count": 1
@@ -4637,6 +4713,8 @@
     "id": "recipe:farm_sign",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:farm_sign",
       "count": 1
@@ -4699,6 +4777,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 18,
+    "family": "leather_bags",
+    "discoverable": true,
     "output": {
       "item": "item:fat_purse",
       "count": 1
@@ -4731,6 +4811,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 68,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:feast_coat",
       "count": 1
@@ -4763,6 +4845,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 71,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:feast_dress",
       "count": 1
@@ -4795,6 +4879,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 57,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:feast_shawl",
       "count": 1
@@ -4865,6 +4951,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 28,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:felt_cap",
       "count": 1
@@ -4892,6 +4979,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 32,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:felt_hat",
       "count": 1
@@ -4917,6 +5006,8 @@
     "id": "recipe:fence",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:fence",
       "count": 3
@@ -4945,6 +5036,8 @@
     "id": "recipe:fence_gate",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:fence_gate",
       "count": 1
@@ -5029,6 +5122,7 @@
     "id": "recipe:field_grimoire",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:field_grimoire",
       "count": 1
@@ -5290,6 +5384,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 15,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:fingerless_gloves",
       "count": 1
@@ -5310,6 +5405,7 @@
     "id": "recipe:fire_salt",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:fire_salt",
       "count": 5
@@ -5368,6 +5464,8 @@
     "id": "recipe:fishing_rod",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:fishing_rod",
       "count": 1
@@ -5506,6 +5604,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 47,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:flannel",
       "count": 1
@@ -5538,6 +5637,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 27,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:flat_cap",
       "count": 1
@@ -5563,6 +5663,8 @@
     "id": "recipe:fleshing_beam",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:fleshing_beam",
       "count": 1
@@ -5611,6 +5713,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 19,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:flower_garland",
       "count": 1
@@ -5636,6 +5739,8 @@
     "id": "recipe:forge_hearth",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:forge_hearth",
       "count": 1
@@ -5791,6 +5896,7 @@
     "id": "recipe:full_moon_draught",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:full_moon_draught",
       "count": 1
@@ -5820,6 +5926,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 45,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:fur_boots",
       "count": 1
@@ -5852,6 +5959,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 88,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:fur_hood",
       "count": 1
@@ -5884,6 +5993,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 75,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:fur_mitts",
       "count": 1
@@ -5911,6 +6022,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 95,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:fur_parka",
       "count": 1
@@ -5941,6 +6054,8 @@
     "id": "recipe:furnace",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:furnace",
       "count": 1
@@ -7061,6 +7176,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 22,
+    "family": "jewels_furniture",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_delve_amber_lamp",
       "count": 1
@@ -7093,6 +7210,7 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 30,
+    "family": "jewels_furniture",
     "output": {
       "item": "item:furniture_delve_dune_lamp",
       "count": 1
@@ -7125,6 +7243,7 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 30,
+    "family": "jewels_furniture",
     "output": {
       "item": "item:furniture_delve_rime_lamp",
       "count": 1
@@ -7157,6 +7276,7 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 30,
+    "family": "jewels_furniture",
     "output": {
       "item": "item:furniture_delve_spore_lamp",
       "count": 1
@@ -13179,6 +13299,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_apple_barrel",
       "count": 1
@@ -13213,6 +13335,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_bed",
       "count": 1
@@ -13242,6 +13366,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_bench",
       "count": 1
@@ -13271,6 +13397,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_bookshelf",
       "count": 1
@@ -13305,6 +13433,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_chair",
       "count": 1
@@ -13339,6 +13469,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_chair_back",
       "count": 1
@@ -13373,6 +13505,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_chair_left",
       "count": 1
@@ -13407,6 +13541,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_chair_right",
       "count": 1
@@ -13441,6 +13577,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_chest",
       "count": 1
@@ -13475,6 +13613,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_cider_keg",
       "count": 1
@@ -13509,6 +13649,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_climbing_ivy",
       "count": 1
@@ -13543,6 +13685,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_cooking_range",
       "count": 1
@@ -13577,6 +13721,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_cupboard",
       "count": 1
@@ -13611,6 +13757,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_dining_table",
       "count": 1
@@ -13645,6 +13793,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_firewood",
       "count": 1
@@ -13674,6 +13824,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_flower_pot",
       "count": 1
@@ -13708,6 +13860,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_guitar",
       "count": 1
@@ -13742,6 +13896,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_hay_bale",
       "count": 1
@@ -13776,6 +13932,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_hay_stack",
       "count": 1
@@ -13810,6 +13968,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_hearth",
       "count": 1
@@ -13844,6 +14004,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_heather_tub",
       "count": 1
@@ -13878,6 +14040,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_herb_barrel",
       "count": 1
@@ -13912,6 +14076,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_kitchen_counter",
       "count": 1
@@ -13946,6 +14112,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_kitchen_sink",
       "count": 1
@@ -13980,6 +14148,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_landscape",
       "count": 1
@@ -14014,6 +14184,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_low_sideboard",
       "count": 1
@@ -14048,6 +14220,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_nightstand",
       "count": 1
@@ -14082,6 +14256,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_oven_cloths",
       "count": 1
@@ -14111,6 +14287,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_pan_rack",
       "count": 1
@@ -14140,6 +14318,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_parlour_stove",
       "count": 1
@@ -14174,6 +14354,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_pink_bed",
       "count": 1
@@ -14203,6 +14385,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_potted_cactus",
       "count": 1
@@ -14237,6 +14421,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_potted_fern",
       "count": 1
@@ -14271,6 +14457,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_potted_lavender",
       "count": 1
@@ -14305,6 +14493,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_potted_snake_plant",
       "count": 1
@@ -14339,6 +14529,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_potted_sunflower",
       "count": 1
@@ -14373,6 +14565,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_rose_tub",
       "count": 1
@@ -14407,6 +14601,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_round_clock",
       "count": 1
@@ -14441,6 +14637,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_runner",
       "count": 1
@@ -14465,6 +14663,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_standing_lamp",
       "count": 1
@@ -14499,6 +14699,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_stool",
       "count": 1
@@ -14526,6 +14728,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_book",
       "count": 1
@@ -14549,6 +14753,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_bread",
       "count": 1
@@ -14573,6 +14779,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_cheese",
       "count": 1
@@ -14597,6 +14805,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_fern",
       "count": 1
@@ -14626,6 +14836,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_lily",
       "count": 1
@@ -14655,6 +14867,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_mug",
       "count": 1
@@ -14689,6 +14903,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_table_tonic",
       "count": 1
@@ -14718,6 +14934,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_woven_rug",
       "count": 1
@@ -14747,6 +14965,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_rustic",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_rustic_writing_table",
       "count": 1
@@ -19854,6 +20074,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_armchair",
       "count": 1
@@ -19888,6 +20110,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_bath",
       "count": 1
@@ -19922,6 +20146,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_bed",
       "count": 1
@@ -19956,6 +20182,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_blue_rug",
       "count": 1
@@ -19990,6 +20218,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_bookcase",
       "count": 1
@@ -20024,6 +20254,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_cabinet",
       "count": 1
@@ -20058,6 +20290,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_chair",
       "count": 1
@@ -20092,6 +20326,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_dining_table",
       "count": 1
@@ -20126,6 +20362,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_floor_lamp",
       "count": 1
@@ -20160,6 +20398,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_flower_planter",
       "count": 1
@@ -20189,6 +20429,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_armchair",
       "count": 1
@@ -20223,6 +20465,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_armchair_left",
       "count": 1
@@ -20257,6 +20501,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_armchair_right",
       "count": 1
@@ -20291,6 +20537,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_bed",
       "count": 1
@@ -20325,6 +20573,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_loveseat",
       "count": 1
@@ -20359,6 +20609,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_round_rug",
       "count": 1
@@ -20393,6 +20645,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_rug",
       "count": 1
@@ -20427,6 +20681,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_stool",
       "count": 1
@@ -20456,6 +20712,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_green_tea_table",
       "count": 1
@@ -20490,6 +20748,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_icebox",
       "count": 1
@@ -20524,6 +20784,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_longcase_clock",
       "count": 1
@@ -20558,6 +20820,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_loveseat",
       "count": 1
@@ -20592,6 +20856,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_monstera",
       "count": 1
@@ -20626,6 +20892,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_patterned_rug",
       "count": 1
@@ -20660,6 +20928,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_piano",
       "count": 1
@@ -20694,6 +20964,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_potted_bluebells",
       "count": 1
@@ -20728,6 +21000,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_potted_salvia",
       "count": 1
@@ -20762,6 +21036,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_range_hood",
       "count": 1
@@ -20796,6 +21072,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_armchair",
       "count": 1
@@ -20830,6 +21108,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_armchair_left",
       "count": 1
@@ -20864,6 +21144,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_armchair_right",
       "count": 1
@@ -20898,6 +21180,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_bed",
       "count": 1
@@ -20932,6 +21216,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_counter",
       "count": 1
@@ -20966,6 +21252,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_loveseat",
       "count": 1
@@ -21000,6 +21288,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_round_rug",
       "count": 1
@@ -21034,6 +21324,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_rug",
       "count": 1
@@ -21068,6 +21360,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_red_tea_table",
       "count": 1
@@ -21102,6 +21396,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_round_rug",
       "count": 1
@@ -21136,6 +21432,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_side_table",
       "count": 1
@@ -21165,6 +21463,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_standing_mirror",
       "count": 1
@@ -21199,6 +21499,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_table_books",
       "count": 1
@@ -21222,6 +21524,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_table_candle",
       "count": 1
@@ -21251,6 +21555,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_table_lamp",
       "count": 1
@@ -21285,6 +21591,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_table_plate",
       "count": 1
@@ -21314,6 +21622,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_table_pot",
       "count": 1
@@ -21343,6 +21653,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_teal_counter",
       "count": 1
@@ -21377,6 +21689,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_toilet",
       "count": 1
@@ -21411,6 +21725,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_towel_rail",
       "count": 1
@@ -21440,6 +21756,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_wall_mirror",
       "count": 1
@@ -21474,6 +21792,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_wardrobe",
       "count": 1
@@ -21508,6 +21828,8 @@
     "kind": "recipe",
     "schemaVersion": 1,
     "requiresKnowledge": true,
+    "family": "furniture_townhouse",
+    "discoverable": true,
     "output": {
       "item": "item:furniture_townhouse_washstand",
       "count": 1
@@ -22995,6 +23317,8 @@
     "id": "recipe:garden_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_bench",
       "count": 1
@@ -23023,6 +23347,8 @@
     "id": "recipe:garden_bench_side",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_bench_side",
       "count": 1
@@ -23053,6 +23379,8 @@
     "id": "recipe:garden_gate",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_gate",
       "count": 1
@@ -23083,6 +23411,8 @@
     "id": "recipe:garden_low_wall",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_low_wall",
       "count": 3
@@ -23111,6 +23441,8 @@
     "id": "recipe:garden_pavilion",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_pavilion",
       "count": 1
@@ -23145,6 +23477,8 @@
     "id": "recipe:garden_rose_arch_red",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_rose_arch_red",
       "count": 1
@@ -23178,6 +23512,8 @@
     "id": "recipe:garden_rose_arch_white",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_rose_arch_white",
       "count": 1
@@ -23211,6 +23547,8 @@
     "id": "recipe:garden_urn",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_urn",
       "count": 1
@@ -23244,6 +23582,8 @@
     "id": "recipe:garden_wall",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:garden_wall",
       "count": 1
@@ -23305,6 +23645,7 @@
     "id": "recipe:glue",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:glue",
       "count": 3
@@ -23365,6 +23706,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 10,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:gold_bow",
       "count": 1
@@ -23598,6 +23940,7 @@
     "id": "recipe:grave_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:grave_dust",
       "count": 5
@@ -23623,6 +23966,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 63,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:greatcoat",
       "count": 1
@@ -23825,6 +24170,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 32,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:gumboots",
       "count": 1
@@ -23918,6 +24264,8 @@
     "id": "recipe:hand_loom",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:hand_loom",
       "count": 1
@@ -24034,6 +24382,8 @@
     "trade": "jewels",
     "experience": 10,
     "requiresKnowledge": true,
+    "family": "jewels_hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_angler_pendant",
       "count": 1
@@ -24067,6 +24417,8 @@
     "id": "recipe:hearth_common_body",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_body",
       "count": 1
@@ -24100,6 +24452,8 @@
     "id": "recipe:hearth_common_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_bow",
       "count": 1
@@ -24133,6 +24487,8 @@
     "id": "recipe:hearth_common_feet",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_feet",
       "count": 1
@@ -24161,6 +24517,8 @@
     "id": "recipe:hearth_common_hands",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_hands",
       "count": 1
@@ -24184,6 +24542,8 @@
     "id": "recipe:hearth_common_head",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_head",
       "count": 1
@@ -24212,6 +24572,8 @@
     "id": "recipe:hearth_common_legs",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_legs",
       "count": 1
@@ -24245,6 +24607,8 @@
     "id": "recipe:hearth_common_shield",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_shield",
       "count": 1
@@ -24278,6 +24642,8 @@
     "id": "recipe:hearth_common_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_common_sword",
       "count": 1
@@ -24586,6 +24952,8 @@
     "trade": "jewels",
     "experience": 10,
     "requiresKnowledge": true,
+    "family": "jewels_hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_forester_pendant",
       "count": 1
@@ -24622,6 +24990,8 @@
     "trade": "jewels",
     "experience": 10,
     "requiresKnowledge": true,
+    "family": "jewels_hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_harvest_pendant",
       "count": 1
@@ -24906,6 +25276,8 @@
     "trade": "jewels",
     "experience": 10,
     "requiresKnowledge": true,
+    "family": "jewels_hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_prospector_pendant",
       "count": 1
@@ -25486,6 +25858,8 @@
     "trade": "jewels",
     "experience": 10,
     "requiresKnowledge": true,
+    "family": "jewels_hearth_gear",
+    "discoverable": true,
     "output": {
       "item": "item:hearth_wayfarer_pendant",
       "count": 1
@@ -25554,6 +25928,8 @@
     "id": "recipe:hedge",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:hedge",
       "count": 1
@@ -25584,6 +25960,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 85,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:hide_trousers",
       "count": 1
@@ -25641,6 +26019,7 @@
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
     "output": {
       "item": "item:hoe",
       "count": 1
@@ -25752,6 +26131,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 63,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:hooded_cloak",
       "count": 1
@@ -25863,6 +26244,7 @@
     "id": "recipe:ink",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:ink",
       "count": 2
@@ -25886,6 +26268,7 @@
     "id": "recipe:ink_pond_slime",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:ink",
       "count": 2
@@ -25977,6 +26360,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 9,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:iron_bow",
       "count": 1
@@ -26390,6 +26774,8 @@
     "id": "recipe:jewellers_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:jewellers_bench",
       "count": 1
@@ -26462,6 +26848,8 @@
     "id": "recipe:joiners_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:joiners_bench",
       "count": 1
@@ -26522,6 +26910,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 38,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:kilt",
       "count": 1
@@ -26587,6 +26976,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 42,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:knit_jumper",
       "count": 1
@@ -26619,6 +27010,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 26,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:knit_mittens",
       "count": 1
@@ -26684,6 +27077,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 44,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:lace_boots",
       "count": 1
@@ -26716,6 +27111,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 43,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:lace_gloves",
       "count": 1
@@ -26764,6 +27161,7 @@
     "id": "recipe:lamp_charms",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:lamp_charms",
       "count": 1
@@ -26826,6 +27224,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 34,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:lantern_paper",
       "count": 1
@@ -26851,6 +27250,7 @@
     "id": "recipe:lantern_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:lantern_scroll",
       "count": 3
@@ -26880,6 +27280,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 51,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:layered_skirt",
       "count": 1
@@ -26950,6 +27352,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 63,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:leaf_cloak",
       "count": 1
@@ -26982,6 +27386,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 20,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:leather_bracers",
       "count": 1
@@ -27009,6 +27414,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 25,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:leather_cap",
       "count": 1
@@ -27088,6 +27494,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 41,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:leather_leggings",
       "count": 1
@@ -27247,6 +27654,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 21,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:linen_tunic",
       "count": 1
@@ -27303,6 +27711,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 71,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:long_ash_bow",
       "count": 1
@@ -27335,6 +27744,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 79,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:long_robe",
       "count": 1
@@ -27367,6 +27778,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 29,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:long_scarf",
       "count": 1
@@ -27419,6 +27832,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 39,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:long_skirt",
       "count": 1
@@ -27451,6 +27865,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 97,
+    "family": "woodwork_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:long_yew_bow",
       "count": 1
@@ -27720,6 +28136,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 27,
+    "family": "woodwork_fine_things",
+    "discoverable": true,
     "output": {
       "item": "item:mantel_clock",
       "count": 1
@@ -27801,6 +28219,7 @@
     "experience": 80,
     "workSeconds": 50,
     "tradeRanks": 9,
+    "family": "jewels_furniture",
     "output": {
       "item": "item:masters_egg",
       "count": 1
@@ -28021,6 +28440,7 @@
     "id": "recipe:mend_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:mend_scroll",
       "count": 3
@@ -28121,6 +28541,7 @@
     "id": "recipe:mist_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:mist_scroll",
       "count": 3
@@ -28148,6 +28569,8 @@
     "id": "recipe:mixing_tub",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:mixing_tub",
       "count": 1
@@ -28173,6 +28596,7 @@
     "id": "recipe:moon_oil",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:moon_oil",
       "count": 4
@@ -28200,6 +28624,7 @@
     "id": "recipe:moon_powder",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:moon_powder",
       "count": 5
@@ -28500,6 +28925,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 51,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:oil_gloves",
       "count": 1
@@ -28527,6 +28954,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 71,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:oilskin_coat",
       "count": 1
@@ -28557,6 +28986,8 @@
     "id": "recipe:old_stone_low_wall",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:old_stone_low_wall",
       "count": 3
@@ -28585,6 +29016,8 @@
     "id": "recipe:old_stone_wall",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:old_stone_wall",
       "count": 1
@@ -28655,6 +29088,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 57,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:orb_ember",
       "count": 1
@@ -28687,6 +29122,7 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 31,
+    "family": "jewels_staves_and_wands",
     "output": {
       "item": "item:orb_glass",
       "count": 1
@@ -28719,6 +29155,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 105,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:orb_moon",
       "count": 1
@@ -28751,6 +29189,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 81,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:orb_storm",
       "count": 1
@@ -28811,6 +29251,8 @@
     "id": "recipe:orchard_tea",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "dishes",
+    "discoverable": true,
     "output": {
       "item": "item:orchard_tea",
       "count": 1
@@ -28834,6 +29276,8 @@
     "id": "recipe:ore_mortar",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:ore_mortar",
       "count": 1
@@ -28866,6 +29310,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 18,
+    "family": "woodwork_fine_things",
+    "discoverable": true,
     "output": {
       "item": "item:oval_portrait",
       "count": 1
@@ -28898,6 +29344,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 35,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:overalls",
       "count": 1
@@ -28981,6 +29428,7 @@
     "id": "recipe:paper",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:paper",
       "count": 2
@@ -29089,6 +29537,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 16,
+    "family": "woodwork_boats",
+    "discoverable": true,
     "output": {
       "item": "item:pedlar_cart_frame",
       "count": 1
@@ -29220,6 +29670,7 @@
     "id": "recipe:pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
     "output": {
       "item": "item:pickaxe",
       "count": 1
@@ -29342,6 +29793,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 50,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:plumed_beret",
       "count": 1
@@ -29367,6 +29820,8 @@
     "id": "recipe:pruning_shears",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:pruning_shears",
       "count": 1
@@ -29429,6 +29884,8 @@
     "id": "recipe:quench_trough",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:quench_trough",
       "count": 1
@@ -29459,6 +29916,8 @@
     "id": "recipe:quern",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:quern",
       "count": 1
@@ -29512,6 +29971,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 26,
+    "family": "leather_bows_and_arrows",
     "output": {
       "item": "item:quiver_basket",
       "count": 1
@@ -29539,6 +29999,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 65,
+    "family": "leather_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:quiver_bolts",
       "count": 1
@@ -29571,6 +30033,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 49,
+    "family": "leather_bows_and_arrows",
     "output": {
       "item": "item:quiver_hunter",
       "count": 1
@@ -29603,6 +30066,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 27,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:ragged_mantle",
       "count": 1
@@ -29668,6 +30132,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 51,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:ranger_boots",
       "count": 1
@@ -29700,6 +30166,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 60,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:ranger_coat",
       "count": 1
@@ -29732,6 +30200,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 48,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:ranger_hood",
       "count": 1
@@ -29764,6 +30234,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 53,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:ranger_leggings",
       "count": 1
@@ -29834,6 +30306,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 93,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:raven_boots",
       "count": 1
@@ -29866,6 +30340,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 105,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:raven_cape",
       "count": 1
@@ -29898,6 +30374,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 87,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:raven_gloves",
       "count": 1
@@ -29925,6 +30403,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 92,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:raven_hood",
       "count": 1
@@ -29984,6 +30464,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 95,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:raven_wraps",
       "count": 1
@@ -30016,6 +30498,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 64,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:recurve_bow",
       "count": 1
@@ -30106,6 +30589,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 67,
+    "family": "leather_bags",
+    "discoverable": true,
     "output": {
       "item": "item:reed_pack",
       "count": 1
@@ -30138,6 +30623,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 87,
+    "family": "woodwork_bows_and_arrows",
+    "discoverable": true,
     "output": {
       "item": "item:rider_bow",
       "count": 1
@@ -30170,6 +30657,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 56,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:riding_boots",
       "count": 1
@@ -30263,6 +30752,7 @@
     "id": "recipe:root_bridge_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:root_bridge_scroll",
       "count": 3
@@ -30541,6 +31031,8 @@
     "id": "recipe:saddlers_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:saddlers_bench",
       "count": 1
@@ -30641,6 +31133,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 72,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:sand_cloak",
       "count": 1
@@ -30673,6 +31167,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 16,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:sandals",
       "count": 1
@@ -30782,6 +31277,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 48,
+    "family": "leather_bags",
+    "discoverable": true,
     "output": {
       "item": "item:satchel",
       "count": 1
@@ -30812,6 +31309,8 @@
     "id": "recipe:sawbench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:sawbench",
       "count": 1
@@ -30842,6 +31341,8 @@
     "id": "recipe:sawmill",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:sawmill",
       "count": 1
@@ -31254,6 +31755,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 49,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:shawl_blouse",
       "count": 1
@@ -31314,6 +31817,8 @@
     "id": "recipe:sheep_shears",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:sheep_shears",
       "count": 1
@@ -31381,6 +31886,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 27,
+    "family": "woodwork_fine_things",
+    "discoverable": true,
     "output": {
       "item": "item:ship_in_a_bottle",
       "count": 1
@@ -31413,6 +31920,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 34,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:short_cape",
       "count": 1
@@ -31473,6 +31981,7 @@
     "id": "recipe:shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
     "output": {
       "item": "item:shovel",
       "count": 1
@@ -31572,6 +32081,8 @@
     "id": "recipe:sieve",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:sieve",
       "count": 1
@@ -31624,6 +32135,8 @@
     "id": "recipe:sign",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "buildings_and_yard",
+    "discoverable": true,
     "output": {
       "item": "item:sign",
       "count": 1
@@ -31800,6 +32313,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 10,
+    "family": "woodwork_bows_and_arrows",
     "output": {
       "item": "item:silver_bow",
       "count": 1
@@ -32195,6 +32709,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 70,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:sirwal",
       "count": 1
@@ -32254,6 +32770,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 19,
+    "family": "leather_bows_and_arrows",
     "output": {
       "item": "item:sling",
       "count": 1
@@ -32286,6 +32803,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 27,
+    "family": "woodwork_fine_things",
+    "discoverable": true,
     "output": {
       "item": "item:small_sea_painting",
       "count": 1
@@ -32356,6 +32875,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 45,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:smith_apron",
       "count": 1
@@ -32420,6 +32940,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 84,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:snow_boots",
       "count": 1
@@ -32505,6 +33027,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 22,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:soft_shoes",
       "count": 1
@@ -32558,6 +33081,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 54,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:souwester",
       "count": 1
@@ -32750,6 +33275,8 @@
     "id": "recipe:spinning_wheel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:spinning_wheel",
       "count": 1
@@ -32812,6 +33339,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 95,
+    "family": "woodwork_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_brazier",
       "count": 1
@@ -32844,6 +33373,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 30,
+    "family": "woodwork_staves_and_wands",
     "output": {
       "item": "item:staff_crook",
       "count": 1
@@ -32873,6 +33403,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 90,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_crystal",
       "count": 1
@@ -32905,6 +33437,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 59,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_orb",
       "count": 1
@@ -32937,6 +33471,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 49,
+    "family": "woodwork_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_ringed",
       "count": 1
@@ -33001,6 +33537,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 109,
+    "family": "woodwork_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_storm",
       "count": 1
@@ -33033,6 +33571,8 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 89,
+    "family": "woodwork_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:staff_winged",
       "count": 1
@@ -33089,6 +33629,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 97,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:star_gloves",
       "count": 1
@@ -33116,6 +33658,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 105,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:star_hat",
       "count": 1
@@ -33148,6 +33692,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 115,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:star_mantle",
       "count": 1
@@ -33212,6 +33758,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 103,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:star_slippers",
       "count": 1
@@ -33244,6 +33792,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 105,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:star_trousers",
       "count": 1
@@ -33309,6 +33859,8 @@
     "id": "recipe:steam_box",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:steam_box",
       "count": 1
@@ -33666,6 +34218,7 @@
     "trade": "leather",
     "experience": 5,
     "workSeconds": 14,
+    "family": "leather_bags",
     "output": {
       "item": "item:stitched_purse",
       "count": 1
@@ -33712,6 +34265,8 @@
     "id": "recipe:stone_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:stone_axe",
       "count": 1
@@ -33770,6 +34325,8 @@
     "id": "recipe:stone_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:stone_hoe",
       "count": 1
@@ -33803,6 +34360,8 @@
     "id": "recipe:stone_pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:stone_pickaxe",
       "count": 1
@@ -33836,6 +34395,8 @@
     "id": "recipe:stone_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:stone_shovel",
       "count": 1
@@ -33869,6 +34430,8 @@
     "id": "recipe:stone_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "weapons",
+    "discoverable": true,
     "output": {
       "item": "item:stone_sword",
       "count": 1
@@ -33893,6 +34456,7 @@
     "id": "recipe:storm_glass",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:storm_glass",
       "count": 4
@@ -34142,6 +34706,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 20,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:straw_hat",
       "count": 1
@@ -34190,6 +34755,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 46,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:studded_jerkin",
       "count": 1
@@ -34222,6 +34788,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 38,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:summer_dress",
       "count": 1
@@ -34254,6 +34822,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 28,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:summer_shirt",
       "count": 1
@@ -34286,6 +34855,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 25,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:summer_shorts",
       "count": 1
@@ -34313,6 +34883,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 40,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:sun_bonnet",
       "count": 1
@@ -34345,6 +34917,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 64,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:swamp_waders",
       "count": 1
@@ -34375,6 +34949,8 @@
     "id": "recipe:sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "weapons",
+    "discoverable": true,
     "output": {
       "item": "item:sword",
       "count": 1
@@ -34399,6 +34975,8 @@
     "id": "recipe:tailors_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:tailors_table",
       "count": 1
@@ -34538,6 +35116,8 @@
     "id": "recipe:tanning_vat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:tanning_vat",
       "count": 1
@@ -34681,6 +35261,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 46,
+    "family": "leather_bags",
+    "discoverable": true,
     "output": {
       "item": "item:tool_belt",
       "count": 1
@@ -34756,6 +35338,8 @@
     "id": "recipe:torch",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "tools",
+    "discoverable": true,
     "output": {
       "item": "item:torch",
       "count": 2
@@ -34842,6 +35426,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 10,
+    "family": "leather_bags",
+    "discoverable": true,
     "output": {
       "item": "item:travellers_pack",
       "count": 1
@@ -34904,6 +35490,8 @@
     "id": "recipe:treadle_lathe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
+    "discoverable": true,
     "output": {
       "item": "item:treadle_lathe",
       "count": 1
@@ -34931,6 +35519,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 52,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:tricorn",
       "count": 1
@@ -34996,6 +35586,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 21,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:trousers",
       "count": 1
@@ -35087,6 +35678,8 @@
     "id": "recipe:unpack_apple_crate",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "dishes",
+    "discoverable": true,
     "output": {
       "item": "item:apple",
       "count": 20
@@ -35151,6 +35744,8 @@
     "id": "recipe:valerian_tea",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "dishes",
+    "discoverable": true,
     "output": {
       "item": "item:valerian_tea",
       "count": 1
@@ -35208,6 +35803,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 33,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:vest",
       "count": 1
@@ -35235,6 +35831,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 57,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:wader_boots",
       "count": 1
@@ -35267,6 +35865,7 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 25,
+    "family": "jewels_staves_and_wands",
     "output": {
       "item": "item:wand_bone",
       "count": 1
@@ -35293,6 +35892,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 45,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:wand_crystal",
       "count": 1
@@ -35319,6 +35920,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 67,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:wand_ember",
       "count": 1
@@ -35351,6 +35954,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 96,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:wand_moon",
       "count": 1
@@ -35378,6 +35983,7 @@
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 33,
+    "family": "woodwork_staves_and_wands",
     "output": {
       "item": "item:wand_spiral",
       "count": 1
@@ -35404,6 +36010,8 @@
     "schemaVersion": 1,
     "trade": "jewels",
     "experience": 75,
+    "family": "jewels_staves_and_wands",
+    "discoverable": true,
     "output": {
       "item": "item:wand_star",
       "count": 1
@@ -35542,6 +36150,7 @@
     "id": "recipe:ward_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:ward_scroll",
       "count": 3
@@ -35569,6 +36178,7 @@
     "id": "recipe:warm_breeze_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:warm_breeze_scroll",
       "count": 3
@@ -35658,6 +36268,7 @@
     "id": "recipe:wayfarer_charms",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
     "output": {
       "item": "item:wayfarer_charms",
       "count": 1
@@ -35715,6 +36326,8 @@
     "trade": "jewels",
     "experience": 9,
     "requiresKnowledge": true,
+    "family": "jewels_furniture",
+    "discoverable": true,
     "output": {
       "item": "item:weather_glass",
       "count": 1
@@ -35924,6 +36537,8 @@
     "id": "recipe:wisp_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "magic_things",
+    "discoverable": true,
     "output": {
       "item": "item:wisp_scroll",
       "count": 1
@@ -35944,6 +36559,8 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 69,
+    "family": "tailoring_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:wizard_hat",
       "count": 1
@@ -35976,6 +36593,8 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 99,
+    "family": "leather_leather_clothes",
+    "discoverable": true,
     "output": {
       "item": "item:wolf_pelt",
       "count": 1
@@ -36006,6 +36625,8 @@
     "id": "recipe:wooden_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "weapons",
+    "discoverable": true,
     "output": {
       "item": "item:wooden_sword",
       "count": 1
@@ -36077,6 +36698,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 31,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:work_boots",
       "count": 1
@@ -36104,6 +36726,7 @@
     "schemaVersion": 1,
     "trade": "leather",
     "experience": 31,
+    "family": "leather_leather_clothes",
     "output": {
       "item": "item:work_gloves",
       "count": 1
@@ -36129,6 +36752,7 @@
     "id": "recipe:workbench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "family": "benches_and_machines",
     "output": {
       "item": "item:workbench",
       "count": 1
@@ -36154,6 +36778,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 57,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:wrap_coat",
       "count": 1
@@ -36186,6 +36811,7 @@
     "schemaVersion": 1,
     "trade": "tailoring",
     "experience": 8,
+    "family": "tailoring_clothes",
     "output": {
       "item": "item:wrist_wraps",
       "count": 1

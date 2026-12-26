@@ -1993,6 +1993,9 @@ export type OwnTravel = __Infer<typeof OwnTravel>;
 export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
 export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
 
+export const OwnUntoldRecipes = __t.object("OwnUntoldRecipes", {});
+export type OwnUntoldRecipes = __Infer<typeof OwnUntoldRecipes>;
+
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
@@ -3537,6 +3540,18 @@ export const Trespass = __t.object("Trespass", {
   seenBy: __t.u64(),
 });
 export type Trespass = __Infer<typeof Trespass>;
+
+export const UntoldRecipe = __t.object("UntoldRecipe", {
+  id: __t.string(),
+  json: __t.string(),
+});
+export type UntoldRecipe = __Infer<typeof UntoldRecipe>;
+
+export const UntoldTry = __t.object("UntoldTry", {
+  identity: __t.identity(),
+  nextTick: __t.u64(),
+});
+export type UntoldTry = __Infer<typeof UntoldTry>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

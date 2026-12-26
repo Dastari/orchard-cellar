@@ -216,6 +216,7 @@ import { roomSightCollision,
   warningTicks,
 } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
+import { foundRecipeRows, keepUntoldRecipes, registryOfMaker, tryPauseTicks, untold_recipe, untold_try, untoldRecipes } from './untold-recipes.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
 import { WorkAhead } from './work-ahead.js';
@@ -340,6 +341,10 @@ import {
   digGroundAt,
   type DigGround,
   fiberDropsFromTilling,
+  discover,
+  drawnRecipe,
+  untoldRecipeAt,
+  withRecipes,
   rollLoot,
   craftingStationWithinReach,
   cropStoredKindForSeed,
@@ -4228,6 +4233,8 @@ const spacetimedb = schema({
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
   quest_letters,
+  untold_recipe,
+  untold_try,
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
@@ -8643,6 +8650,7 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   // module migration; dropping them avoids translating an in-flight trace.
   ctx.db.magic_cast.clear();
   ctx.db.spell_state.clear();
+  ctx.db.untold_try.clear();
   ctx.db.quiet_work.clear();
   ctx.db.quiet_rest.clear();
   ctx.db.quiet_dart.clear();
@@ -9700,6 +9708,13 @@ export const ownKnownRecipes = spacetimedb.view(
   { name: 'own_known_recipes', public: true },
   t.array(player_known_recipe.rowType),
   (ctx) => [...ctx.db.player_known_recipe.by_identity.filter(ctx.sender)],
+);
+
+/** Recipes told to nobody, once the sender has found them. */
+export const ownUntoldRecipes = spacetimedb.view(
+  { name: 'own_untold_recipes', public: true },
+  t.array(untold_recipe.rowType),
+  (ctx) => foundRecipeRows(ctx.db.untold_recipe, ctx.db.player_known_recipe, ctx.sender),
 );
 
 /** The machines and pieces the sender's character has made before, for the bonus on a first piece. */
@@ -12405,6 +12420,12 @@ export const readQuestLetters = spacetimedb.procedure(
   }),
 );
 
+/** A release hands over the recipes told to nobody. They come from the private wiki and never stand in the content. */
+export const setUntoldRecipes = spacetimedb.reducer({ recipes: t.string() }, (ctx, { recipes }) => {
+  requireContentEditor(ctx);
+  keepUntoldRecipes(ctx.db, contentRegistry(ctx), recipes);
+});
+
 function requireContentEditor(ctx: WorldReducerContext): void {
   requireCurrentEditor(ctx);
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -14049,6 +14070,14 @@ function worldBehaviourEffectWriter(
       }
       return;
     }
+    if (kind === 'learnDrawing') {
+      requireActor();
+      const selected = selectedRow(), registry = contentRegistry(ctx), recipe = drawnRecipe(registry, selected.itemKind, selected.label);
+      if (recipe === null) throw new SenderError('drawing_unreadable');
+      // Whoever knows it keeps the sheet, to give away or to sell.
+      if (recipeBookShows(ctx.db, ctx.sender, registry, recipe.id)) throw new SenderError('recipe_already_known');
+      return;
+    }
     if (kind === 'pickupAsItem') {
       if (!('pickupAsItem' in effect)) {
         throw new SenderError('behaviour_pickup_item_invalid');
@@ -14676,6 +14705,14 @@ function worldBehaviourEffectWriter(
       recordPlayerStatistic(
         ctx, ctx.sender, 'recipes_learned', BigInt(newRecipeIds.length), authorityTick,
       );
+    },
+    learnDrawing: () => {
+      const selected = selectedRow(), recipe = drawnRecipe(contentRegistry(ctx), selected.itemKind, selected.label)!;
+      const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+      ctx.db.player_known_recipe.insert({
+        id: `${ctx.sender.toHexString()}:${recipe.id}`, identity: ctx.sender, recipeId: recipe.id, learnedAtTick: authorityTick, sourceKind: selected.itemKind,
+      });
+      recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, authorityTick);
     },
     pickupAsItem: () => {
       const placeable = target?.kind === 'chest' ? null : targetPlaceableChest();
@@ -22309,7 +22346,8 @@ export const fillCraftingRecipe = spacetimedb.reducer(
   (ctx, { recipeId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    if (!recipeBookShows(ctx.db, ctx.sender, contentRegistry(ctx), recipeId)) {
+    const registry = makerRegistry(ctx);
+    if (!recipeBookShows(ctx.db, ctx.sender, registry, recipeId)) {
       throw new SenderError('recipe_not_found');
     }
     const inventory = loadPlayerInventory(ctx, ctx.sender);
@@ -22317,7 +22355,7 @@ export const fillCraftingRecipe = spacetimedb.reducer(
       inventory.containers,
       recipeId,
       activeItemContainerContent(ctx),
-      runtimeRecipeDefinition(contentRegistry(ctx), recipeId),
+      runtimeRecipeDefinition(registry, recipeId),
     );
     if (!filled.ok) throw new SenderError(filled.code);
     writePlayerInventory(ctx, inventory, inventory.containers, filled.containers);
@@ -22335,6 +22373,11 @@ export const distributeInventoryItem = spacetimedb.reducer(
     distributeOpenMenuItem(ctx, request);
   },
 );
+
+/** The content with the untold recipes the sender has found. To everybody else such a recipe does not exist. */
+function makerRegistry(ctx: WorldReducerContext): ContentRegistry {
+  return registryOfMaker(ctx.db, ctx.sender, contentRegistry(ctx));
+}
 
 /** What a recipe asks besides its goods: knowledge, a skill, and the station it is made at within reach. */
 function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition): void {
@@ -22367,6 +22410,10 @@ function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistr
   if (!stationInReach) throw new SenderError('station_required');
 }
 
+function recipeIsAllowed(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition): boolean {
+  try { requireRecipeAllowed(ctx, registry, recipe); return true; } catch (error) { if (error instanceof SenderError) return false; throw error; }
+}
+
 /** Whether a station of this kind stands within so many tiles of the sender. */
 function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry, station: string, reachTiles: number): boolean {
   const position = ctx.db.player_position.identity.find(ctx.sender);
@@ -22384,6 +22431,18 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
   recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(quantity), authorityTick, itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'largest_craft_batch', BigInt(quantity), authorityTick, itemKind);
   creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
+}
+
+/** The same for one press of a hand, which may also show how a similar thing is made. What a bench does by itself and the
+ * machines never come here. */
+function recordMadeByHand(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, pieces: number, quantity: number): void {
+  const made = (kind: 'items_crafted' | 'crafting_actions', subject: string): bigint => questServices.statisticValue(ctx, ctx.sender, kind, subject), first = made('items_crafted', recipe.output.itemKind) === 0n;
+  recordCrafted(ctx, recipe, pieces, quantity);
+  const learnedAtTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, identity = ctx.sender.toHexString();
+  const recipeId = discover(registry, { recipeId: recipe.id, first, known: id => recipeBookShows(ctx.db, ctx.sender, registry, id), seedParts: chance(ctx.db, [identity, learnedAtTick, made('crafting_actions', ''), recipe.id]) });
+  if (recipeId === null) return;
+  ctx.db.player_known_recipe.insert({ id: `${identity}:${recipeId}`, identity: ctx.sender, recipeId, learnedAtTick, sourceKind: 'discovery' });
+  recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, learnedAtTick);
 }
 
 /** Whether the sender rests now, for what changes only then, such as the chapters in a book. */
@@ -22418,7 +22477,7 @@ function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe
   const { carried, keep } = goodsForBench(ctx), ranks = playerSkillRanks(ctx, ctx.sender);
   const made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, ranks, chance(ctx.db, [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()])), ranks);
   keep(made.containers);
-  recordCrafted(ctx, recipe, made.pieces, made.quantity);
+  recordMadeByHand(ctx, registry, recipe, made.pieces, made.quantity);
   refreshSenderQuestsFromInventory(ctx);
 }
 
@@ -22428,7 +22487,7 @@ export const makeAtStation = spacetimedb.reducer(
   (ctx, { recipeId, count }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const registry = contentRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
+    const registry = makerRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
     if (recipe === null) throw new SenderError('recipe_not_found');
     if (recipe.workSeconds !== undefined || recipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
     // Without the pattern one must know the recipe; laying the goods out by hand stays open to everybody.
@@ -22496,72 +22555,100 @@ export const strikeForging = spacetimedb.reducer({ blow: t.string() }, (ctx, { b
 export const quenchForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => quenchHotWork(hotWork, ctx)));
 export const putDownForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putDownHotWork(ctx)));
 
+/** Takes a piece, or as many as fit, from the goods on the nine places. */
+function craftFromGrid(ctx: WorldReducerContext, registry: ContentRegistry, recipeId: string, craftAll: boolean): void {
+  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  const original = {
+    crafting: inventory.containers.crafting, hotbar: inventory.containers.hotbar, backpack: inventory.containers.backpack,
+  };
+  // Selection disambiguates recipes sharing ingredients. Ordinary recipes
+  // remain manually craftable; explicit progression recipes require learning.
+  if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId)) throw new SenderError('recipe_inputs_missing');
+  const requestedRecipe = runtimeRecipeDefinition(registry, recipeId);
+  if (requestedRecipe === null) throw new SenderError('recipe_inputs_missing');
+  if (requestedRecipe.workSeconds !== undefined || requestedRecipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
+  requireRecipeAllowed(ctx, registry, requestedRecipe);
+  let results = original;
+  const originalCursor = playerInventoryCursor(ctx, ctx.sender);
+  let cursor = originalCursor;
+  let craftedQuantity = 0;
+  let craftingActions = 0;
+  let craftedItemKind: string | null = null;
+  let craftedAtLeastOnce = false;
+  while (runtimeRecipeMatchesGrid(registry, results.crafting, recipeId)) {
+    const consumed = runtimeConsumeCraftingRecipe(registry, results.crafting, recipeId);
+    if (!consumed.ok) break;
+    const maximum = runtimeMaxStack(registry, consumed.crafted.itemKind);
+    if (maximum === null) throw new SenderError('unknown_item_kind');
+    if (craftAll) {
+      const inserted = quickMoveItemStack({
+        output: { id: 'output', capacity: 1, slots: [consumed.crafted] },
+        hotbar: results.hotbar,
+        backpack: results.backpack,
+      }, { fromContainer: 'output', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, merchantContent(ctx));
+      if (!inserted.ok || inserted.movedQuantity !== consumed.crafted.quantity) break;
+      results = {
+        crafting: consumed.container,
+        hotbar: inserted.containers.hotbar!,
+        backpack: inserted.containers.backpack!,
+      };
+    } else {
+      if (cursor !== null && (!itemStacksCompatible(cursor, consumed.crafted)
+        || cursor.quantity + consumed.crafted.quantity > maximum)) break;
+      cursor = cursor === null
+        ? { ...consumed.crafted }
+        : { ...cursor, quantity: cursor.quantity + consumed.crafted.quantity };
+      results = { ...results, crafting: consumed.container };
+    }
+    craftedQuantity += consumed.crafted.quantity;
+    craftingActions += 1;
+    craftedItemKind = consumed.crafted.itemKind;
+    craftedAtLeastOnce = true;
+    if (!craftAll) break;
+  }
+  if (!craftedAtLeastOnce) {
+    throw new SenderError('recipe_output_blocked');
+  }
+  if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
+  writePlayerInventory(ctx, inventory, original, results);
+  updateEquippedForIdentity(ctx, ctx.sender);
+  if (craftedItemKind !== null) {
+    recordMadeByHand(ctx, registry, requestedRecipe, craftingActions, craftedQuantity);
+  }
+}
+
 export const craftInventoryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), craftAll: t.bool() },
   (ctx, { recipeId, craftAll }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const inventory = loadPlayerInventory(ctx, ctx.sender);
-    const original = {
-      crafting: inventory.containers.crafting, hotbar: inventory.containers.hotbar, backpack: inventory.containers.backpack,
-    };
-    const registry = contentRegistry(ctx);
-    // Selection disambiguates recipes sharing ingredients. Ordinary recipes
-    // remain manually craftable; explicit progression recipes require learning.
-    if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId)) throw new SenderError('recipe_inputs_missing');
-    const requestedRecipe = runtimeRecipeDefinition(registry, recipeId);
-    if (requestedRecipe === null) throw new SenderError('recipe_inputs_missing');
-    if (requestedRecipe.workSeconds !== undefined || requestedRecipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
-    requireRecipeAllowed(ctx, registry, requestedRecipe);
-    let results = original;
-    const originalCursor = playerInventoryCursor(ctx, ctx.sender);
-    let cursor = originalCursor;
-    let craftedQuantity = 0;
-    let craftingActions = 0;
-    let craftedItemKind: string | null = null;
-    let craftedAtLeastOnce = false;
-    while (runtimeRecipeMatchesGrid(registry, results.crafting, recipeId)) {
-      const consumed = runtimeConsumeCraftingRecipe(registry, results.crafting, recipeId);
-      if (!consumed.ok) break;
-      const maximum = runtimeMaxStack(registry, consumed.crafted.itemKind);
-      if (maximum === null) throw new SenderError('unknown_item_kind');
-      if (craftAll) {
-        const inserted = quickMoveItemStack({
-          output: { id: 'output', capacity: 1, slots: [consumed.crafted] },
-          hotbar: results.hotbar,
-          backpack: results.backpack,
-        }, { fromContainer: 'output', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, merchantContent(ctx));
-        if (!inserted.ok || inserted.movedQuantity !== consumed.crafted.quantity) break;
-        results = {
-          crafting: consumed.container,
-          hotbar: inserted.containers.hotbar!,
-          backpack: inserted.containers.backpack!,
-        };
-      } else {
-        if (cursor !== null && (!itemStacksCompatible(cursor, consumed.crafted)
-          || cursor.quantity + consumed.crafted.quantity > maximum)) break;
-        cursor = cursor === null
-          ? { ...consumed.crafted }
-          : { ...cursor, quantity: cursor.quantity + consumed.crafted.quantity };
-        results = { ...results, crafting: consumed.container };
-      }
-      craftedQuantity += consumed.crafted.quantity;
-      craftingActions += 1;
-      craftedItemKind = consumed.crafted.itemKind;
-      craftedAtLeastOnce = true;
-      if (!craftAll) break;
-    }
-    if (!craftedAtLeastOnce) {
-      throw new SenderError('recipe_output_blocked');
-    }
-    if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
-    writePlayerInventory(ctx, inventory, original, results);
-    updateEquippedForIdentity(ctx, ctx.sender);
-    if (craftedItemKind !== null) {
-      recordCrafted(ctx, requestedRecipe, craftingActions, craftedQuantity);
-    }
+    craftFromGrid(ctx, makerRegistry(ctx), recipeId, craftAll);
   },
 );
+
+/** Whether something can be made of goods that fit nothing one knows (wiki: Roadmap/Ways to Learn a Recipe, "Told to
+ * nobody"). A try costs nothing. All one is told is whether something came of it: goods that were nearly right, and a
+ * recipe that needs a bench one does not stand at, both come to nothing. */
+export const tryGoods = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  // Asked before anything is looked up, or a full hand would say that there was something.
+  if (playerInventoryCursor(ctx, ctx.sender) !== null) throw new SenderError('try_hand_full');
+  const registry = contentRegistry(ctx), now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, last = ctx.db.untold_try.identity.find(ctx.sender);
+  if (last !== null && last.nextTick > now) throw new SenderError('try_too_soon');
+  const recipe = untoldRecipeAt(untoldRecipes(ctx.db, registry), loadPlayerInventory(ctx, ctx.sender).containers.crafting), recipeId = recipe?.id.slice('recipe:'.length) ?? '';
+  const own = withRecipes(registry, recipe === null ? [] : [recipe]), definition = runtimeRecipeDefinition(own, recipeId);
+  if (definition === null || !recipeIsAllowed(ctx, own, definition)) {
+    const next = { identity: ctx.sender, nextTick: now + tryPauseTicks(registry) };
+    if (last === null) ctx.db.untold_try.insert(next); else ctx.db.untold_try.identity.update(next);
+    return;
+  }
+  craftFromGrid(ctx, own, recipeId, false);
+  const id = `${ctx.sender.toHexString()}:${recipeId}`;
+  if (ctx.db.player_known_recipe.id.find(id) !== null) return;
+  ctx.db.player_known_recipe.insert({ id, identity: ctx.sender, recipeId, learnedAtTick: now, sourceKind: 'try' });
+  recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, now);
+});
 
 /** Crafting cells are transient work space, never persistent storage. Closing
  * returns every input to accessible inventory cells; anything that cannot fit
@@ -28293,13 +28380,14 @@ export const claimOutdoorReward=spacetimedb.reducer({claimId:t.string()},(ctx,{c
   const offers=items.flatMap((item:unknown,index:number)=>{
     if(item===null||typeof item!=='object'||Array.isArray(item))throw new SenderError('reward_data_invalid');
     const row=item as Record<string,unknown>;
-    if(typeof row.itemKind!=='string'||!Number.isSafeInteger(row.quantity)||Number(row.quantity)<1||Number(row.quantity)>16000)throw new SenderError('reward_data_invalid');
+    if(typeof row.itemKind!=='string'||!Number.isSafeInteger(row.quantity)||Number(row.quantity)<1||Number(row.quantity)>16000||row.label!==undefined&&typeof row.label!=='string')throw new SenderError('reward_data_invalid');
+    const label=row.label;
     const definition=runtimeItemDefinition(registry,row.itemKind);
     if(definition===null)throw new SenderError('reward_content_unavailable');
     const stacks=[];
     for(let offset=0;offset<Number(row.quantity);offset+=definition.maxStack)stacks.push({
       id:`${claim.id}:${index}:${offset}`,itemKind:row.itemKind,quantity:Math.min(definition.maxStack,Number(row.quantity)-offset),
-      durability:runtimeDurabilityDefinition(registry,row.itemKind)?.maximum??0,lit:false,
+      durability:runtimeDurabilityDefinition(registry,row.itemKind)?.maximum??0,lit:false,label,
     });
     return stacks;
   });
@@ -33295,8 +33383,10 @@ const townServices: TownServices = {
   find: (ctx, identity, lootId) => {
     const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     if (position === null) return;
-    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: chance(ctx.db, [lootId, identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
-      spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
+    // Somebody who knows a drawing finds another one, as long as there is one.
+    const knownRecipes = new Set([...ctx.db.player_known_recipe.by_identity.filter(identity)].map(({ recipeId }) => `recipe:${recipeId}`));
+    for (const { itemKind, quantity, label } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: chance(ctx.db, [lootId, identity.toHexString(), tick]), context: { knownRecipes } }).drops) dropWorldItemStack(ctx, {
+      spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, ...(label === undefined ? {} : { label }), durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
     });
   },
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },

@@ -147,6 +147,8 @@ describe('the Sell window when shops get full', () => {
     // What stands on the bottle counts: good fruit, the year, and who filled it.
     expect(goodsNote(registry, 'fine_cherry_wine', '4|3|Ada')).toBe('3 of 5 stars\n+8% melee power\n+8% ranged power\nLasts 150 minutes\nOne drink at a time\nMade by Ada, year 3');
     expect(goodsNote(registry, 'apple', '2')).toBe('2 of 5 stars'); expect(goodsNote(registry, 'apple')).toBeNull();
+    // A drawing says what it teaches.
+    expect(goodsNote(registry, 'drawing_uncommon', 'recipe:travellers_pack')).toBe(`Teaches: ${registry.items.get('item:travellers_pack')!.displayName}`);
   });
 
   // Pictures for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/shop-fullness.test.ts

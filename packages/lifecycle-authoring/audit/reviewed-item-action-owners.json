@@ -222,7 +222,11 @@
       "item:lock_rake_plan",
       "item:locks_plans",
       "item:darts_plans",
-      "item:whisper_pick_plan"
+      "item:whisper_pick_plan",
+      "item:drawing_common",
+      "item:drawing_uncommon",
+      "item:drawing_rare",
+      "item:drawing_epic"
     ],
     "trigger": "secondary",
     "reason": "Consumable plans, gem dust, wines, the grapes of the vineyard, the fruit of the far lands and the milk, cheese and dishes of the farm are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."

@@ -547,6 +547,8 @@ export interface OverworldUiCallbacks {
   readonly returnInventoryCursor: () => void;
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
+  /** Sees whether something comes of goods on the nine places that fit nothing one knows. */
+  readonly tryGoods?: () => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
   readonly benchWork?: { readonly start: (recipeId: string, pieces: number) => void; readonly stop: () => void; readonly lay: () => void; readonly take: (place: number) => void };
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
@@ -1428,7 +1430,8 @@ export class OverworldUi {
       openOnlinePlayers: () => this.callbacks.toggleOnlinePlayers(),
       clearTarget: id => { if (this.model.targetVitals?.targetId === id) this.callbacks.clearTarget?.(id); },
     }, {
-      itemLabel: stack => this.stackLabel(stack.itemKind) ?? stack.itemKind,
+      itemLabel: stack => [this.stackLabel(stack.itemKind) ?? stack.itemKind, ...(this.model.contentRegistry === undefined ? [] : [goodsNote(this.model.contentRegistry, stack.itemKind, stack.label)])].filter(line => line !== null).join('\n'),
+      artwork: this.ensureRetainedArtwork(),
       slotStatus: (index, bar) => this.slotStatus(bar === 0 ? { container: 'hotbar', index } : { container: SPELL_BAR_CONTAINER, index: barSlot(bar, index) }),
       drawItem: (context, rect, stack) => this.drawItemIcon(context, rect, stack.itemKind, stack.lit),
       contentRegistry: () => this.model.contentRegistry,
@@ -1689,6 +1692,7 @@ export class OverworldUi {
       // Looking lays nothing out, so nothing can be refused and there is no older pattern to go back to.
       look: (id) => { this.dismissCraftingRecipe(); this.selectedCraftingRecipeId = id; this.confirmedCraftingRecipeId = id; this.syncRetainedInventory(); },
       ...(this.callbacks.makeAtStation ? { make: (id: string, pieces: number) => { this.callbacks.makeAtStation!(id, pieces); } } : {}),
+      ...(this.callbacks.tryGoods ? { attempt: () => { this.callbacks.tryGoods!(); } } : {}),
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
       craft: (all) => { const id = this.currentRecipeId(); if (id !== null && !this.currentRecipeLocked()) this.callbacks.craftInventoryRecipe(id, all); },
       label: item => this.stackLabel(item.itemKind) ?? item.itemKind,

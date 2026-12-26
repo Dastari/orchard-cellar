@@ -130,6 +130,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   animal_friend: { identity: 'character' },
   animal_produce: { identity: 'character' },
   player_known_recipe: { identity: 'character' },
+  untold_try: { identity: 'character' },
   player_quest: { identity: 'character' },
   player_quest_baseline: { identity: 'character' },
   player_quest_run: { identity: 'character' },

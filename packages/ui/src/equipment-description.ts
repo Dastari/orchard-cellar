@@ -8,6 +8,7 @@ import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { weaponKindOf } from '@orchard/sim/weapon-kinds';
 import { STARS_MAXIMUM, goodsStars, readLabel, starredEffect } from '@orchard/sim/stars';
+import { drawnRecipe } from '@orchard/sim/drawings';
 import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
@@ -66,6 +67,8 @@ export function weaponKindLines(registry:ContentRegistry, itemKind:string):reado
 const starsText=(stars:number):string=>`${stars} of ${STARS_MAXIMUM} stars`;
 /** What stands on farm goods: the stars, and on a bottle the year and who filled it. Null for plain ones. */
 export function goodsNote(registry:ContentRegistry, itemKind:string, label?:string):string|null {
+  const drawn=drawnRecipe(registry,itemKind,label);
+  if (drawn!==null) return `Teaches: ${registry.items.get(`item:${drawn.output.itemKind}`)?.displayName ?? drawn.id}`;
   const {year,maker}=readLabel(label), course=courseNote(registry,itemKind,label), stars=goodsStars(registry,itemKind,label);
   const from=[maker===undefined?'':`Made by ${maker}`,year===undefined?'':`year ${year}`].filter(Boolean).join(', ');
   const lines=[course===null&&stars>0?starsText(stars):null,course,from===''?null:from[0]!.toUpperCase()+from.slice(1)].filter(line=>line!==null);

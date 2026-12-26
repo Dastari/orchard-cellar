@@ -16,6 +16,7 @@ import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
 import { goneOnPurpose } from './content-gone-on-purpose.js';
 import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
+import { untoldRecipesBeside } from './untold-recipes.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
 export const CONTENT_HEAD_CANDIDATE_FORMAT = 'orchard.content-head-candidate.v1';
@@ -727,15 +728,19 @@ async function main(): Promise<void> {
     }
     // The candidate has marks where the repository keeps the words of a quest back. The world is given the words, and gives out the marks.
     const upserts = withQuestWords(candidate.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']));
+    const untold = await untoldRecipesBeside(process.env['QUEST_LETTERS_DIR']);
     const state = await remoteState(candidate, third);
     try {
       assertCapturedState(state.capture, candidate);
       await assertQuestsKept([...state.capture.definitions, ...candidate.upserts], process.env['QUEST_LETTERS_DIR']);
-      if (mode === 'apply' && candidate.upserts.length + candidate.deletes.length > 0) {
+      const publishContent = candidate.upserts.length + candidate.deletes.length > 0;
+      if (mode === 'apply' && (publishContent || untold !== null)) {
         const expectedConfirmation = `publish:${second}:${candidate.database}`;
         if (process.env['CONTENT_HEAD_RELEASE_CONFIRM'] !== expectedConfirmation) {
           fail(`content_release_confirmation_required:${expectedConfirmation}`);
         }
+      }
+      if (mode === 'apply' && publishContent) {
         await timeout('content_release_publish', state.connection.reducers.publishContentChangeSet({
           packId: LIVE_PACK,
           expectedRevision: BigInt(candidate.expectedHead.revision),
@@ -753,8 +758,13 @@ async function main(): Promise<void> {
           fail('content_release_post_publish_head_mismatch');
         }
       }
+      // After the content, because their goods stand in it. The same list twice changes nothing.
+      if (mode === 'apply' && untold !== null) {
+        try { await timeout('content_release_untold_recipes', state.connection.reducers.setUntoldRecipes({ recipes: JSON.stringify(untold) })); }
+        catch { fail('content_release_untold_recipes_failed'); }
+      }
       process.stdout.write(`${JSON.stringify({ ok: true, mode, revision: candidate.resultingHead.revision,
-        contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length, deletes: candidate.deletes })}\n`);
+        contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length, deletes: candidate.deletes, untoldRecipes: untold?.length ?? null })}\n`);
     } finally { state.connection.disconnect(); }
     return;
   }

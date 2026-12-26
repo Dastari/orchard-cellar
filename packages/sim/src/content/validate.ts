@@ -18,7 +18,7 @@ import { validateTilesetDefinition } from '../terrain/tileset-registry.js';
 import type { ObjectContentDefinition, ObjectStateDefinition } from './object-definition.js';
 import { objectArchetypeIssues } from './object-archetype.js';
 import type { FrameContentDefinition } from './frame-definition.js';
-import type { LootCondition, LootContentDefinition } from './loot-definition.js';
+import { DRAWING_TAG, drawingItemId, type LootCondition, type LootContentDefinition } from './loot-definition.js';
 import type { ResourceContentDefinition } from './resource-definition.js';
 import type { LoadoutContentDefinition } from './loadout-definition.js';
 import type { SupportCapCapability } from './balance-definition.js';
@@ -369,6 +369,7 @@ function validateOutdoorDefinition(
     }
     definition.drops?.forEach((drop, index) => {
       if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `drops[${index}].chanceBasisPoints`);
+      errors.push(...drawingIssues(drop.item, drop.recipe, definition, byId, `drops[${index}]`, 'invalid_world_definition'));
     });
     enemyAbilityReferences(definition).forEach(([path, id]) => unresolved(id, 'combat_ability', path));
     return errors;
@@ -385,6 +386,7 @@ function validateOutdoorDefinition(
   if (new Set(definition.roles).size !== definition.roles.length) invalid('encounter roles must be unique', 'roles');
   definition.reward.drops.forEach((drop, index) => {
     if (drop.chanceBasisPoints > 10_000) invalid('drop chance must not exceed 10000 basis points', `reward.drops[${index}].chanceBasisPoints`);
+    errors.push(...drawingIssues(drop.item, drop.recipe, definition, byId, `reward.drops[${index}]`, 'invalid_world_definition'));
   });
   definition.completionStatistics?.forEach((statistic, index) => {
     const authored = byId.get(`statistic:${statistic.kind}`);
@@ -1500,6 +1502,16 @@ function validateLootCondition(
   )];
 }
 
+/** A drawing says which recipe it teaches and is of the quality of what that makes; no other goods name a recipe. */
+function drawingIssues(itemId: string, recipeId: string | undefined, definition: SupportedContentDefinition, byId: ReadonlyMap<string, SupportedContentDefinition>, path: string, code: 'invalid_loot_weight' | 'invalid_world_definition'): ContentValidationIssue[] {
+  const item = byId.get(itemId), drawing = item?.kind === 'item' && item.tags.includes(DRAWING_TAG);
+  if (drawing !== (recipeId !== undefined)) return [issue('error', code, 'a drawing names the recipe it teaches, and nothing else does', definition.id, `${path}.recipe`)];
+  if (recipeId === undefined) return [];
+  const recipe = byId.get(recipeId), made = recipe?.kind === 'recipe' ? byId.get(recipe.output.item) : undefined;
+  if (recipe?.kind !== 'recipe' || recipe.retired === true) return [issue('error', 'unresolved_reference', `drawn recipe does not resolve: ${recipeId}`, definition.id, `${path}.recipe`)];
+  return made?.kind === 'item' && itemId !== drawingItemId(made.quality) ? [issue('error', code, `the drawing of ${recipeId} is ${drawingItemId(made.quality)}`, definition.id, `${path}.item`)] : [];
+}
+
 function validateLootDefinition(
   definition: LootContentDefinition,
   byId: ReadonlyMap<string, SupportedContentDefinition>,
@@ -1549,6 +1561,7 @@ function validateLootDefinition(
       });
       if ('item' in entry.target) {
         if (entry.target.min > entry.target.max) invalid('loot quantity min cannot exceed max', `${entryPath}.target`);
+        errors.push(...drawingIssues(entry.target.item, entry.target.recipe, definition, byId, `${entryPath}.target`, 'invalid_loot_weight'));
         continue;
       }
       const nested = byId.get(entry.target.loot);
