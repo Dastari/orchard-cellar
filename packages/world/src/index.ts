@@ -292,6 +292,7 @@ import {
   DEBUG_SPACE_ID,
   MARLOW_TENT_SPACE_ID,
   TOPSIDE_SPACE_ID,
+  TOWN_ALARM,
   FIRST_HOMESTEAD_SPACE_ID,
   HOMESTEAD_ENTRY_TILE,
   HOMESTEAD_EXIT_TILE,
@@ -10915,13 +10916,15 @@ export const visibleWorldSpeech = spacetimedb.view(
     if (caller === null) return [];
     // Clock-free for the same reason as own_effects: the client hides expired
     // bubbles and the one-hertz sweep deletes them.
-    return [...ctx.db.world_speech.by_space.filter(caller.spaceId)].filter((speech) => {
+    const spoken = [...ctx.db.world_speech.by_space.filter(caller.spaceId)].filter((speech) => {
       const rangeTiles = speech.kind === 'shout' ? 80 : 18;
       const range = rangeTiles * TILE_SIZE_FIXED;
       const dx = speech.x - caller.x;
       const dy = speech.y - caller.y;
       return dx * dx + dy * dy <= range * range;
     });
+    // The alarm of the town bell. It names no place, and each screen knows whether one hears it there.
+    return [...spoken, ...ctx.db.world_speech.by_space.filter(TOWN_ALARM.spaceId)];
   },
 );
 

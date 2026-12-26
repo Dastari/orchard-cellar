@@ -106,6 +106,8 @@ import { hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
+import { TOWN_ALARM } from '@orchard/sim';
+import { townAlarm } from './town-bell.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
 import { GameLockWindow, GameTownWindow, type GameLockModel, type GameTownModel } from '@orchard/ui/game';
@@ -3900,6 +3902,8 @@ function update(): void {
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY, predicted.deck === true);
+    const alarm = townAlarm.watch(snapshot.worldSpeech, tick, performance.now(), { spaceId: activeSpaceDefinition.spaceId, x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED, registry: snapshot.content.registry });
+    if (alarm !== null) setToast(alarm, 'info', 240);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
       registry: snapshot.content.registry,
@@ -8700,6 +8704,7 @@ function renderFrame(alpha = 1): void {
     for (const speech of snapshot.worldSpeech) {
       // The server sweeps expired speech once a second. Hide it on its own tick.
       if (speech.expiresTick <= speechAuthorityTick) continue;
+      if (speech.kind === TOWN_ALARM.speech) continue;
       const speakerId = speech.speaker.toHexString();
       if (speech.speakerNpcId !== undefined && network.isGoneForMe(speech.speakerNpcId)) continue;
       if (sceneStage.hushes(speech.speakerNpcId === undefined && speakerId === snapshot.identityHex)) continue;

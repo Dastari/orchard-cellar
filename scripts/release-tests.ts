@@ -4,7 +4,7 @@
  *
  * It accepts nothing but the `check` job of a push run on `main` for exactly the checked out commit, on a checkout,
  * Node and node_modules equal to what CI used. If GitHub cannot be reached, the gate fails: there is no silent
- * fallback. `WORLD_RELEASE_TESTS=local` runs every test here instead. */
+ * fallback. Only when the account has used up its hourly allowance does it wait, until the reset GitHub names. `WORLD_RELEASE_TESTS=local` runs every test here instead. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ const REPOSITORY = 'Dastari/orchard-cellar';
 const WORKFLOW = '.github/workflows/ci.yml';
 const POLL_MS = 60_000;
 const WAIT_MS = 90 * 60_000;
+const RESET_MARGIN_MS = 5_000;
 
 export interface WorkflowRun {
   readonly id: number; readonly path: string; readonly event: string; readonly head_branch: string | null;
@@ -37,6 +38,23 @@ export function ciState(jobs: readonly WorkflowJob[], sha: string): CiState {
   if (checks.length > 1) return 'failed';
   if (checks[0]!.status !== 'completed') return 'pending';
   return checks[0]!.conclusion === 'success' ? 'passed' : 'failed';
+}
+
+/** When GitHub refuses because the hourly allowance is used up: the time of the reset it names, in ms. Every other answer: undefined.
+ * `answer` is what `gh api -i` prints: the status line, the headers, an empty line, the body. */
+export function allowanceReset(answer: string): number | undefined {
+  const [status = '', ...headers] = answer.split(/\r?\n\r?\n/u, 1)[0]!.split(/\r?\n/u);
+  if (!/^HTTP\/\S+ (?:403|429)\b/u.test(status)) return undefined;
+  const header = (name: string): string | undefined => headers.find((line) => line.toLowerCase().startsWith(`${name}:`))?.slice(name.length + 1).trim();
+  const reset = header('x-ratelimit-reset') ?? '';
+  return header('x-ratelimit-remaining') === '0' && /^\d+$/u.test(reset) ? Number(reset) * 1000 : undefined;
+}
+
+/** How long to wait for a reset. Never under a minute, so that a clock that runs ahead cannot make this ask without pause.
+ * Undefined if the reset comes after the deadline. */
+export function allowanceWait(reset: number, now: number, deadline: number): number | undefined {
+  const wait = Math.max(reset + RESET_MARGIN_MS - now, POLL_MS);
+  return now + wait > deadline ? undefined : wait;
 }
 
 interface Lock { readonly packages: Readonly<Record<string, { readonly version?: string; readonly integrity?: string; readonly optional?: boolean }>> }
@@ -74,11 +92,28 @@ function assertSameInputsAsCi(): string {
   return output('git', ['rev-parse', 'HEAD']);
 }
 
-function readCi(sha: string): { readonly state: CiState; readonly run?: WorkflowRun } {
-  const { workflow_runs: runs } = JSON.parse(output('gh', ['api', `repos/${REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`])) as { workflow_runs: WorkflowRun[] };
+const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** The body of GitHub's answer. A used-up allowance is waited out; every other refusal throws. */
+async function askGithub<T>(path: string, deadline: number): Promise<T> {
+  for (;;) {
+    const { status, stdout, stderr, error } = spawnSync('gh', ['api', '-i', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
+    if (error !== undefined) throw error;
+    if (status === 0) return JSON.parse(stdout.slice(stdout.search(/\r?\n\r?\n/u))) as T;
+    const reset = allowanceReset(stdout);
+    if (reset === undefined) throw new Error(`GitHub did not answer ${path}: ${stderr.trim()}`);
+    const wait = allowanceWait(reset, Date.now(), deadline);
+    if (wait === undefined) throw new Error(`GitHub's hourly allowance is used up until ${new Date(reset).toISOString()}, after the deadline of this gate`);
+    console.log(`GitHub's hourly allowance is used up. Waiting ${Math.ceil(wait / 60_000)} min, for its reset at ${new Date(reset).toISOString()}`);
+    await pause(wait);
+  }
+}
+
+async function readCi(sha: string, deadline: number): Promise<{ readonly state: CiState; readonly run: WorkflowRun }> {
+  const { workflow_runs: runs } = await askGithub<{ workflow_runs: WorkflowRun[] }>(`repos/${REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`, deadline);
   const run = mainRun(runs, sha);
   if (run === undefined) throw new Error(`No CI run of a push to main exists for ${sha}`);
-  const { jobs } = JSON.parse(output('gh', ['api', `repos/${REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`])) as { jobs: WorkflowJob[] };
+  const { jobs } = await askGithub<{ jobs: WorkflowJob[] }>(`repos/${REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`, deadline);
   return { state: ciState(jobs, sha), run };
 }
 
@@ -92,21 +127,21 @@ async function main(): Promise<void> {
   if (mode === 'local') return runTests('test');
   if (mode !== 'ci') throw new Error('WORLD_RELEASE_TESTS must be ci or local');
   const sha = assertSameInputsAsCi();
-  if (readCi(sha).state === 'failed') throw new Error(`CI failed on ${sha}`);
+  if ((await readCi(sha, Date.now() + WAIT_MS)).state === 'failed') throw new Error(`CI failed on ${sha}`);
   runTests('test:release:local');
   // A release may start straight after its merge; CI of that push then finishes while the local part runs, or soon after.
   const deadline = Date.now() + WAIT_MS;
   for (;;) {
-    const { state, run } = readCi(sha);
-    if (state === 'failed') throw new Error(`CI failed on ${sha}: ${run!.html_url}`);
+    const { state, run } = await readCi(sha, deadline);
+    if (state === 'failed') throw new Error(`CI failed on ${sha}: ${run.html_url}`);
     if (state === 'passed') {
       if (assertSameInputsAsCi() !== sha) throw new Error('The checkout moved to another commit during the tests');
-      console.log(`Release tests accepted: commit ${sha}, CI run ${run!.id} (${run!.html_url}), and the local release suite.`);
+      console.log(`Release tests accepted: commit ${sha}, CI run ${run.id} (${run.html_url}), and the local release suite.`);
       return;
     }
-    if (Date.now() > deadline) throw new Error(`CI has not finished on ${sha}: ${run!.html_url}`);
-    console.log(`Waiting for CI: ${run!.html_url}`);
-    await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
+    if (Date.now() > deadline) throw new Error(`CI has not finished on ${sha}: ${run.html_url}`);
+    console.log(`Waiting for CI: ${run.html_url}`);
+    await pause(POLL_MS);
   }
 }
 
