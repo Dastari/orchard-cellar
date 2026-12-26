@@ -1,4 +1,5 @@
 /**
+ * V.keep: [x, y, x1, y1] in px of the window, the part that somebody looks at. Colour is worked out there only; what lies where is still known everywhere. shape: nothing is painted at all (O may be null), the answer is only what lies where, and all ground without turf counts as grass.
  * game: open water stays clear (the game's moving water shows there), and no glints are painted. V.quiet(x, y): cells under fields and paths that players make, one flat colour.
  * Ground of a map window, painted from its cells: water, sand, grass, trails, fields, and the seams between them.
  * Two passes: first every px gets its material and its distance to the edge, then colour, blades and shade follow from what lies beside it.
@@ -12,15 +13,15 @@ import { LANDS, IDS, idOf, bareGround, landLife } from './lands.mjs';
 export const MAT = { sea: 0, fresh: 1, sand: 2, grass: 3, trail: 4, field: 5, face: 6, bare: 7 };
 const { sea: SEAM, fresh, sand, grass, trail, field, face, bare: naked } = MAT;
 const tuftLen = (x, s, a, b) => a + (b - a) * clamp(line(x, 9, s) * 1.6 - .35, 0, 1) * (.4 + .6 * hash(x >> 1, 7, s));
-export function ground(O, V, { turf = MEADOW, rich = 1, game = false } = {}) {
-  const { w, h, x0, y0, kind } = V, W = w * T, H = h * T, n = W * H, X0 = x0 * T, Y0 = y0 * T, R = turf.rgb;
+export function ground(O, V, { turf = MEADOW, rich = 1, game = false, shape = false } = {}) {
+  const { w, h, x0, y0, kind } = V, W = w * T, H = h * T, n = W * H, X0 = x0 * T, Y0 = y0 * T, R = turf.rgb, [KX, KY, KW, KH] = V.keep ?? [0, 0, W, H];
   const water = k => k === 'sea' || k === 'fresh', is = f => (x, y) => f(kind(x, y));
   const FW = share(w, h, is(water)), FS = share(w, h, is(k => k === 'sea')), FD = share(w, h, is(k => k === 'sand' || k === 'dsand')), FO = share(w, h, is(k => k === 'dsand')), FP = share(w, h, is(k => k === 'path')), FF = share(w, h, is(k => k === 'field')), FX = share(w, h, (x, y) => V.wet?.(x, y)), DE = depth(w, h, is(k => !water(k))), QW = square(w, h, is(water)), QN = round(w, h, is(water)), BARE = new Set(['sand', 'dsand', ...IDS.filter(k => !LANDS[k].leafy)]), FB = share(w, h, is(k => BARE.has(k))), FL = share(w, h, is(k => LANDS[k]?.leafy)), bh = new Float32Array(w * h * T * T);
   const mat = new Uint8Array(n), dw = new Float32Array(n), dg = new Float32Array(n), dp = new Float32Array(n), up = new Uint8Array(n);
   /** 0 where grass lies beside, 1 where only bare ground does. */
   const soft = o => { const a = FB[o]; return a <= 0 ? 0 : clamp((a / (a + FL[o]) - .35) / .3, 0, 1); };
   // ---- pass 1: what lies where
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i, x = i + X0, y = j + Y0;
+  const lieRow = j => { for (let i = 0; i < W; i++) { const o = j * W + i, x = i + X0, y = j + Y0;
     let d = FW[o] <= 0 ? -33 : FW[o] >= 1 ? 33 : leash(dist(FW[o]) + wob(x, y, 31, 11) * 3 + wob(x, y, 10, 12) * 1.2, QW[o]); const nb = QN[o]; if (nb) d = QW[o] > 0 ? Math.max(d, nb) : Math.min(d, nb); dw[o] = d;
     if (d > 0) { mat[o] = FS[o] >= FW[o] * .5 ? SEAM : fresh; dg[o] = -33; continue; }
     const landS = 1 - FW[o], gs = landS <= .001 ? 0 : clamp(1 - FD[o] / landS, 0, 1); let g = gs <= 0 ? -33 : gs >= 1 ? 33 : dist(gs);
@@ -31,12 +32,13 @@ export function ground(O, V, { turf = MEADOW, rich = 1, game = false } = {}) {
     const p = FP[o] <= 0 ? -33 : FP[o] >= 1 ? 33 : dist(FP[o]) + 2 + wob(x, y, 29, 25) * 4 + wob(x, y, 8, 26) * 2.2 + soft(o) * ((noise2(x, y, 10, 34) - .5) * 15 + (hash(x >> 1, y >> 1, 35) - .5) * 7 + 2); if (p > 0) { mat[o] = p < 9 && soft(o) < .5 && noise2(x, y, 9, 27) > .87 ? grass : trail; dp[o] = p; continue; }
     // bare earth where the turf is worn thin, and round the ends of trails
     
-    mat[o] = grass; dp[o] = p; }
+    mat[o] = grass; dp[o] = p; } }; for (let j = 0; j < H; j++) lieRow(j);
   // ---- banks of rivers and lakes: the far side shows its earth, the sides a thin edge
   for (let i = 0; i < W; i++) { let v = 99, hf = 0; for (let j = 0; j < H; j++) { const o = j * W + i; if (mat[o] === fresh) { if (v === 0) { hf = (12 + line(i + X0, 23, 33) * 9) * (1 - soft(o)); if (hf < 5) hf = 0; } v++; bh[o] = hf; if (v <= hf && j - v >= 0 && mat[(j - v) * W + i] !== sand) up[o] = Math.min(250, v); else up[o] = v < 40 ? 100 + v - Math.floor(hf) : 200; } else if (mat[o] === SEAM) { v = 99; hf = 0; } /* the sea is no bank */ else v = 0; } }
+  if (shape) return { mat, dw, dg, up, W, H };
   // ---- which land: cells of other kinds carry the land beside them; seams are broken up by noise
   const known = k => LANDS[k] || k === 'dsand', near8 = (x, y) => { const k = kind(x, y); if (known(k)) return idOf(k); for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (known(kind(x + a, y + b))) return idOf(kind(x + a, y + b)); return 0; }, cell = []; for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) cell.push(near8(x, y));
-  const cat = (x, y) => cell[(y + 1) * (w + 2) + x + 1], used = [...new Set(cell)], sf = new Uint8Array(n).fill(used[0] ?? 0); if (used.length > 1) { const best = new Float32Array(n).fill(-1); for (const k of used) { const F = share(w, h, (x, y) => cat(x, y) === k); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i, f = F[o]; if (f <= 0) continue; const v = f >= 1 ? 2 : f + (noise2(i + X0, j + Y0, 26, 700 + k) - .5) * 1.05 + (noise2(i + X0, j + Y0, 7, 720 + k) - .5) * .55; if (v > best[o]) { best[o] = v; sf[o] = k; } } } }
+  const cat = (x, y) => cell[(y + 1) * (w + 2) + x + 1], used = [...new Set(cell)], sf = new Uint8Array(n).fill(used[0] ?? 0); if (used.length > 1) { const best = new Float32Array(n).fill(-1); for (const k of used) { const F = share(w, h, (x, y) => cat(x, y) === k); const landRow = j => { for (let i = 0; i < W; i++) { const o = j * W + i, f = F[o]; if (f <= 0) continue; const v = f >= 1 ? 2 : f + (noise2(i + X0, j + Y0, 26, 700 + k) - .5) * 1.05 + (noise2(i + X0, j + Y0, 7, 720 + k) - .5) * .55; if (v > best[o]) { best[o] = v; sf[o] = k; } } }; for (let j = 0; j < H; j++) landRow(j); } }
   const TT = IDS.map(k => LANDS[k]); if (turf !== MEADOW) TT[0] = { ...TT[0], R, low: turf.low, high: turf.high, bare: mix(TRAIL.rgb[3], R[2], .55), bareLow: mix(TRAIL.rgb[2], R[1], .55) }; for (let o = 0; o < n; o++) if (mat[o] === grass && !TT[sf[o]].leafy) mat[o] = naked;
   const LT = (i, j) => TT[sf[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)]];
   const quiet = (i, j) => V.quiet?.(Math.floor(i / T), Math.floor(j / T));
@@ -46,7 +48,7 @@ export function ground(O, V, { turf = MEADOW, rich = 1, game = false } = {}) {
   const bedF = mix(SEA.rgb[4], SHOAL.rgb[3], .35), trailLow = mix(TRAIL.rgb[3], TRAIL.rgb[2], .45), trailHigh = mix(TRAIL.rgb[3], TRAIL.rgb[4], .7);
   const deepF = mix(SEA.rgb[3], SEA.rgb[2], .4), wetSand = mix(SAND.rgb[2], SAND.rgb[1], .28), sandLow = mix(SAND.rgb[3], SAND.rgb[2], .26), sandHigh = mix(SAND.rgb[3], SAND.rgb[4], .5);
   const open = c => { const q = SEA.rgb[3]; return c === SHOAL.rgb[6] || c === SHOAL.rgb[7] || c === deepF || c[0] === q[0] && c[1] === q[1] && c[2] === q[2]; };
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i, x = i + X0, y = j + Y0, a = mat[o], d = dw[o]; let c;
+  const colourRow = j => { for (let i = KX; i < KW; i++) { const o = j * W + i, x = i + X0, y = j + Y0, a = mat[o], d = dw[o]; let c;
     if (a === SEAM) { const wv = wob(x, y, 38, 41) * 5 + wob(x, y, 11, 42) * 1.6, e = d >= 32.5 ? 50 : (d + wv * clamp(d / 9, 0, 1)) * (1 + 2.6 * Math.min(1, (FW[o] - FS[o]) * 2)) /* the surf runs out where a river comes in */, br = noise2(x, y, 14, 43);
       c = d < 1.6 + noise2(x, y, 8, 44) * 1.6 ? SHOAL.rgb[0] : e < 5 ? SHOAL.rgb[2] : e < 11 ? SHOAL.rgb[3] : e < 19 ? SHOAL.rgb[4] : e < 28 ? SHOAL.rgb[5] : DE[o] + wob(x, y, 50, 45) * 17 > 84 ? SHOAL.rgb[7] : SHOAL.rgb[6];
       if (Math.abs(e - 9) < 1.1 && br > .36) c = SHOAL.rgb[1]; else if (Math.abs(e - 10.6) < .6 && br > .42) c = SHOAL.rgb[2]; if (Math.abs(e - 22) < .8 && br > .56) c = SHOAL.rgb[3];
@@ -61,14 +63,14 @@ export function ground(O, V, { turf = MEADOW, rich = 1, game = false } = {}) {
     else if (a === field) { const F = FX[o] > .5 + wob(x, y, 9, 75) * .12 ? FIELDWET : FIELD, r = (y + Math.round(wob(x, Math.floor(y / 16), 23, 76) * 1.7) + 1600) % 16, q = noise2(x, y, 4.4, 77), cl = hash(x >> 1, Math.floor(y / 2), 78); let t = r < 1 ? 0 : r < 3 ? 1 : r < 5 ? 4 : r < 12 ? 3 : 2; if (q > .74 && r > 4 && r < 11) t = 4; else if (q < .2 && r > 6) t = 2; if (r > 4 && r < 10 && cl > .985) t = 5; if (dp[o] < 2.5) t = Math.min(t, 1); c = F.rgb[clamp(t, 0, 5)]; }
     else if (V.quiet && quiet(i, j) && (a === grass || a === naked)) { const Q = TT[sf[o]]; c = Q.leafy ? Q.R[2] : Q.flat; } else if (a === naked) { c = bareGround(IDS[sf[o]], x, y); const e = -d + wob(x, y, 19, 61) * 3; if (FW[o] > 0 && e < 6) { const Q = TT[sf[o]]; c = e < 1.6 ? Q.R[Q.f - 2] ?? Q.R[0] : e < 4.4 ? mix(Q.R[Q.f - 1], Q.R[Q.f - 2] ?? Q.R[0], .3) : Q.R[Q.f - 1]; } }
     else if (TT[sf[o]].tone) c = TT[sf[o]].tone(x, y); else { const Q = TT[sf[o]], v = fbm(x, y, 150, 81) * .6 + noise2(x, y, 44, 83) * .4 + (hash(x >> 1, y >> 2, 84) - .5) * .035; c = v > .585 ? Q.high : v < .43 ? Q.low : Q.R[2]; const wn = noise2(x, y, 64, 29) * .74 + noise2(x, y, 17, 30) * .2 + noise2(x, y, 5, 31) * .06; if (wn > Q.worn && d < -20 && dg[o] > 20) c = wn > Q.worn + .04 ? (noise2(x, y, 6, 32) > .68 ? Q.bareLow : Q.bare) : wn > Q.worn + .025 ? Q.bareLow : Q.low; }
-    if (game && a <= fresh && open(c)) { O.data[o * 4 + 3] = 0; continue; } put(i, j, c); }
+    if (game && a <= fresh && open(c)) { O.data[o * 4 + 3] = 0; continue; } put(i, j, c); } }; for (let j = KY; j < KH; j++) colourRow(j);
   // ---- seams: blades over the edge above, blades standing up below, shade beside
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i, x = i + X0, a = mat[o], y = j + Y0; let R = TT[sf[o]].R; if (a === grass) {
+  const seamRow = j => { for (let i = KX; i < KW; i++) { const o = j * W + i, x = i + X0, a = mat[o], y = j + Y0; let R = TT[sf[o]].R; if (a === grass) {
       const dn = m(i, j + 1), rt = m(i + 1, j), lf = m(i - 1, j), un = m(i, j - 1); const b = hash(x >> 1, y >> 1, 91);
       if (dn !== grass) put(i, j, b > .35 ? R[4] : R[3]); else if (m(i, j + 3) !== grass && b > .5) put(i, j, R[3]); else if (un !== grass) put(i, j, un === fresh || un === SEAM ? R[1] : b > .4 ? R[3] : R[4]); else if (rt !== grass) put(i, j, R[1]); else if (lf !== grass) put(i, j, b > .3 ? R[3] : R[2]); continue; }
     let k = 0; for (let q = 1; q <= 9 && !k; q++) if (m(i, j - q) === grass) k = q;
     if (k) R = LT(i, j - k).R; if (k) { const hang = tuftLen(x, 92, 1, a === fresh ? 6 : 4.6); if (k <= hang) { put(i, j, R[k > hang - 1 ? 0 : k === 1 && hash(x >> 1, y, 93) > .5 ? 2 : 1]); continue; } if (lowG(i, j) && k <= hang + 2.4) put(i, j, [20, 10, 30], .34); }
-    if (lowG(i, j)) { let u = 0; for (let q = 1; q <= 5 && !u; q++) if (m(i, j + q) === grass) u = q; if (u) R = LT(i, j + u).R; if (u && u <= tuftLen(x, 94, 0, 5)) { put(i, j, R[u > 2 ? 4 : u > 1 ? 3 : 2]); continue; } if (m(i - 1, j) === grass || m(i - 2, j) === grass) put(i, j, [20, 10, 30], .3); } }
+    if (lowG(i, j)) { let u = 0; for (let q = 1; q <= 5 && !u; q++) if (m(i, j + q) === grass) u = q; if (u) R = LT(i, j + u).R; if (u && u <= tuftLen(x, 94, 0, 5)) { put(i, j, R[u > 2 ? 4 : u > 1 ? 3 : 2]); continue; } if (m(i - 1, j) === grass || m(i - 2, j) === grass) put(i, j, [20, 10, 30], .3); } } }; for (let j = KY; j < KH; j++) seamRow(j);
   // ---- things on the ground, by place on the map
   const clear = (i, j, r, a) => !(V.quiet && [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([p, q]) => quiet(i + p * r, j + q * r))) && m(i, j) === a && m(i - r, j) === a && m(i + r, j) === a && m(i, j - r) === a && m(i, j + r) === a && m(i - r, j - r) === a && m(i + r, j + r) === a && m(i + r, j - r) === a && m(i - r, j + r) === a;
   const on = a => (i, j, c) => { if (m(i, j) === a) put(i, j, c); }, G = on(grass), each = (cell, s, f) => { for (let b = Math.floor(Y0 / cell); b * cell < Y0 + H; b++) for (let a = Math.floor(X0 / cell); a * cell < X0 + W; a++) { const x = Math.floor((a + hash(a, b, s)) * cell), y = Math.floor((b + hash(a, b, s + 1)) * cell); f(x - X0, y - Y0, x, y, hash(a, b, s + 2), Math.floor(hash(a, b, s + 3) * 1e6)); } };
