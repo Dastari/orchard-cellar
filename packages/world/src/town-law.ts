@@ -12,6 +12,7 @@ import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
+import { ringTownAlarm } from './town-bell.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -398,6 +399,8 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
       } else {
         ctx.db.town_hand.identity.delete(hand.identity);
         say(ctx, law, npc, 'call', tick);
+        // A theft rings the bell, once for each chase. Somebody who only stands where they should not never does, but may still turn into a thief.
+        if (ctx.db.town_sought.identity.find(hand.identity) === null || isLedOut(ctx, hand.identity)) ringTownAlarm(ctx, tick);
         seek(ctx, found.towards, tick, tick + second(guard ? 0 : law.chase.callSeconds));
       }
     }
