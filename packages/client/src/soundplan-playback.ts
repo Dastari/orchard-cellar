@@ -86,7 +86,9 @@ export class SoundplanPlayback implements MusicPlayback {
       const ahead = from === 0 ? 5 : 8;
       await Promise.race([cancelled, deck.current.load(score, { ahead, from })]);
       ready.throwIfAborted();
-      const at = context.currentTime + 0.04;
+      // Camp queues five layers and ten minutes of automation in play().
+      // Leave time to wire them on a busy phone before its first downbeat.
+      const at = context.currentTime + (id === 's101' ? 0.15 : 0.04);
       deck.output.gain.setValueAtTime(0, at);
       const gain = 10 ** (((entry.integratedLufs ?? lufs) - lufs) / 20);
       deck.output.gain.linearRampToValueAtTime(gain, at + Math.max(0.005, options.fade));

@@ -131,7 +131,7 @@ it('streams the long stay from the saved position and repeats after the opening'
   expect(score.loopBars * score.beatsPerBar * 60 / score.bpm).toBe(600);
   expect(score.sections[1]).toMatchObject({ repeat: true, entry: 36, exit: 190 });
   expect(decks[0]!.load).toHaveBeenCalledWith(score, { ahead: 8, from: 312 });
-  expect(decks[0]!.play).toHaveBeenCalledWith(expect.objectContaining({ from: 312, repeat: true }));
+  expect(decks[0]!.play).toHaveBeenCalledWith(expect.objectContaining({ at: 1.15, from: 312, repeat: true }));
   deck.dispose();
   expect(decks[0]!.dispose).toHaveBeenCalledOnce();
 });
