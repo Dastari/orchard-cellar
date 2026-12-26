@@ -62,6 +62,7 @@ export interface UiAlchemyOptions {
   readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly iconAnimation?: (item: ItemStack) => string;
   readonly onChoose: (id: string) => void; readonly onPick: (itemKind: string) => void; readonly onGoods: (at: 0 | 1) => void; readonly onWay: (at: 0 | 1, way: string) => void;
   readonly onBase: (id: string) => void; readonly onSize: (id: string) => void; readonly onBegin: () => void; readonly onAgain: () => void; readonly onJar: (at: number) => void;
+  readonly onNotebook?: () => void;
   readonly onAct: (id: string) => void; readonly onPut: (at: 0 | 1) => void; readonly onAway: () => void; readonly onClose?: () => void;
 }
 export interface UiAlchemyElement extends UiWindowElement { updateAlchemy(model: UiAlchemyModel): void; arrangeAlchemy(width: number, height: number, touch: boolean): void }
@@ -145,7 +146,9 @@ export function uiAlchemyBench(options: UiAlchemyOptions): UiAlchemyElement {
       : rows.map((line) => uiFlex({ direction: 'row', gap: 4, shrink: 0 }, line.map((stack) => uiSlot({ label: stack.itemKind, stack, art: items, onPress: () => options.onPick(stack.itemKind) })))));
     const side = uiFlex({ direction: 'column', gap: 4, shrink: 0, width: uiFixed(wide ? LIST : width), height: uiFixed(wide ? height : 176) }, [
       uiCard({ kind: 'sunk', layout: { padding: 2, gap: 0, grow: 1, shrink: 1, alignSelf: 'stretch' }, children: [list] }),
-      uiHeading('Your bag', { icon: 'bag' }), uiCard({ kind: 'sunk', layout: { padding: 4, gap: 0, shrink: 0, height: uiFixed(bagHeight), alignSelf: 'stretch' }, children: [bag] })]);
+      options.onNotebook === undefined ? uiHeading('Your bag', { icon: 'bag' }) : uiFlex({ direction: 'row', align: 'center', justify: 'space_between', alignSelf: 'stretch', shrink: 0 }, [
+        uiHeading('Your bag'), uiButton({ id: 'alchemy.notebook', label: 'Notebook', size: 'sm', layout: compact(), onPress: options.onNotebook }),
+      ]), uiCard({ kind: 'sunk', layout: { padding: 4, gap: 0, shrink: 0, height: uiFixed(bagHeight), alignSelf: 'stretch' }, children: [bag] })]);
     const jars = choosing.jars.length === 0 ? [] : [uiHeading('Jars that settle', { icon: 'clock' }), ...choosing.jars.map((jar, at) => uiButton({ id: `${model.id}.jar.${at}`, label: `${jar.name}, ${jar.text}`, layout: { ...compact(), width: 'grow', alignSelf: 'stretch' }, onPress: () => options.onJar(at),
       face: (element, { context, art, hovered, focused, pressed }) => { const r = element.rect; paintUiSkin(context, jar.clear ? art.skin.frame : art.skin.kit, jar.clear ? hovered || focused || pressed ? 'warning.idle' : 'primary.idle' : 'card.sunk.smoked', r);
         const ground = jar.clear ? UI_GROUNDS.paper : smoked, y = r.y + Math.floor(r.height / 2) - 3; const wideText = atEnd(context, art, jar.text, r.x + r.width - 6, y, jar.clear ? ground.good : ground.muted, 'bold');

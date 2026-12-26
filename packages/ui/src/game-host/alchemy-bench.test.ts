@@ -93,6 +93,24 @@ describe('the window', () => {
   afterEach(() => open.splice(0).forEach((window) => window.dispose())); afterAll(() => vi.unstubAllGlobals());
   const all = (alchemy: OwnAlchemy | null): TradeBenchFacts => { const { registry, title, carried } = labAlchemyFacts('choose'); return { registry, title, station: 'alchemy', made: new Set(), known: new Set(), ranks: {}, alchemy: { own: alchemy, levels: { magic: 9 } },
     carried: { hotbar: { id: 'hotbar', capacity: 10, slots: Array.from({ length: 10 }, () => null) }, backpack: { id: 'backpack', capacity: 24, slots: Array.from({ length: 24 }, (_, index) => carried[index] ?? null) } } }; };
+  it.each([{ width: 640, height: 400, touch: false }, { width: 390, height: 780, touch: true }])('opens and closes both leaves of the notebook on %o', (screen) => {
+    const study = vi.fn(), close = vi.fn();
+    const window = new TradeBenchWindow(art, { make: vi.fn(), close, key: vi.fn(() => true), alchemy: {
+      begin: vi.fn(), hand: vi.fn(), fill: vi.fn(), take: vi.fn(), putAway: vi.fn(), study,
+    } }, undefined, () => 1_000);
+    open.push(window);
+    const click = (id: string) => {
+      const button = window.root.entries().find(({ element }) => element.id === id)?.element;
+      expect(button, id).toBeDefined();
+      window.root.focus.set(button!, 'keyboard'); window.root.key({ key: 'Enter' });
+    };
+    window.update(all(own()), screen);
+    click('alchemy.notebook'); click('alchemy.study'); click('alchemy.study.fireleaf');
+    expect(study).toHaveBeenCalledWith('fireleaf');
+    window.root.key({ key: 'Escape' });
+    expect(close).not.toHaveBeenCalled();
+    expect(window.root.entries().some(({ element }) => element.id === 'alchemy.begin')).toBe(true);
+  });
   it.each([['a desk', { width: 640, height: 400, touch: false }], ['a phone', { width: 390, height: 780, touch: true }], ['a phone on its side', { width: 780, height: 360, touch: true }]])('works from choosing to filling on %s', (_name, screen) => {
     const alchemy = { begin: vi.fn(), hand: vi.fn(), fill: vi.fn(), take: vi.fn(), putAway: vi.fn() }, window = new TradeBenchWindow(art, { make: vi.fn(), close: vi.fn(), key: vi.fn(() => true), alchemy }, undefined, () => 1_000); open.push(window);
     const node = (id: string) => window.root.entries().find((entry) => entry.element.id === `alchemy.${id}`)?.element, press = (id: string) => { const element = node(id)!; expect(element, id).toBeDefined(); window.root.focus.set(element, 'keyboard'); window.root.key({ key: 'Enter' }); };

@@ -4,6 +4,7 @@ import {
   type AlchemyBase, type AlchemyGoods, type AlchemyMark, type AlchemyMixture, type AlchemySize, type AlchemyTrait, type AlchemyWay, type AlchemyWork,
 } from '@orchard/sim/alchemy';
 import { isUntouched, type OwnAlchemy } from '@orchard/sim/alchemy-desk';
+import type { NotebookModel } from '../kit/components/alchemy-notebook.js';
 import type { UiAlchemyAction, UiAlchemyChoosing, UiAlchemyGoods, UiAlchemyModel, UiAlchemyMotion, UiAlchemyOption, UiAlchemyWorking } from '../kit/components/alchemy-bench.js';
 import type { UiAlchemyPicture } from '../kit/skin/alchemy-pictures.js';
 import { sentenceCase } from '../wording.js';
@@ -15,6 +16,7 @@ export interface AlchemyFacts {
   readonly count: (itemKind: string) => number; readonly carried: readonly ItemStack[]; readonly level: (track: string) => number;
 }
 export interface AlchemyCommands {
+  readonly study?: (itemKind: string) => void;
   readonly begin: (batch: { readonly first: string; readonly firstWay: string; readonly second: string; readonly secondWay: string; readonly base: string; readonly size: number; readonly again: boolean }) => void;
   readonly hand: (act: string, at: number) => void; readonly fill: () => void; readonly take: () => void; readonly putAway: () => void;
 }
@@ -74,6 +76,37 @@ export class AlchemyBench {
     return needs;
   }
   private missing(needs: ReadonlyMap<string, number>): string | null { for (const [itemKind, count] of needs) { const short = count - this.facts!.count(itemKind); if (short > 0) return `Missing ${short} ${this.nameOf(itemKind)}`; } return null; }
+
+  notebook(): NotebookModel | null {
+    const facts = this.facts, known = facts?.alchemy?.known;
+    if (!facts || !known) return null;
+    const numb = (known.tasteTick ?? 0n) > this.tick();
+    const plants = [...new Set(Object.keys(known.traits).map((key) => key.split(':')[0]!))].map((itemKind) => ({
+      name: this.nameOf(itemKind), properties: ALCHEMY_WAYS.map((way) => known.traits[traitKey(itemKind, way)]?.property ?? null),
+    }));
+    const mixtures = known.mixtures.map(({ outputs, pair, bases, clean }) => ({
+      name: this.nameOf(outputs[0]!), pair, clean, bases: bases.map((base) => this.nameOf(base)).join(' / '),
+    }));
+    const trials = known.barren.map((entry) => {
+      const [pair, base] = entry.split('@') as [string, string];
+      const words = pair.split('+').map(sentenceCase).join(' + ');
+      return known.wrongBase?.includes(entry) ? `${words} does not hold in ${this.nameOf(base)}.` : `${words} in ${this.nameOf(base)}`;
+    });
+    for (const property of known.stirs) trials.push(`${sentenceCase(property)} stirs with something else.`);
+    const studies: NotebookModel['studies'][number][] = [];
+    for (const { itemKind } of facts.carried) {
+      const tags = facts.registry.items.get(`item:${itemKind}`)?.tags ?? [], name = this.nameOf(itemKind);
+      if (itemKind === 'herbal') studies.push({ itemKind, label: 'Read Herbal' });
+      else if (tags.includes(ALCHEMY_INGREDIENT) && !known.traits[traitKey(itemKind, 'ground')]) studies.push({ itemKind, label: `Taste ${name}`, disabled: numb });
+      else if ((tags.includes('alchemy.mixture') || tags.includes('alchemy.vial')) && !known.mixtures.some((one) => one.outputs.some((output) => output === itemKind || `long_${output}` === itemKind))) {
+        studies.push({ itemKind, label: `Take apart ${name}` });
+      }
+    }
+    const coating = facts.alchemy?.coating;
+    return { plants, mixtures, trials, studies, numb, ...(coating ? {
+      coating: `${this.nameOf(coating.weapon)} · ${this.nameOf(coating.item)} · ${coating.left} hits left`,
+    } : {}) };
+  }
 
   model(): UiAlchemyModel {
     const facts = this.facts!, own = facts.alchemy, head = { id: 'alchemy', title: facts.title };

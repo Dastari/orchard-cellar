@@ -10,7 +10,7 @@ export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'fe
   // Of a fight, on players and enemies (`combat-status.ts`); `steady`: held a moment ago, and not again so soon.
   'burning', 'poisoned', 'chilled', 'rooted', 'afraid', 'steady',
   // Just awake after a knockout: no enemy with a level notices them.
-  'unseen',
+  'unseen', 'antidote',
   // On an enemy: lifted off its feet, at peace, frozen, felled by lightning, already frozen or felled a moment ago, a shot of its own on the way back, and struck by it.
   'lifted', 'calmed', 'frozen', 'jolted', 'weathered', 'rebound', 'reflected',
   // On a player: harder skin, a mirror for shots, given away by a blow out of the mist.

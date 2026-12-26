@@ -333,6 +333,18 @@ describe('data-backed processor authority adapter', () => {
     expect(fermentation.completions).toEqual([{ placeableId: 7n, unitsSettled: 2 }]);
   });
 
+  it('lets wine yeast shorten only the current bottle, even with several waiting', () => {
+    const cask = placeable('fermentation_cask', { processStartTick: 40n, stateJson: '{"yeastStart":"40"}', processStartedBy: identity, processInputKind: 'must' });
+    const settle = (at: bigint) => run(cask, [{ itemKind: 'must', quantity: 9 }, null], 40n + at);
+    const early = FERMENTATION_CYCLE_TICKS * 3n / 4n;
+    expect(settle(early - 1n).completions).toEqual([]);
+    expect(settle(early).result.processStartTick).toBe(40n + early);
+    expect(settle(early * 2n).completions).toEqual([{ placeableId: 7n, unitsSettled: 1 }]);
+    expect(settle(early + FERMENTATION_CYCLE_TICKS).completions).toEqual([{ placeableId: 7n, unitsSettled: 2 }]);
+    const fresh = run({ ...cask, processStartTick: 50n }, [{ itemKind: 'must', quantity: 3 }, null], 50n + early);
+    expect(fresh.completions).toEqual([]);
+  });
+
   it('preflights invalid live rewards before any settlement write', () => {
     const invalidRegistry = {
       ...registry,

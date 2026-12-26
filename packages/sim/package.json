@@ -89,6 +89,7 @@
     "./live-island-map-id": "./src/live-island-map-id.ts",
     "./wildlife-species": "./src/wildlife-species.ts",
     "./spaces": "./src/spaces.ts",
+    "./cellar-production": "./src/cellar-production.ts",
     "./cellar-excavation": "./src/cellar-excavation.ts",
     "./cave-autotile": "./src/cave-autotile.ts",
     "./cave-systems": "./src/cave-systems.ts",

@@ -66,10 +66,11 @@ export function deskSeenBy(desk: AlchemyDesk, notes: Pick<AlchemyNotes, 'traits'
 
 /** What a player is sent about the bench, and nothing else is. */
 export interface OwnAlchemy {
+  readonly coating?: { readonly weapon: string; readonly item: string; readonly left: number };
   readonly desk: AlchemyDesk; readonly known: AlchemyKnown;
   /** Hands that are forgiven one slip. */ readonly forgiven: readonly string[];
 }
-const TICKS = new Set(['fireTick', 'runTick', 'tapTick', 'settleTick', 'freeTick', 'startTick', 'endsTick']);
+const TICKS = new Set(['tasteTick', 'fireTick', 'runTick', 'tapTick', 'settleTick', 'freeTick', 'startTick', 'endsTick']);
 export const alchemyToJson = (value: AlchemyDesk | AlchemyNotes | OwnAlchemy): string => JSON.stringify(value, (_key, part: unknown) => typeof part === 'bigint' ? part.toString() : part);
 export const alchemyFromJson = <T extends AlchemyDesk | AlchemyNotes | OwnAlchemy>(json: string, empty: T): T =>
   json === '' ? empty : { ...empty, ...JSON.parse(json, (key, part: unknown) => TICKS.has(key) && typeof part === 'string' ? BigInt(part) : part) as T };

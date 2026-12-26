@@ -16,6 +16,9 @@ import { FARM_LAND_OPEN, FARM_PLOT, farmPlotOver, type FarmPlotPlace } from '@or
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
+import { blade_coating, coatedBlow, firstBlade, isBladeFlask, startCoating } from './blade-flasks.js';
+import { animal_tonic, feedBed, offerTonic, tonicExtra } from './alchemy-goods.js';
+import { wineYeastActive } from '@orchard/sim/cellar-production';
 import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js';
 import {
   animalHomes, eggsInNest, feeders, hayIn, hensOfNest, houseAnimal, livestockOf, movedOut, nextFarmAnimalId, rackPoint, settledFarm, walkFarmAnimal, withHay, type FarmAnimalRow,
@@ -40,7 +43,7 @@ import {
   BENCH_TIMER, bench_work, benchTimerFires, layInVat, piecesOf, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
 } from './bench-work.js';
 import {
-  alchemy_lore, beginAtBench, fillVials, handAtBench, knowsMixtures, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, teachMixtures, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
+  alchemy_lore, beginAtBench, fillVials, handAtBench, knowsMixtures, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, teachMixtures, studyAtBench, teachObservation, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
 } from './alchemy.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -788,7 +791,8 @@ import { calendar_pace, calendarLead, calendarNow, chooseDayMinutes, turnCalenda
 import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
-import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
+import { giveAntidote } from './combat-status.js';
+import { areFriends, askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 import {
   collisionWithinChunkScope,
   tickCollisionChunkScope,
@@ -4140,7 +4144,7 @@ const spacetimedb = schema({
   workshop_stroke,
   hot_work,
   bench_work,
-  alchemy_lore, player_alchemy,
+  alchemy_lore, player_alchemy, animal_tonic, blade_coating,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -6796,7 +6800,7 @@ const questServices: QuestServices = {
     ctx.db.player_known_recipe.insert({ id, identity, recipeId, learnedAtTick, sourceKind: 'quest' });
     recordPlayerStatistic(ctx, identity, 'recipes_learned', 1n, learnedAtTick);
   },
-  learnMixture: (ctx, identity, mixture) => { teachMixtures(ctx, identity, [mixture]); },
+  learnMixture: (ctx, identity, mixture) => { teachMixtures(ctx, identity, [mixture]); teachObservation(ctx, identity); },
   think: (ctx, identity, { body, tone, durationTicks }, issuedTick) => {
     const thought = { identity, body, tone, issuedTick, expiresTick: issuedTick + BigInt(durationTicks) };
     if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
@@ -22498,6 +22502,7 @@ const alchemy: AlchemyDependencies = {
   level: (ctx, track) => questServices.trackLevel(ctx, ctx.sender, track),
   credit: (ctx, recipe, quantity, track) => { recordCrafted(ctx, recipe, 1, quantity, track); refreshSenderQuestsFromInventory(ctx); },
 };
+export const studyAlchemy = spacetimedb.reducer({ itemKind: t.string() }, (ctx, { itemKind }) => hotWorkReducer(ctx, () => studyAtBench(alchemy, ctx, itemKind)));
 export const beginAlchemy = spacetimedb.reducer(
   { first: t.string(), firstWay: t.string(), second: t.string(), secondWay: t.string(), base: t.string(), size: t.u8(), again: t.bool() },
   (ctx, begin) => hotWorkReducer(ctx, () => beginAtBench(alchemy, ctx, begin)),
@@ -26626,6 +26631,68 @@ function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, 
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) });
 }
 
+/** Use one flask from the selected cell. Resolve the target on the server and charge only after success. */
+export const useMixture = spacetimedb.reducer(
+  { itemKind: t.string(), tileX: t.i16(), tileY: t.i16(), friend: t.bool() },
+  (ctx, { itemKind, tileX, tileY, friend }) => {
+    const { position, authorityTick } = requireFarmHands(ctx), { spaceId } = position, registry = contentRegistry(ctx);
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('potion_not_here');
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (!held || held.quantity < 1 || held.itemKind !== itemKind) throw new SenderError('target_not_ready');
+    const x = (tileX + 0.5) * TILE_SIZE_FIXED, y = (tileY + 0.5) * TILE_SIZE_FIXED;
+    const chunk = [spaceId, chunkAt(x), chunkAt(y)] as const;
+    const at = (row: { x: number; y: number }) => Math.floor(row.x / TILE_SIZE_FIXED) === tileX && Math.floor(row.y / TILE_SIZE_FIXED) === tileY;
+    if (isBladeFlask(itemKind)) {
+      startCoating(ctx, registry, position, itemKind, goodsForBench(ctx).carried.hotbar.slots, authorityTick);
+      return;
+    }
+    if (itemKind === 'vial_antidote') {
+      const recipient = friend ? [...ctx.db.player_position.by_chunk.filter(chunk)].find((row) =>
+        !row.identity.isEqual(ctx.sender) && at(row) && areFriends(ctx.db, accountOf(ctx.sender), accountOf(row.identity))) : position;
+      if (!recipient) throw new SenderError('antidote_choose_friend');
+      if (friend) reachFarmTarget(ctx, position, recipient.x, recipient.y);
+      if (!giveAntidote(ctx, recipient.identity, spaceId, authorityTick)) throw new SenderError('antidote_guarded');
+    } else if (itemKind === 'plant_feed') {
+      reachFarmTarget(ctx, position, x, y);
+      feedBed(ctx, registry, spaceId, tileX, tileY, authorityTick, {
+        chunk: chunkAt, crop: (tx, ty) => compostCropPlan(ctx, position, itemKind, tx, ty),
+        canFeedTree: (tx, ty) => homesteadForSpace(ctx, spaceId) !== null
+          && tileTargetWithinFixedReach(position.x, position.y, { tileX: tx, tileY: ty }, 3 * TILE_SIZE_FIXED)
+          && mutableFarmTileAuthorized(ctx, position, tx, ty, 'water'),
+      });
+      recordPlayerStatistic(ctx, ctx.sender, 'compost_applied', 1n, authorityTick);
+    } else if (itemKind === 'animal_tonic') {
+      requireWorldModificationAuthorized(ctx, position);
+      const npc = [...ctx.db.world_npc.by_chunk.filter(chunk)].find((row) => row.health > 0 && at(row));
+      if (!npc) throw new SenderError('tonic_select_animal');
+      reachFarmTarget(ctx, position, npc.x, npc.y);
+      const animal = ctx.db.farm_animal.npcId.find(npc.id);
+      const species = ctx.db.world_wildlife_profile.npcId.find(npc.id)?.species;
+      if (animal) {
+        if (animal.spaceId !== spaceId || npc.wanderDirection === 'inside_barn') throw new SenderError('tonic_select_animal');
+        settleFarmAnimalDays(ctx, spaceId);
+      } else if (!species || !runtimeCreatureDefinition(registry, species)?.husbandry?.produce) throw new SenderError('tonic_select_animal');
+      offerTonic(ctx, npc.id);
+    } else if (itemKind === 'wine_yeast') {
+      requireWorldModificationAuthorized(ctx, position);
+      reachFarmTarget(ctx, position, x, y);
+      const cask = [...ctx.db.world_placeable.by_chunk.filter(chunk)].find((row) => row.tileX === tileX && row.tileY === tileY
+        && row.carriedBy === undefined && cellarInterfaceForPlaceable(ctx, row) === 'fermentation');
+      if (!cask) throw new SenderError('yeast_select_cask');
+      const current = settleProcessorPlaceable(ctx, cask);
+      if (current.processStartTick === undefined || wineYeastActive(current)) throw new SenderError('yeast_select_cask');
+      const state = JSON.parse(current.stateJson || '{}') as Record<string, unknown>;
+      ctx.db.world_placeable.id.update({ ...current, stateJson: JSON.stringify({ ...state, yeastStart: String(current.processStartTick) }) });
+      settleProcessorPlaceable(ctx, ctx.db.world_placeable.id.find(cask.id)!);
+    } else throw new SenderError('alchemy_gives_nothing');
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    refreshSenderQuestsFromInventory(ctx);
+  },
+);
+
 /** Care for a fruit tree or a vine on a farm with what is in the hand: compost feeds it for a year, shears cut it in its rest. */
 export const tendFruitTree = spacetimedb.reducer(
   { resourceId: t.u64() },
@@ -26926,7 +26993,7 @@ export const careForFarmAnimal = spacetimedb.reducer(
     if (goods === null) throw new SenderError('animal_not_ready');
     if (livestock.gives.tool !== undefined) wearInventoryTool(ctx, held!);
     ctx.db.farm_animal.npcId.update({ ...givenAnimal(animal, day) });
-    giveAnimalGoods(ctx, position, authorityTick, [goods]);
+    giveAnimalGoods(ctx, position, authorityTick, [{ ...goods, quantity: goods.quantity + tonicExtra(ctx, npcId) }]);
   },
 );
 
@@ -26943,7 +27010,7 @@ export const gatherEggs = spacetimedb.reducer(
       const laid = animalGoods(registry, livestockOf(registry, hen.species)!, hen, day, farmer);
       if (laid === null) return [];
       ctx.db.farm_animal.npcId.update({ ...givenAnimal(hen, day) });
-      return [laid];
+      return [{ ...laid, quantity: laid.quantity + tonicExtra(ctx, hen.npcId) }];
     });
     giveAnimalGoods(ctx, position, authorityTick, goods);
   },
@@ -26994,7 +27061,7 @@ export const tendAnimal = spacetimedb.reducer(
       if (produce === null) ctx.db.animal_produce.insert(next);
       else ctx.db.animal_produce.npcId.update(next);
       giveFarmProduce(ctx, position, authorityTick, husbandry.produce!.slice('item:'.length),
-        animalProduceQuantity(skills), 'animal_produce');
+        animalProduceQuantity(skills) + tonicExtra(ctx, npcId), 'animal_produce');
       return;
     }
     if (befriended && !friend.identity.isEqual(ctx.sender)) throw new SenderError('animal_following_other');
@@ -29041,7 +29108,12 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
       return;
     }
     if (target.kind === 'npc' || target.kind === 'combat_target') {
-      if (applySwordMeleeLifecycle(ctx, { kind: target.kind, id: target.id }, write, swing)) hurtCreature = true;
+      const coating = write && target.kind === 'npc' && stroke?.move !== 'push'
+        ? coatedBlow(ctx, quietServices, registry, position, slot.itemKind, target.id, clock.authorityTick) : null;
+      if (applySwordMeleeLifecycle(ctx, { kind: target.kind, id: target.id }, write, swing)) {
+        hurtCreature = true;
+        coating?.();
+      }
       if (write && stroke !== undefined && target.kind === 'npc') afterBlow(ctx, target.id, from, stroke.blow, clock.authorityTick);
     } else if (target.kind === 'resource') {
       applyHarvestResourceLifecycle(ctx, target.id, write, swing);
@@ -30596,7 +30668,7 @@ function compostCropPlan(
   if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, 3 * TILE_SIZE_FIXED)) {
     throw new SenderError('farm_tile_out_of_range');
   }
-  if (!runtimeItemHasTag(contentRegistry(ctx), selectedItem, 'item.farming.compost')) {
+  if (selectedItem !== 'plant_feed' && !runtimeItemHasTag(contentRegistry(ctx), selectedItem, 'item.farming.compost')) {
     throw new SenderError('select_compost');
   }
   const clock = ctx.db.world_clock.id.find(0);

@@ -22,6 +22,11 @@ export const BENCH_FAILURES: FailureWording = [
 
 /** The Alchemy Bench. It never says whether there is something to find in a pair. */
 export const ALCHEMY_FAILURES: FailureWording = [
+  ['alchemy_need_blade', 'Put a blade on your quick bar first'], ['blade_still_coated', 'Your blade still has a coating'],
+  ['antidote_choose_friend', 'Point to a friend within reach'], ['antidote_guarded', 'The antidote is still working'],
+  ['nothing_to_feed', 'Choose a growing bed, vine or fruit tree'], ['yeast_select_cask', 'Choose a working cask without yeast'],
+  ['tonic_select_animal', 'Choose an animal that gives produce'], ['tonic_already_given', 'This animal has had its tonic already'],
+  ['alchemy_numb', 'Wait a moment for the taste to fade'], ['alchemy_already_studied', 'Already in your notebook'],
   ['alchemy_not_ready', 'Nobody here knows this craft yet'], ['hands_are_full', 'Finish what lies on the bench first'], ['hands_are_busy', 'It is not finished yet'],
   ['nothing_at_the_bench', 'Nothing stands on the bench'], ['alchemy_unknown_way', 'That is not done at this bench'], ['alchemy_gives_nothing', 'This gives nothing here'],
   ['alchemy_ingredient_unknown', 'This gives nothing here'], ['alchemy_size_unknown', 'Make a small batch of it first'], ['skill_level_required', 'You need a higher level for this strength'],

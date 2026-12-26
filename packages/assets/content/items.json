@@ -168,6 +168,61 @@
     }
   },
   {
+    "id": "item:animal_tonic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Animal Tonic",
+    "icon": {
+      "asset": "icon_alchemy_herbal_concentrate"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.mixture",
+      "alchemy.use"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:animal_tonic_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Animal Tonic Leaflet",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 260,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:tonic"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:anvil",
     "kind": "item",
     "schemaVersion": 1,
@@ -28948,6 +29003,24 @@
     }
   },
   {
+    "id": "item:herbal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herbal",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.herbal"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:herbalist_notes",
     "kind": "item",
     "schemaVersion": 1,
@@ -28973,7 +29046,8 @@
         "effects": [
           {
             "learnRecipes": [
-              "mixture:slow_mending"
+              "mixture:slow_mending",
+              "mixture:antidote"
             ]
           },
           {
@@ -35682,6 +35756,25 @@
     }
   },
   {
+    "id": "item:plant_feed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plant Feed",
+    "icon": {
+      "asset": "icon_alchemy_potion_farming_standard"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.mixture",
+      "alchemy.use"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
     "id": "item:plumed_beret",
     "kind": "item",
     "schemaVersion": 1,
@@ -35719,6 +35812,42 @@
       "slot": "head",
       "itemLevel": 16
     }
+  },
+  {
+    "id": "item:poison_flask_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Poison Flask Leaflet",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:poison"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:pomace",
@@ -46993,6 +47122,44 @@
     }
   },
   {
+    "id": "item:vial_antidote",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Antidote",
+    "icon": {
+      "asset": "icon_alchemy_vial_antidote"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.mixture",
+      "alchemy.use"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:vial_numbing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Numbing Flask",
+    "icon": {
+      "asset": "icon_alchemy_vial_numbing"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.mixture",
+      "alchemy.use"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:vigour_potion_greater",
     "kind": "item",
     "schemaVersion": 1,
@@ -48293,6 +48460,61 @@
       "buy": 160,
       "sell": 10
     }
+  },
+  {
+    "id": "item:wine_yeast",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wine Yeast",
+    "icon": {
+      "asset": "icon_alchemy_specimen_jar"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.mixture",
+      "alchemy.use"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:wine_yeast_leaflet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wine Yeast Leaflet",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "alchemy.leaflet"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "mixture:yeast"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:winged_axe",

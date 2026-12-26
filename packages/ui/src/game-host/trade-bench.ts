@@ -14,6 +14,7 @@ import type { OwnAlchemy } from '@orchard/sim/alchemy-desk';
 import type { LoadedAsset } from '../assets.js';
 import { labelStars, STARS_MAXIMUM, takesStars } from '@orchard/sim/stars';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
+import { uiAlchemyNotebook } from '../kit/components/alchemy-notebook.js';
 import { uiAlchemyBench, type UiAlchemyElement } from '../kit/components/alchemy-bench.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import {
@@ -177,7 +178,9 @@ export class TradeBenchWindow {
   private bookbinding: UiBookbindingElement | null = null;
   private working: UiBenchWorkElement | null = null;
   private vat: UiVatElement | null = null;
-  private alchemy: { readonly mind: AlchemyBench; readonly view: UiAlchemyElement } | null = null;
+  private notebook: 'notes' | 'study' | null = null;
+  private notebookKey = '';
+  private alchemy: { readonly host: UiElement; readonly mind: AlchemyBench; readonly view: UiAlchemyElement } | null = null;
   private bindingMode = false;
   private selectedTrail: string | null = null;
   private forgeKey = '';
@@ -240,9 +243,10 @@ export class TradeBenchWindow {
       if (this.alchemy === null) {
         const mind = new AlchemyBench(this.commands.alchemy ?? NO_ALCHEMY, () => this.clock.at(this.now()), this.now, () => { this.alchemy?.view.updateAlchemy(mind.model()); this.root.arrange(); });
         mind.update(known);
-        const view = uiAlchemyBench({ model: mind.model(), motion: () => mind.motion(), artwork: this.artwork, iconAnimation, onChoose: (id) => mind.choose(id), onPick: (itemKind) => mind.pick(itemKind), onGoods: (at) => mind.goods(at), onWay: (at, way) => mind.way(at, way),
+        const view = uiAlchemyBench({ model: mind.model(), motion: () => mind.motion(), artwork: this.artwork, iconAnimation, onNotebook: () => this.showNotes('notes'), onChoose: (id) => mind.choose(id), onPick: (itemKind) => mind.pick(itemKind), onGoods: (at) => mind.goods(at), onWay: (at, way) => mind.way(at, way),
           onBase: (id) => mind.setBase(id), onSize: (id) => mind.setSize(id), onBegin: () => mind.begin(false), onAgain: () => mind.begin(true), onJar: (at) => mind.jar(at), onAct: (id) => mind.act(id), onPut: (at) => mind.put(at), onAway: () => mind.away(), onClose: this.commands.close });
-        this.alchemy = { mind, view }; this.mount(view);
+        const host = uiFlex({ direction: 'column', shrink: 0 }, [view]);
+        this.alchemy = { mind, view, host }; this.mount(host);
       } else if (facts !== before) this.alchemy.mind.update(known);
       this.alchemy.view.updateAlchemy(this.alchemy.mind.model());
     } else if (work !== null && facts.registry.compiled.recipes[work.recipeId] !== undefined) {
@@ -291,6 +295,7 @@ export class TradeBenchWindow {
     this.bench?.arrangeBench(width, height, screen.touch);
     this.forge?.arrangeForge(width, height, screen.touch);
     this.alchemy?.view.arrangeAlchemy(width, height, screen.touch);
+    if (this.notebook !== null) this.showNotes(this.notebook);
     this.bookbinding?.arrangeBookbinding(width, height, screen.touch);
     this.controller?.refresh();
     this.root.arrange();
@@ -312,11 +317,31 @@ export class TradeBenchWindow {
     if (this.facts?.registry.compiled.recipes[id]?.workSeconds !== undefined) this.commands.work?.(id, pieces);
     else this.commands.make(id, pieces);
   }
+  private showNotes(chapter: 'notes' | 'study' | null): void {
+    if (!this.alchemy) return;
+    const { host, view, mind } = this.alchemy, model = chapter && mind.notebook();
+    const { width, height } = this.root.viewport;
+    const key = JSON.stringify([model, chapter, width, height, this.touch]);
+    if (key === this.notebookKey) return;
+    this.notebookKey = key;
+    this.notebook = model ? chapter : null;
+    const old = host.children[0];
+    const next = !model ? view : uiAlchemyNotebook({
+      model, width, height, touch: this.touch, trials: chapter === 'study',
+      onClose: () => this.showNotes(null), onChapter: (study) => this.showNotes(study ? 'study' : 'notes'),
+      onStudy: (kind) => this.commands.alchemy?.study?.(kind),
+    });
+    host.replaceChildren([next]);
+    if (old !== view) old?.dispose();
+    this.root.arrange();
+  }
   private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
   private clear(): void {
     if (!this.active) return;
     this.root.input.cancelPointers(); this.root.focus.set(null); this.controller?.cancel(); this.controller?.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
+    if (this.notebook !== null) this.alchemy?.view.dispose();
+    this.notebook = null; this.notebookKey = '';
     this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
   /** The window of work in hand stands low, so the bench and the hands stay in sight. */
@@ -325,6 +350,10 @@ export class TradeBenchWindow {
       pointerMode: 'capture', onPointerObserved: (event) => this.bag?.slots.hover(this.scaled(event.point, this.root.zoom)),
       onPointer: (event) => { if (this.bench !== null) this.controller?.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))); return true; }, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
       onKeyCapture: (event) => {
+        if (this.notebook !== null) {
+          if (event.key === 'Escape') { this.showNotes(null); return true; }
+          return false;
+        }
         // Whoever types in a search types letters, and no window opens.
         const typed = editorKey(this.root, event); if (typed !== null) return typed;
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;

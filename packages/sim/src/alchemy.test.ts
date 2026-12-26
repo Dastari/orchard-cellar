@@ -118,6 +118,12 @@ describe('the notebook', () => {
     expect(failed.barren).toEqual(['biting+lively@water']); expect(failed.stirs).toEqual(['biting']);
     expect(notesAfter(failed, lore, { ...work, goods: [{ ...work.goods[0], way: 'heated' }, work.goods[1]] }, 1)).toEqual(failed);
   });
+  it('remembers the wrong base without naming the right one or the mixture', () => {
+    const after = notesAfter(EMPTY_ALCHEMY_NOTES, lore, { ...start().work, base: 'clear_spirit' }, 0);
+    const shown = knownLore(after, lore);
+    expect(shown.wrongBase).toEqual(['biting+numbing@clear_spirit']);
+    expect(shown.mixtures.map(({ id }) => id)).toEqual(['test_draught']);
+  });
   it('hands out nothing but what one has found', () => {
     const known = knownLore(learnTraits(EMPTY_ALCHEMY_NOTES, 'test_leaf:heated', 'no_such:ground'), lore), sent = JSON.stringify(known);
     expect(Object.keys(known.traits)).toEqual(['test_leaf:heated']); expect(known.mixtures.map(({ id }) => id)).toEqual(['test_draught']);
