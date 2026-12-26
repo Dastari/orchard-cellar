@@ -1,5 +1,5 @@
-import { drawSpeechBubbleFrame, speechBubbleInk, speechBubbleLayout, speechBubbleTone, type SpeechBubbleDirection, type SpeechBubbleKind } from '../../speech-bubble.js';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawSpeechBubbleFrame, drawSpeechBubbleWords, speechBubbleLayout, speechBubbleTone, type SpeechBubbleDirection, type SpeechBubbleKind } from '../../speech-bubble.js';
+import { pixelTextKey } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
@@ -11,23 +11,22 @@ export function uiWorldSpeechTone(kind: SpeechBubbleKind): UiTone {
   return ({ say: 'neutral', shout: 'danger', tell: 'info', guild: 'success', thought: 'muted', reserved: 'warning', other: 'primary' } as const)[kind];
 }
 /** One classic chat bubble: the authored speech frame for its channel (white for /say, red for /yell, purple
- * whispers...) with the words wrapped at 24 characters and centred, and the tail pointing at the speaker. */
+ * whispers...) with the words wrapped at 24 characters, in even lines and centred, and the tail pointing at the speaker. */
 function uiClassicSpeechBubble(options: { readonly id: string; readonly text: string; readonly kind: SpeechBubbleKind; readonly direction: SpeechBubbleDirection; readonly layout: UiStyle }): UiElement {
   const layout = speechBubbleLayout(options.text), sideways = options.direction === 'left' || options.direction === 'right';
   const d = options.direction, body = (r: { x: number; y: number }) => ({ x: r.x + (d === 'left' ? 5 : 0), y: r.y + (d === 'up' ? 5 : 0), width: layout.width, height: layout.height });
   const words = new UiElement({ kind: 'text', label: options.text, style: { width: 'grow', height: 'grow' },
     paint(element, { context, art }) {
-      if (!art) return; const b = body(element.rect);
-      layout.lines.forEach((line, index) => drawPixelText(context, art.pixel, line, b.x + b.width / 2, b.y + 7 + index * 9, { align: 'center', color: speechBubbleInk(options.kind) }));
+      if (art) drawSpeechBubbleWords(context, art.pixel, body(element.rect), layout, options.kind);
     } });
   return new UiElement({ id: options.id, kind: 'speech-bubble', label: options.text, props: { tone: uiWorldSpeechTone(options.kind) },
     style: { display: 'stack', width: uiFixed(layout.width + (sideways ? 5 : 0)), height: uiFixed(layout.height + (sideways ? 0 : 5)),
       ...options.layout },
     children: [words],
     paint(element, { context, art }) {
-      const entry = art?.skin.feedback[`speech_bubble_tail_${speechBubbleTone(options.kind)}.base.0`]; if (!entry) return;
+      const tone = speechBubbleTone(options.kind), entry = art?.skin.feedback[`speech_bubble_tail_${tone}.base.0`]; if (!entry) return;
       // The frame's tail hangs 5px outside its body rect; the element reserves that strip on the tail side.
-      drawSpeechBubbleFrame(context, entry.asset, body(element.rect), d);
+      drawSpeechBubbleFrame(context, entry.asset, body(element.rect), d, tone);
     } });
 }
 export function uiWorldSpeech(options: { readonly messages?: readonly UiWorldSpeechMessage[]; readonly layout?: UiStyle } = {}): UiElement {
@@ -39,7 +38,7 @@ export function uiWorldSpeech(options: { readonly messages?: readonly UiWorldSpe
       for (const message of element.props['messages'] as readonly UiWorldSpeechMessage[]) {
         if (!Number.isFinite(message.x + message.y)) continue;
         visible.add(message.id);
-        const direction = message.direction ?? 'down', key = JSON.stringify([message.text, message.kind, direction]);
+        const direction = message.direction ?? 'down', key = JSON.stringify([message.text, message.kind, direction, pixelTextKey()]);
         let entry = nodes.get(message.id);
         if (!entry || entry.key !== key) {
           entry?.node.dispose();
