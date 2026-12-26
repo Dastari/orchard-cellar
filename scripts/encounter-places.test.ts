@@ -6,6 +6,7 @@ import {
 } from '../packages/sim/src/index.js';
 import { authoredMapObstacles } from '../packages/sim/src/authored-map-obstacles.js';
 
+// ORCHARD_RELEASE_MAP points to the finished map. Set ORCHARD_RELEASE_SPACE for a separate land.
 const file = process.env['ORCHARD_RELEASE_MAP'];
 it.skipIf(!file)('keeps every camp home and summon clear of authored footprints (BUG-234)', () => {
   const registry = bootstrapContentRegistry(), space = Number(process.env['ORCHARD_RELEASE_SPACE'] ?? 0);
@@ -20,10 +21,10 @@ it.skipIf(!file)('keeps every camp home and summon clear of authored footprints 
     const places = [...camp.members, ...(camp.summons?.offsets ?? []).map(offset => ({
       tileX: camp.tileX + offset.tileX, tileY: camp.tileY + offset.tileY,
     }))];
-    for (const {tileX, tileY} of places) {
+    for (const { tileX, tileY } of places) {
       checked++;
-      const box = playerHitboxBounds({x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED});
-      for (const { sourceId, obstacle: o } of obstacles) if ( box.right + 1 >= o.left && box.left <= o.right + 1
+      const box = playerHitboxBounds({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED });
+      for (const { sourceId, obstacle: o } of obstacles) if (box.right + 1 >= o.left && box.left <= o.right + 1
         && box.bottom + 1 >= o.top && box.top <= o.bottom + 1) conflicts.push(`${camp.id} at ${tileX},${tileY} touches ${sourceId}`);
     }
   }

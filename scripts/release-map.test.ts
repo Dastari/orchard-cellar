@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, mapObjectCollisionCells, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
+import { wayBackFrom } from './map-change-make.js';
+import { moveCinderAnvil } from './release-map/cinder-anvil.js';
 import { manifestRoom } from './release-map/manifest-room.js';
 import { hiddenTreesStay, mergeLanes, words } from './release-map/merge.js';
 import { quietRows } from './release-map/quiet-rows.js';
@@ -69,8 +71,18 @@ describe('the map of a release', () => {
 
 // Run against the offline candidate after the release lanes have been combined.
 const candidate = process.env['ORCHARD_RELEASE_MAP'];
-describe.skipIf(!candidate)('Willowharbour on the release candidate', () => {
+describe.skipIf(!candidate)('Village and camp sites on the release candidate', () => {
   const map = candidate ? parse(readFileSync(candidate, 'utf8')) : base;
+  it('moves just the anvil, refuses an occupied destination and can put it back (BUG-234)', () => {
+    const anvil = map.objects.find(o => o.id === 'cinder-gate-anvil-727-115')!;
+    const before = { ...map, objects: map.objects.map(o => o === anvil ? { ...o, tileY: 115 } : o) };
+    expect(() => moveCinderAnvil(before, { world_resource: [{ id: 1, tileX: 727, tileY: 114, spaceId: 0 }] })).toThrow('not free');
+    const moved = moveCinderAnvil(before, {});
+    expect(moved.objects.find(o => o.id === anvil.id)).toEqual({ ...anvil, tileY: 114 });
+    expect(moveCinderAnvil(moved, {})).toBe(moved);
+    expect(mapDocumentSemanticHash(wayBackFrom(moved, before))).toBe(mapDocumentSemanticHash(before));
+  }, 60_000);
+
   it('has a single object at the old hedge and no duplicate hedges (BUG-006)', () => {
     const objects = map.objects.filter(object => object.enabled);
     expect(objects.filter(({ tileX, tileY }) => tileX === 127 && tileY === 400)).toHaveLength(1);
