@@ -92,27 +92,33 @@ export const paceSteps = (milliTiles: number, tick: number): number => {
   return at(tick + 1) - at(tick);
 };
 interface Stop { readonly tileX: number; readonly tileY: number }
+/** The rounds are drawn along open ways. Between two other stops there may be a house, so such a cut counts for a third more than its bare length. */
+const CUT = 4 / 3;
 /** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
- * guards together are the streets of the town: each is a circle, and from one to another it goes where they come near. */
-export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14): number | null {
+ * guards together are the streets of the town: each is a circle, and between any two stops that are at most `across` apart it goes straight, also within one
+ * round. Whoever is called takes the short way, not the whole round. */
+export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14, across = 24): number | null {
   const far = (a: Stop, b: Stop): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY), stops = rounds.flat();
   if (stops.length === 0 || far(from, goal) <= straight) return null;
   const nearest = (to: Stop): number => stops.reduce((best, stop, at) => far(stop, to) < far(stops[best]!, to) ? at : best, 0);
   const here = nearest(from), there = nearest(goal);
   // The last stretch may begin with a way round a house. It is not left again for the stop it began at.
-  if (here === there) return far(from, goal) <= far(stops[there]!, goal) + straight ? null : here;
-  if (far(from, stops[here]!) > 1) return far(from, goal) <= far(from, stops[here]!) ? null : here;
-  // From the goal back to here, so that the first step is known at the end.
-  const cost = stops.map((_, at) => at === there ? 0 : Infinity), next = stops.map(() => there), open = new Set(stops.keys()), circle = rounds.flatMap((round, number) => round.map((_, at) => ({ number, at, long: round.length })));
-  while (open.has(here)) {
+  if (here === there && far(from, goal) <= far(stops[there]!, goal) + straight) return null;
+  // From the goal back to every stop, so that the first step is known at the end.
+  const cost = stops.map((stop, at) => at === there || far(stop, goal) <= straight ? far(stop, goal) : Infinity), next = stops.map(() => -1), open = new Set(stops.keys()), circle = rounds.flatMap((round, number) => round.map((_, at) => ({ number, at, long: round.length })));
+  while (open.size > 0) {
     const at = [...open].reduce((best, one) => cost[one]! < cost[best]! ? one : best);
-    if (cost[at] === Infinity) return null;
+    if (cost[at] === Infinity) break;
     open.delete(at);
     for (const one of open) {
-      const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), way = far(stops[at]!, stops[one]!);
-      if (a.number === b.number ? step !== 1 && step !== a.long - 1 : way > straight) continue;
+      const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), known = a.number === b.number && (step === 1 || step === a.long - 1), bare = far(stops[at]!, stops[one]!);
+      if (bare > across && !known) continue;
+      const way = known ? bare : bare * CUT;
       if (cost[at]! + way < cost[one]!) { cost[one] = cost[at]! + way; next[one] = at; }
     }
   }
-  return next[here]!;
+  // At a stop: on to the next one, or straight to the goal. Between two stops: to the one that leads there soonest, which need not be the nearest.
+  if (far(from, stops[here]!) <= 1) return cost[here] === Infinity || next[here] === -1 ? null : next[here]!;
+  const whole = (at: number): number => far(from, stops[at]!) + cost[at]!, first = stops.reduce((best, stop, at) => (at === here || far(from, stop) <= across) && whole(at) < whole(best) ? at : best, here);
+  return cost[first] === Infinity || (here === there && far(from, goal) <= whole(first)) ? null : first;
 }

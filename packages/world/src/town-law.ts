@@ -313,6 +313,8 @@ const LOOK_ROUND_SECONDS = 3;
 export const BESIDE_TILES = 1.5;
 /** Whoever is held and goes this far has run away. */
 const RAN_TILES = 4;
+/** So near to where they go, a guard walks straight and does not look for another street. */
+const LAST_STRETCH_TILES = 28;
 /** So long after the last look a guard still knows which door somebody took. */
 const DOOR_SECONDS = 2;
 
@@ -636,7 +638,8 @@ function follow(ctx: Context, services: TownServices, law: TownLawDefinition, en
     }
   } else if (row.besideTick !== 0n) keep({ besideTick: 0n });
   const outside = npc.spaceId === TOPSIDE_SPACE_ID && !insideTown(law, npc);
-  if (lost >= second(chase.giveUpSeconds) || tick - row.sinceTick >= second(3 * chase.giveUpSeconds) || outside) return lose();
+  // While nobody of the watch has been there or seen them, the time of the search does not run: it is a long way through the town. Only the whole of it has an end.
+  if ((row.stage !== 'called' && lost >= second(chase.giveUpSeconds)) || tick - row.sinceTick >= second(3 * chase.giveUpSeconds) || outside) return lose();
   const last: Site = { spaceId: row.spaceId, x: row.x, y: row.y, ...(fresh && one.deck ? { deck: true } : {}) };
   if (apart(npc, last) <= BESIDE_TILES && !fresh) {
     // Nobody here. They look round, and speak while they do.
@@ -714,7 +717,8 @@ function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc,
   if (!inside) {
     // Far ways go along the rounds of all guards, which are known to be open. One of them alone does not reach every door.
     if (state.via >= 0 && state.via < streets.length && present(npc, placeOf(registry, streets[state.via]!)!)) state.via = -1;
-    if (state.via < 0) state.via = roundLeg(rounds, tileOf(npc), tileOf(to)) ?? -1;
+    // Whoever is on the last stretch stays on it, also where it leads round a house and away from the goal for a moment.
+    if (state.via < 0 && (state.path.length === 0 || apart(npc, to) > LAST_STRETCH_TILES)) state.via = roundLeg(rounds, tileOf(npc), tileOf(to)) ?? -1;
     if (state.via >= 0 && state.via < streets.length) to = placeOf(registry, streets[state.via]!)!;
   }
   const before = state.misses, moved = stepTo(env, registry, plan.npc, npc, state, to, permille, to === goal ? chased : undefined, chased !== undefined);
