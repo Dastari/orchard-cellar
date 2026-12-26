@@ -549,6 +549,9 @@
       },
       {
         "item": "item:hearth_forester_pendant_plan"
+      },
+      {
+        "item": "item:darts_plans"
       }
     ],
     "currency": {
@@ -1286,6 +1289,9 @@
       },
       {
         "item": "item:tension_iron"
+      },
+      {
+        "item": "item:locks_plans"
       },
       {
         "item": "item:hearth_common_sword"

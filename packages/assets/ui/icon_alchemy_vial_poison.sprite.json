@@ -1,0 +1,68 @@
+{
+  "name": "icon_alchemy_vial_poison",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......44.......",
+        "......4da4......",
+        ".....4edaa4.....",
+        ".....433336.....",
+        "......3333g6....",
+        "......07c066....",
+        ".....0c7c806....",
+        ".....08b880.....",
+        "....077b22f0....",
+        "....0b222550....",
+        "....09211110....",
+        "...0722555110...",
+        "...0921111110...",
+        "..099251111110..",
+        "...0000000000...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#145222",
+    "2": "#54c23a",
+    "3": "#1a0a16",
+    "4": "#100610",
+    "5": "#268a2c",
+    "6": "#392a38",
+    "7": "#ffffff",
+    "8": "#1c4458",
+    "9": "#eaffb4",
+    "a": "#5e2038",
+    "b": "#a4ec5a",
+    "c": "#2f6f80",
+    "d": "#8c3448",
+    "e": "#eca4a0",
+    "f": "#86ccc8",
+    "g": "#f8ebd0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_alchemy_vial_poison.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_alchemy_vial_poison.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
