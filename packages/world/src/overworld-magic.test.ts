@@ -39,6 +39,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     actionStartedTick: 0n,
   };
   const stats = { healthCenti: 1000, manaCenti: 5000 };
+  const attributes = { int: 10, dex: 10, con: 10 };
   const slot = {
     itemKind: 'ash_wand',
     container: 'equipment',
@@ -184,7 +185,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     mountedNpcFor: () => null,
     advancePlayerStats: () => stats,
     combatRecovery: vi.fn(),
-    resolvedStatsForRow: () => ({ attributes: { int: 10 }, maxHealthCenti: 10_000 }),
+    resolvedStatsForRow: () => ({ attributes, maxHealthCenti: 10_000 }),
     settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
@@ -214,6 +215,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     clock,
     slot,
     stats,
+    attributes,
     p,
     book,
     offHand,
@@ -608,7 +610,7 @@ it('has the ingredient and its casts of the list for each spell, and leaves the 
     chain_of_light: ['moon_oil', 20], mirror: ['moon_powder', 10], spirit_friend: ['moon_oil', 5], quake: ['cinder_heart', 20], starfall: ['full_moon_draught', 15],
   });
   expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'calm', 'fire', 'hanging_lantern', 'hearth_recall', 'kindle', 'lift', 'mark', 'mend', 'portal',
-    'quicken_growth', 'rain', 'recall', 'spark', 'taunt', 'warm_breeze', 'wisp']);
+    'quicken_growth', 'rain', 'recall', 'snare_trap', 'spark', 'taunt', 'warm_breeze', 'wisp']);
 });
 
 it('hurts nobody in Willowharbour and still lights the way there', () => {
@@ -1022,4 +1024,31 @@ it('leaves the Warden and the Delve guardian alone', () => {
   f.delve.caster = Object.assign({ id: 8n }, { roomKind: 'boss' });
   f.delve.enemy = { runId: 8n };
   expect(() => f.send('taunt')).toThrow('ignores');
+});
+
+it('sets a single-use trap on empty ground, checks the caster and holds only one enemy', () => {
+  const f = fixture();
+  f.slot.quantity = 0;
+  expect(() => f.send('snare_trap')).toThrow('not learned');
+  f.know('snare_trap');
+  expect(() => f.send('snare_trap')).toThrow('12 Dexterity');
+  f.attributes.dex = 12;
+  expect(() => f.send('snare_trap')).toThrow('11 Constitution');
+  f.attributes.con = 11;
+  const x = f.npc.x;
+  f.npc.x += T * 2;
+  f.send('snare_trap', undefined, { x });
+  f.step(30);
+  expect(f.states.size).toBe(0);
+  f.npc.x = x;
+  f.others.push({ ...f.npc, id: 6n, x: x + 1 });
+  f.step(40);
+  const state = f.states.get('npc:5|held')!;
+  expect(state.until - state.since).toBe(40n);
+  expect(f.states.size).toBe(1);
+  expect(f.damage).not.toHaveBeenCalled();
+  expect(f.stats.manaCenti).toBe(4200);
+  f.step(100);
+  expect(enemyHeld(f.db, 5n, 100n)).toBe(false);
+  expect(enemyHeld(f.db, 6n, 100n)).toBe(false);
 });

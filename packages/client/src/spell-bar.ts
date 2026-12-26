@@ -1,4 +1,4 @@
-import { spellNumbers, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
+import { needsSpellFocus, spellNumbers, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, practiceMarkAt, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
 import { spellOfKind, uiRest, type SpellBarEntry, type UiSlotCooldown } from '@orchard/ui';
@@ -56,7 +56,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * carriedCount;
     const lack = missingBook !== undefined
       ? 'book' as const
-      : !focus && row.spellKind !== 'taunt' ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
+      : !focus && needsSpellFocus(row) ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
     entries.push({
       spell, row, slot, lack,
       ...(missingBook === undefined ? {} : { book: missingBook }),

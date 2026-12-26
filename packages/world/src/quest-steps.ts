@@ -1,5 +1,6 @@
+import { effectiveGuildNowMicros } from './guilds.js';
 import { table, t } from 'spacetimedb/server';
-import { placeContains, QUEST_OWN_COUNTER, questObjectiveProgress, type ContentRegistry } from '@orchard/sim';
+import { guildRealDayFromMicros, placeContains, QUEST_OWN_COUNTER, questObjectiveProgress, type ContentRegistry } from '@orchard/sim';
 import { openQuestGoals, questWorkAt, type QuestGoal, type QuestGraph, type QuestRun } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { questFacts, running, type QuestServices } from './quest-runs.js';
@@ -50,7 +51,20 @@ export function passQuestSecond(ctx: Context, s: QuestServices, identity: Identi
   const stands = ctx.db.player_position.identity.find(identity);
   if (stands === null) return;
   for (const { graph, run } of [...running(ctx, s, identity, (entry) => asksFor(entry).stay)]) for (const goal of open(graph, run)) {
-    if (goal.kind === 'stay' && placeContains(goal, stands)) s.record(ctx, identity, QUEST_OWN_COUNTER, 1n, tick, `${graph.id}:${goal.id}`);
+    if (goal.kind !== 'stay' || !placeContains(goal, stands)) continue;
+    const subject = `${graph.id}:${goal.id}`;
+    if (goal.dailyLimit !== undefined) {
+      // Unlike pay, service belongs to a character. Abandoning the quest cannot reset today's allowance.
+      const id = JSON.stringify([identity.toHexString(), 'stay', graph.id]);
+      const day = guildRealDayFromMicros(effectiveGuildNowMicros(ctx));
+      const prior = ctx.db.contract_day.id.find(id);
+      const completed = prior?.day === day ? prior.completed : 0;
+      if (completed >= goal.dailyLimit) continue;
+      const next = { id, identity, day, completed: completed + 1 };
+      if (prior) ctx.db.contract_day.id.update(next);
+      else ctx.db.contract_day.insert(next);
+    }
+    s.record(ctx, identity, QUEST_OWN_COUNTER, 1n, tick, subject);
   }
 }
 

@@ -1,3 +1,4 @@
+import { guildRowId } from './guilds.js';
 import { table, t } from 'spacetimedb/server';
 import { PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { forestBit, forestSquare, marked } from '@orchard/sim/forest-path';
@@ -16,7 +17,8 @@ export const ownForestRow = t.object('OwnForestRecord', {
 });
 export function ownForest(ctx: Pick<Context, 'db' | 'sender'>) {
   const squares = [...ctx.db.player_forest_known.by_identity.filter(ctx.sender)].map(({ square, bits }) => ({ square, bits }));
-  return [{ steps: 3, squares }];
+  const ranger = ctx.db.player_guild?.id.find(guildRowId(ctx.sender, 'guild:rangers'));
+  return [{ steps: ranger?.state === 'member' ? 9 : 3, squares }];
 }
 
 type Place = { spaceId: number; x: number; y: number };

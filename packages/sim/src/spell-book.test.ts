@@ -73,7 +73,7 @@ it('gives a spell that a skill teaches its numbers at the first rank, and more f
 });
 it('lets Focused Mind and Green Hands train every spell of their roads, after everything else', () => {
   const trains = (capability: string) => [...book.spells.values()].filter(({ training }) => training.some(row => row.capability === capability)).map(({ id }) => id);
-  const of = (...roads: string[]) => [...book.spells.values()].filter(({ road, spellKind }) => spellKind !== 'taunt' && roads.includes(road)).map(({ id }) => id);
+  const of = (...roads: string[]) => [...book.spells.values()].filter(({ road, spellKind }) => spellKind !== 'taunt' && spellKind !== 'trap' && roads.includes(road)).map(({ id }) => id);
   expect(trains('magic_storm_focused_mind')).toEqual(of('fire', 'storm'));
   expect(trains('magic_rain_green_hands')).toEqual(of('rain'));
   const ranks = { magic_storm_spark: 1, magic_storm_focused_mind: 3, magic_fire_mastery: 1, magic_fire_refund: 1, magic_fire_tempo: 3 };

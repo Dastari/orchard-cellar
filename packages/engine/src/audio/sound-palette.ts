@@ -3,7 +3,7 @@ import type { Recording, WorldSound } from './recorded.js';
 export const spellSounds = {
   fire: 'fire', flame_wall: 'fire', flame_burst: 'fire', kindle: 'fire', ember_storm: 'fire',
   chain_lightning: 'storm', spark: 'storm', thunderhead: 'storm', thunderclap: 'storm', charge: 'storm', taunt: 'light',
-  rain: 'rain', frost_shard: 'ice', ice_path: 'ice', root_snare: 'earth', quicken: 'earth', quicken_growth: 'earth',
+  rain: 'rain', frost_shard: 'ice', ice_path: 'ice', root_snare: 'earth', snare_trap: 'earth', quicken: 'earth', quicken_growth: 'earth',
   daybreak: 'light', mend: 'light', ward: 'light', wisp: 'light', harvest_moon: 'light',
   blink: 'ways', hearth: 'ways', hearth_recall: 'ways', lodestone: 'ways', portal: 'ways', mark: 'ways', recall: 'ways',
   warm_breeze: 'ways', fair_wind: 'ways', lift: 'ways', mist_veil: 'ways', spirit_friend: 'ways', root_bridge: 'earth', stone_skin: 'earth', quake: 'earth',

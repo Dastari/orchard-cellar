@@ -1519,6 +1519,44 @@
     }
   },
   {
+    "id": "spell:snare_trap",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Snare Trap",
+    "road": "rain",
+    "order": 331,
+    "icon": "magic_rain_root_snare",
+    "spellKind": "trap",
+    "target": {
+      "kind": "tile",
+      "range": 64,
+      "prompt": "a patch of ground"
+    },
+    "price": {
+      "manaCenti": 800
+    },
+    "castTicks": 8,
+    "cooldownTicks": 240,
+    "recoveryTicks": 5,
+    "numbers": {
+      "holdTicks": 40,
+      "durationTicks": 120,
+      "reachPixels": 12,
+      "dexterity": 12,
+      "constitution": 11
+    },
+    "training": [],
+    "harms": true,
+    "practice": 0,
+    "budget": "hold",
+    "effect": "root_snare",
+    "sounds": {
+      "charge": "travel_channel",
+      "impact": "spell_root_snare"
+    },
+    "learn": {}
+  },
+  {
     "id": "spell:spark",
     "kind": "spell",
     "schemaVersion": 1,

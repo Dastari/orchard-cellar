@@ -66,7 +66,7 @@ export function testGuildFixture(overrides: Partial<GuildContentDefinition> = {}
 describe('guild content definition', () => {
   it('lists the Union and lets visitors discover the other guilds themselves', () => {
     const registry = bootstrapContentRegistry();
-    expect([...registry.guilds.values()].map((guild) => [guild.id, guildIsListedToNonMembers(guild)])).toEqual([['guild:farmers', true], ['guild:fighters', false], ['guild:mages', false]]);
+    expect([...registry.guilds.values()].map((guild) => [guild.id, guildIsListedToNonMembers(guild)])).toEqual([['guild:farmers', true], ['guild:fighters', false], ['guild:mages', false], ['guild:rangers', false]]);
   });
 
   it('parses a valid guild definition and defaults listedToNonMembers to false', () => {

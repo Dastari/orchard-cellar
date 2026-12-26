@@ -21,7 +21,7 @@ let wardrobe: Wardrobe; beforeAll(async () => { wardrobe = (await localWardrobe(
 
 describe('who lives here', () => {
   // The villages, the roads and camps, the children, and the five of the mage tower.
-  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(74); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
+  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(78); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
   it('offers the island first and every room by its name', () => { const places = placesToStand(registry); expect(places[0]).toEqual({ spaceId: 0, name: 'Main island' }); expect(places.length).toBeGreaterThan(12); expect(new Set(places.map(({ spaceId }) => spaceId)).size).toBe(places.length); for (const { home } of everybody(table())) expect(places.some(({ spaceId }) => spaceId === home.spaceId)).toBe(true); });
   it('finds nothing wrong with the people who are live', () => { expect(everybody(table()).flatMap(person => personFaults(registry, person, wardrobe).map(({ words }) => `${person.displayName}: ${words}`))).toEqual([]); });
 });
@@ -104,7 +104,7 @@ describe('coming and going', () => {
   it('makes somebody new whom the world takes, with a number nobody has', () => {
     const session = table(), smith = who('willow_smith'), made = newPerson(session, registry, 'Isaura Venn', smith, besides(registry, everybody(session), smith, () => false)); expect(made.person.id).toBe('npc:isaura_venn'); expect(refused(made.person, made.talk)).toEqual([]);
     expect(session.change('Isaura Venn', [made.person, made.talk])).toBe(true); const next = withPeople(registry, session), second = newPerson(session, next, 'Isaura Venn', smith, smith.home); expect(second.person.id).toBe('npc:isaura_venn_2'); expect(second.person.runtimeId).not.toBe(made.person.runtimeId);
-    expect(personFaults(next, made.person, wardrobe)).toEqual([]); expect(everybody(session)).toHaveLength(75);
+    expect(personFaults(next, made.person, wardrobe)).toEqual([]); expect(everybody(session)).toHaveLength(79);
   });
   it('says when only the nights of somebody are different', () => {
     const session = table(), smith = who('willow_smith'); session.change('nights', [{ ...smith, day: { ...smith.day, night: { call: 'bell', words: ['Ring, and I come.'] } } }]); expect(changeWords(session.changes[0]!)).toBe('Other nights');

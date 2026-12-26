@@ -232,6 +232,20 @@
     "shown": "always"
   },
   {
+    "id": "place:lodge_bed",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Lodge bunk",
+    "words": "The middle bunk.",
+    "space": "space:wood_lodge",
+    "at": {
+      "tileX": 6,
+      "tileY": 13
+    },
+    "radius": 1,
+    "shown": "never"
+  },
+  {
     "id": "place:mage_tower",
     "kind": "place",
     "schemaVersion": 1,

@@ -91,6 +91,8 @@ export type QuestObjectiveDefinition = (
       readonly label: string;
       readonly place: string;
       readonly seconds: number;
+      /** Maximum seconds credited across this quest’s timed stages in one UTC day. */
+      readonly dailyLimit?: number;
       readonly spaceId: number;
       readonly x: number;
       readonly y: number;

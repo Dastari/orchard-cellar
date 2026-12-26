@@ -1,5 +1,5 @@
 import { table, t } from 'spacetimedb/server';
-import { ashguardBedAt, GUILD_REAL_DAY_MICROS, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry, type ContractBoard, type GuildSkillTrack } from '@orchard/sim';
+import { guildBedAt, GUILD_REAL_DAY_MICROS, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry, type ContractBoard, type GuildSkillTrack } from '@orchard/sim';
 import { accountOf } from './account-characters.js';
 import { effectiveGuildNowMicros, guildRowId } from './guilds.js';
 import type { WorldReducerContext as Context } from './index.js';
@@ -9,7 +9,7 @@ type Identity = Context['sender'];
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 type Level = (track: GuildSkillTrack) => number;
 
-/** One private counter per account, board and grade. */
+/** Private UTC counters. Pay is per account and grade, timed service per character and quest. */
 export const contract_day = table({ name: 'contract_day' }, {
   id: t.string().primaryKey(), identity: t.identity(), day: t.u32(), completed: t.u32(),
 });
@@ -18,13 +18,19 @@ const counter = (identity: Identity, board: ContractBoard, grade: string) =>
   JSON.stringify([accountOf(identity).toHexString(), board.npc, grade]);
 
 export function contractFor(registry: ContentRegistry, id: string) {
-  const slip = registry.quests.get(`quest:${id}`)?.contract;
-  if (!slip) return;
+  const quest = registry.quests.get(`quest:${id}`);
+  const slip = quest?.contract;
+  if (!quest || !slip) return;
   for (const guild of registry.guilds.values()) {
     const board = guild.board;
     if (!guild.retired && board?.npc === slip.board) {
       const grade = board.grades.find(row => row.id === slip.grade);
-      if (grade) return { guild, board, grade };
+      if (!grade) continue;
+      // Use the same membership condition as the offer, so the board can explain a closed tally.
+      const membership = quest.offerWhen?.find(condition => 'guild' in condition
+        && condition.guild.id === guild.id && condition.guild.membership === 'member');
+      const rankId = membership && 'guild' in membership ? membership.guild.rankAtLeast ?? guild.ranks[0]?.id : undefined;
+      return { guild, board, grade, rankId };
     }
   }
 }
@@ -58,7 +64,15 @@ export function payContract(ctx: Context, identity: Identity, board: ContractBoa
 
 function lockFor(ctx: Context, registry: ContentRegistry, identity: Identity, contract: NonNullable<ReturnType<typeof contractFor>>, level: Level) {
   const { board, grade, guild: { skillTrack } } = contract;
-  if (level(skillTrack) < grade.level) return skillTrack[0]!.toUpperCase() + skillTrack.slice(1) + ' ' + grade.level;
+  if (contract.rankId) {
+    const member = ctx.db.player_guild.id.find(guildRowId(identity, contract.guild.id));
+    const index = contract.guild.ranks.findIndex(rank => rank.id === contract.rankId);
+    if (member?.state !== 'member' || member.rank <= index) return contract.guild.ranks[index]?.name ?? contract.guild.displayName;
+  }
+  if (level(skillTrack) < grade.level) {
+    const name = skillTrack === 'explorer' ? 'Journeyman' : skillTrack[0]!.toUpperCase() + skillTrack.slice(1);
+    return name + ' ' + grade.level;
+  }
   for (const row of ctx.db.player_quest_run.by_identity.filter(identity)) {
     if (row.ending !== undefined) continue;
     const other = registry.quests.get(`quest:${row.questId}`)?.contract;
@@ -127,6 +141,6 @@ export function drillStrike(registry: ContentRegistry, position: Position, sword
 
 /** The bed is part of the room. Keep the player's feet on the clear floor for getting up again. */
 export function ownBed(ctx: Context, registry: ContentRegistry, position: Position) {
-  const bed = ashguardBedAt(registry, position);
-  return bed && ctx.db.player_guild.id.find(guildRowId(position.identity, ASHGUARD))?.state === 'member' ? bed : undefined;
+  const bed = guildBedAt(registry, position);
+  return bed && ctx.db.player_guild.id.find(guildRowId(position.identity, bed.guildId))?.state === 'member' ? bed : undefined;
 }

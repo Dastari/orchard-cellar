@@ -9,14 +9,18 @@ export const GUILD_REAL_DAY_MICROS = 86_400_000_000n;
 /** Maximum number of guild duties in one UTC real day that award standing. */
 export const GUILD_DAILY_DUTY_STANDING_LIMIT = 10;
 
-// The two built-in beds have no placed object id. The two seats of object zero belong to these rooms.
-export function ashguardBedAt(registry: Parameters<typeof placeAreas>[0], position: { spaceId: number; x: number; y: number }) {
+// Built-in beds share object zero. Their seat numbers must stay distinct across rooms.
+export function guildBedAt(registry: Parameters<typeof placeAreas>[0], position: { spaceId: number; x: number; y: number }) {
   if (position.spaceId === 0) return;
   const area = placeAreas(registry);
-  const beds = ['place:ashguard_bed', 'place:ashguard_bunk'];
-  for (const [place, id] of beds.entries()) {
+  const beds = [
+    ['place:ashguard_bed', 'guild:fighters'],
+    ['place:ashguard_bunk', 'guild:fighters'],
+    ['place:lodge_bed', 'guild:rangers'],
+  ] as const;
+  for (const [place, [id, guildId]] of beds.entries()) {
     const foot = area(id);
-    if (foot && placeContains(foot, position)) return { place, x: foot.x, y: foot.y };
+    if (foot && placeContains(foot, position)) return { place, guildId, x: foot.x, y: foot.y };
   }
 }
 

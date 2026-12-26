@@ -207,5 +207,99 @@
       ]
     },
     "desk": "npc:tower_gate"
+  },
+  {
+    "id": "guild:rangers",
+    "kind": "guild",
+    "schemaVersion": 1,
+    "displayName": "Rangers",
+    "attributes": [
+      "dex",
+      "con"
+    ],
+    "skillTrack": "explorer",
+    "ranks": [
+      {
+        "id": "scout",
+        "name": "Scout",
+        "requiredLevel": 1,
+        "requiredStanding": 0
+      },
+      {
+        "id": "tracker",
+        "name": "Tracker",
+        "requiredLevel": 8,
+        "requiredStanding": 100,
+        "trialQuest": "quest:lodge_trial"
+      },
+      {
+        "id": "strider",
+        "name": "Strider",
+        "requiredLevel": 18,
+        "requiredStanding": 400,
+        "closed": true
+      },
+      {
+        "id": "huntmaster",
+        "name": "Huntmaster",
+        "requiredLevel": 28,
+        "requiredStanding": 900,
+        "closed": true
+      },
+      {
+        "id": "keeper",
+        "name": "Keeper",
+        "requiredLevel": 40,
+        "requiredStanding": 1600,
+        "closed": true
+      }
+    ],
+    "reentry": {
+      "priceKind": "service_days",
+      "amountsByRank": [
+        0,
+        4,
+        7,
+        10,
+        0
+      ]
+    },
+    "desk": "npc:lodge_senko",
+    "board": {
+      "npc": "npc:lodge_todda",
+      "standing": 10,
+      "grades": [
+        {
+          "id": "short",
+          "level": 0
+        },
+        {
+          "id": "long",
+          "level": 8
+        }
+      ],
+      "bands": [
+        {
+          "after": 0,
+          "divisor": 1,
+          "label": "Full pay"
+        },
+        {
+          "after": 2,
+          "divisor": 2,
+          "label": "Half pay"
+        },
+        {
+          "after": 4,
+          "divisor": 4,
+          "label": "Quarter pay"
+        },
+        {
+          "after": 6,
+          "divisor": 10,
+          "label": "Tenth pay"
+        }
+      ]
+    }
   }
 ]
