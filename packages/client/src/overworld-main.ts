@@ -106,6 +106,7 @@ import { markedWatchers, ownSign, WatchCalls, WatchMarks } from './watch-marks.j
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
+import { LockBreaking, type BreakingView } from './lock-breaking.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
 import { GameLockWindow, GameTownWindow, type GameLockModel, type GameTownModel } from '@orchard/ui/game';
@@ -1236,6 +1237,12 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
 const lureThrows = new LureThrows({ rows: () => network.thrownLures(), lureOf: kind => latestSnapshot.content.registry.items.get(`item:${kind}`)?.lure, nameOf: kind => liveItemLabel(latestSnapshot, kind),
   throwAt: aim => { facePredictedTowardTile({ tileX: Math.floor(aim.x / TILE_SIZE_FIXED), tileY: Math.floor(aim.y / TILE_SIZE_FIXED) }); showResult(network.throwLure(aim), null, startLocalPresentation('drop', 0)); }, sound: (sound, place, space) => worldSounds.at(sound, place, space) });
+const lockBreaking = new LockBreaking({ crack: () => network.ownLockCrack(), town: () => network.ownTownLaw(), tell: (words, tone) => { setToast(words, tone, 160); }, sound: (sound, place, space) => worldSounds.at(sound, place, space),
+  strike: lock => { facePredictedTowardTile({ tileX: Math.floor(lock.x * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED), tileY: Math.floor((lock.y - 1) * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED) }); showResult(network.strikeLock(lock.id), null, startLocalPresentation(blowAction('light', true), 0), TOWN_FAILURES); } });
+function breakingView(snapshot: OverworldView): BreakingView {
+  return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), micros: BigInt(Date.now()) * 1_000n, inHand: selectedItem(snapshot),
+    position: localMount(snapshot) !== null ? null : predicted?.position ?? null, strength: () => resolvedPlayerVitals(snapshot)?.attributes.str ?? 0 };
+}
 /** The place on the ground under the pointer, or without one a few tiles ahead. */
 function lureAim(pointer = worldPointer): { readonly x: number; readonly y: number } | null {
   if (predicted === null) return null;
@@ -7405,6 +7412,8 @@ function renderFrame(alpha = 1): void {
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
   townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
     enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
+  const breaking = breakingView(snapshot); lockBreaking.update(breaking);
+  lockBreaking.enqueue(breaking, { context, cameraX, cameraY, scale, enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
   for (const { craft, pose } of crafts) {
     const tie = `passage:${craft.passage.id}`, art = pose === null ? null : shipArtOf(craft.passage.look);
     if (pose !== null && art !== null) {
@@ -7894,12 +7903,12 @@ function renderFrame(alpha = 1): void {
   const selectedWorldTool = selectedItemSpeaksOfItsTarget(selectedContentDefinition);
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, ownClimber(), openLand, () => climbStrength(snapshot)) : null;
-  const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
+  const selectedUsePrompt = lockBreaking.prompt(breakingView(snapshot)) ?? (selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
     ?? ropePrompt
     ?? (localMount(snapshot) === null ? lureThrows.prompt(selectedItem(snapshot)) : null)
-    ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null);
+    ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null));
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -9571,6 +9580,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'treasure_map') { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(selectedUseKind)) { event.preventDefault(); return; }
     if (lureThrows.use(selectedUseKind, lureAim())) { event.preventDefault(); return; }
+    if (lockBreaking.use(breakingView(snapshot))) { event.preventDefault(); return; }
     if (isSpyglass(selectedUseDefinition)) { raiseSpyglass(); event.preventDefault(); return; }
     if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);

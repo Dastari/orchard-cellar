@@ -1,0 +1,1 @@
+- An old chest in the wild can now be broken open with a great hammer. Stand beside it and press F, once for each blow. You need Strength 12 for an iron lock, 15 for brass and 18 for steel, and every blow costs Vigour. Inside is the same as when you pick the lock, but it is loud: a camp close by will hear you.

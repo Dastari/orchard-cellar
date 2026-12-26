@@ -1842,6 +1842,9 @@ export class OverworldConnection {
   throwLure(aim: { readonly x: number; readonly y: number }): Promise<void> { return this.reducer((c) => c.reducers.throwLure({ x: aim.x, y: aim.y })); }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
+  /** The chest one strikes at, and its cracks. */
+  ownLockCrack() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownLockCrack.iter() ?? []) return row; return undefined; }
+  strikeLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.strikeLock({ lock })); }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
   easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
@@ -2227,6 +2230,7 @@ export class OverworldConnection {
       tables.ownRoomsSeen,
       tables.ownTownLaw,
       tables.ownTownLock,
+      tables.ownLockCrack,
       tables.ownSeaKnown,
       tables.shipOutfit,
       tables.seaDrift,
