@@ -4,6 +4,7 @@ import skillTreesJson from '../../../assets/content/skill-trees.json' with { typ
 import creaturesJson from '../../../assets/content/creatures.json' with { type: 'json' };
 import { HOMESTEAD_UPGRADE_DEFINITIONS } from '../homestead-upgrades.js';
 import { PLAYER_STATISTIC_DEFINITIONS } from '../player-statistics.js';
+import { TOWN_ALARM } from '../town-bell.js';
 import { SKILL_NODE_DEFINITIONS, SKILL_TRACKS } from '../skill-trees.js';
 import { MARLOW_TENT_SPACE_ID, SPACES } from '../spaces.js';
 import { WILDLIFE_DEFINITIONS, WILDLIFE_SPAWN_PLANS } from '../wildlife.js';
@@ -136,6 +137,12 @@ describe('world content definitions', () => {
     expect(parseSkillTreeDefinition(renamed).nodes[0]?.iconAsset).toBe('icon_skill_legacy_root');
   });
 
+  it('gives no space the number that the alarm of the town bell speaks in', () => {
+    const definitions = bootstrapContentDefinitions(), tent = definitions.find((definition) => definition.kind === 'space' && definition.spaceId === MARLOW_TENT_SPACE_ID)!;
+    const problems = (spaceId: number) => validateContentDefinitions(definitions.map((definition) => definition === tent ? { ...tent, spaceId } as typeof tent : definition))
+      .errors.filter(({ definitionId, path }) => definitionId === tent.id && path === 'spaceId').map(({ severity }) => severity);
+    expect([problems(MARLOW_TENT_SPACE_ID), problems(TOWN_ALARM.spaceId)]).toEqual([[], ['error']]);
+  });
   it('exposes run entrances only when the active authored space defines them', () => {
     const definitions = bootstrapContentDefinitions();
     const tent = definitions.find((definition) => definition.kind === 'space'
