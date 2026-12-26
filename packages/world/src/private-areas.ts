@@ -51,15 +51,12 @@ const rowOf = (identity: Identity, now: Trespass, seenBy: bigint): Row => ({ ide
 const factOf = (row: Row | null): Trespass | null => row === null ? null : { ...row, stage: row.stage as TrespassStage };
 const looksFor = (ctx: Context, identity: Identity): boolean => { const stage = ctx.db.town_sought.identity.find(identity)?.stage; return stage !== undefined && stage !== 'sitting'; };
 
-/** What the calendar said so many real ticks ago, however long a day of the game lasts. */
-const calendarBefore = ({ tick, calendarTick, lead }: TownTick, real: bigint): bigint => {
-  const before = lead === undefined ? calendarTick - real : calendarAt(lead, tick > real ? tick - real : 0n); return before > 0n ? before : 0n;
-};
 /** One tick: who is inside, who has gone, whose time is over. It returns everybody who is where they should not be. */
 export function tickPrivateAreas(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, closing: (one: Position, area: PrivateAreaDefinition) => void, callOff: (identity: Identity) => void): readonly Trespasser[] {
   const registry = services.registry(ctx), { tick } = env, found: Trespasser[] = [];
   if (registry.privateAreas.size === 0) return found;
-  const rule = law.trespass, grace = second(rule.closingSeconds), hour = gameHour(env.calendarTick), hourBefore = gameHour(calendarBefore(env, grace)), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
+  // So many real seconds ago: the hour of that moment, however long a day is.
+  const rule = law.trespass, grace = second(rule.closingSeconds), before = calendarAt(env.lead, tick > grace ? tick - grace : 0n), hour = gameHour(env.calendarTick), hourBefore = gameHour(before > 0n ? before : 0n), regions = hasPrivateAreas(registry, TOPSIDE_SPACE_ID) ? env.regions() : [], here = new Set<string>();
   for (const [index, one] of env.players.entries()) {
     here.add(one.identity.toHexString());
     const row = ctx.db.trespass.identity.find(one.identity), turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);

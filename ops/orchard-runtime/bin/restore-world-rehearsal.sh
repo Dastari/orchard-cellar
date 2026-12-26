@@ -96,25 +96,10 @@ if command -v ionice >/dev/null; then
     || printf 'Warning: could not lower rehearsal I/O priority.\n' >&2
 fi
 
-archive=$backup_directory/spacetime-data.tar.gz
-checksums=$backup_directory/SHA256SUMS
-[[ -f "$archive" && -f "$checksums" && -f "$backup_directory/MANIFEST" ]] || {
-  printf 'Backup archive, checksum, or manifest is missing.\n' >&2; exit 66;
-}
-if [[ "$(wc -l < "$checksums")" -ne 1 ]] \
-  || ! grep -Eq '^[0-9a-f]{64}  spacetime-data\.tar\.gz$' "$checksums"; then
-  printf 'Backup checksum manifest is not the expected single archive entry.\n' >&2; exit 65;
-fi
-
-(cd "$backup_directory" && sha256sum -c SHA256SUMS >/dev/null)
-if tar -tzf "$archive" | awk '/(^|\/)\.\.($|\/)|^\// { found=1 } END { exit !found }'; then
-  printf 'Backup archive contains an unsafe path.\n' >&2
-  exit 65
-fi
-if tar -tvzf "$archive" | awk '$1 !~ /^[d-]/ { unsafe=1 } END { exit !unsafe }'; then
-  printf 'Backup archive contains a link or special file.\n' >&2
-  exit 65
-fi
+# Today's archives are .tar.zst, earlier ones .tar.gz; both stay restorable.
+world_archive=$(dirname "$(realpath "${BASH_SOURCE[0]}")")/world-archive.sh
+archive=$("$world_archive" locate "$backup_directory")
+"$world_archive" guard "$archive"
 
 rollback_bundle_version=$(sed -n 's/^rollback_bundle_version=//p' "$backup_directory/MANIFEST")
 if [[ -n "$rollback_bundle_version" ]]; then
@@ -216,7 +201,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-tar -C "$restore_root" -xzf "$archive"
+tar -C "$restore_root" -xf "$archive"
 restored_data=$restore_root/.spacetime-data
 [[ -d "$restored_data" && "$(realpath "$restored_data")" = "$restore_root/.spacetime-data" ]] || {
   printf 'Restored archive does not contain the expected isolated data directory.\n' >&2; exit 66;

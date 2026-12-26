@@ -45,7 +45,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
     town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
-  let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, away = false, lead: CalendarLead | undefined;
+  let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
   const start = 1_790_000_000_000_000n, bag: string[] = [], found: string[] = [];
   const ctx = { db, sender: me, random: () => .37, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
@@ -69,7 +69,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
     tick += 1n; db.world_clock.held.set('0', { id: 0, authorityTick: tick });
     const players = (away ? [] : [...db.player_position.held.values()]) as never, watch = watchTick(ctx, registry, tick, players, () => place);
     watch.settleCovers();
-    owned = tickTownLaw(ctx, services, { tick, calendarTick: hour, ...(lead === undefined ? {} : { lead }), players, watch, ground: space => furnished && space === SMITHY ? roomPlanCollisionForSpace(registry, SMITHY) : open, regions: () => regions, up: one => levelOf(one, open), write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
+    owned = tickTownLaw(ctx, services, { tick, calendarTick: lead === null ? hour : calendarAt(lead, tick), lead: lead ?? hour - tick, players, watch, ground: space => furnished && space === SMITHY ? roomPlanCollisionForSpace(registry, SMITHY) : open, regions: () => regions, up: one => levelOf(one, open), write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
   } };
   const said = () => [...db.world_speech.held.values()].map(({ body }) => body as string), hears = (word: keyof typeof law.words) => said().some(line => law.words[word].includes(line));
   const ask = () => askForGood(ctx, services, GOBLET), take = () => takeGood(ctx, services, GOBLET);
@@ -81,7 +81,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, pace: (runs: CalendarLead) => { lead = runs; hour = calendarAt(runs, tick); }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -437,9 +437,19 @@ describe('where one should not be', () => {
     expect(it.inside()).toMatchObject({ stage: 'closing', asked: 0 }); expect(it.hears('closing')).toBe(true); expect(it.sought()).toBeUndefined();
     it.clock(NIGHT); it.step(seconds(rule.closingSeconds)); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
   });
-  it('gives a minute of the real clock, also when a day of the game lasts longer', () => {
-    // Two real minutes after closing on a day of 200 minutes. Counted in the time of the game it would still be before closing.
-    const it = watched(at(21)); it.pace([{ atTick: 0n, calendarTick: at(21) + 322n, dayMinutes: 200 }]); it.step(20); expect(it.inside()?.['stage']).not.toBe('closing'); expect(it.inside()).toBeDefined();
+  it('gives everybody the same real minute when it closes, however long a day is and whenever its length changes', () => {
+    const pace = (atTick: bigint, calendarTick: bigint, dayMinutes: number) => ({ atTick, calendarTick, dayMinutes }), closes = at(21), grace = BigInt(seconds(rule.closingSeconds)), SHUTS = 3_000n;
+    /** Somebody who goes behind the closed door so many ticks after it closed, by a calendar that gets there at the tick 3000. */
+    const comesIn = (late: bigint, lead: CalendarLead) => {
+      const it = watched(at(20)); it.pace(lead); it.stand({ spaceId: STREET, x: tiles(187.5), y: tiles(427.5) }); expect(calendarAt(lead, SHUTS)).toBe(closes); expect(calendarAt(lead, SHUTS - 1n)).toBeLessThan(closes);
+      it.step(Number(SHUTS + late - it.now())); it.stand({ spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6) }); it.step(10); return it.inside()?.['stage'];
+    };
+    const steady = (minutes: number) => [pace(SHUTS, closes, minutes)], slower = SHUTS + 400n, along = (lead: CalendarLead) => calendarAt(lead, slower);
+    const leads: Record<string, CalendarLead> = {
+      '46 minutes, as it always was': closes - SHUTS, '46 minutes, written down': steady(46), '200 minutes': steady(200),
+      'slower since it closed': [pace(0n, closes - SHUTS, 46), pace(slower, along(closes - SHUTS), 200)], 'quicker since it closed': [...steady(200), pace(slower, along(steady(200)), 46)],
+    };
+    for (const [name, lead] of Object.entries(leads)) { expect(comesIn(grace - 40n, lead), name).toBe('closing'); expect(comesIn(grace + 40n, lead), name).not.toBe('closing'); }
   });
   it('gives time to go to whoever was served at night, when the keeper lies down again', () => {
     const it = watched(), areas = it.services.areas as { justServed?: (ctx: unknown, identity: unknown, area: string) => boolean };

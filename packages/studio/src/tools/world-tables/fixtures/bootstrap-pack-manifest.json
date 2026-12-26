@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "7ce78ca4",
-  "definitionCount": 5505,
+  "contentHash": "b70c5790",
+  "definitionCount": 5506,
   "kindCounts": {
     "item": 1572,
     "recipe": 1140,
@@ -42,6 +42,6 @@
     "guild": 1,
     "weapon_kind": 22,
     "town_law": 1,
-    "private_area": 31
+    "private_area": 32
   }
 }
