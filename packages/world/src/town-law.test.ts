@@ -3,7 +3,7 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
+import { paperPresent, realDay, authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { LOOKS_ROUND, wake } from './sleep.js';
@@ -91,7 +91,8 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const noise = (kind: NoiseKind, spaceId = SMITHY, x = 15, y = 24) => makeNoise(db as never, me as never, { spaceId, x: tiles(x + .5), y: tiles(y + .5) }, kind, tick);
   /** A pebble that lands here, thrown from the other end of the room. */
   const pebble = (turn: 1 | 2 | 3, x = 13, y = 26) => makeLureNoise(db as never, { maker: me as never, spaceId: SMITHY, x: tiles(x + .5), y: tiles(y + .5), reach: tiles(6), fromX: tiles(x + .5), fromY: tiles(y - 9.5) }, turn, tick);
-  return { darken: () => { night = true; }, noise, pebble, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean, seconds = 0) => { away = gone; offlineMicros += BigInt(seconds) * 1_000_000n; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  const micros = () => start + tick * 50_000n + offlineMicros;
+  return { micros, darken: () => { night = true; }, noise, pebble, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean, seconds = 0) => { away = gone; offlineMicros += BigInt(seconds) * 1_000_000n; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 const until = (it: ReturnType<typeof town>, done: () => boolean, most = 1_600) => { for (let n = 0; n < most && !done(); n += 5) it.step(5); return done(); };
@@ -607,6 +608,38 @@ describe('the one who buys at night', () => {
     clearGood(it.ctx, { ...it.services, give }, id);
     expect(give).toHaveBeenCalledWith(it.ctx, 'drawing_rare', expect.stringMatching(/^recipe:/u));
     expect(100_000n - it.purseNow()).toBeGreaterThan(BigInt(honestWorth(registry, 'item:drawing_rare')));
+  });
+  it('can put back, sell or clear a paper carried across midnight on a day without that paper', () => {
+    const id = 'paper_forge_rare', day = 86_400_000_000n, minute = 60_000_000n;
+    for (const action of ['return', 'sell', 'clear']) {
+      const it = town({ calendarTick: MIDNIGHT });
+      it.stand({ spaceId: SMITHY, x: tiles(322 / 16), y: tiles(238 / 16) });
+      it.minutes(1440);
+      expect(paperPresent(id, realDay(it.micros()))).toBe(true);
+      it.minutes(Number((day - it.micros() % day) / minute) - 1); it.step();
+      askForGood(it.ctx, it.services, id); it.step(10);
+      takeGood(it.ctx, it.services, id); it.step(80);
+      const taken = () => it.db.town_taken.held.get('me:' + id);
+      expect(taken()).toMatchObject({ day: realDay(it.micros()), carried: true });
+      it.minutes(2); it.step();
+      expect(paperPresent(id, realDay(it.micros()))).toBe(false);
+      if (action === 'return') {
+        putGoodBack(it.ctx, it.services, id);
+        expect(taken()).toBeUndefined();
+        expect(() => askForGood(it.ctx, it.services, id)).toThrow('town_no_such_thing');
+        continue;
+      }
+      it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down');
+      it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false });
+      if (action === 'sell') {
+        sellGood(it.ctx, it.services, id);
+        expect(it.purseNow()).toBeGreaterThan(100_000n);
+      } else {
+        clearGood(it.ctx, it.services, id);
+        expect(it.bag).toEqual(['drawing_rare']);
+      }
+      expect(taken()).toMatchObject({ carried: false });
+    }
   });
   it('makes one thing a day honest, which then lies in the bag', () => {
     const it = there(MIDNIGHT); clearGood(it.ctx, it.services, GOBLET);
