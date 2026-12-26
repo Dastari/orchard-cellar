@@ -109,6 +109,33 @@ it('fades from the current level when leaving during the opening ramp', async ()
   deck.dispose();
 });
 
+it('re-primes a late downbeat while muted and still detects later network misses', async () => {
+  const { options, clock, gain } = setup('s101', 'camp.mp3');
+  load.mockImplementationOnce(async () => {
+    decks[0]!.play.mockImplementationOnce(() => { clock.currentTime = 1.25; decks[0]!.missed = 1; });
+  }).mockImplementationOnce(async () => {
+    expect(gain.linearRampToValueAtTime).not.toHaveBeenCalled();
+    decks[0]!.missed = 0;
+  });
+  const deck = await SoundplanPlayback.start(options);
+  assert(deck);
+  expect(decks[0]!.play).toHaveBeenLastCalledWith(expect.objectContaining({ at: 1.75, from: 0 }));
+  expect(gain.linearRampToValueAtTime).toHaveBeenCalledOnce();
+  decks[0]!.missed = 1;
+  await vi.advanceTimersByTimeAsync(210);
+  expect(options.failed).toHaveBeenCalledOnce();
+  deck.dispose();
+});
+
+it('gives a twice-late start back to the file player without opening the fader', async () => {
+  const { options, gain } = setup('s101', 'camp.mp3');
+  load.mockImplementation(async () => { decks[0]!.missed = 1; });
+  await expect(SoundplanPlayback.start(options)).rejects.toThrow('Late performance start');
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(gain.linearRampToValueAtTime).not.toHaveBeenCalled();
+  expect(decks[0]!.dispose).toHaveBeenCalledOnce();
+});
+
 it('does not start a late phrase after the deadline hands playback to the MP3', async () => {
   const { options } = setup('s101', 'camp.mp3');
   const deadline = new AbortController();

@@ -84,15 +84,24 @@ export class SoundplanPlayback implements MusicPlayback {
       // The shortest opening is 5.45s. Start after just one phrase on a
       // cold connection. Resumes can land near a join, so prime both sides.
       const ahead = from === 0 ? 5 : 8;
-      await Promise.race([cancelled, deck.current.load(score, { ahead, from })]);
-      ready.throwIfAborted();
       // Camp queues five layers and ten minutes of automation in play().
-      // Leave time to wire them on a busy phone before its first downbeat.
-      const at = context.currentTime + (id === 's101' ? 0.15 : 0.04);
+      // If wiring the graph ran past the downbeat, keep this deck muted and
+      // retry once from the cached phrases, still under the original deadline.
+      let lead = id === 's101' ? 0.15 : 0.04;
+      let at: number;
+      for (let attempt = 0; ; attempt++) {
+        await Promise.race([cancelled, deck.current.load(score, { ahead, from })]);
+        ready.throwIfAborted();
+        const now = context.currentTime;
+        at = now + lead;
+        deck.play(deck.current, at, from);
+        if (!deck.current.missed) break;
+        if (attempt > 0) throw Error('Late performance start');
+        lead = Math.max(0.3, 2 * (context.currentTime - now));
+      }
       deck.output.gain.setValueAtTime(0, at);
       const gain = 10 ** (((entry.integratedLufs ?? lufs) - lufs) / 20);
       deck.output.gain.linearRampToValueAtTime(gain, at + Math.max(0.005, options.fade));
-      deck.play(deck.current, at, from);
       deck.timer = setInterval(() => deck?.tick(), 200);
       return deck;
     } catch (error) {
