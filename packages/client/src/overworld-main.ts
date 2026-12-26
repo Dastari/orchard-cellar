@@ -228,6 +228,7 @@ import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { DayLengthLook } from './day-length-look.js';
 import { dayMinutesOf, steadyCalendarAt } from '@orchard/sim/calendar-pace';
+import { questGoalWords } from './quest-hours.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -2483,7 +2484,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
         return `${component.current}/${component.target} ${name}`;
       }).join(', ');
       return {
-        label: objective.label,
+        label: progress.complete ? objective.label : questGoalWords(objective.label, cropCalendarOffsetForSnapshot(snapshot), snapshot.clock?.authorityTick ?? 0n),
         complete: progress.complete,
         ...(progressLabel.length === 0 ? {} : { progress: progressLabel }),
       };

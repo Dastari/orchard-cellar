@@ -1,4 +1,4 @@
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime, DAYS_PER_SEASON } from './time.js';
 
 /**
  * How fast the calendar runs beside the real clock. A day always has the same number of calendar ticks; a longer day is a
@@ -58,6 +58,12 @@ export const aboutRealTime = (minutes: number): string => {
 };
 /** What the calendar itself says at a moment of that other one. */
 export const calendarAtSteady = (lead: CalendarLead, steadyTick: bigint): bigint => calendarAt(lead, steadyTick - leadBefore(lead));
+
+/** Real ticks until a clock of the game next shows this hour. */
+export function realTicksUntilHour(lead: CalendarLead, tick: bigint, hour: number): bigint {
+  const now = calendarAt(lead, tick), at = BigInt(Math.ceil(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY)), wait = ((at - now) % DAY + DAY) % DAY;
+  return tickAtCalendar(lead, now + (wait === 0n ? DAY : wait)) - tick;
+}
 
 /** Steps the calendar took by itself between two moments. A clock that somebody turned counts for nothing: whoever lives by
  * the calendar neither grows hungry nor earns by that. */

@@ -3,6 +3,7 @@ import {
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
+import { DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import { readIce, writeIce } from '@orchard/sim/spell-ice';
 import { sameAccount } from './account-characters.js';
@@ -312,7 +313,7 @@ const moon: SpellBehaviour = {
   refuse(moment) {
     if (!moment.s.moonIsUp(moment.ctx)) return 'The moon is not up. Cast it by night';
     if (field(moment).length === 0) return 'No crops of yours grow here';
-    return moment.onceASeason('harvest_moon', false) ? null : 'Your Harvest Moon shines once a season';
+    return moment.onceASeason('harvest_moon', false) ? null : `Your Harvest Moon shines once a ${dayMinutesOf(moment.s.cropCalendarOffset(moment.ctx)) > DAY_MINUTES ? 'night' : 'season'}`;
   },
   release: moment => ({ flightTicks: 1, stayTicks: 160, cells: Math.min(65535, field(moment).length) }),
   tick(moment) {
