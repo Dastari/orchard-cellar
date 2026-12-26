@@ -1,6 +1,6 @@
 import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
-import { CELL_DOOR, easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
+import { CELL_DOOR, easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLawOf, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
 import { makeNoiseOf } from './noises.js';
 import { knowCrime } from './known-crimes.js';
 import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, sentenceOver, takenId, tickOf, type TownServices } from './town-law.js';
@@ -15,7 +15,7 @@ export const town_lock = table({ name: 'town_lock' }, {
   pin: t.u8(), /** How worn the pick is, up to `PICK_WORN_OUT`. */ slips: t.u8(), /** Counts all slips at this lock, so that the band moves each time. */ tries: t.u8(), seed: t.u32(), sinceTick: t.u64(),
   /** The lock this player has oiled, and until when. */ oiled: t.string().default(''), oiledTick: t.u64().default(0n),
 });
-export const ownTownLockRow = t.row('TownLockView', { lock: t.string(), pin: t.u8(), slips: t.u8(), tries: t.u8(), seed: t.u32(), sinceTick: t.u64(), oiled: t.string(), oiledTick: t.u64() });
+export const ownTownLockRow = t.row('TownLockView', { lock: t.string(), completed: t.u8(), slips: t.u8(), tries: t.u8(), riseMs: t.u16(), bandFrom: t.u16(), bandTo: t.u16(), oiled: t.string(), oiledTick: t.u64() });
 type Identity = Context['sender'];
 type Work = NonNullable<ReturnType<Context['db']['town_lock']['identity']['find']>>;
 const PATIENCE_SECONDS = 90;
@@ -104,9 +104,17 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
   // Somebody who still has yesterday's thing from here under the coat does not get a second one.
   for (const good of lockedGoods(law, id)) if (room > 0 && ctx.db.town_taken.id.find(takenId(identity, good.id)) === null) { putUnderCoat(ctx, identity, good.id, good.item); room -= 1; }
 }
-export function ownTownLockRows(ctx: Context) {
+
+// The display follows the same content as setPin. Only read it while a lock is in hand.
+export function ownTownLockRows(ctx: Context, services: Pick<TownServices, 'registry'>) {
   const work = ctx.db.town_lock.identity.find(ctx.sender);
   if (work === null) return [];
-  const { lock, pin, slips, tries, seed, sinceTick, oiled, oiledTick } = work;
-  return [{ lock, pin, slips, tries, seed, sinceTick, oiled, oiledTick }];
+  const { lock, slips, tries, oiled, oiledTick } = work;
+  const hand = lock === '' ? null : ctx.db.town_hand.identity.find(ctx.sender);
+  const active = hand !== null && hand.good === lock && (hand.stage === 'picking' || hand.stage === 'easing');
+  const law = active ? townLawOf(services.registry(ctx)) : null;
+  const target = law && townLock(law, lock);
+  if (!law || !target) return [{ lock: '', completed: 0, slips, tries, riseMs: 0, bandFrom: 0, bandTo: 0, oiled, oiledTick }];
+  const band = lockPin(law, target.lock, work.seed, work.pin, tries);
+  return [{ lock, completed: work.pin, slips, tries, riseMs: band.riseMs, bandFrom: band.from, bandTo: band.to, oiled, oiledTick }];
 }

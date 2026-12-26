@@ -1,0 +1,1 @@
+- When you pick a lock, the world supplies the light band for each turn. The timing, sounds and wear on your picks stay the same.

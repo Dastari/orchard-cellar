@@ -3479,11 +3479,12 @@ export type TownLock = __Infer<typeof TownLock>;
 
 export const TownLockView = __t.object("TownLockView", {
   lock: __t.string(),
-  pin: __t.u8(),
+  completed: __t.u8(),
   slips: __t.u8(),
   tries: __t.u8(),
-  seed: __t.u32(),
-  sinceTick: __t.u64(),
+  riseMs: __t.u16(),
+  bandFrom: __t.u16(),
+  bandTo: __t.u16(),
   oiled: __t.string(),
   oiledTick: __t.u64(),
 });
