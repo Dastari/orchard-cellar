@@ -1,3 +1,4 @@
+import { isLoan } from './island-camp.js';
 import { BOOTSTRAP_WORLD_POLICY_BALANCE } from './world-policy-balance.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
@@ -73,8 +74,9 @@ export function placeableKinds(registry: Pick<ContentRegistry, 'objects'>): read
  * Invalid or unavailable content stays solid rather than opening a passage. */
 export function runtimePlaceableBlocksMovement(
   registry: Pick<ContentRegistry, 'objects'>,
-  reference: PlaceableContentReference & { readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string },
+  reference: PlaceableContentReference & { readonly id?: bigint | string; readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string },
 ): boolean {
+  if (typeof reference.id === 'bigint' && isLoan(reference.id)) return false;
   const definition = placeableObjectDefinition(registry, reference);
   if (definition === null) return true;
   const collision = definition.components.collision;

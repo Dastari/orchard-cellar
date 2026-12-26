@@ -30,6 +30,7 @@ export interface LandActionQuery {
   readonly land: LandKind;
   readonly role: LandRole;
   readonly action: LandAction;
+  readonly outsideIsland?: boolean;
   /** Admin space flag (`space_admin_flag.buildAllowed`). When false, modification is refused. */
   readonly buildAllowed?: boolean | undefined;
   /** True when the tile lies inside the player's own camp (prepared for Step 3 / 6 / 7). */
@@ -346,8 +347,8 @@ export function checkLandAction(source: LandRulesSource, query: LandActionQuery)
 
   if (buildAllowed === false) return deny(rules, 'space_build_disabled');
 
-  // Prepared switches for later steps (all false in today's committed tables).
-  if (action === 'place' && land === 'open_island' && !inCamp && rules.switches.islandPlacementCampOnly) {
+
+  if (action === 'place' && (land === 'village' || land === 'open_island' && !inCamp) && !query.outsideIsland && rules.switches.islandPlacementCampOnly) {
     return deny(rules, 'island_placement_camp_only');
   }
   if ((action === 'till' || action === 'plant') && land === 'open_island'
@@ -397,6 +398,7 @@ export function checkSpaceLandAction(
     land: classifyLandKind(input.generator === undefined && !input.home && onLand(source, input.spaceId) ? { ...input, generator: 'land' } : input),
     role: input.role === 'visitor' ? 'visitor' : landRoleFromHomestead(input.role),
     action: input.action,
+    outsideIsland: input.spaceId !== TOPSIDE_SPACE_ID,
     buildAllowed: input.buildAllowed,
     inCamp: input.inCamp,
     inRentedBed: input.inRentedBed,

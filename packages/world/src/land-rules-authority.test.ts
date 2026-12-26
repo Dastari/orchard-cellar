@@ -21,7 +21,7 @@ function registryWithLandRules(
   edit: (rules: sim.LandRulesContentDefinition) => sim.LandRulesContentDefinition,
 ): sim.ContentRegistry {
   const rows = sim.bootstrapContentRows().map((row) => (
-    row.id === 'land_rules:friends'
+    row.id === 'land_rules:open'
       ? { ...row, json: edit((typeof row.json === 'string' ? JSON.parse(row.json) : row.json) as sim.LandRulesContentDefinition) }
       : row
   ));
@@ -64,6 +64,7 @@ function buildWorldAuthority(options: {
 
   const deps: Record<string, unknown> = {
     ...sim,
+    campSoilAllowed: () => true,
     SenderError: Error,
     contentRegistry: () => registry,
     accountOf: (id: unknown) => id,
@@ -226,6 +227,7 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
 
   const deps: Record<string, unknown> = {
     ...sim,
+    campSoilAllowed: () => true,
     ...playerCellDependencies,
     SenderError: Error,
     createBehaviourEffectWriter,
@@ -336,7 +338,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
   const roles: readonly (sim.HomesteadEffectiveRole | null)[] = ['owner', 'builder', 'worker', 'guest', null];
   const spaces = [sim.TOPSIDE_SPACE_ID, FARM_SPACE, HOUSE_SPACE, CELLAR_SPACE, CAVE_SPACE, INTERIOR_SPACE] as const;
 
-  it('refuses spawnObject in the exact legacy cases with zero writes even when consumeSelected precedes it', () => {
+  it('refuses spawnObject outside farms under the open rules with zero writes even when consumeSelected precedes it', () => {
     const registry = sim.bootstrapContentRegistry();
     const placeableObject = [...registry.objects.values()].find((obj) => (
       obj.retired !== true
@@ -350,7 +352,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
       for (const spaceId of spaces) {
         const isFarmSpace = spaceId === FARM_SPACE || spaceId === HOUSE_SPACE || spaceId === CELLAR_SPACE;
         const expectedError = spaceId === sim.TOPSIDE_SPACE_ID
-          ? null
+          ? 'island_placement_camp_only'
           : !isFarmSpace
             ? 'homestead_owner_required'
             : role === 'owner' || role === 'builder'

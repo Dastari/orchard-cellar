@@ -250,6 +250,13 @@ export const BookbindingJob = __t.object("BookbindingJob", {
 });
 export type BookbindingJob = __Infer<typeof BookbindingJob>;
 
+export const BorrowedStation = __t.object("BorrowedStation", {
+  placeableId: __t.u64(),
+  identity: __t.identity(),
+  touched: __t.u64(),
+});
+export type BorrowedStation = __Infer<typeof BorrowedStation>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -1105,6 +1112,14 @@ export const InventorySlot = __t.object("InventorySlot", {
   lit: __t.bool(),
 });
 export type InventorySlot = __Infer<typeof InventorySlot>;
+
+export const IslandCamp = __t.object("IslandCamp", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+});
+export type IslandCamp = __Infer<typeof IslandCamp>;
 
 export const KnownCrime = __t.object("KnownCrime", {
   id: __t.u64(),

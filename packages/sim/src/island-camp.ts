@@ -1,0 +1,57 @@
+import type { FarmGround } from './farm-land-chunks.js';
+import type { IslandTile } from './farm-land-plots.js';
+import { farmLandRule } from './farm-land-rules.js';
+
+/** Fixed loans, not inventory items. Never reuse a pitch's numbers, even at the same spot:
+ * a late interaction or a timer from the previous visit cannot reach the new station. */
+const CAMP_BASE = 10_000_000_000n;
+const PUBLIC_BASE = 9_000_000_000n;
+export const CAMP_OFFLINE_MICROS = 24n * 60n * 60n * 1_000_000n;
+export const CAMP_PIECES = [
+  ['camp_bedroll', 0, 0], ['campfire', -2, 0], ['chest', 2, 0],
+  ['workbench', -2, -2], ['furnace', 2, -2],
+] as const;
+export const CAMP_BEDS = [-1, 0, 1] as const;
+export const campPieceId = (pitch: bigint, index: number): bigint => CAMP_BASE + pitch * 8n + BigInt(index);
+export const isCampPiece = (id: bigint): boolean => id >= CAMP_BASE && id < 1_000_000_000_000n;
+export const isPublicTool = (id: bigint): boolean => id >= PUBLIC_BASE && id < PUBLIC_BASE + 1_000n;
+export const publicToolId = (slot: number): bigint => PUBLIC_BASE + BigInt(slot);
+export const isLoan = (id: bigint): boolean => isCampPiece(id) || isPublicTool(id);
+
+export const inPitch = (centre: IslandTile, x: number, y: number): boolean =>
+  Math.abs(x - centre.tileX) <= 2 && Math.abs(y - centre.tileY) <= 2;
+export const campBed = (centre: IslandTile, x: number, y: number): boolean =>
+  Math.abs(x - centre.tileX) <= 1 && y === centre.tileY + 2;
+
+/** The whole square, including the empty tiles between the pieces, must be clear. */
+export function clearPitch(centre: IslandTile, ground: FarmGround, reserved: (x: number, y: number) => boolean): boolean {
+  const { tileX, tileY } = centre;
+  const level = ground.level(tileX, tileY);
+  if (ground.stairs.some(s => inPitch(centre, s.lowerTileX, s.lowerTileY) || inPitch(centre, s.upperTileX, s.upperTileY))
+    || ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return false;
+  for (let x = tileX - 2; x <= tileX + 2; x++) for (let y = tileY - 2; y <= tileY + 2; y++) {
+    const rule = farmLandRule(ground.kind(x, y));
+    if (!rule?.build || !rule.inPlot || !rule.walk || ground.level(x, y) !== level || ground.fixed?.(x, y)
+      || ground.tree(x, y) !== null || ground.things?.(x, y).length || reserved(x, y)) return false;
+  }
+  return true;
+}
+
+/** Stable numbers, independent of the order of the list. Stands are outside the named
+ * doors so opening hours and permission to enter a house do not gate the first tools. */
+export const PUBLIC_TOOLS = [
+  [1, 'willow_carpenter', 'workbench'], [2, 'willow_carpenter', 'sawbench'],
+  [3, 'willow_carpenter', 'joiners_bench'], [4, 'willow_carpenter', 'treadle_lathe'],
+  [5, 'willow_carpenter', 'steam_box'], [6, 'willow_bakery', 'bread_oven'],
+  [7, 'willow_bakery', 'quern'], [8, 'willow_bakery', 'mixing_tub'],
+  [9, 'willow_smith', 'anvil'], [10, 'willow_smith', 'furnace'],
+  [11, 'willow_smith', 'forge_hearth'], [12, 'willow_smith', 'quench_trough'],
+  [13, 'willow_smith', 'crucible'], [14, 'willow_smith', 'ore_mortar'],
+  [15, 'willow_smith', 'sieve'], [16, 'willow_furnisher', 'tailors_table'],
+  [17, 'willow_furnisher', 'spinning_wheel'], [18, 'willow_furnisher', 'hand_loom'],
+  [19, 'willow_rope_walk', 'furniture_ropewalk_wheel'], [20, 'willow_barn', 'fleshing_beam'],
+  [21, 'willow_barn', 'tanning_vat'], [22, 'willow_barn', 'saddlers_bench'],
+  [23, 'willow_guild', 'bookbinders_bench'], [24, 'willow_guild', 'jewellers_bench'],
+  [25, 'willow_inn', 'cauldron'], [26, 'bob_farmhouse', 'fruit_press'],
+  [27, 'marlow_tent', 'fermentation_cask'],
+] as const;

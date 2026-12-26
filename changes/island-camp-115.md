@@ -1,0 +1,1 @@
+Type /camp on clear ground for a bedroll, fire, chest, workbench, furnace and three garden beds. Type /pack to bring your things home. Borrow the tools outside the village workshops until you have a farm of your own.

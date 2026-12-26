@@ -1,3 +1,8 @@
+import { isCampPiece, isLoan, runtimeLandRules } from '@orchard/sim';
+import {
+  borrowed_station, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
+  mayWorkHere, requireLoanAccess, reserveBatch, type CampServices,
+} from './island-camp.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
 import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
@@ -4068,7 +4073,7 @@ const spacetimedb = schema({
   mail_shut_out,
   fish_record,
   heaviest_fish,
-  player_rest,
+  player_rest, island_camp, borrowed_station,
   treasure_spot,
   stats_migration,
   player_statistic,
@@ -6151,7 +6156,7 @@ function validateFruitSeedPlacement(
 ): void {
   requireWorldModificationAuthorized(ctx, position);
   if (ctx.db.world_resource.id.find(plantedFruitTreeId(position.spaceId, tileX, tileY)) !== null
-    || (position.spaceId === TOPSIDE_SPACE_ID && farmPlotAt(ctx, tileX, tileY))) {
+    || (position.spaceId === TOPSIDE_SPACE_ID && (farmPlotAt(ctx, tileX, tileY) || campSoil(ctx, tileX, tileY)))) {
     throw new SenderError('tile_blocked');
   }
   requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'build');
@@ -6180,7 +6185,8 @@ function mutableFarmTileAuthorized(
   });
   if (!decision.allowed) return false;
   if (position.spaceId === TOPSIDE_SPACE_ID) {
-    return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
+    return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY)
+      && (action === 'light_fire' || campSoilAllowed(ctx, tileX, tileY));
   }
   // On a land one digs for finds, but lays no beds in the wild.
   if (home === null) return action === 'dig' && openGround(ctx, position.spaceId);
@@ -8066,6 +8072,7 @@ function loadOpenMenuInventory(
     }
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const capacity = placeable === null ? 0 : genericPlaceableCapacity(ctx, placeable);
+    if (placeable !== null) requireLoanAccess(ctx, placeable);
     if (placeable !== null && position !== null && placeable.spaceId === position.spaceId
       && chestWithinReach(position.x, position.y, placeable) && capacity > 0) {
       const restrictions = placeableFrameRestrictions(contentRegistry(ctx), placeable);
@@ -8227,6 +8234,7 @@ function writeOpenMenuInventory(
       const position = ctx.db.player_position.identity.find(ctx.sender);
       if (position === null) throw new SenderError('player_not_ready');
       requireWorldModificationAuthorized(ctx, position);
+      reserveBatch(ctx, menu.placeable.placeable, after.slots.every(stack => stack == null));
       applyPlaceableContainerWrites(ctx.db, menu.placeable.placeable.id, writes);
     }
     if (cookingInputChanged) {
@@ -11831,7 +11839,7 @@ function invalidateChestMigrationVerification(ctx: WorldReducerContext): void {
 }
 
 function syncGenericChestLegacyMirror(ctx: WorldReducerContext, placeable: WorldPlaceableRow): void {
-  if (!genericChest(ctx, placeable) || !chestMigrationDualWriteEnabled(ctx)) return;
+  if (isCampPiece(placeable.id) || !genericChest(ctx, placeable) || !chestMigrationDualWriteEnabled(ctx)) return;
   let mapping = ctx.db.chest_migration_mapping.placeableId.find(placeable.id);
   if (mapping === null) {
     const chest = ctx.db.world_chest.insert({
@@ -13507,6 +13515,7 @@ function worldBehaviourEffectWriter(
     if (!actorIsSender) return;
     if (target?.kind === 'world_item') return;
     const position = actorPosition();
+    if (target?.kind === 'placeable') requireLoanAccess(ctx, targetPlaceable());
     if (everybodys) requireWorldModificationReady(ctx, position);
     else if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
       requireWorldModificationAuthorized(ctx, position, visitorGate);
@@ -13629,6 +13638,7 @@ function worldBehaviourEffectWriter(
       else if (target?.kind === 'chest') targetChest();
       else {
         const placeable = targetPlaceable();
+        requireLoanAccess(ctx, placeable);
         if (placeableFrameDefinition(contentRegistry(ctx), placeable)?.id !== effect.openFrame) {
           throw new SenderError('behaviour_frame_unavailable');
         }
@@ -13739,7 +13749,8 @@ function worldBehaviourEffectWriter(
         home: buildHome,
         isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
         role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
-        action: 'place',
+        // A boat launches on water. It is not a station.
+        action: position.spaceId === TOPSIDE_SPACE_ID ? 'use' : 'place',
       });
       if (!placeDecision.allowed) {
         throw new SenderError(placeDecision.code);
@@ -15756,7 +15767,7 @@ function settleStandingCamps(ctx: WorldReducerContext): void {
 }
 
 function isAuthoredLandmarkPlaceable(ctx: Pick<WorldReducerContext, 'db'>, id: bigint): boolean {
-  if (isCampThingId(id)) return true;
+  if (isCampThingId(id) || isLoan(id)) return true;
   const row = ctx.db.world_placeable.id.find(id);
   return row !== null && runtimeLandmarkPlaceablePlans(contentRegistry(ctx)).some((plan) => (
     plan.runtimeId === id && row.definitionId === plan.objectDefinitionId
@@ -22432,7 +22443,7 @@ function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistr
   const playerTileY = Math.floor(position.y / TILE_SIZE_FIXED);
   const stationInReach = [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => {
     if (row.carriedBy !== undefined
-      || runtimePlaceableDefinition(registry, row)?.station !== recipe.station) return false;
+      || runtimePlaceableDefinition(registry, row)?.station !== recipe.station || !mayWorkHere(ctx, row)) return false;
     return recipe.station === 'campfire'
       ? campfireWithinReach(position.x, position.y, row)
       : craftingStationWithinReach(
@@ -22454,7 +22465,7 @@ function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry
   if (position === null) return false;
   const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
   return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined
-    && runtimePlaceableDefinition(registry, row)?.station === station && craftingStationWithinReach(player, row, reachTiles));
+    && runtimePlaceableDefinition(registry, row)?.station === station && mayWorkHere(ctx, row) && craftingStationWithinReach(player, row, reachTiles));
 }
 
 /** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
@@ -23241,6 +23252,54 @@ function placeCarriedChest(
 
 /** How far away the place may be that a player points at with a deed. A plot is five tiles wide, so this is a little further than for a chest. */
 const FARM_DEED_REACH = 8 * TILE_SIZE_FIXED;
+const campServices: CampServices = {
+  words: ctx => questServices.words(ctx),
+  registry: contentRegistry,
+  ground: ctx => publishedFarmSource(ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID)), chunkAuthoritySource(ctx).readBlob),
+  regions: publishedMapRegions,
+  reserved: (ctx, x, y) => activeWildlifeFeedReservedAt(ctx, x, y) || farmPlotAt(ctx, x, y),
+  soilId: worldSoilId,
+  returnBed(ctx, identity, id) {
+    const soil = ctx.db.world_soil.id.find(id), crop = ctx.db.world_crop.id.find(id);
+    if (crop) {
+      const definition = cropDefinitionForHomestead(ctx, TOPSIDE_SPACE_ID, crop.cropKind);
+      if (!soil || !definition) throw new SenderError('unknown_crop_kind');
+      const growth = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick,
+        ctx.db.world_clock.id.find(0)!.authorityTick, soil.watered, cropAutomaticallyWatered(ctx, TOPSIDE_SPACE_ID, crop.tileX, crop.tileY),
+        cropCalendarOffset(ctx), winterCover(false, crop));
+      stashOverflow(ctx, identity, { itemKind: definition.seedItemKind, quantity: 1 });
+      if (growth.mature) stashOverflow(ctx, identity, { itemKind: definition.harvestItemKind, quantity: definition.harvestQuantity });
+      ctx.db.world_crop.id.delete(id);
+    }
+    ctx.db.world_soil.id.delete(id);
+  },
+  returnGoods(ctx, identity, place, remove) {
+    const row = settleProcessorPlaceable(ctx, place);
+    for (const cell of loadPlaceableCells(ctx, row)) stashOverflow(ctx, identity, {
+      itemKind: cell.itemKind, quantity: cell.quantity, durability: cell.durability, lit: cell.lit, ...contentsOf(cell),
+    });
+    for (const session of [...ctx.db.active_placeable.by_placeable.filter(row.id)]) ctx.db.active_placeable.identity.delete(session.identity);
+    for (const timer of [...ctx.db.entity_timer.by_entity.filter(row.id)]) ctx.db.entity_timer.scheduledId.delete(timer.scheduledId);
+    deletePlaceableCells(ctx.db, row.id);
+    ctx.db.station_fire.placeableId.delete(row.id);
+    ctx.db.object_lifecycle_state.placeableId.delete(row.id);
+    if (remove) ctx.db.world_placeable.id.delete(row.id);
+    else ctx.db.world_placeable.id.update({ ...row, smeltStartTick: undefined, cookStartTick: undefined, cookStartedBy: undefined,
+      cookInputKind: undefined, processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined });
+  },
+};
+
+export const changeIslandCamp = spacetimedb.reducer({ pack: t.bool() }, (ctx, { pack }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
+  requireWorldModificationAuthorized(ctx, position);
+  if (mountedNpcFor(ctx, ctx.sender) !== null || handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  changeCamp(ctx, campServices, pack);
+  drainPlayerOverflowSafely(ctx, ctx.sender);
+});
+
 /** The farm that would lie round this tile, worked out by the world itself from the published map. Whatever the player's own picture said does not count. */
 function planFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): FarmPlan & { readonly plot: FarmPlotPlace; readonly door: FarmDoor } {
   if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, FARM_DEED_REACH)) throw new SenderError('homestead_site_out_of_range');
@@ -23249,6 +23308,9 @@ function planFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tileX
   if (ground === null) throw new SenderError('homestead_site_unavailable');
   const plan = planFarm(ground, plot, [...ground.places, ...farmKeepsOff(contentRegistry(ctx), ctx.db.space_portal.iter())], [...ctx.db.homestead.iter()].map(farmPlotOfMarker));
   if (typeof plan === 'string') throw new SenderError(`farm_plot_${plan}`);
+  for (const camp of ctx.db.island_camp.iter()) {
+    if (Math.abs(camp.tileX - plot.tileX - 2) <= 4 && Math.abs(camp.tileY - plot.tileY - 2) <= 4) throw new SenderError('farm_plot_occupied');
+  }
   // What people put on the island themselves stays theirs.
   const inPlot = (row: { readonly tileX: number; readonly tileY: number; readonly carriedBy?: unknown }) => row.carriedBy === undefined && farmPlotOver([plot], row.tileX, row.tileY) !== null;
   for (const [space, x, y] of islandChunks(plot, FARM_PLOT)) {
@@ -23380,6 +23442,11 @@ function validateBoatLaunch(
   tileY: number,
   definitionId: string,
 ): bigint {
+  if (position.spaceId === TOPSIDE_SPACE_ID && runtimeLandRules(contentRegistry(ctx))?.switches.islandPlacementCampOnly) {
+    const afloat = [...ctx.db.ship_hold.by_owner.filter(ctx.sender)].filter(hold =>
+      ctx.db.world_npc.id.find(hold.boatId)?.spaceId === TOPSIDE_SPACE_ID);
+    if (afloat.length >= 3) throw new SenderError('boats_afloat');
+  }
   requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId);
   return nextBoatNpcId(ctx);
 }
@@ -24954,6 +25021,11 @@ function leavePlayerParty(ctx: WorldReducerContext, identity: WorldReducerContex
   const party = ctx.db.player_party.id.find(member.partyId);
   ctx.db.player_party_member.identity.delete(identity);
   leavePartyChat(ctx, member.partyId, identity);
+  // Revoke open windows immediately, including when it was the owner who left.
+  for (const guest of [member, ...ctx.db.player_party_member.by_party.filter(member.partyId)]) {
+    const open = ctx.db.active_placeable.identity.find(guest.identity);
+    if (open && isCampPiece(open.placeableId)) clearActivePlaceable(ctx, guest.identity);
+  }
   if (party === null) return;
   const remaining = [...ctx.db.player_party_member.by_party.filter(party.id)]
     .sort((left, right) => left.joinedTick < right.joinedTick ? -1 : left.joinedTick > right.joinedTick ? 1 : 0);
@@ -25779,6 +25851,7 @@ function validatePlaceableChestHarvestEffect(ctx: WorldReducerContext, placeable
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
   const chest = ctx.db.world_placeable.id.find(placeableId);
+  if (isLoan(placeableId)) throw new SenderError('landmark_not_movable');
   const damageable = chest === null ? null : authoredHitsDamageable(ctx, chest);
   if (position === null || survival === null || clock === null || chest === null || !genericChest(ctx, chest)
     || damageable === null || chest.spaceId !== position.spaceId || chest.carriedBy !== undefined) {
@@ -30309,7 +30382,7 @@ export const decayEmptyTopsideSoil = spacetimedb.reducer(
       }
       return;
     }
-    ctx.db.world_soil.id.delete(soil.id);
+    if (!campSoil(ctx, soil.tileX, soil.tileY)) ctx.db.world_soil.id.delete(soil.id);
   },
 );
 
@@ -31395,6 +31468,7 @@ export const stepWorld = spacetimedb.reducer(
         if (trimmedClientErrors >= 256) break;
       }
     }
+    if (authorityTick % BigInt(60 * AUTHORITY_HZ) === 0n) expireLoans(ctx, campServices);
     // Before the world goes to sleep below: the pictures of farms are ready when the first player is back after an update.
     stepFarmLayouts(ctx.db, {
       tick: authorityTick, tickOfDay: calendarTick % BigInt(AUTHORITY_TICKS_PER_DAY), present: activePresences,
@@ -32484,6 +32558,7 @@ export const stepWorld = spacetimedb.reducer(
     const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry), roundsStride = residentStride(activeContentRegistry);
     if (authorityTick % SWEEP_TICKS === 0n) {
       settleStandingCamps(ctx);
+      lendTools(ctx, campServices);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
       for (const definition of authoredNpcsByRuntimeId.values()) {
         if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;

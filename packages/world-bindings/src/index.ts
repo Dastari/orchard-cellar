@@ -125,6 +125,7 @@ import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
 import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
+import ChangeIslandCampReducer from "./change_island_camp_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseFarmVisitorsReducer from "./choose_farm_visitors_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
@@ -2624,6 +2625,7 @@ const reducersSchema = __reducers(
   __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
+  __reducerSchema("change_island_camp", ChangeIslandCampReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_farm_visitors", ChooseFarmVisitorsReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),

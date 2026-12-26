@@ -271,7 +271,7 @@ import {
   type FullscreenControl,
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
-import { fillNames, isProtectedPlace, checkSpaceLandAction } from '@orchard/sim';
+import { fillNames, isProtectedPlace, checkSpaceLandAction, isLoan, isCampPiece, runtimeLandRules } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
 import { bridgeSurface, footSurface, GameAudioEvents, indoorSurface, picksFlower } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, SailingMusicSignal, worldMusicContext } from './music-context.js';
@@ -805,7 +805,17 @@ const chatOverlay = new ChatOverlay(
   },
 );
 
+let campHintSeen = false;
 async function submitChatInput(body: string): Promise<void> {
+  const line = body.trim().toLowerCase();
+  if (line === '/camp' || line === '/pack') {
+    try {
+      await network.changeIslandCamp(line === '/pack');
+      setToast(line === '/pack' ? 'Camp packed. Your goods come back as room opens in your bag.'
+        : 'Camp pitched. Face the bedroll to sleep. Use /pack to take it down.', 'success', 300);
+    } catch (error) { setFailureToast(error); }
+    return;
+  }
   const onlineProfiles = [...latestSnapshot.profiles].filter((profile) => profile.online);
   const command = parseChatSubmission(
     body,
@@ -5892,6 +5902,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     const presentation = objectUseMetadata(snapshot.content.registry, placeable,
       objectPresentations.resolve(snapshot.content, placeable).state);
     if (isSeat(snapshot.content.registry, placeable)
+      || (isCampPiece(placeable.id) && placeable.kind === 'camp_bedroll' && placeable.placedBy.toHexString() === snapshot.identityHex)
       || presentation !== null) candidates.push({
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
@@ -6202,8 +6213,10 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       return target.portal.kind.startsWith('homestead_exit:') ? '[E] Leave farm' : '[E] Use portal';
     }
     case 'placeable': {
+      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') return '[E] Sleep and leave the world   /pack Take down camp';
       if(isSeat(snapshot.content.registry,target.placeable))return '[E] Sit';
       const usePrompt = `[E] ${authoredWording(target.presentation?.prompt ?? 'use', snapshot, target.placeable)}`;
+      if (isLoan(target.placeable.id)) return usePrompt;
       const damageable = runtimeObjectDamageable(snapshot.content.registry, target.placeable);
       if (damageable?.model === 'hits' && damageable.toolSpecialization === 'woodcutting'
         && woodcuttingAction !== null) return `${usePrompt}  [F] Break with axe`;
@@ -6282,6 +6295,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     }
     case 'placeable':
+      if (isCampPiece(target.placeable.id) && target.placeable.kind === 'camp_bedroll') { returnToCamp('change'); return; }
       if(isSeat(snapshot.content.registry,target.placeable)){showResult(network.sitHearthFurniture(target.placeable.id),null);return;}
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
       tradeBench.interacted(snapshot.content.registry, target.placeable);
@@ -8571,6 +8585,11 @@ function renderFrame(alpha = 1): void {
     visible: overworldUi.questTrackerVisible,
   });
   for (const { words, kind } of farmKnocks.observe(network.farmVisits, snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex), snapshot.clock?.authorityTick ?? 0n)) setToast(words, kind);
+  if (!campHintSeen && snapshot.connected && snapshot.characterProfile?.nameChosen && worldClientReady()
+    && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && runtimeLandRules(snapshot.content.registry)?.switches.campEnabled) {
+    campHintSeen = true;
+    setToast('Type /camp in chat on clear ground for a bed, fire and tools. Use /pack to move them.', 'info', 420);
+  }
   const unionWords = snapshot.connected ? unionReminder.observe(snapshot.content.registry, snapshot.identityHex === null ? null : `${snapshot.identityHex}:${network.sessionGeneration}`, ownGuilds(snapshot), BigInt(Date.now()) * 1_000n) : null;
   if (unionWords !== null) setToast(unionWords, 'info', 300);
   farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));

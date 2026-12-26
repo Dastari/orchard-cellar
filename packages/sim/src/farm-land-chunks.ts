@@ -40,7 +40,7 @@ function drawingsOf(manifest: WorldChunkManifest): ReadonlyMap<string, string> {
 }
 
 /** The island round a plot, or null while a piece of it is not there. Tiles outside the map are open sea; asking for tiles further away than the reach is an error. */
-export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlace, reach = FARM_LAND_REACH): FarmGround | null {
+export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlace, reach = FARM_LAND_REACH, keepTrailsClear = false): FarmGround | null {
   const { manifest } = source, x0 = plot.tileX - reach, y0 = plot.tileY - reach, size = FARM_PLOT + 2 * reach, x1 = x0 + size, y1 = y0 + size;
   const kinds: string[] = new Array<string>(size * size).fill('water'), levels = new Int8Array(size * size), cliffs: string[] = new Array<string>(size * size).fill(''), fixed = new Uint8Array(size * size);
   const trees = new Map<number, string>(), stones = new Map<number, string>(), stairs: { readonly ordinal: number; readonly stair: TerrainTransition }[] = [], places: IslandTile[] = [];
@@ -65,7 +65,7 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
     // A path or a floor that was laid on the ground. A trodden trail leaves it land.
     for (const [local, parts] of Object.entries(chunk.cellParts ?? {})) {
       const i = at(left + Number(local) % WORLD_CHUNK_SIZE, top + Math.floor(Number(local) / WORLD_CHUNK_SIZE));
-      if (i >= 0 && (parts as unknown as readonly CellPart[]).some(isRoadPart)) kinds[i] = 'paving';
+      if (i >= 0 && (parts as unknown as readonly CellPart[]).some(part => isRoadPart(part) || (keepTrailsClear && part.slot.startsWith('path:')))) kinds[i] = 'paving';
     }
     /** Trees the map made another kind of; their own records still name the first one. */
     const changed: (readonly [number, string])[] = [];

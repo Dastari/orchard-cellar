@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { runtimePlaceableBlocksMovement } from './crafting.js';
+import { type FarmGround } from './farm-land-chunks.js';
+import { CAMP_PIECES, campPieceId, clearPitch, PUBLIC_TOOLS, publicToolId } from './island-camp.js';
+import { supplyGraph } from './living/supply.js';
+import { runtimeSpacePortalPlans } from './index.js';
+
+const registry = bootstrapContentRegistry();
+const pitches = CAMP_PIECES.map(([kind], i) => ({ id: campPieceId(1n, i), kind }));
+const stands = PUBLIC_TOOLS.map(([slot, , kind]) => ({ id: publicToolId(slot), kind }));
+
+describe('working before the first deed', () => {
+  it('uses real, working, walk-through tools outside actual doors', () => {
+    const doors = runtimeSpacePortalPlans(registry);
+    for (const [, name] of PUBLIC_TOOLS) expect(doors.some(d => d.portalKind === name + '_enter'), name).toBe(true);
+    const loans = [...pitches, ...stands];
+    expect(new Set(loans.map(row => row.id)).size).toBe(loans.length);
+    for (const row of loans) {
+      const object = registry.objects.get(`object:${row.kind}`)!;
+      expect(object?.retired ?? !object, row.kind).toBe(false);
+      expect(runtimePlaceableBlocksMovement(registry, { ...row, definitionId: object.id, open: false }), row.kind).toBe(false);
+      if (row.kind !== 'camp_bedroll') expect(object.components.interactions?.some(action => action.verb === 'use'), row.kind).toBe(true);
+    }
+    expect(runtimePlaceableBlocksMovement(registry, { id: 10n, kind: 'chest', open: false })).toBe(true);
+  });
+
+  it('can reach every opening pattern without buying a station, owning a farm or borrowing another player’s goods', () => {
+    const stations = new Set([...pitches, ...stands].flatMap(({ kind }) => registry.objects.get(`object:${kind}`)!.components.identity?.tags ?? []));
+    const graph = supplyGraph(registry);
+    const free = new Set(['starter', 'quest-reward', 'quest-grant', 'quest-resource', 'loot', 'encounter', 'fruit', 'seed-roll']);
+    const goods = new Set(graph.items.filter(item => item.sources.some(source => free.has(source.kind))).map(item => item.id));
+    const done = new Set<string>();
+    // A successful batch supplies later recipes. No workshop, planted farm or purchased equipment counts.
+    for (let last = -1; last !== goods.size;) {
+      last = goods.size;
+      for (const method of graph.methods) {
+        if ((method.station && !stations.has(method.station)) || !method.inputs.every(input => goods.has(input.item))
+          || (method.fuelOptions && !method.fuelOptions.some(fuel => goods.has(fuel)))) continue;
+        done.add(method.id);
+        for (const output of method.outputs) goods.add(output.item);
+      }
+    }
+    const early = [...registry.recipes.values()].filter(recipe => !recipe.retired && recipe.unlockHint?.book === 'item:marlow_book');
+    expect(early.length).toBeGreaterThan(30);
+    expect(early.filter(recipe => !done.has(recipe.id)).map(recipe => recipe.id)).toEqual([]);
+    // Beyond the first book, no active recipe loses access to its station.
+    for (const recipe of registry.recipes.values()) if (!recipe.retired && recipe.stationRequirement) {
+      expect(stations.has(recipe.stationRequirement.objectTag), recipe.id).toBe(true);
+    }
+    for (const tag of ['station.press', 'station.cellar', 'station.furnace', 'station.campfire']) {
+      expect(graph.methods.some(method => method.station === tag && done.has(method.id)), tag).toBe(true);
+    }
+  });
+
+  it('checks all 25 tiles, including corners without a piece on them', () => {
+    const plain: FarmGround = { level: () => 0, kind: () => 'meadow', tree: () => null, stairs: [], places: [] };
+    const centre = { tileX: 4, tileY: 3 };
+    expect(clearPitch(centre, plain, () => false)).toBe(true);
+    for (let i = 2; i <= 6; i++) for (let j = 1; j <= 5; j++) {
+      const there = (x: number, y: number) => x === i && y === j;
+      expect(clearPitch(centre, plain, there)).toBe(false);
+      expect(clearPitch(centre, { ...plain, kind: (x, y) => there(x, y) ? 'paving' : 'meadow' }, () => false)).toBe(false);
+      expect(clearPitch(centre, { ...plain, places: [{ tileX: i, tileY: j }] }, () => false)).toBe(false);
+    }
+  });
+});

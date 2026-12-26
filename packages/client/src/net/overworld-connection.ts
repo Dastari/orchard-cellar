@@ -1878,6 +1878,7 @@ export class OverworldConnection {
   dyeClothes(slot: string, part: string, dye: string): Promise<void> { return this.reducer((c) => c.reducers.dyeClothes({ slot, part, dye })); }
   climbClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.climbClimbingRope({ rope })); }
   takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
+  changeIslandCamp(pack: boolean): Promise<void> { return this.reducer(c => c.reducers.changeIslandCamp({ pack })); }
   sendChatMessage(channelId: bigint, body: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.sendChatMessage({ channelId, body }));
   }
