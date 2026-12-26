@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1573,
-    "lifecycleRevision": 49,
-    "lifecycleBundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
-    "authoredCallbackCount": 354,
+    "bootstrapItemCount": 1575,
+    "lifecycleRevision": 50,
+    "lifecycleBundleSha256": "611e75d36cfd465df15aa83be619ca3885ebc89e279c0558d61f0591bd7107d2",
+    "authoredCallbackCount": 355,
     "inertItemCount": 448,
-    "dataGraphItemCount": 217,
+    "dataGraphItemCount": 218,
     "transactionItemCount": 554
   },
   "reattestation": {
-    "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is. The kinds of weapons: every new hand weapon uses the callback of the Broadsword and every new bow, crossbow and belt of knives that of the Vine Bow, for the plain use and for mending; the wind-up of a blow is a request of its own. Blades, shafts, handles and grips are goods to craft with, throwing knives are used up as arrows are, and shields act only by being worn."
+    "date": "2026-12-26",
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is. The kinds of weapons: every new hand weapon uses the callback of the Broadsword and every new bow, crossbow and belt of knives that of the Vine Bow, for the plain use and for mending; the wind-up of a blow is a request of its own. Blades, shafts, handles and grips are goods to craft with, throwing knives are used up as arrows are, and shields act only by being worn. The pry bar uses the standard anvil repair action. The smith’s handbook teaches its recipe."
   },
   "groups": [
     {
@@ -354,15 +354,6 @@
       "reason": "Hung on a wall and taken back by the world's own actions hangClimbingRope and takeClimbingRope, which move it between the bag and the wall.",
       "itemIds": [
         "item:climbing_rope"
-      ]
-    },
-    {
-      "classification": "lock_force_tool",
-      "interactionPolicy": "inert",
-      "advertisedCapabilities": [],
-      "reason": "Held in both hands to lever a wild chest open through the world's strikeLock action. Each pull wears the bar.",
-      "itemIds": [
-        "item:pry_bar"
       ]
     },
     {

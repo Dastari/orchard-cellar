@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 49,
+  "revision": 50,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -2341,6 +2341,16 @@
       "id": "item:pruning_shears.on_use",
       "event": "onUse",
       "prompt": "REPAIR PRUNING SHEARS",
+      "triggers": [
+        "useWith"
+      ],
+      "source": "if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
+    },
+    {
+      "itemId": "item:pry_bar",
+      "id": "item:pry_bar.on_use",
+      "event": "onUse",
+      "prompt": "REPAIR PRY BAR",
       "triggers": [
         "useWith"
       ],
