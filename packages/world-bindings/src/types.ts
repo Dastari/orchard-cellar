@@ -635,7 +635,8 @@ export const DoorThread = __t.object("DoorThread", {
   area: __t.string(),
   sinceTick: __t.u64(),
   seen: __t.bool(),
-  inside: __t.bool(),
+  x: __t.i32(),
+  y: __t.i32(),
 });
 export type DoorThread = __Infer<typeof DoorThread>;
 

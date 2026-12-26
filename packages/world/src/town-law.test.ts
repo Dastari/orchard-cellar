@@ -1075,6 +1075,7 @@ describe('a thread in the door frame', () => {
     it.stand({ ...site(STREET, 200, 404) });
     expect(until(it, () => it.heard(WEST)?.['stage'] === 'look', 2_400)).toBe(true);
     expect(it.guard(WEST)['spaceId']).toBe(room);
+    expect(until(it, () => it.heard(WEST) === undefined && it.guard(WEST)['spaceId'] === STREET, 2_400)).toBe(true);
     expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
   });
   it('calls the nearest guard on duty to look, and says nothing to anybody', () => {
@@ -1096,6 +1097,32 @@ describe('a thread in the door frame', () => {
     expect(goIn(found(), false).heard()).toMatchObject({ stage: 'come' });
     // Low alone is not enough: one has to have seen it.
     const blind = before(); blind.stand({ low: true }); expect(goIn(blind, true).heard()).toMatchObject({ stage: 'come' });
+  });
+  it('rings on the way out too, unless the one who found it stays low', () => {
+    for (const low of [true, false]) {
+      const it = before(); it.stand({ low: true }); it.step(seconds(3)); goIn(it, true);
+      expect(it.heard()).toBeUndefined();
+      it.stand({ y: tiles(OUTSIDE), low }); it.step(6);
+      expect(it.heard()?.['stage']).toBe(low ? undefined : 'come');
+    }
+  });
+  it('keeps two visitors at the same door separate', () => {
+    const it = before(), identity = { toString: () => 'other', toHexString: () => 'other', isEqual: (id: unknown) => String(id) === 'other' };
+    const other = { ...it.db.player_position.held.get('me'), identity };
+    it.db.player_position.insert(other);
+    it.stand({ low: true }); it.step(seconds(3));
+    expect(shown(it)).toBe(ROOM);
+    expect(ownPrivateAreasRows({ db: it.db, sender: identity } as never)[0]?.thread).toBe('');
+    it.db.player_position.insert({ ...other, low: true, y: tiles(INSIDE) }); it.step(6);
+    expect(it.heard()).toMatchObject({ stage: 'come' });
+  });
+  it('ignores the archivist and guards and steps past the ends of the thread', () => {
+    const it = before();
+    for (const y of [OUTSIDE, INSIDE, OUTSIDE]) {
+      for (const id of [idOf('npc:willow_archivist'), EAST, WEST]) it.person(id, SMITHY, X, y - .5, 'down');
+      it.stand({ x: tiles(X + 3), y: tiles(y) }); it.step(6);
+      expect(it.heard(WEST)).toBeUndefined(); expect(it.heard(EAST)).toBeUndefined();
+    }
   });
   it('is nothing to whoever may go in, to somebody new, and to whoever wakes up inside', () => {
     expect(goIn(before({ business: new Set([SMITH]) }), false).heard()).toBeUndefined();

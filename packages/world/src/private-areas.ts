@@ -80,7 +80,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     if (row !== null && area !== null && row.stage !== 'closing' && row.stage !== 'struck' && row.stage !== 'left' && answerTo(area, welcome) === 'strike' && answerTo(area, before) !== 'strike') row = null;
     const spared = area !== null && (areaIsOpen(area, hourBefore) || services.areas.justServed?.(ctx, one.identity, area.id) === true || (kept !== null && (mayBeThere(area, hour, before) || (row === null && answerTo(area, welcome) !== answerTo(area, before)))));
     const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared, seen: false, sought: isSought(ctx, one.identity), answer: 'guard' });
-    const pulled = private_ ? stepThread(ctx, registry, tick, one, spot, closed, spared || row?.stage === 'away') : null;
+    const pulled = private_ ? stepThread(ctx, registry, tick, one, spot, hour, welcome, spared || row?.stage === 'away') : null;
     if (pulled !== null) pulls(one, pulled);
     if (row?.stage === 'called' && next.row?.stage !== 'called' && area === null) callOff(one.identity);
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
