@@ -39,8 +39,8 @@ describe('Map Editor live player-owned world state', () => {
     expect(mapRuntime).toContain("entityKind: 'chest'");
     expect(mapRuntime).toContain("entityKind: 'npc'");
     expect(mapRuntime).toContain("entityKind: 'player'");
-    expect(gameConnection).toContain('connection.db.homestead.onUpdate');
-    expect(gameConnection).toContain('this.homesteads.set(row.spaceId, row)');
+    expect(gameConnection).toContain('connection.db.homestead.onUpdate((context, _old, row) => refreshHome(context.event.id, row))');
+    expect(gameConnection).toContain('this.setHome(connection, home)');
     expect(game).toContain('homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)');
   });
 

@@ -443,6 +443,7 @@ import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
+import OwnCellarCaveRow from "./own_cellar_cave_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSheetsRow from "./own_character_sheets_table";
@@ -1843,6 +1844,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnBookbindingJobsRow),
+  ownCellarCave: __table({
+    name: 'own_cellar_cave',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCellarCaveRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [

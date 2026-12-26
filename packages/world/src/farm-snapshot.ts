@@ -62,6 +62,7 @@ interface Keyed<Row> { find(spaceId: number): Row | null; update(row: Row): unkn
 /** The part of the database this needs, so the tests can lend it plain maps. */
 export interface FarmLayoutDb {
   readonly homestead: { readonly spaceId: Pick<Keyed<HomeRow>, 'find'>; iter(): Iterable<HomeRow> };
+  readonly farm_cave: { readonly spaceId: Pick<Keyed<unknown>, 'delete'> };
   readonly homestead_layout: { readonly spaceId: Keyed<LayoutRow>; iter(): Iterable<LayoutRow>; insert(row: LayoutRow): unknown };
   readonly homestead_layout_due: { readonly spaceId: Keyed<DueRow>; iter(): Iterable<DueRow>; insert(row: DueRow): unknown };
   readonly player_position: { readonly identity: { find(identity: Identity): { readonly spaceId: number } | null } };
@@ -126,7 +127,11 @@ export function stepFarmLayouts(db: FarmLayoutDb, { tick, tickOfDay, present, bu
   // The note of a visited farm stays, or nobody would notice that its last visitor leaves.
   if (next.visited && home !== null) due(db, next.spaceId, tick + FARM_LAYOUT_RENEW_TICKS, true);
   else db.homestead_layout_due.spaceId.delete(next.spaceId);
-  if (home === null) { db.homestead_layout.spaceId.delete(next.spaceId); return; }
+  if (home === null) {
+    db.homestead_layout.spaceId.delete(next.spaceId);
+    db.farm_cave.spaceId.delete(next.spaceId);
+    return;
+  }
   const current = db.homestead_layout.spaceId.find(next.spaceId);
   let layout: string;
   // One farm with a row that cannot be read keeps its old picture. It must never stop the beat of the world.

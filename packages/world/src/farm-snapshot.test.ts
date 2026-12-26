@@ -38,6 +38,7 @@ function world(homes: readonly number[]) {
   const where = new Map<string, number>();
   const db = {
     homestead: table(homes.map(spaceId => ({ spaceId, overworldTileX: spaceId, overworldTileY: 5 })), () => { scans.homestead += 1; }),
+    farm_cave: table(homes.map(spaceId => ({ spaceId, seed: 22 }))),
     homestead_layout: table<{ spaceId: number; overworldTileX: number; overworldTileY: number; revision: number; layout: string }>([], () => { scans.homestead_layout += 1; }),
     homestead_layout_due: table<{ spaceId: number; dueTick: bigint; visited: boolean }>([]),
     player_position: { identity: { find: (who: unknown) => { const spaceId = where.get(who as string); return spaceId === undefined ? null : { spaceId }; } } },
@@ -96,6 +97,15 @@ describe('when a farm is worked out', () => {
     expect(w.db.homestead_layout.held.get(10_000)).toMatchObject({ overworldTileX: 40, overworldTileY: 41 });
     farmMarkerMoved(w.typed, { spaceId: 10_005, overworldTileX: 1, overworldTileY: 2 }, 90n);
     expect(w.db.homestead_layout_due.held.get(10_005)).toEqual({ spaceId: 10_005, dueTick: 90n, visited: false });
+  });
+  it('retires the cave with the picture of a farm that no longer exists', () => {
+    const w = world([10_000, 10_001]);
+    w.run(1n, 100n);
+    w.db.homestead_layout_due.insert({ spaceId: 10_000, dueTick: 100n, visited: false });
+    w.db.homestead.spaceId.delete(10_000);
+    w.run(100n, 200n);
+    expect([...w.db.farm_cave.held.keys()]).toEqual([10_001]);
+    expect([...w.db.homestead_layout.held.keys()]).toEqual([10_001]);
   });
   it('keeps the old picture of a farm that cannot be read, and the world goes on', () => {
     const w = world([10_000, 10_001]), warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

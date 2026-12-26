@@ -24,6 +24,34 @@ function worldFunction(name: string, services: Record<string, unknown>) {
   return new Function(...Object.keys(deps), code + '\nreturn ' + name)(...Object.values(deps));
 }
 
+const firstIndexRow = (rows: unknown[]) => rows[0] ?? null;
+function farmDb(seed: number | null) {
+  return {
+    homestead: {
+      spaceId: { find: (id: number) => id === home.spaceId ? home : null },
+      by_residence_space: { filter: (id: number) => id === home.residenceSpaceId ? [home] : [] },
+    },
+    farm_cave: { spaceId: { find: (id: number) => id === home.spaceId && seed !== null ? { spaceId: id, seed } : null } },
+  };
+}
+
+it('sends the cave with the cellar the character stands in', () => {
+  const view = worldFunction('currentCellarCave', { firstIndexRow });
+  const places = new Map([['founder', cellar], ['guest', cellar], ['stranger', 0]]);
+  const db = { ...farmDb(22), player_position: { identity: { find: (id: string) => places.has(id) ? { spaceId: places.get(id) } : null } } };
+  const read = (sender: string) => view({ db, sender });
+  expect(read('founder')).toEqual({ spaceId: home.spaceId, seed: 22 });
+  expect(read('guest')).toEqual(read('founder'));
+  places.set('guest', home.residenceSpaceId);
+  expect(read('guest')).toBeUndefined();
+  expect(read('stranger')).toBeUndefined();
+  expect(read('absent')).toBeUndefined();
+  db.farm_cave = farmDb(null).farm_cave;
+  expect(read('founder')).toEqual({ spaceId: home.spaceId, seed: 0 });
+  db.homestead.by_residence_space.filter = () => [];
+  expect(read('founder')).toBeUndefined();
+});
+
 it('keeps every old cellar tile, object, chest, stack and excavation when child spaces are installed again', () => {
   const saved = {
     homestead: [home],
@@ -46,13 +74,11 @@ it('keeps every old cellar tile, object, chest, stack and excavation when child 
   // Captured from the pre-column authority at acbb3857d. Both the old and
   // upgraded paths could otherwise change together and pass this comparison.
   expect(oldShape).toBe('97c261d3f594d019277b26c344658158e896b244a234b5664b312a72cceaf733');
-  const schema = source.slice(source.indexOf('const homestead = table('), source.indexOf('const farm_plot = table('));
-  expect(schema).toContain('caveSeed: t.u32().default(0)');
-  const upgraded = { ...home, caveSeed: 0 };
+  const upgraded = worldFunction('homesteadForSpace', { firstIndexRow })({ db: farmDb(null) }, cellar);
   const install = worldFunction('installHomesteadChildSpaces', { HOMESTEAD_CHILD_PORTAL_BASE: 100_000_000 });
   install({ db: { ...saved, homestead: { iter: () => [upgraded] },
     space_portal: { id: { find: () => ({}), update: () => undefined } } } });
-  expect(upgraded).toEqual({ ...before.homestead[0], caveSeed: 0 });
+  expect(upgraded).toEqual(before.homestead[0]);
   expect(saved).toEqual(before);
   expect(shape(upgraded)).toBe(oldShape);
   expect(sim.cellarCave(upgraded.caveSeed)).toBeUndefined();
@@ -62,6 +88,7 @@ it('keeps every old cellar tile, object, chest, stack and excavation when child 
 it('draws once when the deed is used and carries the result on the cellar alone', () => {
   const rows: sim.InstanceSpaceRow[] = [];
   let calls = 0;
+  const caves: { spaceId: number; seed: number }[] = [];
   const found = worldFunction('foundFarmAt', {
     FARM_PLOT, farmDoorState, farmVisitRules, planFarmAt: () => ({ land: {}, house: { tileX: 98, tileY: 103 }, plot: {}, door: { island: {}, farm: {} } }),
     nextHomesteadSpaceId: () => home.spaceId, nextResidenceSpacePair: () => home.residenceSpaceId,
@@ -71,16 +98,19 @@ it('draws once when the deed is used and carries the result on the cellar alone'
   });
   const none = { identity: { find: () => null }, id: { find: () => null }, insert: () => undefined };
   found({ db: { player_public: none, world_clock: none, homestead: { insert: (row: sim.InstanceSpaceRow) => rows.push(row) },
-    farm_plot: none, space_portal: none } }, {}, 45, 82);
+    farm_cave: { insert: (row: typeof caves[number]) => caves.push(row) }, farm_plot: none, space_portal: none } }, {}, 45, 82);
   expect(rows).toHaveLength(1);
-  expect(rows[0]?.caveSeed).toBe(22);
-  for (const id of [home.spaceId, home.residenceSpaceId]) expect(sim.instanceSpaceDefinitionFor(id, rows[0])?.caveSeed).toBeUndefined();
-  const space = sim.instanceSpaceDefinitionFor(cellar, rows[0])!;
+  expect(caves).toEqual([{ spaceId: home.spaceId, seed: 22 }]);
+  const db = farmDb(caves[0]!.seed);
+  const lookup = worldFunction('homesteadForSpace', { firstIndexRow });
+  for (const id of [home.spaceId, home.residenceSpaceId]) expect(lookup({ db }, id)).toEqual(home);
+  const instance = lookup({ db }, cellar);
+  const space = sim.instanceSpaceDefinitionFor(cellar, instance)!;
   expect(space.caveSeed).toBe(22);
   expect(space.ambient).toEqual({ r: 21, g: 23, b: 34 });
   const farm = sim.cellarCave(space.caveSeed)!;
   expect(farm.cave.size).toBe('medium');
-  const map = collision(rows[0]!);
+  const map = collision(instance);
   expect(map.obstacles).toEqual(sim.farmCaveScenery(farm).obstacles);
   const shallow = farm.cave.tiles.indexOf(sim.CAVE_WATER);
   expect(shallow).toBeGreaterThanOrEqual(0);
@@ -88,7 +118,7 @@ it('draws once when the deed is used and carries the result on the cellar alone'
   expect(sim.collisionTileIsBlockedAtPlane(map, x, y, 0)).toBe(false);
   expect(sim.collisionTileIsBlockedAtPlane(map, 512, 524, 0)).toBe(false);
   expect(sim.collisionTileIsBlockedAtPlane(map, 510, 524, 0)).toBe(true);
-  const opened = collision(rows[0]!, [{ tileX: 510, tileY: 524 }]);
+  const opened = collision(instance, [{ tileX: 510, tileY: 524 }]);
   expect(sim.collisionTileIsBlockedAtPlane(opened, 510, 524, 0)).toBe(false);
   expect(calls).toBe(1);
 });
