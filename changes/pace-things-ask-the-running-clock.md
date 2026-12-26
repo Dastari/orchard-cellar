@@ -1,0 +1,1 @@
+- The rules of a thing in the world, such as a gate that shuts at night, and the street lamps after a new map now go by the running clock. Before, they kept the hour at which somebody last turned it (BUG-259).

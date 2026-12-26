@@ -13074,8 +13074,7 @@ function playerBehaviourSnapshot(
   const wallet = ctx.db.player_wallet.identity.find(identity);
   if (survival === null || stats === null || wallet === null) return null;
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtAuthorityTick(calendarTick);
+  const calendar = calendarAtAuthorityTick(cropCalendarTick(ctx));
   const home = homesteadForSpace(ctx, position.spaceId);
   const member = ctx.db.membership.identity.find(accountOf(identity));
   const content = contentRegistry(ctx);
@@ -14754,7 +14753,7 @@ function worldBehaviourEffectWriter(
       const row = targetPlaceable();
       const plan = planPlaceableStateEffect(contentRegistry(ctx), row, { setState: state });
       const lampState=row.definitionId===STREETLAMP_DEFINITION
-        ?streetlampState(plan.stateJson,ctx.db.world_environment.id.find(0)?.calendarTick??ctx.db.world_clock.id.find(0)?.authorityTick??0n):{};
+        ?streetlampState(plan.stateJson,cropCalendarTick(ctx)):{};
       const updated = { ...row, ...plan, ...lampState };
       ctx.db.world_placeable.id.update(updated);
       raisePlaceableStateEvents(ctx, row, updated, actorIsSender);
@@ -15182,8 +15181,7 @@ function timerBehaviourSnapshot(
   registrySnapshot = behaviourRegistrySnapshot(ctx),
 ): ReadOnlySnapshot {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-  const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
-  const calendar = calendarAtAuthorityTick(calendarTick);
+  const calendar = calendarAtAuthorityTick(cropCalendarTick(ctx));
   return createAuthorityBehaviourSnapshot({
     tick: authorityTick,
     registry: registrySnapshot,
@@ -15575,7 +15573,7 @@ function commitLiveMapSnapshot(
     // Map publication is infrequent; only inspect permanent authority-owned rows.
     for(const lamp of ctx.db.world_placeable.by_placer.filter(ctx.databaseIdentity))
       if(lamp.definitionId===STREETLAMP_DEFINITION&&!active.has(lamp.id)){ ctx.db.object_lifecycle_state.placeableId.delete(lamp.id); ctx.db.world_placeable.id.delete(lamp.id); }
-    settleTownStreetlamps(ctx,ctx.db.world_environment.id.find(0)?.calendarTick??0n,liveIslandCollisionRuntime(ctx));
+    settleTownStreetlamps(ctx,cropCalendarTick(ctx),liveIslandCollisionRuntime(ctx));
   }
   const history = ctx.db.live_map_revision.insert({
     id: 0n,
