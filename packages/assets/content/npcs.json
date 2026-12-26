@@ -7363,5 +7363,149 @@
         "quest": "quest:hearth_willowharbour_arrival"
       }
     ]
+  },
+  {
+    "id": "npc:yarrow_barn",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966950",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Esther",
+    "home": {
+      "spaceId": 65510,
+      "tileX": 16,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_barn",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_barn"
+  },
+  {
+    "id": "npc:yarrow_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966954",
+    "actorAsset": "npc_cf_bartender_bruno",
+    "displayName": "Andre",
+    "home": {
+      "spaceId": 65472,
+      "tileX": 17,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_cook"
+  },
+  {
+    "id": "npc:yarrow_general_store",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966951",
+    "actorAsset": "npc_cf_desert_trader_03",
+    "displayName": "Alphonse",
+    "home": {
+      "spaceId": 65511,
+      "tileX": 15,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_general_store",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_general_store"
+  },
+  {
+    "id": "npc:yarrow_picker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966952",
+    "actorAsset": "npc_cf_desert_person_02",
+    "displayName": "Guillaume",
+    "home": {
+      "spaceId": 65510,
+      "tileX": 18,
+      "tileY": 23
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_picker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_picker"
+  },
+  {
+    "id": "npc:yarrow_porter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966955",
+    "actorAsset": "npc_cf_desert_person_04",
+    "displayName": "Fridolin",
+    "home": {
+      "spaceId": 65472,
+      "tileX": 14,
+      "tileY": 23
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_porter",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_porter"
+  },
+  {
+    "id": "npc:yarrow_sorter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966953",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Luc",
+    "home": {
+      "spaceId": 65511,
+      "tileX": 19,
+      "tileY": 21
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_sorter",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_sorter"
   }
 ]

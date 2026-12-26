@@ -130,6 +130,7 @@ export const CHANGES: Readonly<Record<Change | ReleaseStep, ChangeFacts>> = {
   'village-tide-house': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/tide-house.ts'], mutation: 'village-tide-house', pieces: async () => new Set(TIDE_PIECES) },
   'willow-field-deck': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridge-decks.ts', '--bridge', 'field'], mutation: 'willow-field-deck', pieces: async () => new Set() },
   'hidden-forest-paths': { place: MAIN_PLACE, make: ['scripts/release-map/forest-path.ts'], mutation: 'hidden-forest-paths', pieces: async () => new Set() },
+  'yarrow-fold': { place: MAIN_PLACE, make: ['scripts/release-map/yarrow.ts'], mutation: 'yarrow-fold', pieces: async () => new Set() },
   'cinder-anvil': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/release-map/cinder-anvil.ts'], mutation: 'cinder-anvil', pieces: async () => new Set() },
   'village-mill-water': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/mill-water.ts'], mutation: 'village-mill-water', pieces: async () => new Set() },
   'old-drains': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/old-drains.ts'], mutation: 'old-drains', pieces: async () => new Set(OLD_DRAINS_PIECES) },
