@@ -9,7 +9,8 @@ const registry = bootstrapContentRegistry(), alice = { toHexString: () => 'alice
 const teaches = (book: string, from: ContentRegistry = registry) => from.items.get(`item:${book}`)!.onUse
   .flatMap(action => action.effects.flatMap(effect => 'learnRecipes' in effect ? effect.learnRecipes : []));
 const slug = (id: string) => id.slice(id.indexOf(':') + 1);
-const books = [...registry.items.values()].map(item => slug(item.id)).filter(book => teaches(book).length > 0);
+// Leaflets of alchemy teach for the notebook of the Alchemy Bench, which is another table.
+const books = [...registry.items.values()].map(item => slug(item.id)).filter(book => teaches(book).some(id => !id.startsWith('mixture:')));
 /** The content before and after `book` was given `added`. */
 const withBook = (book: string, recipes: readonly string[]): ContentRegistry => {
   const item = registry.items.get(`item:${book}`)!;

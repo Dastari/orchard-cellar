@@ -626,11 +626,95 @@
       "holdTenths": 15,
       "chooseSeconds": 60
     },
+    "crimes": {
+      "would_not_leave": {
+        "bronze": 50,
+        "seconds": 30,
+        "remembersMinutes": 60,
+        "says": "Would not leave {what}"
+      },
+      "took_small": {
+        "bronze": 100,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_hand": {
+        "bronze": 200,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_large": {
+        "bronze": 300,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_heavy": {
+        "bronze": 500,
+        "seconds": 120,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "picked_iron": {
+        "bronze": 50,
+        "seconds": 30,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "picked_brass": {
+        "bronze": 150,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "picked_steel": {
+        "bronze": 400,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "broke_iron": {
+        "bronze": 100,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "broke_brass": {
+        "bronze": 300,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "broke_steel": {
+        "bronze": 800,
+        "seconds": 150,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "ran_away": {
+        "bronze": 200,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Ran away from a guard"
+      },
+      "broke_out": {
+        "bronze": 300,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Broke out of the cell"
+      },
+      "struck_guard": {
+        "bronze": 1500,
+        "seconds": 300,
+        "remembersMinutes": 10080,
+        "says": "Laid hands on a guard"
+      }
+    },
     "settle": {
-      "backPermille": 100,
-      "payPermille": 2000,
-      "pursePermille": 250,
-      "sitSeconds": 120,
+      "bronzeAMinute": 300,
+      "mostSeconds": 600,
       "room": {
         "space": "space:willow_watch_room",
         "tileX": 7,
@@ -643,8 +727,6 @@
     },
     "memory": {
       "warnedMinutes": 15,
-      "settledMinutes": 60,
-      "soughtMinutes": 120,
       "dearerPermille": 100,
       "manyADay": 3
     },
@@ -1231,7 +1313,49 @@
           "bandPermille": 115
         }
       },
-      "slipsAPick": 3,
+      "picks": [
+        {
+          "item": "item:hook_pick",
+          "slips": 3,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        },
+        {
+          "item": "item:fork_pick",
+          "slips": 6,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0,
+          "firstFor": [
+            "brass",
+            "steel"
+          ]
+        },
+        {
+          "item": "item:lock_rake",
+          "slips": 3,
+          "locks": 3,
+          "noisePermille": 2000,
+          "slowPermille": 500,
+          "slowTenths": 60
+        },
+        {
+          "item": "item:whisper_pick",
+          "slips": 0,
+          "locks": 10,
+          "noisePermille": 250,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        }
+      ],
+      "oil": {
+        "item": "item:oil_flask",
+        "noisePermille": 250,
+        "minutes": 15
+      },
       "slipTenths": 40,
       "easyPermille": 2500
     },
@@ -1288,7 +1412,8 @@
         "space": "space:island",
         "x": 1368,
         "y": 6382,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_west_wood",
+        "key": "item:key_camp"
       },
       {
         "id": "wild_quarry",
@@ -1297,7 +1422,8 @@
         "space": "space:island",
         "x": 5656,
         "y": 5870,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_quarry",
+        "key": "item:key_ruin"
       },
       {
         "id": "wild_grey_moor",
@@ -1306,7 +1432,8 @@
         "space": "space:island",
         "x": 7800,
         "y": 5630,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_grey_moor",
+        "key": "item:key_moor"
       },
       {
         "id": "wild_giants",
@@ -1315,7 +1442,8 @@
         "space": "space:island",
         "x": 8104,
         "y": 7678,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_giants",
+        "key": "item:key_giants"
       },
       {
         "id": "wild_headwater",
@@ -1324,7 +1452,8 @@
         "space": "space:island",
         "x": 1368,
         "y": 5758,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_headwater",
+        "key": "item:key_hill"
       },
       {
         "id": "wild_lagoon",
@@ -1333,7 +1462,8 @@
         "space": "space:island",
         "x": 6888,
         "y": 8238,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_lagoon",
+        "key": "item:key_lagoon"
       },
       {
         "id": "wild_wreck",
@@ -1342,7 +1472,8 @@
         "space": "space:island",
         "x": 11624,
         "y": 3342,
-        "loot": "loot:wild_chest_steel"
+        "loot": "loot:wild_wreck",
+        "key": "item:key_wreck"
       }
     ]
   }

@@ -1,0 +1,70 @@
+{
+  "name": "icon_utility_blowpipe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".............2..",
+        "............181.",
+        "...........1d28.",
+        ".........11d91..",
+        "........07291...",
+        ".......05551....",
+        ".......0fe0.....",
+        ".....112500.....",
+        ".....1220050....",
+        "...44221.0670...",
+        "..4hcb1..0670...",
+        "33acb4...060....",
+        ".3ia4.....00....",
+        ".33g3...........",
+        "...3............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#2a1c10",
+    "2": "#3a2a18",
+    "3": "#2a1626",
+    "4": "#160916",
+    "5": "#420c26",
+    "6": "#b52a36",
+    "7": "#fb8662",
+    "8": "#190e1c",
+    "9": "#6a4c22",
+    "a": "#3b2230",
+    "b": "#593030",
+    "c": "#7a4a3c",
+    "d": "#d0ac52",
+    "e": "#7c1830",
+    "f": "#dc4a42",
+    "g": "#977059",
+    "h": "#c99570",
+    "i": "#c3a17c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_blowpipe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_blowpipe.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

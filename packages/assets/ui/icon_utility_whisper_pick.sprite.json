@@ -1,0 +1,65 @@
+{
+  "name": "icon_utility_whisper_pick",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........4.....",
+        "..........4.00..",
+        "...........000..",
+        "..........0b0...",
+        ".........030....",
+        "........030.....",
+        "......0030......",
+        ".....23a0.......",
+        "...12c500.......",
+        "..149552........",
+        ".142982.........",
+        ".16d871.........",
+        ".16671..........",
+        "..111...........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#1c1b36",
+    "2": "#1c0c34",
+    "3": "#fffbe0",
+    "4": "#ffffff",
+    "5": "#2a1448",
+    "6": "#0d2456",
+    "7": "#7c8bb4",
+    "8": "#abbcd6",
+    "9": "#f2f8fa",
+    "a": "#5a1a1c",
+    "b": "#f99c1c",
+    "c": "#d0a0ec",
+    "d": "#c4f0ff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_whisper_pick.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_whisper_pick.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

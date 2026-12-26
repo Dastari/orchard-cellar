@@ -254,6 +254,9 @@
       {
         "item": "item:union_sign",
         "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:clear_spirit_leaflet"
       }
     ],
     "currency": {
@@ -393,6 +396,18 @@
       },
       {
         "item": "item:orchard_tea"
+      },
+      {
+        "item": "item:health_potion_minor"
+      },
+      {
+        "item": "item:vigour_potion_minor"
+      },
+      {
+        "item": "item:mana_potion_minor"
+      },
+      {
+        "item": "item:herbalist_notes"
       }
     ],
     "currency": {
@@ -443,6 +458,9 @@
       },
       {
         "item": "item:cooked_mutton"
+      },
+      {
+        "item": "item:warm_hands_leaflet"
       }
     ],
     "currency": {
@@ -474,6 +492,9 @@
       },
       {
         "item": "item:backpack"
+      },
+      {
+        "item": "item:cool_head_leaflet"
       }
     ],
     "currency": {
@@ -549,6 +570,9 @@
       },
       {
         "item": "item:hearth_forester_pendant_plan"
+      },
+      {
+        "item": "item:darts_plans"
       }
     ],
     "currency": {
@@ -577,6 +601,9 @@
       },
       {
         "item": "item:spyglass_plan"
+      },
+      {
+        "item": "item:clear_waters_book"
       }
     ],
     "currency": {

@@ -1,9 +1,26 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "611e75d36cfd465df15aa83be619ca3885ebc89e279c0558d61f0591bd7107d2" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
+  ...defineItemOnUseHandlers({
+    itemId: "item:alchemy_bench",
+    id: "item:alchemy_bench.place",
+    prompt: "PLACE ALCHEMY BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:alchemy_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
   ...defineItemOnUseHandlers({
     itemId: "item:anvil",
     id: "item:anvil.place",
@@ -8106,6 +8123,7 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
 ]);
 
 export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
+  Object.freeze({"itemId":"item:alchemy_bench","event":"onUse","id":"item:alchemy_bench.place","prompt":"PLACE ALCHEMY BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:anvil","event":"onUse","id":"item:anvil.place","prompt":"PLACE ANVIL","triggers":["place"]}),
   Object.freeze({"itemId":"item:apple","event":"onUse","id":"item:apple.on_use","prompt":"EAT APPLE","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:apple_seed","event":"onUse","id":"item.apple-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

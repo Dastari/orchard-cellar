@@ -1,9 +1,18 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 50,
-  "bundleSha256": "611e75d36cfd465df15aa83be619ca3885ebc89e279c0558d61f0591bd7107d2",
+  "revision": 51,
+  "bundleSha256": "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af",
   "handlers": [
+    {
+      "itemId": "item:alchemy_bench",
+      "event": "onUse",
+      "id": "item:alchemy_bench.place",
+      "prompt": "PLACE ALCHEMY BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
     {
       "itemId": "item:anvil",
       "event": "onUse",

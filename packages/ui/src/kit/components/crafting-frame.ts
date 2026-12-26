@@ -36,6 +36,7 @@ export interface UiCraftingFrameOptions extends UiContentFrameOptions {
   readonly onRecipeFilter: (query: string) => void;
   /** Takes what the nine places make. */ readonly onCraft: (all: boolean) => void;
   /** Makes a recipe straight from the bag, without laying it out. */ readonly onMake?: (id: string, pieces: number) => void;
+  /** Sees whether something comes of goods that fit nothing one knows. */ readonly onTry?: () => void;
 }
 export interface UiCraftingFrameElement extends UiContentFrameElement {
   updateCrafting(snapshot: UiCraftingSnapshot): void;
@@ -61,6 +62,8 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   let follow = true;
   /** What lies there makes something else than the chosen piece, and that is what the page shows. */
   const byHand = () => !!snapshot.output && follow && (snapshot.making ? snapshot.making !== snapshot.selected : snapshot.selected === null);
+  /** What lies there makes nothing one knows, and it is not the beginning of the chosen pattern. */
+  const loose = () => follow && !snapshot.output && any() && (snapshot.selected === null || blocked() || chosen()?.unknown !== undefined);
   /** What the nine places make, unless the page shows another piece. */
   const lying = () => snapshot.output && (byHand() || !snapshot.making || snapshot.making === snapshot.selected) ? snapshot.output : null;
 
@@ -82,7 +85,7 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   let pieces: readonly UiTradeBenchPiece[] = [], from: readonly UiCraftingRecipe[] | null = null;
   const nameOf = (stack: ItemStack) => snapshot.recipes.find(({ output, unknown }) => !unknown && output?.itemKind === stack.itemKind)?.label ?? options.contentRegistry?.()?.items.get(`item:${stack.itemKind}`)?.displayName ?? itemDefinition(stack.itemKind)?.displayName ?? stack.itemKind;
   const notice = (): { readonly state: UiStatusState; readonly text: string } => snapshot.requirement ? { state: 'locked', text: snapshot.requirement } : snapshot.output ? { state: 'ready', text: `Ready: ${nameOf(snapshot.output)}` }
-    : any() ? { state: 'needs', text: 'This makes nothing yet' } : { state: 'needs', text: 'Pick a recipe' };
+    : any() ? { state: 'needs', text: options.onTry ? 'It fits nothing you know' : 'This makes nothing yet' } : { state: 'needs', text: 'Pick a recipe' };
   const laidPiece = (): UiTradeBenchPiece | null => {
     if (!byHand()) return null; const output = snapshot.output!, recipe = snapshot.recipes.find(({ id, unknown }) => id === snapshot.making && !unknown);
     const stacks = places.flatMap(({ index }) => laid(index) ?? []), pieces = stacks.length ? Math.min(...stacks.map(({ quantity }) => quantity)) : 1;
@@ -93,12 +96,12 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     return { ...base, output, pieces, needs: needs.length ? needs : base.needs, locked: snapshot.requirement ?? '' };
   };
   const model = (): UiTradeBenchModel => { if (from !== snapshot.recipes) { from = snapshot.recipes; pieces = snapshot.recipes.map(pieceOf); }
-    return { id: 'crafting', title: snapshot.byHand ? 'By Hand' : 'Workbench', pieces, selected: byHand() ? null : snapshot.selected, laid: laidPiece(), ...(snapshot.groups ? { groups: snapshot.groups } : {}), notice: notice() }; };
+    return { id: 'crafting', title: snapshot.byHand ? 'By Hand' : 'Workbench', pieces, selected: byHand() || options.onTry && loose() ? null : snapshot.selected, laid: laidPiece(), ...(snapshot.groups ? { groups: snapshot.groups } : {}), notice: notice() }; };
 
   const controls = options.inventoryControls?.[bag], capacity = () => Math.min(bagSlots.length, controls?.capacity?.() ?? Infinity);
   const used = () => { let count = 0; for (let index = 0, end = capacity(); index < end; index++) if (controller?.model.stack({ container: bag, index })) count++; return count; };
   const bench = uiTradeBench({ model: model(), artwork: options.artwork, iconAnimation: options.iconAnimation, result: uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result), query: options.recipeFilter, onQuery: options.onRecipeFilter, onClose: options.onClose,
-    pattern: { slots, any, blocked, place: id => options.onRecipe(id), clear: () => { for (const { index } of places) if (laid(index)) controller?.quickMove({ container: at, index }); } },
+    pattern: { slots, any, blocked, place: id => options.onRecipe(id), clear: () => { for (const { index } of places) if (laid(index)) controller?.quickMove({ container: at, index }); }, loose, ...(options.onTry ? { attempt: options.onTry } : {}) },
     onSelect: id => { follow = false; snapshot = { ...snapshot, selected: id, pattern: chosenPattern(id) }; options.onLook?.(id); refresh(); },
     // One piece comes from what lies there. More of a known piece come from the bag as well, and what lies there goes last.
     onMake: (id, count) => { if (lying() && (count === 1 || byHand() || !options.onMake)) options.onCraft(count > 1); else options.onMake?.(id, count); },
@@ -111,7 +114,9 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     result.setDisabled(!lying() && !straight() || Boolean(snapshot.requirement && lying())); result.invalidate(); slots.invalidate(); bench.updateBench(model());
     if (capacity() !== bagSize) { bagSize = capacity(); bench.invalidate(); }
   };
-  const updateCrafting = (next: UiCraftingSnapshot): void => { if (next.making !== snapshot.making || next.output?.itemKind !== snapshot.output?.itemKind) follow = true; snapshot = next; refresh(); };
+  const kinds = () => places.map(({ index }) => laid(index)?.itemKind ?? '').join();
+  let lies = kinds();
+  const updateCrafting = (next: UiCraftingSnapshot): void => { const now = kinds(); if (now !== lies || next.making !== snapshot.making || next.output?.itemKind !== snapshot.output?.itemKind) follow = true; lies = now; snapshot = next; refresh(); };
   refresh();
   return Object.assign(bench, { updateCrafting, setCraftingViewport: (width: number, height: number, touch = false) => bench.arrangeBench(width, height, touch), updateState: () => {}, updateTiming: () => {} });
 }

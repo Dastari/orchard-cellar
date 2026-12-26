@@ -68,7 +68,7 @@ for (const item of await rows('items')) {
   byDesign.set(look.design, once([...byDesign.get(look.design) ?? [], ...kinds.get(kind)!, ...(TWO_HANDS.has(kind) ? [] : [PUSH])]));
 }
 const { catalogue } = await readWardrobeCatalogue<WardrobePart>(root), newShields = new Set(Object.values(SHIELD_DESIGNS).map(name => `worn_shield_${name}`)), newHeld = new Set(Object.values(WEAPON_DESIGNS));
-const worn = Object.keys(catalogue.sheets).filter(name => WITH_ARMS.test(name) && !/_(blow|pry)$/.test(name) && !newShields.has(name));
+const worn = Object.keys(catalogue.sheets).filter(name => WITH_ARMS.test(name) && !/_(blow|quiet|pry)$/.test(name) && !newShields.has(name));
 const northern = new Set([...Object.values(NORTHERN_WEAPONS), ...Object.values(NORTHERN_SHIELDS)]), ofPart = (part: string, designs: Iterable<string>): string[] => [...designs].filter(design => northern.has(design) === part.startsWith('northern_'));
 const blank = (size: number): Cell => ({ width: size, height: size, rgba: new Uint32Array(size * size) });
 

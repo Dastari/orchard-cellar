@@ -130,12 +130,13 @@ export function parseWardrobe(value: unknown): Wardrobe {
 export const BLOW_GROUP = /^blow_\w+_(down|right|up)$/;
 /** The lever of a pry bar goes like a blow, but few carry one, so its pictures are in `<sheet>_pry`. */
 export const PRY_GROUP = /^blow_pry_(down|right|up)$/;
+/** The poses of quiet work with small tools, in sheets of their own, `<sheet>_quiet`, which are fetched when somebody does such a thing. */
+export const QUIET_GROUP = /^quiet_\w+_(down|right|up)$/;
 /** The cell a frame shows, or undefined when the sheet has no such pose. Frame numbers wrap. */
 export function sheetCell(sheet: WardrobeSheet, group: string, index: number): number | undefined {
   // What does not change in a blow, a hat above all, is drawn as on somebody who stands.
-  const blow = BLOW_GROUP.exec(group), still = blow !== null && !sheet.groups.has(group);
-  // Both hands are on the bar, and the shield is on the back.
-  const away = still && PRY_GROUP.test(group) && sheet.name.startsWith('worn_shield_') ? sheet.groups.get(`idle_two_${blow[1]!}`) : undefined;
-  const pose = away ?? sheet.groups.get(still ? `idle_${blow[1]!}` : group); if (still) index = 0;
+  const quiet = QUIET_GROUP.exec(group), drawn = quiet ?? BLOW_GROUP.exec(group), still = drawn !== null && !sheet.groups.has(group);
+  // Quiet work and levering both leave the shield on the back.
+  const pose = sheet.groups.get(still ? (quiet !== null || PRY_GROUP.test(group)) && sheet.name.startsWith('worn_shield_') ? `idle_two_${drawn[1]!}` : `idle_${drawn[1]!}` : group); if (still) index = 0;
   return pose === undefined ? undefined : sheet.map[pose[0] + (index % pose[1] + pose[1]) % pose[1]];
 }
