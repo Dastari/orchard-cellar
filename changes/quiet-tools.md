@@ -1,0 +1,5 @@
+- Find keys in wild chests. Keep up to 24 on a Key Ring and open a chest straight from the ring. Picked-up keys slip onto it by themselves.
+- The smith sells The Locksmith's Handbook. A Thief's Roll holds picks and tension irons. Try a Fork Pick for a steadier hand, a Lock Rake for speed or a Whisper Pick for quiet. Oil keeps a lock quiet for a quarter of an hour.
+- Learn the blowpipe from the Trapper. Stand still to aim, then watch the dart fly. Plain darts hurt, poison lasts four seconds and sleep darts put unsuspecting robbers and wreckers to sleep for a minute.
+- Creep up behind someone with a cosh or a sleeping cloth. Drag a sleeper out of sight before a friend wakes them.
+- Press twice to strike a guard. Another guard can spot the sleeper from two tiles away even in the dark and ring the town bell. The same guard cannot be put to sleep again for half an hour.

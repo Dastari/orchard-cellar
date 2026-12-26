@@ -3,6 +3,7 @@ import {
   containerCellStack,
   diffDenseContainer,
   GRIMOIRE_CHAPTER_TAG,
+  insertItemStackPartial,
   isVacantCellStack,
   runtimeItemContainerSize,
   runtimeItemDefinition,
@@ -12,6 +13,7 @@ import {
   type ContainerCellStack,
   type ContainerSnapshot,
   type ContentRegistry,
+  type ItemContainerContentResolver,
   type ItemHolds,
   type ItemStack,
   type SparseContainerBuild,
@@ -224,6 +226,20 @@ export function settlePouches(
     next = { ...next, [place.container]: { ...holder, slots } };
   }
   return next;
+}
+
+/** The first pouch in these containers that gathers such goods by itself and has room, and what lies in it then. */
+export function gatheringPouch(
+  db: Pick<Db, 'placeable_container_cell'>, containers: Readonly<Record<string, ContainerSnapshot>>, registry: ContentRegistry, stack: ItemStack, content: ItemContainerContentResolver,
+): { readonly pouch: OpenPouch; readonly after: ContainerSnapshot; readonly taken: number } | null {
+  if (stack.contents !== undefined) return null;
+  for (const [id, { slots }] of Object.entries(containers)) for (const [index, holder] of slots.entries()) {
+    if (holder === null || runtimeItemHolds(registry, holder.itemKind)?.gathers !== true) continue;
+    const pouch = loadPouch(db, pouchAddress(id, index), containers, registry);
+    const put = pouch === null ? null : insertItemStackPartial(pouch.container, stack, content);
+    if (pouch !== null && put?.ok === true) return { pouch, after: put.container, taken: put.insertedQuantity };
+  }
+  return null;
 }
 
 /** The goods in the pouches among `rows`, pouch by pouch, of one kind or of every kind: what somebody can use up without

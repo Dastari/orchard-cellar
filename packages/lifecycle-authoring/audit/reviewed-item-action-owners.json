@@ -3,6 +3,7 @@
   "dataGraph": {
     "itemIds": [
       "item:amethyst_dust",
+      "item:animal_tonic_leaflet",
       "item:apple_wine",
       "item:bakery_plans",
       "item:bread",
@@ -17,6 +18,7 @@
       "item:cottage_plans",
       "item:cranberry",
       "item:cranberry_rice",
+      "item:darts_plans",
       "item:date",
       "item:date_cake",
       "item:emerald_dust",
@@ -180,6 +182,8 @@
       "item:herbalist_notes",
       "item:inn_plans",
       "item:joiner_plans",
+      "item:lock_rake_plan",
+      "item:locks_plans",
       "item:long_cooling_potion_greater",
       "item:long_cooling_potion_minor",
       "item:long_cooling_potion_standard",
@@ -207,6 +211,7 @@
       "item:omelette",
       "item:peach_wine",
       "item:pear_wine",
+      "item:poison_flask_leaflet",
       "item:prickly_pear",
       "item:river_house_plans",
       "item:rope_walk_plans",
@@ -247,8 +252,10 @@
       "item:warming_potion_minor",
       "item:warming_potion_standard",
       "item:weather_glass_plan",
+      "item:whisper_pick_plan",
       "item:white_grape",
       "item:white_grape_wine",
+      "item:wine_yeast_leaflet",
       "item:wood_lodge_plans",
       "item:yard_plans"
     ],

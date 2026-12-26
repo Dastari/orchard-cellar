@@ -1,0 +1,59 @@
+{
+  "name": "icon_utility_dart_numbing",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".............00.",
+        "..........00070.",
+        ".........044450.",
+        ".........05200..",
+        ".......000000...",
+        "........0000....",
+        ".......1100.....",
+        "......010000....",
+        "....00300.......",
+        "...00600........",
+        "..00300.........",
+        ".00320..........",
+        ".0020...........",
+        "..00............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#180f2e",
+    "1": "#4a1f8c",
+    "2": "#7436c4",
+    "3": "#fff0d0",
+    "4": "#cf96ff",
+    "5": "#a35bec",
+    "6": "#c3a17c",
+    "7": "#f0d6ff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_dart_numbing.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_dart_numbing.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

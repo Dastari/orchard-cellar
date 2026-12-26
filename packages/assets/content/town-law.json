@@ -1231,7 +1231,49 @@
           "bandPermille": 115
         }
       },
-      "slipsAPick": 3,
+      "picks": [
+        {
+          "item": "item:hook_pick",
+          "slips": 3,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        },
+        {
+          "item": "item:fork_pick",
+          "slips": 6,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0,
+          "firstFor": [
+            "brass",
+            "steel"
+          ]
+        },
+        {
+          "item": "item:lock_rake",
+          "slips": 3,
+          "locks": 3,
+          "noisePermille": 2000,
+          "slowPermille": 500,
+          "slowTenths": 60
+        },
+        {
+          "item": "item:whisper_pick",
+          "slips": 0,
+          "locks": 10,
+          "noisePermille": 250,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        }
+      ],
+      "oil": {
+        "item": "item:oil_flask",
+        "noisePermille": 250,
+        "minutes": 15
+      },
       "slipTenths": 40,
       "easyPermille": 2500
     },
@@ -1288,7 +1330,8 @@
         "space": "space:island",
         "x": 1368,
         "y": 6382,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_chest_iron",
+        "key": "item:key_camp"
       },
       {
         "id": "wild_quarry",
@@ -1297,7 +1340,8 @@
         "space": "space:island",
         "x": 5656,
         "y": 5870,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_chest_iron",
+        "key": "item:key_ruin"
       },
       {
         "id": "wild_grey_moor",
@@ -1306,7 +1350,8 @@
         "space": "space:island",
         "x": 7800,
         "y": 5630,
-        "loot": "loot:wild_chest_iron"
+        "loot": "loot:wild_chest_iron",
+        "key": "item:key_moor"
       },
       {
         "id": "wild_giants",
@@ -1315,7 +1360,8 @@
         "space": "space:island",
         "x": 8072,
         "y": 7918,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_chest_brass",
+        "key": "item:key_giants"
       },
       {
         "id": "wild_headwater",
@@ -1324,7 +1370,8 @@
         "space": "space:island",
         "x": 1368,
         "y": 5758,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_chest_brass",
+        "key": "item:key_hill"
       },
       {
         "id": "wild_lagoon",
@@ -1333,7 +1380,8 @@
         "space": "space:island",
         "x": 6888,
         "y": 8238,
-        "loot": "loot:wild_chest_brass"
+        "loot": "loot:wild_chest_brass",
+        "key": "item:key_lagoon"
       },
       {
         "id": "wild_wreck",
@@ -1342,7 +1390,8 @@
         "space": "space:island",
         "x": 11768,
         "y": 3342,
-        "loot": "loot:wild_chest_steel"
+        "loot": "loot:wild_chest_steel",
+        "key": "item:key_wreck"
       }
     ]
   }

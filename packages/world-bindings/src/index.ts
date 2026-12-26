@@ -153,6 +153,7 @@ import DeleteSpellTrailSecretReducer from "./delete_spell_trail_secret_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
+import DragSleeperReducer from "./drag_sleeper_reducer";
 import DropFriendReducer from "./drop_friend_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropLetterReducer from "./drop_letter_reducer";
@@ -202,6 +203,7 @@ import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import LetGoOfSleeperReducer from "./let_go_of_sleeper_reducer";
 import LetGoOfTownGoodReducer from "./let_go_of_town_good_reducer";
 import LetInWriterReducer from "./let_in_writer_reducer";
 import LookAtSceneReducer from "./look_at_scene_reducer";
@@ -315,6 +317,7 @@ import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import StrikeLockReducer from "./strike_lock_reducer";
+import StudyAlchemyReducer from "./study_alchemy_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeAlchemyReducer from "./take_alchemy_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
@@ -342,7 +345,9 @@ import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertAlchemyLoreReducer from "./upsert_alchemy_lore_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UseDelveFixtureReducer from "./use_delve_fixture_reducer";
+import UseMixtureReducer from "./use_mixture_reducer";
 import UsePortalReducer from "./use_portal_reducer";
+import UseQuietToolReducer from "./use_quiet_tool_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
 import UseTreasureMapReducer from "./use_treasure_map_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
@@ -418,6 +423,7 @@ import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import MarketGoodRow from "./market_good_table";
 import MarketStallRow from "./market_stall_table";
+import NearDartsRow from "./near_darts_table";
 import NearLuresRow from "./near_lures_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
@@ -1661,6 +1667,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, LiveMapHeadRow),
+  nearDarts: __table({
+    name: 'near_darts',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, NearDartsRow),
   nearLures: __table({
     name: 'near_lures',
     indexes: [
@@ -2631,6 +2644,7 @@ const reducersSchema = __reducers(
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
+  __reducerSchema("drag_sleeper", DragSleeperReducer),
   __reducerSchema("drop_friend", DropFriendReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_letter", DropLetterReducer),
@@ -2680,6 +2694,7 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("let_go_of_sleeper", LetGoOfSleeperReducer),
   __reducerSchema("let_go_of_town_good", LetGoOfTownGoodReducer),
   __reducerSchema("let_in_writer", LetInWriterReducer),
   __reducerSchema("look_at_scene", LookAtSceneReducer),
@@ -2793,6 +2808,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("strike_lock", StrikeLockReducer),
+  __reducerSchema("study_alchemy", StudyAlchemyReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_alchemy", TakeAlchemyReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
@@ -2820,7 +2836,9 @@ const reducersSchema = __reducers(
   __reducerSchema("upsert_alchemy_lore", UpsertAlchemyLoreReducer),
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_delve_fixture", UseDelveFixtureReducer),
+  __reducerSchema("use_mixture", UseMixtureReducer),
   __reducerSchema("use_portal", UsePortalReducer),
+  __reducerSchema("use_quiet_tool", UseQuietToolReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
   __reducerSchema("use_treasure_map", UseTreasureMapReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),

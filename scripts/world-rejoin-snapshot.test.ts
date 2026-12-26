@@ -296,7 +296,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmhands',
       'ownRest', 'ownDelveState',
       'ownTownLock',
-      'ownPrivateAreas', 'ownNightShop',
+      'ownPrivateAreas', 'ownNightShop', 'nearDarts',
       'nearLures', 'ownLockCrack',
     ]);
     const tables = rawTables();

@@ -140,6 +140,7 @@ export const PRE_THROWING_REJOIN_EXCLUSIONS = Object.freeze([
 
 export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_THROWING_REJOIN_EXCLUSIONS,
+  { accessor: 'nearDarts', reason: 'nearby darts in flight disappear on landing and carry no character information' },
   { accessor: 'nearLures', reason: 'pebbles that fly or lie near by; each is forgotten a minute after it landed' },
   { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);

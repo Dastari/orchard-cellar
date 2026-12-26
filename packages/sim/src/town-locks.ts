@@ -1,8 +1,29 @@
 /** Locks and picks: a small game of timing. A pin climbs while one holds, and stays if one lets go of it in the light band. Pure rules, all numbers from content. */
-import type { TownGood, TownLawDefinition, TownLock, TownLockKind } from './content/town-law-definition.js';
+import type { TownGood, TownLawDefinition, TownLock, TownLockKind, TownPick } from './content/town-law-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
+import { TILE_SIZE_FIXED } from './state.js';
 
-export const HOOK_PICK = 'hook_pick', TENSION_IRON = 'tension_iron';
+export const TENSION_IRON = 'tension_iron';
+/** The item kind of a pick, a key or a flask that the content names. */
+export const lockTool = (item: `item:${string}`): string => item.slice('item:'.length);
+/** The pick somebody works with: the one in their hand, or else the plainest they carry that suits this lock. */
+export function pickFor(law: TownLawDefinition, kind: TownLockKind, inHand: string, carries: (itemKind: string) => boolean): TownPick | null {
+  const picks: readonly TownPick[] = law.picking.picks ?? [{
+    item: 'item:hook_pick', slips: law.picking.slipsAPick!, locks: 0, noisePermille: 1_000, slowPermille: 1_000, slowTenths: 0,
+  }];
+  const suits = (pick: TownPick): number => pick.firstFor?.includes(kind) === true ? 0 : 1;
+  return picks.find(({ item }) => lockTool(item) === inHand && carries(inHand)) ?? [...picks].sort((a, b) => suits(a) - suits(b)).find(({ item }) => carries(lockTool(item))) ?? null;
+}
+/** How worn a pick may get, before it is used up. One count for all kinds, because one works with one pick at a time. */
+export const PICK_WORN_OUT = 60;
+const wearOf = (times: number): number => times === 0 ? 0 : Math.ceil(PICK_WORN_OUT / times);
+export const slipWear = ({ slips }: TownPick): number => wearOf(slips);
+export const lockWear = ({ locks }: TownPick): number => wearOf(locks);
+/** How far the noise of a pick is heard at a lock, in fixed units. */
+export function pickNoise(law: TownLawDefinition, pick: TownPick, way: 'slip' | 'slow', oiled: boolean): number {
+  const tenths = way === 'slow' ? pick.slowTenths : law.picking.slipTenths * pick.noisePermille / 1_000;
+  return Math.round(tenths * (oiled && law.picking.oil !== undefined ? law.picking.oil.noisePermille / 1_000 : 1) * TILE_SIZE_FIXED / 10);
+}
 export const townLock = (law: TownLawDefinition, id: string): TownLock | null => law.locked.find(lock => lock.id === id) ?? null;
 /** A chest in the wild. It belongs to nobody, so nobody minds who opens it. */
 export const wildChest = (lock: Pick<TownLock, 'loot'> | null): boolean => lock?.loot !== undefined;
@@ -33,4 +54,4 @@ export const pinSets = (pin: LockPin, heldMs: number): boolean => { const height
 /** Nobody can have held a pin for longer than the time that has passed since the last one. Half a second is for the way of the news. */
 export const heldLongEnough = (heldMs: number, sinceTick: bigint, tick: bigint): boolean => Number.isSafeInteger(heldMs) && heldMs >= 0 && heldMs <= Number(tick - sinceTick) * 1_000 / AUTHORITY_HZ + 500;
 /** Whoever would rather not play works slowly instead. It never slips, and it takes longer than a good hand. */
-export const easingTicks = (law: TownLawDefinition, kind: TownLockKind): number => Math.round(law.picking.kinds[kind].pins * law.picking.kinds[kind].riseTenths * law.picking.easyPermille / 1_000 * AUTHORITY_HZ / 10);
+export const easingTicks = (law: TownLawDefinition, kind: TownLockKind, pick: Pick<TownPick, 'slowPermille'> = { slowPermille: 1_000 }): number => Math.round(law.picking.kinds[kind].pins * law.picking.kinds[kind].riseTenths * law.picking.easyPermille / 1_000 * pick.slowPermille / 1_000 * AUTHORITY_HZ / 10);

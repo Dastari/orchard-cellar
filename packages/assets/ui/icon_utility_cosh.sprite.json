@@ -1,0 +1,62 @@
+{
+  "name": "icon_utility_cosh",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........00...",
+        ".........00110..",
+        "........0111220.",
+        "........0112230.",
+        ".......0112330..",
+        ".......0122330..",
+        "......0633300...",
+        ".....45a600.....",
+        "....48750.......",
+        "...45554........",
+        "..48790.........",
+        "..45500.........",
+        "..00400.........",
+        "..02020.........",
+        "...000.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#c99570",
+    "2": "#7a4a3c",
+    "3": "#593030",
+    "4": "#260d1a",
+    "5": "#33121f",
+    "6": "#1f0e1c",
+    "7": "#b85d35",
+    "8": "#f7bd78",
+    "9": "#8a3a29",
+    "a": "#e6a745"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_cosh.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_cosh.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

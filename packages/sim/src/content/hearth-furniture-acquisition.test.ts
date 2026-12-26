@@ -166,6 +166,9 @@ describe('furniture acquisition', () => {
       ...['body', 'bow', 'feet', 'hands', 'head', 'legs', 'shield', 'sword'].map((slot) => `recipe:hearth_legendary_${slot}`),
     ]);
 
+    // Nobody sells these: their books lie in chests.
+    const foundNotSold = new Set<string>(['recipe:lock_rake', 'recipe:whisper_pick']);
+
     const soldByShopkeeper = new Map<string, string[]>();
     for (const shop of registry.shops.values()) {
       if (shop.retired === true) continue;
@@ -196,6 +199,11 @@ describe('furniture acquisition', () => {
       expect(runtimeRecipeIdsUnlockedByBook(registry, bookId!.slice('item:'.length)), `${bookId} must teach ${recipe.id}`)
         .toContain(shortId);
       const sellers = soldByShopkeeper.get(bookId!) ?? [];
+      if (foundNotSold.has(recipe.id)) {
+        expect(sellers, recipe.id).toEqual([]);
+        expect(JSON.stringify([...registry.loots.values()]), `${bookId} must lie somewhere`).toContain(`"${bookId}"`);
+        continue;
+      }
       expect(sellers.length, `${recipe.id} book ${bookId} must be sold by a live shopkeeper`).toBeGreaterThan(0);
 
       const source = runtimeRecipeBookSource(registry, shortId);

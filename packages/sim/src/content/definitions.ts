@@ -211,6 +211,8 @@ export interface ItemHolds extends GoodsRule {
   readonly words?: string;
   /** Instead of `places` and `takes`: a pouch with several parts, each with places and goods of its own. */
   readonly parts?: readonly ItemHoldsPart[];
+  /** What it takes goes into it by itself when it is picked up, as long as there is room. */
+  readonly gathers?: true;
 }
 
 export interface ItemHoldsPart extends GoodsPart {
@@ -687,6 +689,7 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
   const takes = source.takes === undefined ? undefined : strings(source.takes, '$.holds.takes');
   const refuses = source.refuses === undefined ? undefined : strings(source.refuses, '$.holds.refuses');
   if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
+  if (source.gathers !== undefined && source.gathers !== true) fail('invalid_type', '$.holds.gathers', 'expected true or nothing');
   const parts = source.parts === undefined ? undefined : parseHoldsParts(source.parts);
   if (parts !== undefined) for (const field of ['places', 'columns', 'takes'] as const) {
     if (source[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'a container with parts says this for each part');
@@ -699,6 +702,7 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
     ...(takes === undefined ? {} : { takes }),
     ...(refuses === undefined ? {} : { refuses }),
     ...(parts === undefined ? {} : { parts }),
+    ...(source.gathers === true ? { gathers: true as const } : {}),
   };
 }
 

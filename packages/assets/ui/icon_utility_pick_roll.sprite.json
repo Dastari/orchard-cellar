@@ -1,0 +1,71 @@
+{
+  "name": "icon_utility_pick_roll",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......333..ib...",
+        "..333.35a3b8b33.",
+        "..3a53333538b52.",
+        ".35339j929280502",
+        "2250000009080502",
+        "2050000009080502",
+        "2050000009080502",
+        "205000000a0g0a02",
+        "20a0dddd44444447",
+        "2444444411616117",
+        "2f11116111616117",
+        "ce11116111616117",
+        "cf1111611227222.",
+        "ce2722222.......",
+        ".ec.............",
+        "..h............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1f0e1c",
+    "1": "#b85d35",
+    "2": "#160916",
+    "3": "#15152b",
+    "4": "#8a3a29",
+    "5": "#dfecf5",
+    "6": "#5b2024",
+    "7": "#260d1a",
+    "8": "#f99c1c",
+    "9": "#7f98c0",
+    "a": "#1d2140",
+    "b": "#3a1018",
+    "c": "#26071f",
+    "d": "#f7bd78",
+    "e": "#ff6a58",
+    "f": "#33121f",
+    "g": "#5a1a1c",
+    "h": "#a81c38",
+    "i": "#fffbe0",
+    "j": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_pick_roll.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_pick_roll.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

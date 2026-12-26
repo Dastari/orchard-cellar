@@ -1,7 +1,7 @@
 import { table, t } from 'spacetimedb/server';
 import {
   biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, lureDraws, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
-  sightLines, sightShare, aboveStreets, STILL_TICKS, tileLight, type CarriedLamp, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
+  sightLines, sightShare, aboveStreets, STILL_TICKS, TILE_SIZE_FIXED, tileLight, type CarriedLamp, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
   type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -67,6 +67,8 @@ export interface Watch {
   readonly campNoises: readonly StandingNoise[];
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
   readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Place };
+  /** Whether a watcher sees somebody who lies there. Leaves and the dark hide them as they hide a player, but not within `sureTiles`: there only a wall does. */
+  readonly finds: (npc: Npc, senses: CreatureSenses, lying: Npc, sureTiles?: number) => boolean;
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
@@ -110,10 +112,10 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   };
   const carriesLight = (player: Player): boolean => player.equippedLit
     && registry.items.get(`item:${player.equippedKind}`)?.light !== undefined;
-  const lightAt = (player: Player): number => {
+  const lightAt = (player: Pick<Player, 'spaceId' | 'x' | 'y' | 'chunkX' | 'chunkY'>, lit: boolean): number => {
     const here = at(player.spaceId);
     if (here === null) return 1;
-    if (carriesLight(player)) return 1;
+    if (lit) return 1;
     // By day no lamp makes a difference worth looking for.
     if (brightnessOf(here.place.radiance) > .85) return 1;
     const lamps = here.place.map === null ? [] : [...mapLampsNear(mapLamps(here.place.map, registry), player.chunkX, player.chunkY)];
@@ -182,7 +184,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
         const planted = plant === null ? 0 : PLANTS.indexOf(plant);
         const rustlesUntil = before !== null && before.plant !== planted ? tick + BigInt(RUSTLE_TICKS) : before?.rustlesUntil ?? 0n;
         const cover = coverOf({
-          light: lightAt(player), low: player.low, still: still && tick >= stillSince + BigInt(STILL_TICKS),
+          light: lightAt(player, carriesLight(player)), low: player.low, still: still && tick >= stillSince + BigInt(STILL_TICKS),
           wet: at(player.spaceId)?.place.raining === true, ...(plant === null ? {} : { plant }),
         });
         const next = { identity: player.identity, cover, stillSince, plant: planted, rustlesUntil };
@@ -211,6 +213,14 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     notices: (npc, senses, among, noticeOf, behindLow) => {
       const { seen, heard } = perceive(npc, senses, among, noticeOf, behindLow, true);
       return seen !== undefined ? { seen } : heard !== undefined ? { heard } : {};
+    },
+    finds: (npc, senses, lying, sureTiles = 0) => {
+      const here = at(npc.spaceId);
+      if (here === null || lying.spaceId !== npc.spaceId) return false;
+      if (Math.hypot(npc.x - lying.x, npc.y - lying.y) <= sureTiles * TILE_SIZE_FIXED) return !here.lines.blocked(npc, lying);
+      const plant = here.place.map === null ? null : plantAt(here.place.map, lying);
+      const cover = coverOf({ light: lightAt(lying, false), low: true, still: true, wet: here.place.raining, ...(plant === null ? {} : { plant }) });
+      return sightShare({ x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, senses, lying, cover) !== null && !here.lines.blocked(npc, lying);
     },
   };
 }

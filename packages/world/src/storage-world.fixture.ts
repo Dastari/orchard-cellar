@@ -94,7 +94,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     'storedDurability', 'storedLit', 'moveOpenMenuItem', 'inventoryCursorClick', 'inventoryCursorQuickCraft', 'inventoryCursorSwapHotbar', 'quickMoveMenuItem',
     'quickMoveAllMenuItems', 'distributeOpenMenuItem', 'sortMenuContainer', 'throwMenuItem', 'dropCursorStack', 'dropSelected', 'returnInventoryCursorToStorage',
     'stashOverflow', 'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'putInventoryCell', 'writeInventorySlot', 'selectedInventorySlot',
-    'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
+    'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'gatherIntoPouch', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
     'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'craftInventoryRecipe', 'closeCrafting', 'merchantContent', 'itemsWithPlayer',
     'requirePostUser', 'sendParcel', 'takeParcel', 'payPost', 'sendLetter', 'openLetter', 'dropLetter', 'payLetterBill', 'shutOutWriter', 'letInWriter', 'setLettersFromFriendsOnly', 'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',

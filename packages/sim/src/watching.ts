@@ -57,7 +57,7 @@ export const shroudStep = (cover: number): 0 | 1 | 2 | 3 => cover < 30 ? 0 : cov
 export type Gait = 'still' | 'low' | 'walk' | 'run';
 /** Reach in tiles on grass or earth. */
 export const NOISE_TILES = {
-  still: 0, low: 1, walk: 3, run: 6, gallop: 8, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, hook: 12, rope: 2, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
+  still: 0, low: 1, walk: 3, run: 6, gallop: 8, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, hook: 12, rope: 2, lock: 2, lock_slip: 4, dart: 1, cosh: 2, drag: 2, arrow: 3, spell: 6,
   crate: 8, call: 8, quiet_blow: 3, work: 10, fight: 10, shout: 14,
 } as const;
 export type NoiseKind = keyof typeof NOISE_TILES;

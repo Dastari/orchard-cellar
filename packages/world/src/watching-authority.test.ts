@@ -47,7 +47,8 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
     watch.settleCovers();
     return npc === undefined ? null : watch.look({ id: 5n, spaceId: 0, x: tiles(8), y: tiles(8), facing: 'down', ...npc } as never, shy, false);
   };
-  return { add, tick, writes, lamps, spells, riders, pickers, noises, position: position.held, cover: cover.held, doubt: doubt.held };
+  const finds = (npc: object, sureTiles: number) => watchTick(ctx, registry, 0n, [], () => place).finds({ id: 5n, spaceId: 0, x: tiles(8), y: tiles(8), facing: 'up', ...npc } as never, shy, { id: 6n, spaceId: 0, x: tiles(8), y: tiles(9.5) } as never, sureTiles);
+  return { add, tick, finds, writes, lamps, spells, riders, pickers, noises, position: position.held, cover: cover.held, doubt: doubt.held };
 }
 /** Looks on until the animal is sure, and says how many ticks that took. */
 function ticksUntilSure(world: ReturnType<typeof field>, limit = 400): number | null {
@@ -63,6 +64,13 @@ describe('a watcher and a deck', () => {
     return false;
   };
   it('sees who is on the same level, and nobody through the floor', () => { expect([sees(true, true), sees(false, false), sees(true, false), sees(false, true)]).toEqual([true, true, false, false]); });
+});
+
+describe('somebody who lies there', () => {
+  it('is hidden by the dark and behind a back, but not right beside a watcher who looks after the others', () => {
+    const night = field({ radiance: 0 }); expect(night.finds({ facing: 'down' }, 0)).toBe(false); expect(field().finds({}, 0)).toBe(false); expect(field().finds({ facing: 'down' }, 0)).toBe(true);
+    expect(night.finds({}, 2)).toBe(true); expect(night.finds({ y: tiles(6) }, 2)).toBe(false);
+  });
 });
 
 describe('the cover of a player', () => {
@@ -180,6 +188,10 @@ it('hears what hands and feet do', () => {
   expect(doing('none', true, false, true)).toBe('run');
   expect(doing('none', false, false, true)).toBe('still');
   expect(doing('swing_axe', false, true)).toBe('work');
+  expect(doing('quiet_pipe', false, true)).toBe('dart');
+  expect(doing('quiet_cosh', false, true)).toBe('cosh');
+  expect(doing('quiet_cosh', false, true, false, 110n)).toBe('still');
+  expect(doing('quiet_drag', true, true, false, 200n)).toBe('drag');
   // The swing stays on the row of the player, but nobody hears it half a second later.
   expect(doing('swing_sword', true, true, false, 109n)).toBe('fight');
   expect(doing('swing_sword', true, true, false, 110n)).toBe('low');

@@ -1,0 +1,58 @@
+{
+  "name": "icon_utility_key_iron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........00....",
+        "........001100..",
+        "........010060..",
+        ".......010..050.",
+        ".......060..030.",
+        ".......0650030..",
+        ".......0253300..",
+        "......010000....",
+        ".....010........",
+        "....020.........",
+        "...0220.........",
+        "..124440........",
+        "..000430........",
+        ".....00.........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#17162a",
+    "3": "#44475f",
+    "4": "#8b91a1",
+    "5": "#62677f",
+    "6": "#bfc4cb"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_key_iron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_key_iron.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

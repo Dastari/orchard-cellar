@@ -2,6 +2,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
+import { drawFlyingDart, isFlyingDart } from '@orchard/engine/flying-dart';
 import { drawThrownKnife } from '@orchard/engine/thrown-knife';
 import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
 import { worldPointVisible } from '@orchard/engine/camera';
@@ -10,7 +11,7 @@ import { levelOf } from './painter-level.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'visible' | 'enqueueWorldDepth' | 'context' | 'art' | 'cameraX' |
-  'cameraY' | 'scale' | 'debugEntitiesHidden' | 'snapshot' | 'projectileDisplay' |
+  'cameraY' | 'scale' | 'debugEntitiesHidden' | 'snapshot' | 'darts' | 'projectileDisplay' |
   'projectileFlightTicks' | 'projectileHitProgress' | 'renderTickClock' |
   'localProjectiles' | 'localProjectileNowMs' | 'onLocalProjectileHit' | 'projectileCollision' | 'upper'
 >;
@@ -59,7 +60,9 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     levelOf(input, high).enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
-      draw: () => isKnife(ammunition)
+      draw: () => isFlyingDart(ammunition)
+        ? drawFlyingDart(context, { kind: ammunition, x: physicalX, y: physicalY, velocityX, velocityY, progress }, cameraX, cameraY, scale)
+        : isKnife(ammunition)
         ? drawThrownKnife(context, { x: renderX, y: renderY, velocityX: arc.velocity.x, velocityY: arc.velocity.y, progress, stuck: hit }, cameraX, cameraY, scale)
         : !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
         context,
@@ -78,6 +81,14 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     }, undefined, 'omni');
   };
   if (!debugEntitiesHidden) {
+    for (const dart of input.darts ?? []) {
+      const flightTicks = Number(dart.landsTick - dart.thrownTick);
+      const elapsed = renderTickClock.renderTick - Number(dart.thrownTick);
+      if (elapsed < 0 || elapsed > flightTicks || flightTicks <= 0) continue;
+      const vx = (dart.x - dart.fromX) / flightTicks, vy = (dart.y - dart.fromY) / flightTicks;
+      enqueueProjectileVisual(`dart:${dart.id}`, dart.item, dart.fromX + vx * elapsed, dart.fromY + vy * elapsed,
+        vx, vy, false, elapsed / flightTicks, flightTicks, false, undefined, dart.deck);
+    }
     // Advance local flights first so any newly deleted or bound server rows are
     // reconciled before drawing remote/unmanaged projectiles.
     const localVisuals = localProjectiles.sampleAll(

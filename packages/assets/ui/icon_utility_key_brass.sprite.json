@@ -1,0 +1,58 @@
+{
+  "name": "icon_utility_key_brass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "........00000...",
+        ".......0552220..",
+        "......05022030..",
+        ".......0222330..",
+        ".......0123360..",
+        "......01413060..",
+        "......0110060...",
+        ".....0110..0....",
+        "....0110........",
+        "...01140........",
+        "..514000........",
+        "...0040.........",
+        ".....0..........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2a120e",
+    "1": "#3a1c14",
+    "2": "#fff2b0",
+    "3": "#dca032",
+    "4": "#f6d064",
+    "5": "#fffbe4",
+    "6": "#a8691c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_key_brass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_key_brass.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

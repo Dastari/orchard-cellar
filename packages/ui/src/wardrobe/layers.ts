@@ -1,6 +1,6 @@
 import { wayWithDyes } from './dyes.js';
 import { UNLIT } from './colours.js';
-import { BLOW_GROUP, type CarryClass, type HairMode, type Wardrobe, type WornPiece, type WornSlot } from './catalogue.js';
+import { BLOW_GROUP, QUIET_GROUP, type CarryClass, type HairMode, type Wardrobe, type WornPiece, type WornSlot } from './catalogue.js';
 import type { WardrobeLook } from './look.js';
 
 export type FigurePart = 'quiver' | 'quiver front' | 'cloak' | 'cloak front' | 'base' | 'pants' | 'legs' | 'shoes' | 'feet' | 'shirt'
@@ -56,26 +56,28 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const cut = (mode: HairMode): string => `hair_${style}${mode === 'show' ? '' : `_${mode}`}`;
   // A hat waits for the hair that belongs under it, or the hair would stick through it or vanish.
   const head = hat && style && hat.hair !== undefined && hat.hair !== 'hide' && !has(cut(hat.hair)) ? null : hat;
-  const layers: FigureLayer[] = [], blow = BLOW_GROUP.test(group);
+  const layers: FigureLayer[] = [], blow = BLOW_GROUP.test(group), quiet = QUIET_GROUP.test(group);
   const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
   /** Until the picture of the weapon in its blow is here the whole figure stands still, with the weapon where it rests: nobody strikes with an empty hand.
    * The same while the last weapon is still shown, which has no picture of this blow. */
   const drawn = (sheet: string): boolean => wardrobe.sheets.get(sheet)?.groups.has(group) === true && has(sheet);
   const waits = blow && design !== undefined && !drawn(`${design.sheet}_blow`) && !drawn(design.sheet);
   /** Until the pictures of the blow are here the sleeve hangs still. */
-  const posed = (sheet: string): string => { const own = `${sheet}_blow`; return blow && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
+  const posed = (sheet: string): string => { const own = `${sheet}_${quiet ? 'quiet' : 'blow'}`; return (blow || quiet) && !waits && wardrobe.sheets.get(own)?.groups.has(group) && has(own) ? own : sheet; };
   const add = (part: FigurePart, sheet: string, tint = '', needed = false): void => {
     if (has(sheet)) layers.push({ part, sheet: posed(sheet), tint }); else if (needed) whole = false;
   };
   const put = (part: FigurePart, item: ReturnType<typeof piece> | undefined): void => { if (item) add(part, item.sheet, item.tint); };
   const skin = `skin:${look.skin}${look.eyes ? `/${look.eyes}` : ''}`;
   const quiver = look.quiver && wardrobe.quivers[look.quiver.piece], quiverTint = quiver ? `way:${look.quiver!.way ?? quiver.way ?? ''}` : '';
-  const heldWay = design && (look.held!.way ?? design.way), rest = carry && (waits || AT_REST.test(group)) ? carry.rest : 'hand';
+  const heldWay = design && (look.held!.way ?? design.way), rest = carry && (waits || quiet || AT_REST.test(group)) ? carry.rest : 'hand';
   // A climber needs both hands, so the lantern hangs at the belt.
   const place = rest === 'hand' && group.startsWith('climb_') ? 'belt' : rest;
   const held = (): void => {
+    // Both hands are at work, so a lantern is put away, and what hangs at the back or the belt stays there.
+    if (quiet && place === 'hand') return;
     if (task) { const tool = look.task === undefined ? undefined : wardrobe.tasks[look.task]; if (tool) add('held', tool.sheet, '', true); return; }
-    if (design && !lying && (wardrobe.sheets.get(design.sheet)?.groups.has(group) || waits || posed(design.sheet) !== design.sheet)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
+    if (design && !lying && (wardrobe.sheets.get(design.sheet)?.groups.has(group) || waits || quiet || posed(design.sheet) !== design.sheet)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
     const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
     if (size !== undefined && (size === 'big' ? /^(idle|low)_carry_/ : /^(idle|low)_small_/).test(group) && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
   };
@@ -84,7 +86,10 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const quiverBack = (): void => { if (showQuiver) add('quiver', quiver.sheet, quiverTint); };
 
   const heldFirst = place === 'back' ? face === 'down' : place === 'hand' && up;
+  /** The small tools of quiet work belong to the move, whoever makes it. */
+  const tools = (): void => { if (quiet) add('held', 'quiet_things'); };
   if (heldFirst) held();
+  if (up) tools();
   if (up && showShield && shieldOnArm) put('shield', shield);
   if (face === 'down') quiverBack();
   if (!up) put('cloak', cloak);
@@ -112,12 +117,18 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   if (shieldLast) put('shield', shield);
   if (face !== 'down') quiverBack();
   if (!heldFirst && !beltFirst) held();
+  if (!up) tools();
+  if (quiet) add('held', 'quiet_sparks');
   return whole ? layers : null;
 }
 /** The sheets with the blows of what somebody wears and holds. None for whoever holds no weapon. */
 export function blowSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
   const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; if (design === undefined || !wardrobe.sheets.has(`${design.sheet}_blow`)) return [];
   return lookSheets(look, wardrobe).map(sheet => `${sheet}_blow`).filter(sheet => wardrobe.sheets.has(sheet));
+}
+/** The sheets of quiet work for what somebody wears. */
+export function quietSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
+  return [...lookSheets(look, wardrobe).map(sheet => `${sheet}_quiet`), 'quiet_things', 'quiet_sparks'].filter(sheet => wardrobe.sheets.has(sheet));
 }
 /** Every sheet a look can ask for, whatever the pose. */
 export function lookSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
