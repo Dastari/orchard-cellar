@@ -313,7 +313,7 @@ export function spaceTerrain(
         spaceId: space.spaceId,
         generator: space.generator,
         defaultCliffFamily: cave ? 'delve_cave' : space.generator === 'cellar' ? 'cave' : 'stone_1',
-        ...(water ? { delveGround: { theme: 'cave' as const, liquid: water, patch: new Uint8Array(length) } } : {}),
+        ...(water && cave ? { delveGround: { farm: cave, theme: 'cave' as const, liquid: water, patch: new Uint8Array(length) } } : {}),
         projectionStyle: space.generator === 'cellar' ? 'interior' : 'raised',
         baseDatum: 0,
         ...(space.generator === 'cellar' ? { fixedTerrainPlane: 0 } : {}),

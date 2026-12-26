@@ -27,8 +27,12 @@ function worldFunction(name: string, services: Record<string, unknown>) {
 it('keeps every old cellar tile, object, chest, stack and excavation when child spaces are installed again', () => {
   const saved = {
     homestead: [home],
-    world_placeable: [{ id: 91n, spaceId: cellar, kind: 'standing_torch', tileX: 509, tileY: 518 }],
-    world_chest: [{ id: 14n, spaceId: cellar, tileX: 514, tileY: 526 }],
+    world_placeable: [
+      { id: 91n, spaceId: cellar, kind: 'object:standing_torch', tileX: 510, tileY: 518 },
+      { id: 92n, spaceId: cellar, kind: 'object:chest', tileX: 514, tileY: 526 },
+    ],
+    placeable_container_cell: [{ placeableId: 92n, slot: 2, itemKind: 'stone', quantity: 17 }],
+    world_chest: [{ id: 14n, spaceId: cellar, tileX: 512, tileY: 520 }],
     world_chest_slot: [{ chestId: 14n, slot: 2, itemKind: 'stone', quantity: 17 }],
     cellar_excavation: [[512, 524], [512, 526], [514, 526], [515, 529]].map(([x, y]) =>
       ({ spaceId: cellar, tileX: x!, tileY: y!, dugAtTick: 80n })),
@@ -77,6 +81,7 @@ it('draws once when the deed is used and carries the result on the cellar alone'
   const farm = sim.cellarCave(space.caveSeed)!;
   expect(farm.cave.size).toBe('medium');
   const map = collision(rows[0]!);
+  expect(map.obstacles).toEqual(sim.farmCaveScenery(farm).obstacles);
   const shallow = farm.cave.tiles.indexOf(sim.CAVE_WATER);
   expect(shallow).toBeGreaterThanOrEqual(0);
   const x = farm.originX + shallow % farm.cave.width, y = farm.originY + Math.floor(shallow / farm.cave.width);

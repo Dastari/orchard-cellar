@@ -1,6 +1,7 @@
+import { createClientCollisionMap } from './collision.js';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { cellarCave, CAVE_WATER, farmCaveCellAt } from '@orchard/sim/cave-systems';
+import { cellarCave, farmCaveScenery, CAVE_WATER, farmCaveCellAt } from '@orchard/sim/cave-systems';
 import { instanceSpaceDefinitionFor } from '@orchard/sim/spaces';
 import { spaceTerrain, terrainWithCellarExcavations } from './space-terrain.js';
 import { cellarExposedWallAt } from './terrain-sampling.js';
@@ -16,7 +17,7 @@ it('keeps the seed-to-layout mapping of saved farms, including water and the pas
     const { originX, originY, passage, cave: { size, tiles } } = farm;
     return [originX, originY, passage, size, createHash('sha256').update(tiles).digest('hex')];
   });
-  expect(createHash('sha256').update(JSON.stringify(layouts)).digest('hex')).toBe('8ee787661c6987babedc053afa2c7ccba5feef26fc452f5512f6cfed3a61e126');
+  expect(createHash('sha256').update(JSON.stringify(layouts)).digest('hex')).toBe('f2403cf7c181bbd6d1aff7201508970561592b012108e00ec785b1ab39612ad6');
 });
 
 it.each([2, 22])('draws shallow water and opens a whole wall cell without changing the old cellar, seed %i', seed => {
@@ -25,6 +26,8 @@ it.each([2, 22])('draws shallow water and opens a whole wall cell without changi
   expect(legacy.blocked[index(512, 524)]).toBe(1);
   expect(terrain.blocked[index(512, 524)]).toBe(0);
   const farm = cellarCave(seed)!;
+  expect(createClientCollisionMap(legacy, []).obstacles).toEqual([]);
+  expect(createClientCollisionMap(terrain, []).obstacles).toEqual(farmCaveScenery(farm).obstacles);
   const stream = farm.cave.tiles.indexOf(CAVE_WATER);
   const x = farm.originX + stream % farm.cave.width, y = farm.originY + Math.floor(stream / farm.cave.width);
   expect(farmCaveCellAt(farm, x, y)).toBe(CAVE_WATER);

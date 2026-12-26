@@ -1,3 +1,4 @@
+import { FIXED_UNITS_PER_PIXEL, type CollisionObstacle } from './state.js';
 import { CELLAR_SIZE_TILES, starterCellarRock } from './spaces.js';
 import { CELLAR_EXCAVATION_SIZE_TILES } from './cellar-excavation.js';
 
@@ -352,12 +353,27 @@ function bridgeRiver(field: Field, start: CaveTile): void {
   }
 }
 
-function assemble(size: CaveSystemSize, seed: number, shape = SHAPES[size]): CaveSystem {
+/** Grow shallow bays from longer edges, one whole excavation cell at a
+ * time. Widen the odd tunnel without moving room centres or closing a way. */
+function carveBays(field: Field, seed: number): void {
+  const bays: CaveTile[] = [];
+  for (let y = MARGIN; y < field.rows - MARGIN; y++) for (let x = MARGIN; x < field.columns - MARGIN; x++) {
+    if (field.at(x, y) !== CAVE_ROCK || mix(seed ^ (y * field.columns + x)) % 5 !== 0) continue;
+    if (STEPS.some(([dx, dy]) => field.walkable(x + dx, y + dy) && !field.walkable(x - dx, y - dy)
+      && (field.walkable(x + dx + dy, y + dy + dx) || field.walkable(x + dx - dy, y + dy - dx)))) {
+      bays.push({ tileX: x, tileY: y });
+    }
+  }
+  for (const { tileX, tileY } of bays) field.set(tileX, tileY, CAVE_FLOOR);
+}
+
+function assemble(size: CaveSystemSize, seed: number, shape = SHAPES[size], bays = false): CaveSystem {
   const draw = new Draw(seed);
   const field = new Field(shape.columns, shape.rows);
   const rooms = placeRooms(shape, draw);
   rooms.forEach((room, index) => carveRoom(field, room, mix(seed ^ (index + 1))));
   joinRooms(field, rooms, shape.loops, draw);
+  if (bays) carveBays(field, seed);
   tidy(field);
   const spring = carveWaters(field, rooms, shape, draw);
   tidy(field);
@@ -425,7 +441,7 @@ export interface FarmCave {
 export function generateFarmCave(seed: number, cellar: CaveTile): FarmCave {
   const size = mix(seed ^ 0x3c6ef372) % 2 === 0 ? 'small' : 'medium';
   // The water under a farm is all shallow, including in the longer tunnels.
-  const cave = assemble(size, systemSeed(size, seed), { ...SHAPES[size], riversInTwelve: 0 });
+  const cave = assemble(size, systemSeed(size, seed), { ...SHAPES[size], riversInTwelve: 0 }, size === 'medium');
   // Join at the highest dry floor, which the passage reaches through rock only.
   let joinX = -1, joinY = cave.height;
   for (let x = 0; x < cave.width; x += CELL) {
@@ -477,4 +493,62 @@ export function cellarRock(farm?: FarmCave, liquid?: Uint8Array): Uint8Array {
     }
   }
   return blocked;
+}
+
+type Piece = CaveTile & {
+  readonly kind: 'crystal' | 'glowcap' | 'stalagmite' | 'rubble' | 'puddle' | 'moss' | 'wall_moss' | 'stalactite';
+  readonly group: string;
+  readonly frame: number;
+};
+interface Scenery { readonly pieces: readonly Piece[]; readonly obstacles: readonly CollisionObstacle[] }
+const sceneryCache = new WeakMap<FarmCave, Scenery>();
+
+/** Decorations belong to the original rock. Digging never re-rolls them.
+ * No drops. Only the feet of standing objects stop a player. */
+export function farmCaveScenery(farm: FarmCave): Scenery {
+  const cached = sceneryCache.get(farm);
+  if (cached) return cached;
+  const pieces: Piece[] = [], obstacles: CollisionObstacle[] = [];
+  const { cave, originX, originY, passage } = farm;
+  const cell = (x: number, y: number) => farmCaveCellAt(farm, x, y);
+  const spots: (CaveTile & { roll: number; wet: boolean })[] = [];
+  for (let y = originY; y < originY + cave.height; y++) for (let x = originX; x < originX + cave.width; x++) {
+    if (cell(x, y) !== CAVE_FLOOR || (y <= passage.maxY + 3 && x >= passage.minX - 1 && x <= passage.maxX + 1)) continue;
+    const hash = Math.imul(x ^ Math.imul(y, 2153) ^ (cave.width << 13), 0x9e3779b1);
+    const roll = Math.imul(hash ^ hash >>> 16, 0x85ebca6b) >>> 0;
+    const wet = cell(x + 1, y) === CAVE_WATER || cell(x - 1, y) === CAVE_WATER || cell(x, y + 1) === CAVE_WATER;
+    const wall = cell(x, y - 1) === CAVE_ROCK;
+    if (wall && roll % 5 === 0) {
+      const moss = wet || roll % 2 === 0;
+      pieces.push({ tileX: x, tileY: y - 1, kind: moss ? 'wall_moss' : 'stalactite', group: 'base', frame: (roll >>> 8) % (moss ? 3 : 4) });
+    }
+    // A solid base must be bypassable on three sides, even with a wall
+    // behind it. Keep the route from one chamber to another completely clear.
+    const wide = (row: number) => cell(x - 1, row) !== CAVE_ROCK && cell(x, row) !== CAVE_ROCK && cell(x + 1, row) !== CAVE_ROCK;
+    if (wide(y) && wide(y + 1) && wide(y + 2) && (wall || wide(y - 1))
+      && (wet || wall || cell(x - 2, y) === CAVE_ROCK || cell(x + 2, y) === CAVE_ROCK || roll % 17 === 0)) {
+      spots.push({ tileX: x, tileY: y, roll, wet });
+    } else if (roll % (wet ? 5 : 43) === 0) {
+      const kind = wet || (roll & 1) === 0 ? 'moss' : 'puddle';
+      pieces.push({ tileX: x, tileY: y, kind, group: 'base', frame: (roll >>> 8) % (kind === 'moss' ? 4 : 2) });
+    }
+  }
+  const groups: CaveTile[] = [];
+  for (const spot of spots.sort((a, b) => a.roll - b.roll)) {
+    const { tileX: x, tileY: y, roll, wet } = spot;
+    if (groups.some(p => (p.tileX - x) ** 2 + (p.tileY - y) ** 2 < 36)) continue;
+    groups.push(spot);
+    const kind = wet ? 'glowcap' : (['stalagmite', 'stalagmite', 'crystal', 'crystal', 'glowcap'] as const)[roll % 5]!;
+    const hues = kind === 'crystal' ? ['blue', 'violet', 'green'] : ['teal', 'violet', 'amber'];
+    const group = kind === 'stalagmite' ? 'base' : hues[(roll >>> 11) % 3]!;
+    pieces.push({ tileX: x, tileY: y, kind, group, frame: kind === 'crystal' ? 1 + (roll & 1) : (roll >>> 5) % (kind === 'stalagmite' ? 4 : 3) });
+    const half = kind === 'glowcap' ? 4 : 5, px = FIXED_UNITS_PER_PIXEL;
+    obstacles.push({ left: (x * 16 + 8 - half) * px, right: (x * 16 + 8 + half) * px,
+      top: (y * 16 + 8) * px, bottom: (y * 16 + 14) * px });
+    const side = x + ((roll & 2) ? 1 : -1);
+    if (cell(side, y) === CAVE_FLOOR) pieces.push({ tileX: side, tileY: y, kind: wet ? 'moss' : 'rubble', group: 'base', frame: (roll >>> 7) % 3 });
+  }
+  const result = { pieces, obstacles };
+  sceneryCache.set(farm, result);
+  return result;
 }

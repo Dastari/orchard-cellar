@@ -1,3 +1,4 @@
+import { caveSight } from './cave-sight.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 import { lightFieldSurface } from './light-field.js';
 import type { PointLight, RgbColor } from './lighting.js';
@@ -64,7 +65,7 @@ export class BasicObjectLight {
         visible.push(light);
         key = mixNumber(mixNumber(mixNumber(key, light.worldX), light.worldY), steadyRadiusTiles(light));
         key = mix(mix(key, (light.color.r << 16) | (light.color.g << 8) | light.color.b), light.intensityPerMille ?? 1000);
-        key = mix(key, light.field?.id ?? 0);
+        key = mix(key, light.sight ? -1 : light.field?.id ?? 0);
         key = mix(key, steadyStrengthPerMille(light));
       }
       key = mix(key, visible.length) >>> 0;
@@ -89,6 +90,7 @@ export class BasicObjectLight {
     buffer.fillRect(0, 0, columns, rows);
     buffer.globalCompositeOperation = 'lighten';
     for (const light of lights) {
+      if (light.sight) continue;
       if (light.field !== undefined) {
         const surface = lightFieldSurface(light.field);
         if (surface !== null) buffer.drawImage(surface, light.field.left / texel - originX, light.field.top / texel - originY);
@@ -102,6 +104,15 @@ export class BasicObjectLight {
         buffer.fillStyle = `rgb(${Math.round(light.color.r * level)}, ${Math.round(light.color.g * level)}, ${Math.round(light.color.b * level)})`;
         steppedDisc(buffer, cx, cy, radius * basicLightBandRadius(band.threshold, intensity));
       }
+    }
+    // Read only the few texels around the viewer, only on a cache miss.
+    for (const light of lights) if (light.sight) {
+      const radius = steadyRadiusTiles(light) * 16 / texel;
+      const cx = light.worldX / texel - originX, cy = light.worldY / texel - originY;
+      const left = Math.floor(cx - radius), top = Math.floor(cy - radius), size = Math.ceil(radius * 2) + 1;
+      const image = buffer.getImageData(left, top, size, size);
+      caveSight(image.data, size, size, cx - left, cy - top, radius, light);
+      buffer.putImageData(image, left, top);
     }
   }
 

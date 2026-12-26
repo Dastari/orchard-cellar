@@ -37,7 +37,7 @@ import {
   residencePlayableTile,
   cellarLadderApproachClear,
   cellarLadderPortal,
-  cellarCave, cellarRock,
+  cellarCave, cellarRock, farmCaveScenery,
   caveTerrainPlaneCollisionBytes,
   cellarExcavationFootprint,
   terrainPlaneCollisionBytesForElevationGrid,
@@ -132,7 +132,7 @@ function flatSpaceCollision(sizeTiles: number, medium: MovementMedium, generator
       terrainPlaneBlocked: caveTerrainPlaneCollisionBytes(elevations, sizeTiles, sizeTiles),
     }),
     horseJumpableTerrain: new Uint8Array(blocked.length),
-    obstacles: [],
+    obstacles: cave ? farmCaveScenery(cave).obstacles : [],
   };
 }
 
