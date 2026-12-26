@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "611e75d36cfd465df15aa83be619ca3885ebc89e279c0558d61f0591bd7107d2" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -5310,6 +5310,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       } else context.pass();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:pry_bar",
+    id: "item:pry_bar.on_use",
+    prompt: "REPAIR PRY BAR",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:pumpkin",
     id: "item:pumpkin.on_use",
@@ -8318,6 +8344,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:preserved_yellow_pepper","event":"onUse","id":"item:preserved_yellow_pepper.on_use","prompt":"EAT PRESERVED YELLOW PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:prickly_pear_seeds","event":"onUse","id":"item.prickly-pear-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:pruning_shears","event":"onUse","id":"item:pruning_shears.on_use","prompt":"REPAIR PRUNING SHEARS","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:pry_bar","event":"onUse","id":"item:pry_bar.on_use","prompt":"REPAIR PRY BAR","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:pumpkin","event":"onUse","id":"item:pumpkin.on_use","prompt":"EAT PUMPKIN","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pumpkin_seeds","event":"onUse","id":"item.pumpkin-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:quarterstaff","event":"onUse","id":"item:quarterstaff.on_use","prompt":"USE ASH QUARTERSTAFF","triggers":["secondary","useWith"]}),

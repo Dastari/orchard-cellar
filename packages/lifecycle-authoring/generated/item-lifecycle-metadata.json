@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 49,
-  "bundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
+  "revision": 50,
+  "bundleSha256": "611e75d36cfd465df15aa83be619ca3885ebc89e279c0558d61f0591bd7107d2",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -2257,6 +2257,15 @@
       "event": "onUse",
       "id": "item:pruning_shears.on_use",
       "prompt": "REPAIR PRUNING SHEARS",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:pry_bar",
+      "event": "onUse",
+      "id": "item:pry_bar.on_use",
+      "prompt": "REPAIR PRY BAR",
       "triggers": [
         "useWith"
       ]
