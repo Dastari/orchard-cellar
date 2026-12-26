@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, closedAreasAt, nightKeepers, TILE_SIZE_FIXED, townLawOf, welcomeTo, type Welcome } from '../packages/sim/src/index.js';
-import { islandDoors } from '../packages/sim/src/living/harbour.js';
+import { islandDoors, villageHousing } from '../packages/sim/src/living/harbour.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import { privateLandWithoutWayOut } from '../packages/engine/src/private-land.js';
 import { keptIsland } from './willowharbour-village/kept-island.js';
@@ -64,18 +64,20 @@ describe('whoever has business at a door at night', () => {
     expect(missed).toEqual([]);
   });
   it('gets to everybody a quest sends them to, and away again', () => {
-    let doors = 0; const missed = new Set<string>(), known = new Map<string, readonly { readonly hour: number; readonly closed: ReadonlySet<number> }[]>();
+    // Where they stand by day, the bed of their own day, and the bed the village gives them.
+    const { assignments, others } = villageHousing(registry), beds = new Map([...assignments, ...others].map(({ actor, interior }) => [actor.id as string, interior.spaceId]));
+    const doors = new Set<number>(), missed = new Set<string>(), known = new Map<string, readonly { readonly hour: number; readonly closed: ReadonlySet<number> }[]>();
     for (const quest of registry.quests.values()) for (const npc of new Set(JSON.stringify(quest).match(/npc:[a-z0-9_]+/gu))) {
       const person = registry.npcs.get(npc as never);
       if (person === undefined || person.child === true) continue;
       const welcome = welcomeTo(registry, { everywhere: false, business: new Set([BigInt(person.runtimeId!)]), facts: () => ({ statistic: () => 0n, itemCount: () => 0, questState: (id: string) => id === quest.id ? 'active' : 'available' }) as never });
-      for (const spaceId of new Set([person.home.spaceId, person.day?.bed?.spaceId ?? 0])) {
+      for (const spaceId of new Set([person.home.spaceId, person.day?.bed?.spaceId ?? 0, beds.get(person.id) ?? 0])) {
         const door = islandDoors(registry, spaceId)?.enter;
         if (spaceId === 0 || door === undefined || door.fromTileX < edge.left || door.fromTileX > edge.right || door.fromTileY < edge.top || door.fromTileY > edge.bottom) continue;
-        const lands = [...welcome.areas].sort().join(); if (!known.has(lands)) known.set(lands, nights(welcome)); doors += 1;
+        const lands = [...welcome.areas].sort().join(); if (!known.has(lands)) known.set(lands, nights(welcome)); doors.add(spaceId);
         for (const night of known.get(lands)!) if (!reaches(spaceId, night)) missed.add(`${npc} at ${night.hour}`);
       }
     }
-    expect(doors).toBeGreaterThan(10); expect([...missed]).toEqual([]);
+    expect(doors.size).toBeGreaterThan(8); expect([...missed]).toEqual([]);
   });
 });
