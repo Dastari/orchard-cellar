@@ -27,3 +27,22 @@ export async function spellTrailsBeside(quests: string | undefined): Promise<rea
   if (required.size) throw new Error('spell_trails_missing');
   return trails;
 }
+
+interface StoredTrail {
+  readonly trailId: string;
+  readonly minSelfFound: number;
+  readonly pageHintsJson: string;
+  readonly spotsJson: string;
+}
+
+/** Compare only the trails just sent. Older Studio drafts can coexist with the release. */
+export function assertSpellTrailsKept(trails: readonly SpellTrailSecretDefinition[], stored: Iterable<StoredTrail>): void {
+  const byId = new Map(Array.from(stored, row => [row.trailId, row]));
+  for (const trail of trails) {
+    const row = byId.get(trail.trailId);
+    if (!row || row.minSelfFound !== (trail.minSelfFound ?? 0)
+      || row.pageHintsJson !== JSON.stringify(trail.pageHints) || row.spotsJson !== JSON.stringify(trail.spots)) {
+      throw new Error('content_release_spell_trail_mismatch');
+    }
+  }
+}

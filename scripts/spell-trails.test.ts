@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { spellTrailsBeside } from './spell-trails.js';
+import { assertSpellTrailsKept, spellTrailsBeside } from './spell-trails.js';
 
 it('requires complete private trails before publishing and keeps their contents out of errors', async () => {
   const root = await mkdtemp(join(tmpdir(), 'trail-check-'));
@@ -21,7 +21,13 @@ it('requires complete private trails before publishing and keeps their contents 
     await write(2);
     await expect(spellTrailsBeside(quests)).rejects.toThrow('spell_trail_incomplete');
     await write(3);
-    expect(await spellTrailsBeside(quests)).toHaveLength(1);
+    const loaded = await spellTrailsBeside(quests);
+    expect(loaded).toHaveLength(1);
+    const row = { trailId: loaded[0]!.trailId, minSelfFound: 0, pageHintsJson: '[]', spotsJson: JSON.stringify(loaded[0]!.spots) };
+    assertSpellTrailsKept(loaded, [row]);
+    for (const rows of [[], [{ ...row, spotsJson: '[]' }], [{ ...row, minSelfFound: 1 }], [{ ...row, pageHintsJson: 'a private clue' }]]) {
+      expect(() => assertSpellTrailsKept(loaded, rows)).toThrow(/^content_release_spell_trail_mismatch$/u);
+    }
   } finally {
     await rm(root, { recursive: true, force: true });
   }

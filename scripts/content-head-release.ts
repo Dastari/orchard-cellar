@@ -16,7 +16,7 @@ import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
 import { goneOnPurpose } from './content-gone-on-purpose.js';
 import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
-import { spellTrailsBeside } from './spell-trails.js';
+import { assertSpellTrailsKept, spellTrailsBeside } from './spell-trails.js';
 import { untoldRecipesBeside } from './untold-recipes.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
@@ -766,6 +766,15 @@ async function main(): Promise<void> {
             trailId: trail.trailId, secretJson: JSON.stringify(trail),
           }));
         } catch { fail('content_release_spell_trail_failed'); }
+      }
+      if (mode === 'apply' && trails.length) {
+        // Subscribe after every write has committed. Compare the restricted Studio view without logging any rows.
+        await timeout('content_release_spell_trail_readback', new Promise<void>((resolve, reject) => {
+          state.connection.subscriptionBuilder().onApplied(() => resolve())
+            .onError(() => reject(new Error('content_release_spell_trail_readback_failed')))
+            .subscribe([tables.studioSpellTrailSecrets]);
+        }));
+        assertSpellTrailsKept(trails, state.connection.db.studioSpellTrailSecrets.iter());
       }
       // After the content, because their goods stand in it. The same list twice changes nothing.
       if (mode === 'apply' && untold !== null) {
