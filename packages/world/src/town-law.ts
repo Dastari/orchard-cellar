@@ -1,7 +1,8 @@
 import { chanceNumber } from './chance.js';
+import { ownStandingRows } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -293,9 +294,8 @@ export function clearGood(ctx: Context, services: TownServices, id: string): voi
 /** What a shop asks more of this player now, in thousandths. */
 export function townDearer(ctx: Context, registry: ContentRegistry, npcId: bigint): number {
   const name = ctx.db.town_name.identity.find(ctx.sender);
-  if (name === null) return 0;
   const law = townLawOf(registry), npc = [...registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(npcId));
-  return npc === undefined ? 0 : dearerPermille(law, name, nowOf(ctx));
+  return npc === undefined ? 0 : dearerPermille(law, name, nowOf(ctx)) - localDiscount(registry, npc.id, ownStandingRows(ctx, registry));
 }
 
 export function ownTownLawRows(ctx: Context, trust = 0) {

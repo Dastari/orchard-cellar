@@ -5,6 +5,7 @@ import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacter, type UiCharacterElement } from './kit/components/character.js';
 import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter, type UiGameBookNavigation } from './kit/components/character-book.js';
+import { uiStanding, type StandingEntry } from './kit/components/local-standing.js';
 import { uiLooks, type UiLooksElement } from './kit/components/looks.js';
 import { LooksDraft } from './kit/components/looks/draft.js';
 import { uiFixed } from './kit/layout/box.js';
@@ -46,6 +47,7 @@ export interface CharacterEffect {
 }
 
 export interface CharacterScreenModel {
+  readonly standing?: readonly StandingEntry[];
   readonly progression?: ProgressionContentDefinition;
   readonly playerId: string;
   readonly displayName: string;
@@ -80,16 +82,18 @@ export interface CharacterScreenNavigation extends UiGameBookNavigation {
 }
 /** Pictures for the Character page that the host has. */
 export interface CharacterScreenArt {
+  readonly renderSign?: (context: CanvasRenderingContext2D, rect: UiRect, itemKind: string) => void;
   readonly skillIcons?: () => Readonly<Record<string, LoadedAsset>> | undefined;
   readonly renderEffect?: (context: CanvasRenderingContext2D, bounds: UiRect, effect: CharacterEffect) => void;
 }
 
-export type CharacterChapter = Extract<UiGameBookChapter, 'character' | 'look'>;
+export type CharacterChapter = Extract<UiGameBookChapter, 'character' | 'look' | 'standing'>;
 /** The two pages of the player's book about the player: Character and Looks. The host owns transport and subscriptions; this adapter owns
  * only presentation and the look that is being chosen, which stays when the page turns. */
 export class CharacterScreen {
   readonly root: UiRoot;
   private view: UiCharacterElement | null = null;
+  private standing: ReturnType<typeof uiStanding> | null = null;
   private looks: UiLooksElement | null = null;
   private draft: LooksDraft | null = null;
   private model: CharacterScreenModel | null = null;
@@ -130,13 +134,13 @@ export class CharacterScreen {
       this.draft = new LooksDraft(model.appearance, appearance => this.callbacks.setAppearance(appearance), () => { this.view?.refreshAppearance(); this.looks?.refreshLooks(); }, this.opened.look);
       this.looks?.dispose(); this.looks = null;
     }
-    if (!this.view && !this.looks) this.mountView(model);
-    else { this.view?.updateCharacter(model); this.looks?.updateLooks(model); }
+    if (!this.view && !this.looks && !this.standing) this.mountView(model);
+    else { this.view?.updateCharacter(model); this.looks?.updateLooks(model); this.standing?.updateEntries(model.standing ?? []); }
   }
-  private unmount(): void { this.view?.dispose(); this.looks?.dispose(); this.view = null; this.looks = null; }
+  private unmount(): void { this.standing?.dispose(); this.standing = null; this.view?.dispose(); this.looks?.dispose(); this.view = null; this.looks = null; }
   private mountView(model: CharacterScreenModel): void {
     const { page, navigation } = this;
-    const view = this.shownChapter === 'look'
+    const view = this.shownChapter === 'standing' ? this.standing = uiStanding(page, navigation, model.standing ?? [], this.pictures.renderSign) : this.shownChapter === 'look'
       ? this.looks = uiLooks({ model, draft: this.draft!, page, renderPortrait: this.drawDoll, ...navigation })
       : this.view = uiCharacter({ model, shown: () => this.draft?.shown ?? model.appearance,
         renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page, ...this.pictures, ...navigation });
@@ -144,19 +148,19 @@ export class CharacterScreen {
   }
   private applyBounds(): void {
     const frame = this.placed;
-    if (frame) (this.view ?? this.looks)?.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
+    if (frame) (this.view ?? this.looks ?? this.standing)?.setStyle({ position: 'absolute', inset: { left: uiFixed(frame.x), top: uiFixed(frame.y) }, width: uiFixed(frame.width), height: uiFixed(frame.height) });
   }
   /** The book has one place for all its pages, in the middle of the screen, whatever room the host has in mind. */
   setBounds(_frame: UiRect, viewportWidth: number, viewportHeight: number): void {
     this.root.resize(viewportWidth, viewportHeight);
     // The book's leaves follow the viewport, resized in place so focus and drafts survive.
     const page = uiGameBookPage(viewportWidth, viewportHeight), frame = uiGameBookRect(viewportWidth, viewportHeight), { placed } = this;
-    if (page.width !== this.page.width || page.height !== this.page.height || page.single !== this.page.single) { this.page = page; this.view?.setPage(page); this.looks?.setPage(page); }
+    if (page.width !== this.page.width || page.height !== this.page.height || page.single !== this.page.single) { this.page = page; this.view?.setPage(page); this.looks?.setPage(page); this.standing?.setBookPage(page); }
     if (!placed || placed.x !== frame.x || placed.y !== frame.y || placed.width !== frame.width || placed.height !== frame.height) { this.placed = frame; this.applyBounds(); }
     this.root.arrange();
   }
   focus(): void {
-    (this.view ?? this.looks)?.setStyle({ visible: true }); this.view?.focusCharacter(); this.looks?.focusLooks(); this.root.arrange();
+    (this.view ?? this.looks ?? this.standing)?.setStyle({ visible: true }); this.view?.focusCharacter(); this.looks?.focusLooks(); this.standing?.focusPage(); this.root.arrange();
   }
   draw(context: CanvasRenderingContext2D): void { if (this.active) this.root.drawInContext(context); }
   dispose(): void { this.model = null; this.draft?.dispose(); this.draft = null; this.root.dispose(); }

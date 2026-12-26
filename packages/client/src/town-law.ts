@@ -1,3 +1,4 @@
+import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
@@ -18,6 +19,7 @@ export interface TownView {
 }
 export interface TownPerson { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly displayName: string; readonly wanderDirection?: string }
 interface Calls {
+  readonly standing?: () => readonly { holder: string; word: string }[];
   readonly own: () => TownRecord | undefined;
   readonly ask: (good: string) => void; readonly take: (good: string) => void; readonly letGo: () => void; readonly putBack: (good: string) => void;
   readonly lock: () => TownLockRecord | undefined; readonly begin: (lock: string) => void; readonly pin: (heldMs: number) => void; readonly ease: () => void;
@@ -259,9 +261,9 @@ export class TownLawClient {
   closeWindow(): void { this.talk = null; this.open = null; this.goods = null; this.host.lockWindow.close(); }
   /** What this shop asks more of the player now, in thousandths. */
   dearer(view: Pick<TownView, 'registry' | 'micros'>, npcId: bigint): number {
-    const record = this.host.calls.own(); if (record === undefined) return 0;
+    const record = this.host.calls.own();
     const npc = [...view.registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(npcId));
-    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), record, view.micros);
+    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), record ?? null, view.micros) - localDiscount(view.registry, npc.id, this.host.calls.standing?.() ?? []);
   }
 
   interactions(view: TownView, player: { readonly position: Vec2Fixed; readonly low: boolean }, people: Iterable<TownPerson>): WorldInteraction<never>[] {

@@ -9,6 +9,7 @@ import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGood
 import { LOOKS_ROUND, wake } from './sleep.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, openLock, ownTownLockRows, setPin } from './town-locks.js';
+import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { knowCrime, noteDeed } from './known-crimes.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
 import { levelOf } from './decks.js';
@@ -46,7 +47,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
     chance_key: table('id'), player_known_recipe: table('id'),
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    active_dialogue: table('identity'), town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_heard: table('npcId'), door_thread: table('identity'), world_noise: table('id', 'maker'), town_deed: table('id'), known_crime: table('id', 'identity'),
+    local_standing: table('identity'), inn_supply: { town: { find: () => null } }, active_dialogue: table('identity'), town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_heard: table('npcId'), door_thread: table('identity'), world_noise: table('id', 'maker'), town_deed: table('id'), known_crime: table('id', 'identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, offlineMicros = 0n, night = false, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
@@ -1179,5 +1180,35 @@ describe('a thread in the door frame', () => {
     const it = before(); it.stand({ low: true }); it.step(seconds(3)); it.stand({ spaceId: STREET, x: tiles(300), y: tiles(300) }); it.step(6); expect(row(it)).toBeUndefined();
     const busy = before(); busy.db.town_sought.held.set('other', { identity: 'other', stage: 'called', sinceTick: busy.now(), dueTick: busy.now() + 9_000n, spaceId: SMITHY, x: 0, y: 0, seenTick: busy.now(), besideTick: 0n, guard: 0n }); expect(goIn(busy, false).heard()).toBeUndefined();
     const twice = goIn(before(), false), first = twice.heard()!['dueTick']; twice.stand({ y: tiles(OUTSIDE) }); twice.step(10); goIn(twice, false); expect(twice.heard()!['dueTick']).toBe(first);
+  });
+});
+
+describe('local standing', () => {
+  it('imports work just once and gives only the caller their words, even without a law record', () => {
+    const game = town(), ctx = game.ctx, sender = ctx['sender'];
+    Object.assign(game.db.inn_supply.town, { find: () => ({ snapshot: JSON.stringify({ reputation: { me: 9, other: 90 } }) }) });
+    rememberLocal(ctx, registry, sender);
+    expect(ownStandingRows(ctx, registry)[0]).toEqual({ holder: 'willowharbour', word: 'Friend', last: '' });
+    expect(townDearer(ctx, registry, SMITH)).toBe(-25);
+    expect(ownStandingRows({ db: game.db, sender: 'other' } as never, registry).every(row => row.word === 'Stranger')).toBe(true);
+    game.knows('took_small', GOBLET);
+    rememberLocal(ctx, registry, sender);
+    expect(ownStandingRows(ctx, registry)[0]?.word).toBe('Known');
+    expect(townDearer(ctx, registry, SMITH)).toBe(0);
+  });
+  it('ignores unseen deeds, counts one continuing trespass once, and recovers without a second witness', () => {
+    const game = town(), ctx = game.ctx, sender = ctx['sender'];
+    knowCrime(ctx, game.services, sender, 'struck_guard', 0n);
+    expect(game.db.local_standing.held.size).toBe(0);
+    game.knows('would_not_leave', 'private_area:castle_house');
+    game.knows('would_not_leave', 'private_area:castle_house');
+    const words = () => ownStandingRows(ctx, registry).map(row => row.word);
+    expect(words()).toEqual(['Unwelcome', 'Unwelcome', 'Stranger']);
+    game.leaveGame(true, 86400);
+    rememberLocal(ctx, registry, sender);
+    expect(words()).toEqual(['Stranger', 'Unwelcome', 'Stranger']);
+    game.leaveGame(true, 2 * 86400);
+    rememberLocal(ctx, registry, sender);
+    expect(words()).toEqual(['Stranger', 'Stranger', 'Stranger']);
   });
 });

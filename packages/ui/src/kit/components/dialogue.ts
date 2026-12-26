@@ -28,6 +28,7 @@ export interface UiDialogueTime {
 export interface UiDialogueModel {
     readonly id: string;
     readonly speaker: string;
+    readonly standing?: string;
     readonly body: string;
     readonly choices: readonly UiDialogueChoice[];
     /** Absent: the question waits, and no line shows. */
@@ -78,7 +79,9 @@ export function updateDialogueTime(clock: UiElement, time?: UiDialogueTime): voi
 export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     let model = options.model, choiceKey = '', speechKey = '';
     let started = 0, glyphCount = 0, visible = 0;
-    const speech = uiFlex({ width: 'grow', grow: 1, basis: uiFixed(160) });
+    const mark = uiText('', { id: 'dialogue.standing', role: 'header', wrap: true, layout: { width: 'grow' } });
+    const speech = uiFlex({ width: 'grow' });
+    const words = uiFlex({ direction: 'column', gap: 4, width: 'grow', grow: 1, basis: uiFixed(160) }, [mark, speech]);
     const height = uiFixed(options.touch ? 32 : 20);
     const wrap = options.wrapChoices ?? options.touch ?? false;
     const rowLayout: UiStyle = { width: 'grow', shrink: 0, ...(wrap ? { minHeight: height } : { height }) };
@@ -88,7 +91,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const clock = dialogueTimeLine();
     const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
-            ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
+            ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), words,
         ]), clock, choices,
     ]);
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
@@ -106,6 +109,12 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         const scopeChanged = next.id !== model.id;
         model = next;
         frame.setWindowTitle(model.speaker);
+        const standing = model.standing ?? '';
+        if (mark.label !== standing || mark.style.display === undefined) {
+            mark.label = standing;
+            mark.setProps({ text: standing });
+            mark.setStyle({ display: standing ? 'flex' : 'none' });
+        }
         if (scopeChanged) {
             scroll.scroll.y = 0; scroll.scroll.x = 0;
         }

@@ -1,3 +1,4 @@
+import { rememberLocal } from './place-standing.js';
 import { table, t } from 'spacetimedb/server';
 import { openDeeds, remembered, townLawOf, type CrimeKind, type TownGood } from '@orchard/sim';
 import type { TownServices } from './town-law.js';
@@ -37,7 +38,10 @@ export function knowCrime(ctx: Context, services: Pick<TownServices, 'registry' 
   // To stay somewhere is one deed, however often they are told meanwhile.
   const stays = kind === 'would_not_leave' ? known.find(deed => deed.kind === kind && deed.what === what && !deed.waived) : undefined;
   if (stays !== undefined) ctx.db.known_crime.id.update({ ...stays, untilMicros });
-  else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false, serving: false, when: services.calendarTick(ctx) + 1n });
+  else {
+    rememberLocal(ctx, services.registry(ctx), identity, { kind: 'crime', crime: kind, what });
+    ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false, serving: false, when: services.calendarTick(ctx) + 1n });
+  }
 }
 /**
  * They have done it, and the next steps of the town ask whether anybody saw it. It is for a blow or a dart, which comes from a call and not from a tick.

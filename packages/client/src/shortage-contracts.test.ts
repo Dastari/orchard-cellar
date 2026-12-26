@@ -21,8 +21,8 @@ it('says how much time is left in minutes and hours, never in ticks', () => {
 });
 
 it('reads only the board of today and sends only what still hangs there', () => {
-  const notice = `Old lines${contractMarker}${JSON.stringify({ offers: [offer], reputation: 2 })}`;
-  expect(readWorkNotice(notice, 3)).toEqual({ notice: 'Old lines', offers: [offer], reputation: 2 });
+  const notice = `Old lines${contractMarker}${JSON.stringify({ offers: [offer] })}`;
+  expect(readWorkNotice(notice, 3)).toEqual({ notice: 'Old lines', offers: [offer] });
   expect(readWorkNotice(notice, 4).offers).toHaveLength(0);
   expect(readWorkNotice('Old lines', 3).notice).toBe('Old lines');
   expect(boardAction([offer], { shortageId: 'abc', revision: 3, action: 'accept' })).toBe('work/accept/abc');

@@ -217,7 +217,7 @@ describe('production retained character adapter', () => {
   it('delegates navigation/close and preserves compact scrolling and long labels', () => {
     const f = fixture(undefined, 320, 180, 'character'); f.screen.update({ ...model(), displayName: 'A very long character name '.repeat(3), effects: [{ kind: 'long', name: 'A long effect '.repeat(10), seconds: 9 }] }); f.screen.root.arrange();
     expect(f.node('character.content').scroll.maxY).toBeGreaterThan(0);
-    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics']);
+    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics', 'book.tab.standing']);
     f.press('book.tab.skills'); expect(f.navigate).toHaveBeenCalledExactlyOnceWith('skills'); f.press('character.profession.magic'); expect(f.openSkills).toHaveBeenCalledExactlyOnceWith('magic');
     expect(characterUnspentSkillPoints({ tracks: [{ track: 'farming', experience: 1200n, spentPoints: 2, bonusPoints: 1 }] })).toBe(3);
     f.press('book.tab.statistics'); expect(f.navigate).toHaveBeenLastCalledWith('statistics');

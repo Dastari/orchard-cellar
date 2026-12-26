@@ -1,3 +1,4 @@
+import { rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { QUEST_PATTERNS, calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
@@ -247,6 +248,7 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
   for (const event of told) s.raise(ctx, event);
   if (happened.some(({ kind }) => kind === 'started')) s.record(ctx, identity, 'quests_accepted', 1n, tick, graph.id);
   if (happened.some((change) => change.kind === 'ended' && change.outcome === 'success')) {
+    rememberLocal(ctx, s.registry(ctx), identity, { kind: 'quest', id: `quest:${graph.id}` });
     s.record(ctx, identity, 'quests_completed', 1n, tick, graph.id);
     for (const recipe of QUEST_PATTERNS[graph.id] ?? []) {
       const row = s.registry(ctx).recipes.get('recipe:' + recipe);

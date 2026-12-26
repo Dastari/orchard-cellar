@@ -60,8 +60,7 @@ it('honours one fish receipt across legacy and board actions without exposing wo
   const paid = a.run(cargo, 'receipt');
   expect(paid.pay).toBe(30);
   expect(paid.state.fish.accounts[0]?.bronze).toBe(470);
-  expect(a.board(paid.state).reputation).toBe(1);
-  expect(b.board(paid.state).reputation).toBe(0);
+  expect(a.board(paid.state)).not.toHaveProperty('reputation');
   expect(a.recipes.size).toBe(0);
   expect(() => a.run(paid.state, 'receipt')).toThrow();
 });

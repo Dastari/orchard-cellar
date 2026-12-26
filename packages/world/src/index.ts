@@ -128,6 +128,7 @@ import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTake
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
 import { enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import { drivenOffBy } from './driven-off.js';
+import { local_standing, ownStandingRows, rememberLocal } from './place-standing.js';
 import { player_standing } from './standing.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
@@ -4143,7 +4144,7 @@ const spacetimedb = schema({
   player_quest_baseline,
   player_quest_run,
   player_guild,
-  player_standing,
+  player_standing, local_standing,
   quest_store,
   guild_clock,
   inn_supply,
@@ -9969,6 +9970,11 @@ export const ownSeaKnown = spacetimedb.view(
 );
 
 /** What the caller carries under the coat, and what the town thinks of them. */
+export const ownLocalStanding = spacetimedb.view(
+  { name: 'own_local_standing', public: true }, t.array(t.row('LocalStandingView', { holder: t.string(), word: t.string(), last: t.string() })),
+  ctx => ownStandingRows(ctx, contentRegistry(ctx)),
+);
+
 export const ownTownLaw = spacetimedb.view(
   { name: 'own_town_law', public: true }, t.array(ownTownLawRow),
   (view) => ownTownLawRows(view as unknown as WorldReducerContext),
@@ -16587,6 +16593,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     occurredAtMicros: ctx.timestamp.microsSinceUnixEpoch,
   });
   const statisticsTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  rememberLocal(ctx, contentRegistry(ctx), ctx.sender);
   recordPlayerStatistic(ctx, ctx.sender, 'connections_opened', 1n, statisticsTick);
   const timePlayedId = playerStatisticRowId(ctx.sender.toHexString(), 'time_played', '');
   if (firstStatisticSession || ctx.db.player_statistic.id.find(timePlayedId) === null) {
@@ -25454,6 +25461,7 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
     if (result.learned) recordPlayerStatistic(ctx,ctx.sender,'recipes_learned',BigInt(result.learned),tick);
     if (changed) refreshSenderQuestsFromInventory(ctx);
     if (result.pay) {
+      rememberLocal(ctx, registry, ctx.sender, { kind: 'work', town: innTown });
       const wage = BigInt(result.pay);
       if (wallet.balanceBronze+wage > 0xffff_ffff_ffff_ffffn) throw new SenderError('wallet_full');
       ctx.db.player_wallet.identity.update({...wallet,balanceBronze:wallet.balanceBronze+wage});
@@ -25499,6 +25507,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     const nextReceipt={identity:ctx.sender,revision:plan.nextRevision,lastOrderId:orderId,completedTick:tick};
     if(receipt===null)ctx.db.player_village_order_receipt.insert(nextReceipt);
     else ctx.db.player_village_order_receipt.identity.update(nextReceipt);
+    rememberLocal(ctx, registry, ctx.sender, { kind: 'order', npc: npc.id });
     const nextProgressRow={identity:ctx.sender,rawKinds:[...nextProgress.rawKinds],preservedKinds:[...nextProgress.preservedKinds],bottleDelivered:nextProgress.bottleDelivered};
     if(previousProgress===null)ctx.db.player_village_order_progress.insert(nextProgressRow);
     else ctx.db.player_village_order_progress.identity.update(nextProgressRow);
@@ -25536,6 +25545,7 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   recordPlayerStatistic(ctx, ctx.sender, 'merchant_transactions', 1n, tick, 'sell');
   recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(order.quantity), tick, order.itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', order.totalBronze, tick);
+  if (npc) rememberLocal(ctx, contentRegistry(ctx), ctx.sender, { kind: 'order', npc: npc.id });
   recordPlayerStatistic(ctx, ctx.sender, 'village_orders_brought', 1n, tick);
   // The big orders of the week are worth a line; one for each basket of carrots would only fill the mailbox.
   if (days >= 7 && npc !== undefined) sendWorldLetter(ctx, contentRegistry(ctx), { recipient: accountOf(ctx.sender), letter: 'order_brought', from: npc.id, words: { goods: runtimeItemDefinition(contentRegistry(ctx), order.itemKind)?.displayName ?? '' } });
@@ -25566,6 +25576,7 @@ export const giveToVillage = spacetimedb.reducer({ board: t.string(), amountBron
     place: { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) },
   }, (code) => { throw new SenderError(code); });
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze });
+  rememberLocal(ctx, contentRegistry(ctx), ctx.sender, { kind: 'help', board, bronze: amountBronze });
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', amountBronze, tick);
 });
 
@@ -33492,11 +33503,15 @@ const townServices: TownServices = {
     if (healthCenti === 0 && door !== null && player !== null) wakeAfterKnockout(ctx, player, tick, door.spaceId, door);
   },
   areas: {
-    guest: (ctx, identity) => ({
-      everywhere: ctx.db.passage_rider.identity.find(identity) !== null,
-      newcomer: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ),
-      business: questBusiness(ctx, questServices, identity), owesTown: owesTown(ctx, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
-    }),
+    guest: (ctx, identity) => {
+      const words = ownStandingRows({ sender: identity, db: ctx.db }, contentRegistry(ctx));
+      return {
+        everywhere: ctx.db.passage_rider.identity.find(identity) !== null,
+        newcomer: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ),
+        standing: holder => words.find(row => row.holder === holder)?.word,
+        business: questBusiness(ctx, questServices, identity), owesTown: owesTown(ctx, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
+      };
+    },
     justServed: (ctx, identity, area) => wasJustServed(ctx, contentRegistry(ctx), identity, area),
   },
 };

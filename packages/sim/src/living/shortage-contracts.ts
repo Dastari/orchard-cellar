@@ -164,7 +164,6 @@ export function transition(
 export const contractMarker = '\n[Willowharbour work v1] ';
 export interface WorkBoard {
   offers: Offer[];
-  reputation: number;
 }
 
 export function workAction(reply: Reply) {
