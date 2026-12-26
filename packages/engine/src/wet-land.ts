@@ -7,7 +7,7 @@ import { terrainIndexAt } from './terrain-index.js';
 import { terrainBiomeAt, terrainElevationAt } from './terrain-sampling.js';
 import { PUDDLE_HEIGHT, PUDDLE_SHAPES, PUDDLE_SIZES, PUDDLE_WIDTH, WET_RING, WET_SQUARE, WetTile, puddleSize, type HouseRoofOrder, type Puddle } from './weather-paint.js';
 import { canvasRevision, markCanvasRevision } from './webgl/hooks.js';
-import { drawDense } from './world-detail.js';
+import { canvasDensity, denseCanvas, drawDense } from './world-detail.js';
 
 export interface WetPicture { readonly image: CanvasImageSource; readonly close: () => void }
 /** What the worker does for the weather. Null: it cannot, and the weather goes without that part. */
@@ -65,7 +65,9 @@ export function wetTilesOf(terrain: TerrainArray, squareX: number, squareY: numb
 /** Painted ground as it was at one time. Painting again gives a new canvas today; the revision also catches one that is painted over. */
 interface Ground { readonly canvas: HTMLCanvasElement; readonly revision: number }
 const isOf = (ground: Ground | null, canvas: HTMLCanvasElement): boolean => ground?.canvas === canvas && Object.is(ground.revision, canvasRevision(canvas));
-interface Square { ground: Ground | null; asked: Ground | null; picture: WetPicture | null; puddles: readonly Puddle[]; since: number; seen: number }
+/** The ground with its wet already in it: one picture to draw instead of two that lie on each other. */
+interface Mixed { readonly canvas: HTMLCanvasElement; ground: Ground; picture: WetPicture; strength: number; seen: number }
+interface Square { ground: Ground | null; asked: Ground | null; picture: WetPicture | null; mixed: Mixed | null; puddles: readonly Puddle[]; since: number; seen: number }
 export interface WetLook {
   readonly wet: number; readonly pools: number;
   /** 0 at night to 1 by day. Wet ground is darker because it takes daylight away; a night stays as dark as it is. */
@@ -75,6 +77,8 @@ export interface WetLook {
   readonly light: RgbColor | null;
 }
 const SIDE = WET_SQUARE * 16, FADE_MS = 500, KEEP_MS = 20_000, MOST = 48, AT_ONCE = 2;
+/** The wet is mixed into the ground again when its strength is this far off, which is less than one step of a colour; twice as far off, the two are drawn apart. */
+const MIX_STEP = 1 / 128, MIX_KEEP_MS = 4_000;
 const DRYLAND: WetLook = { wet: 0, pools: 0, day: 0, nowMs: 0, light: null };
 /** How strongly the wet of the ground is drawn: it shows early, and most of it is there after two thirds of the time. */
 export const wetStrength = ({ wet, day }: Pick<WetLook, 'wet' | 'day'>): number => Math.min(1, wet * 1.4) * day;
@@ -89,6 +93,8 @@ export class WetLand {
   private round = 0;
   private lit: { readonly colour: string; readonly canvas: HTMLCanvasElement } | null = null;
   private revision = 0;
+  private strength = 0;
+  private mixedIn = -1;
   constructor(private readonly painter: WeatherPainter, private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
 
   get squareCount(): number { return this.squares.size; }
@@ -98,20 +104,24 @@ export class WetLand {
 
   /** Once a frame, before the ground is drawn. Null where no rain falls or the player wants no puddles: everything is given back. */
   begin(look: WetLook | null, place: WetPlace): void {
-    this.look = look ?? DRYLAND; this.place = place;
+    this.look = look ?? DRYLAND; this.place = place; this.strength = wetStrength(this.look);
     if (!this.active) { if (this.squares.size > 0) this.clear(); return; }
     if (!this.sheetAsked) { this.sheetAsked = true; void this.painter.puddles().then(sheet => { this.sheet = sheet; }, () => {}); }
     if ((this.round += 1) % 64 === 0 || this.squares.size > MOST) for (const [key, square] of [...this.squares].sort(([, a], [, b]) => a.seen - b.seen))
-      if (look!.nowMs - square.seen > KEEP_MS || this.squares.size > MOST) { square.picture?.close(); this.squares.delete(key); }
+      if (look!.nowMs - square.seen > KEEP_MS || this.squares.size > MOST) { this.forget(square); this.squares.delete(key); }
+      else if (square.mixed !== null && look!.nowMs - square.mixed.seen > MIX_KEEP_MS) this.unmix(square);
   }
   /** Other ground: another map, or the same one drawn again. */
-  clear(): void { for (const { picture } of this.squares.values()) picture?.close(); this.squares.clear(); }
+  clear(): void { for (const square of this.squares.values()) this.forget(square); this.squares.clear(); }
+  private forget(square: Square): void { square.picture?.close(); this.unmix(square); }
+  private unmix(square: Square): void { if (square.mixed !== null) { square.mixed.canvas.width = square.mixed.canvas.height = 0; square.mixed = null; } }
 
-  /** Orders the wet of a square unless it is here. True when it did, so that the caller stops for this frame. */
-  order(terrain: TerrainArray, squareX: number, squareY: number, canvas: HTMLCanvasElement): boolean {
+  /** Orders the wet of a square unless it is here. True when it did, so that the caller stops for this frame. `surf`: the sea paints its foam into this
+   * ground all the time, and what lies below it stays the same. */
+  order(terrain: TerrainArray, squareX: number, squareY: number, canvas: HTMLCanvasElement, surf = false): boolean {
     if (!this.active || this.waiting >= AT_ONCE) return false;
-    const key = `${squareX},${squareY}`, known = this.squares.get(key), square: Square = known ?? { ground: null, asked: null, picture: null, puddles: [], since: 0, seen: this.look.nowMs };
-    if (isOf(square.ground, canvas) || isOf(square.asked, canvas)) return false;
+    const key = `${squareX},${squareY}`, known = this.squares.get(key), square: Square = known ?? { ground: null, asked: null, picture: null, mixed: null, puddles: [], since: 0, seen: this.look.nowMs };
+    if (isOf(square.ground, canvas) || isOf(square.asked, canvas) || surf && (square.asked ?? square.ground)?.canvas === canvas) return false;
     if (known === undefined) this.squares.set(key, square);
     const asked: Ground = { canvas, revision: canvasRevision(canvas) };
     square.asked = asked; this.waiting += 1;
@@ -125,23 +135,48 @@ export class WetLand {
     return true;
   }
 
-  /** Over a whole square of flat ground, that was drawn at `left`, `top` just now. */
-  draw(context: CanvasRenderingContext2D, squareX: number, squareY: number, left: number, top: number, scale: number): number {
+  /** What to draw for this ground: the ground itself, or the same with its wet in it. A browser paints a list of pictures as soon as they are 32 MB together,
+   * and the wet of the squares in sight would take 6 MB of that: the ground was painted in the middle of a frame, for as long as all else in the rain. */
+  over(squareX: number, squareY: number, canvas: HTMLCanvasElement): HTMLCanvasElement {
+    const square = this.active && this.strength > .004 ? this.squares.get(`${squareX},${squareY}`) : undefined, { nowMs } = this.look;
+    if (square === undefined || square.picture === null || nowMs - square.since < FADE_MS || !isOf(square.ground, canvas)) return canvas;
+    const { picture, ground } = square, fits = square.mixed !== null && square.mixed.picture === picture && square.mixed.ground === ground, off = fits ? Math.abs(square.mixed!.strength - this.strength) : 1;
+    // One in a frame.
+    if (off > MIX_STEP && this.mixedIn !== this.round && this.mix(square, picture, ground!)) this.mixedIn = this.round;
+    else if (off > MIX_STEP * 2) return canvas;
+    square.mixed!.seen = nowMs;
+    return square.mixed!.canvas;
+  }
+  private mix(square: Square, picture: WetPicture, ground: Ground): boolean {
+    const { width, height } = ground.canvas, wet = picture.image as ImageBitmap;
+    if (!(width > 0) || wet.width !== width || wet.height !== height) return false;
+    const canvas = square.mixed?.canvas ?? this.createCanvas(), context = canvas.getContext('2d');
+    if (context === null) return false;
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    context.globalAlpha = 1; context.globalCompositeOperation = 'copy'; context.drawImage(ground.canvas, 0, 0);
+    context.globalAlpha = this.strength; context.globalCompositeOperation = 'source-over'; context.drawImage(wet, 0, 0);
+    denseCanvas(canvas, canvasDensity(ground.canvas)); markCanvasRevision(canvas, this.revision += 1);
+    square.mixed = { canvas, ground, picture, strength: this.strength, seen: this.look.nowMs };
+    return true;
+  }
+
+  /** Over a whole square of flat ground, that was drawn at `left`, `top` just now. `mixed`: its wet was in it, and only the puddles are missing. */
+  draw(context: CanvasRenderingContext2D, squareX: number, squareY: number, left: number, top: number, scale: number, mixed = false): number {
     const square = this.active ? this.squares.get(`${squareX},${squareY}`) : undefined;
     if (square === undefined) return 0;
     square.seen = this.look.nowMs;
-    return this.part(context, square, this.sheet?.image, squareX, squareY, 0, 0, SIDE, SIDE, left, top, SIDE * scale, SIDE * scale);
+    return this.part(context, square, this.sheet?.image, squareX, squareY, 0, 0, SIDE, SIDE, left, top, SIDE * scale, SIDE * scale, mixed);
   }
   /** Over a run of tiles that lies higher: `x`, `y`, `width`, `height` in the square, in native pixels. */
-  drawRun(context: CanvasRenderingContext2D, squareX: number, squareY: number, x: number, y: number, width: number, height: number, at: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): number {
+  drawRun(context: CanvasRenderingContext2D, squareX: number, squareY: number, x: number, y: number, width: number, height: number, at: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, mixed = false): number {
     const square = this.active ? this.squares.get(`${squareX},${squareY}`) : undefined;
     if (square === undefined) return 0;
     square.seen = this.look.nowMs;
-    return this.part(context, square, this.litSheet(), squareX, squareY, x, y, width, height, at.x, at.y, at.width, at.height);
+    return this.part(context, square, this.litSheet(), squareX, squareY, x, y, width, height, at.x, at.y, at.width, at.height, mixed);
   }
-  private part(context: CanvasRenderingContext2D, { picture, puddles, since }: Square, sheet: CanvasImageSource | undefined, squareX: number, squareY: number, x: number, y: number, width: number, height: number, left: number, top: number, wide: number, high: number): number {
+  private part(context: CanvasRenderingContext2D, { picture, puddles, since }: Square, sheet: CanvasImageSource | undefined, squareX: number, squareY: number, x: number, y: number, width: number, height: number, left: number, top: number, wide: number, high: number, mixed: boolean): number {
     if (picture === null) return 0;
-    const come = Math.min(1, (this.look.nowMs - since) / FADE_MS), strength = wetStrength(this.look) * come, size = Number((picture.image as ImageBitmap).width) / SIDE, before = context.globalAlpha;
+    const come = Math.min(1, (this.look.nowMs - since) / FADE_MS), strength = mixed ? 0 : this.strength * come, size = Number((picture.image as ImageBitmap).width) / SIDE, before = context.globalAlpha;
     let draws = 0;
     if (strength > .004) { context.globalAlpha = before * strength; drawDense(context, picture.image, size, x, y, width, height, left, top, wide, high); context.globalAlpha = before; draws += 1; }
     if (sheet === undefined || this.look.pools <= 0 || puddles.length === 0 || come < 1) return draws;

@@ -1,8 +1,9 @@
+import { createCanvas } from '@napi-rs/canvas';
 import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import type { TerrainArray } from './terrain-array.js';
-import { WET_RING, WET_SQUARE, WetTile } from './weather-paint.js';
-import { markCanvasRevision } from './webgl/hooks.js';
+import { paintWetGround, WET_RING, WET_SQUARE, WetTile } from './weather-paint.js';
+import { canvasRevision, markCanvasRevision } from './webgl/hooks.js';
 import { ringHasRoom, splashesAt, WetLand, wetStrength, wetTileAt, wetTilesOf, type WeatherPainter, type WetLook, type WetPlace } from './wet-land.js';
 
 const SIZE = 48, OPEN: WetPlace = { covered: () => false, closed: () => false };
@@ -91,5 +92,61 @@ describe('the wet of the land', () => {
     const work = { ...painter(), ground: vi.fn(async () => null) }, wet = new WetLand(work), here = canvas();
     wet.begin(LOOK, OPEN); wet.order(terrain, 0, 0, here); await settled();
     expect(wet.order(terrain, 0, 0, here)).toBe(false); expect(wet.draw(screen().context, 0, 0, 0, 0, 2)).toBe(0);
+  });
+
+  it('stays as it is where the sea paints its foam into the ground', async () => {
+    const work = painter(), wet = new WetLand(work), shore = canvas();
+    markCanvasRevision(shore, 1); wet.begin(LOOK, OPEN); expect(wet.order(terrain, 0, 0, shore, true)).toBe(true); await settled();
+    for (let wave = 2; wave < 40; wave += 1) { markCanvasRevision(shore, wave); wet.begin({ ...LOOK, nowMs: 1_000 + wave * 100 }, OPEN); expect(wet.order(terrain, 0, 0, shore, true)).toBe(false); await settled(); }
+    expect(work.ground).toHaveBeenCalledTimes(1); expect(wet.over(0, 0, shore)).toBe(shore);
+    // Ground that was painted anew is another canvas, and gets its own.
+    expect(wet.order(terrain, 0, 0, canvas(), true)).toBe(true);
+  });
+
+  /** Real pictures: ground of many colours, partly see-through, and the wet that belongs to it. */
+  async function real() {
+    const SIZE = 512, plain = (): HTMLCanvasElement => createCanvas(SIZE, SIZE) as unknown as HTMLCanvasElement, copies: HTMLCanvasElement[] = [], grounds = [plain(), plain()];
+    for (const [n, one] of grounds.entries()) {
+      const paint = one.getContext('2d')!, image = paint.createImageData(SIZE, SIZE);
+      for (let i = 0; i < SIZE * SIZE; i += 1) { image.data[i * 4] = (i * 7 + n * 50) % 256; image.data[i * 4 + 1] = (i >> 3) % 256; image.data[i * 4 + 2] = (i >> 9) % 256; image.data[i * 4 + 3] = i % 97 === 0 ? 0 : 255; }
+      paint.putImageData(image, 0, 0); markCanvasRevision(one, 1);
+    }
+    const tiles = new Uint8Array(WET_RING * WET_RING).fill(WetTile.Soft); for (let y = 4; y < 12; y += 1) for (let x = 3; x < 14; x += 1) tiles[y * WET_RING + x] = WetTile.Hard;
+    const { pixels } = paintWetGround({ size: SIZE, squareX: 0, squareY: 0, tiles, open: new Uint8Array(WET_SQUARE * WET_SQUARE), pixels: new Uint8ClampedArray(SIZE * SIZE * 4) });
+    const wetted = plain(), paint = wetted.getContext('2d')!, image = paint.createImageData(SIZE, SIZE); image.data.set(pixels); paint.putImageData(image, 0, 0);
+    const wet = new WetLand({ ...painter(), puddles: async () => null, ground: async () => ({ image: wetted as unknown as ImageBitmap, close: () => {}, puddles: [] }) }, () => { const made = createCanvas(1, 1) as unknown as HTMLCanvasElement; copies.push(made); return made; });
+    const at = (look: Partial<WetLook>): void => { wet.begin({ ...LOOK, pools: 0, ...look }, OPEN); };
+    at({}); for (const x of [0, 1]) wet.order(terrain, x, 0, grounds[x]!); await settled();
+    /** The square on the screen; `apart`: the wet over the ground, as two pictures. */
+    const shown = (apart: boolean, scale = 2): Uint8ClampedArray => {
+      const page = createCanvas(256 * scale, 256 * scale) as unknown as HTMLCanvasElement, context = page.getContext('2d')!, ground = apart ? grounds[0]! : wet.over(0, 0, grounds[0]!);
+      context.imageSmoothingEnabled = false; context.fillStyle = '#406020'; context.fillRect(0, 0, page.width, page.height); context.drawImage(ground, 0, 0, 256 * scale, 256 * scale);
+      wet.draw(context, 0, 0, 0, 0, scale, ground !== grounds[0]); return context.getImageData(0, 0, page.width, page.height).data;
+    };
+    const apart = (a: Uint8ClampedArray, b: Uint8ClampedArray): number => { let most = 0; for (let i = 0; i < a.length; i += 1) most = Math.max(most, Math.abs(a[i]! - b[i]!)); return most; };
+    return { wet, grounds, copies, at, shown, apart };
+  }
+  it('looks the same in one picture with the ground as in two', async () => {
+    const { wet, grounds, at, shown, apart } = await real();
+    at({ nowMs: 2_000 }); expect(wet.over(0, 0, grounds[0]!)).not.toBe(grounds[0]);
+    for (const scale of [1, 2, 3, 4]) expect(apart(shown(false, scale), shown(true, scale))).toBe(0);
+    // While it gets wetter or drier the picture may be a little behind, by less than anybody can see.
+    at({ nowMs: 2_016, day: 1 - 1 / 130 }); expect(apart(shown(false), shown(true))).toBeLessThanOrEqual(1);
+    at({ nowMs: 2_032, day: .6 }); expect(apart(shown(false), shown(true))).toBe(0);
+  });
+  it('mixes one square in a frame, and none again while nothing changes', async () => {
+    const { wet, grounds, copies, at } = await real(), revision = (): number[] => copies.map(copy => canvasRevision(copy));
+    const both = (): boolean[] => [0, 1].map(x => wet.over(x, 0, grounds[x]!) !== grounds[x]);
+    at({ nowMs: 1_200 }); expect(both()).toEqual([false, false]);
+    at({ nowMs: 2_000 }); expect(both()).toEqual([true, false]);
+    at({ nowMs: 2_016 }); expect(both()).toEqual([true, true]);
+    const made = revision(); for (let n = 0; n < 200; n += 1) { at({ nowMs: 2_032 + n * 16 }); expect(both()).toEqual([true, true]); }
+    expect(revision()).toEqual(made); expect(copies.length).toBe(2);
+    at({ nowMs: 5_300, day: .5 }); expect(both()).toEqual([true, false]); at({ nowMs: 5_316, day: .5 }); expect(both()).toEqual([true, true]); expect(copies.length).toBe(2);
+    // Ground that was painted over does not show what it was before.
+    markCanvasRevision(grounds[0]!, 2); at({ nowMs: 5_332, day: .5 }); expect(both()).toEqual([false, true]);
+    at({ nowMs: 5_348, day: 0 }); expect(both()).toEqual([false, false]);
+    // Given back. (This canvas takes a width of 0 for its smallest.)
+    wet.begin(null, OPEN); for (const { width } of copies) expect(width).not.toBe(512);
   });
 });

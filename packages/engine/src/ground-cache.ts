@@ -792,9 +792,10 @@ export class GroundChunkCache {
           y: (chunkY * GROUND_CHUNK_PIXELS - cameraY) * scale,
           width: GROUND_CHUNK_PIXELS * scale, height: GROUND_CHUNK_PIXELS * scale,
         });
-        context.drawImage(canvas, destination.x, destination.y, destination.width, destination.height);
+        const shown = this.wet?.over(chunkX, chunkY, canvas) ?? canvas;
+        context.drawImage(shown, destination.x, destination.y, destination.width, destination.height);
         drawCalls += 1;
-        if (this.wet !== null) drawCalls += this.wet.draw(context, chunkX, chunkY, destination.x, destination.y, scale);
+        if (this.wet !== null) drawCalls += this.wet.draw(context, chunkX, chunkY, destination.x, destination.y, scale, shown !== canvas);
       }
     }
     if (this.wet?.active === true) this.orderWet(this.wet, terrain, minChunkX, minChunkY, maxChunkX, maxChunkY);
@@ -812,7 +813,7 @@ export class GroundChunkCache {
     for (const ring of [0, 1]) for (let y = minY - ring; y <= maxY + ring; y += 1) for (let x = minX - ring; x <= maxX + ring; x += 1) {
       const canvas = this.chunks.peek(x, y);
       // Ground that waits for its art is painted again soon.
-      if (canvas !== undefined && !this.waiting.has(`${x},${y}`) && !this.picturesWaiting.has(`${x},${y}`) && wet.order(terrain, x, y, canvas)) return;
+      if (canvas !== undefined && !this.waiting.has(`${x},${y}`) && !this.picturesWaiting.has(`${x},${y}`) && wet.order(terrain, x, y, canvas, this.wash.washes(x, y))) return;
     }
   }
 
@@ -894,15 +895,17 @@ export class GroundChunkCache {
       y: (tileY * TILE_SIZE_PIXELS - visualOffset - cameraY) * scale,
       width: width * scale, height: TILE_SIZE_PIXELS * scale,
     });
+    // Ground that is lit as it is drawn has a picture of its own, and its wet goes over that.
+    const shown = source.image === canvas ? this.wet?.over(chunkX, chunkY, canvas) ?? canvas : source.image;
     context.drawImage(
-      source.image,
+      shown,
       source.x,
       source.y,
       width,
       TILE_SIZE_PIXELS,
       destination.x, destination.y, destination.width, destination.height,
     );
-    this.wet?.drawRun(context, chunkX, chunkY, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination);
+    this.wet?.drawRun(context, chunkX, chunkY, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination, shown !== source.image);
     // The light of the hour lies on the ground only, not on the fire in it.
     const glow = source.image === canvas ? null : groundGlowAt(terrain, chunkX, chunkY, this.density, this.createCanvas);
     if (glow !== null) context.drawImage(glow, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination.x, destination.y, destination.width, destination.height);
