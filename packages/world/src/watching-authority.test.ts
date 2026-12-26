@@ -274,6 +274,9 @@ describe('the world', () => {
     expect(source).toContain("picksLock: identity => ['picking', 'easing'].includes(");
     for (const made of ["for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door',", "if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout',", "position, thrown ? 'hook' : 'rope',", "?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip',"]) expect(source).toContain(made);
   });
+  it('lets an animal run from the place where a pebble clacked, and not go and look', () => {
+    expect(source).toMatch(/if \(found\.mood === 'doubt' && found\.lure !== undefined\) \{[^}]*startleWildlife\(ctx, npc, wildlifeProfile\.species, \{ identity: found\.lure\.maker, x: found\.lure\.x, y: found\.lure\.y \}, authorityTick\);/u);
+  });
   it('asks for free hands and feet before anybody walks low', () => {
     expect(source).toMatch(/const mayWalkLow = input !== null && !mounted[\s\S]{0,120}!handsOccupiedFor\(ctx, row\.identity\)/u);
     // Taking a thing, a lock and hiding all need somebody who stands still and low, for longer than two seconds.

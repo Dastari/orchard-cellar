@@ -10483,7 +10483,8 @@ function performWorldPointerAction(
       const aimedUse = selectedAimedUseAction(latestSnapshot) !== null;
       const fishingTool = selectedFishingToolAction(equippedDefinition);
       const farmTool = selectedFarmToolAction(equippedDefinition);
-      if (nextTarget === null && lureThrows.use(equipped, lureAim())) { event.preventDefault(); return; }
+      // As with a bow: whom one points at is marked, and it flies there all the same.
+      if (lureThrows.use(equipped, lureAim())) { selectedEntityTarget = nextTarget; event.preventDefault(); return; }
       if (nextTarget !== null && fishingTool === null) {
         selectedEntityTarget = nextTarget;
         if (!aimedUse) {
