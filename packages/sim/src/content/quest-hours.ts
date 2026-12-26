@@ -21,4 +21,4 @@ function withGoals(quest: QuestContentDefinition, change: (goal: QuestGoalConten
  * says the hours in the open, for the Pocket Compass. Nobody writes them by hand, and a whole quest does not carry them.
  */
 export const tellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, ({ id, label, ...rest }, hours) => ({ id, label, ...rest, hours }) as QuestGoalContent);
-export const untellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, (goal) => { const { hours: _, ...rest } = goal; return rest as QuestGoalContent; });
+export const untellQuestHours = (quest: QuestContentDefinition): QuestContentDefinition => withGoals(quest, (goal) => { const whole = { ...goal } as { hours?: QuestGoalHours }; delete whole.hours; return whole as QuestGoalContent; });
