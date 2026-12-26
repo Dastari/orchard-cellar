@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
-  isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
+  isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
@@ -532,7 +532,7 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
     if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty);
+    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty, () => visitTaken(registry, law, member, crew));
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
       env.write({ ...npc, chunkX: chunkAt(npc.x), chunkY: chunkAt(npc.y), authorityTick: tick });
     }
@@ -624,8 +624,18 @@ function waitsFor(npc: Npc, state: Guard, asked: readonly { readonly identity: I
   return { ...npc, moving: false, facing: row.stage === 'asked' ? facingOf(npc, player.get(row.identity.toHexString())!) : npc.facing, wanderDirection: 'watching' };
 }
 
-function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, duty: boolean): Npc {
-  const round = guardRound(law, plan), stop = duty ? round[state.leg % round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
+interface OnWatch { readonly plan: TownGuard; readonly npc: Npc; readonly state: Guard; readonly duty: boolean }
+/** Whether somebody else on duty is in the houses that guards visit, or goes there first. Whoever is inside already stays. */
+function visitTaken(registry: ContentRegistry, law: TownLawDefinition, me: OnWatch, crew: readonly OnWatch[]): boolean {
+  const rooms = visitedRooms(registry, law), long = ({ plan }: OnWatch): number => guardRound(law, plan).length;
+  return !rooms.has(me.npc.spaceId) && crew.some(one => one !== me && one.duty
+    && (rooms.has(one.npc.spaceId) || (one.npc.id < me.npc.id && one.state.target === undefined && visitEnd(law, one.plan, one.state.leg % long(one)) !== null)));
+}
+function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, duty: boolean, taken: () => boolean): Npc {
+  const round = guardRound(law, plan), after = duty ? visitEnd(law, plan, state.leg % round.length) : null;
+  // The town keeps one of its guards: whoever finds the other one in the houses leaves the visit out this time.
+  if (after !== null && taken()) Object.assign(state, { waitTick: 0n, leg: after % round.length, path: [], goal: '', via: -1, misses: 0 });
+  const stop = duty ? round[state.leg % round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
   if (goal === null) { state.leg = (state.leg + 1) % round.length; return standing(); }
   // On the way nobody looks round, so the next room begins its own time.
   const there = arrived(npc, goal, env.ground(npc.spaceId, plan.npc));

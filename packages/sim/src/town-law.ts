@@ -144,6 +144,16 @@ export function guardRound({ visits }: Pick<TownLawDefinition, 'visits'>, guard:
   if (whole === undefined) wholeRounds.set(guard, whole = visits.flatMap((_, lap) => [...round.slice(0, goes.after + 1), ...visits[(goes.first + lap) % visits.length]!, ...round.slice(goes.after + 1)]));
   return whole;
 }
+/** The stop of the whole round that comes after the visit this one belongs to, or null for a stop that is no part of a visit. */
+export function visitEnd({ visits }: Pick<TownLawDefinition, 'visits'>, { round, visits: goes }: TownGuard, leg: number): number | null {
+  if (goes === undefined || visits === undefined) return null;
+  for (let lap = 0, start = 0; lap < visits.length; lap += 1) {
+    const from = start + goes.after + 1, stops = visits[(goes.first + lap) % visits.length]!.length;
+    if (leg >= from && leg < from + stops) return from + stops;
+    start += round.length + stops;
+  }
+  return null;
+}
 interface Stop { readonly tileX: number; readonly tileY: number; /** Up on a deck. */ readonly deck?: boolean }
 /** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
  * guards together are the streets of the town: each is a circle, and from one to another it goes where they come near. Onto a deck and down again it

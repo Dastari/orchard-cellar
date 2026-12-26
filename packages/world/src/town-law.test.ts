@@ -258,6 +258,15 @@ describe('guards', () => {
       const bed = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!.rest, goes = (space: number, x: number, y: number) => { const it = town(); it.carry(); it.person(WEST, space, x, y, 'down'); it.person(EAST, WATCH_ROOM, bed.tileX, bed.tileY, 'down'); called(it); it.step(10 * 20); return [WEST, EAST].map(id => it.db.town_guard.held.get(String(id))?.['target'] !== undefined); };
       expect(goes(UPPER, 30, 9)).toEqual([false, true]); expect(goes(STREET, 150, 418)).toEqual([true, false]);
     });
+    it('never both of them are inside: the second goes on with the round', () => {
+      const evening = authorityTickAtDayProgress(0n, 14 / 24), first = whole.findIndex(({ space }) => space === 'space:castle_ground'), east = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!, theirs = guardRound(law, east).findIndex(({ space }) => space?.startsWith('space:castle_')), rooms = new Set(law.visits!.flat().map(({ space }) => registry.spaces.get(space!)!.spaceId));
+      const both = (inside: boolean) => { const it = town({ calendarTick: evening }); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); on(it, WEST, first); on(it, EAST, theirs);
+        it.person(WEST, inside ? room('ground') : STREET, inside ? 23 : 147, inside ? 31 : 356, 'up'); it.person(EAST, STREET, 153, 345, 'up'); let most = 0, been = 0;
+        for (let n = 0; n < 400; n += 1) { it.step(10); const count = [WEST, EAST].filter(id => rooms.has(it.guard(id)['spaceId'] as number)).length; most = Math.max(most, count); been += count; } return [most, been > 0]; };
+      expect(both(true)).toEqual([1, true]); expect(both(false)).toEqual([1, true]);
+      // By day the other one is asleep, whatever stop they were at, and keeps nobody out.
+      const it = town(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); on(it, WEST, first); on(it, EAST, theirs); it.person(EAST, WATCH_ROOM, 4, 7, 'down'); it.person(WEST, STREET, 147, 356, 'up'); it.step(20); expect(it.db.town_guard.held.get(String(WEST))!['leg']).toBe(first);
+    });
     it('nobody goes from room to room in a house that is not on a round', () => {
       const inner = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).find(({ fromSpace, toSpace }) => fromSpace !== 'space:island' && toSpace !== 'space:island' && !law.visits!.flat().some(({ space }) => space === toSpace || space === fromSpace))!;
       const far = registry.spaces.get(inner.toSpace)!.spaceId, it = town(); it.carry(); it.person(WEST, registry.spaces.get(inner.fromSpace)!.spaceId, inner.fromTileX, inner.fromTileY, 'down');

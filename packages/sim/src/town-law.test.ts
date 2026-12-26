@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
+  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -132,6 +132,7 @@ describe('guards', () => {
       const { after, first } = guard.visits!, long = guard.round.length + law.visits![first]!.length; expect(whole.slice(0, long)).toEqual([...guard.round.slice(0, after + 1), ...law.visits![first]!, ...guard.round.slice(after + 1)]);
       expect(whole.slice(long, long + after + 1)).toEqual(guard.round.slice(0, after + 1)); expect(whole[long + after + 1]).toBe(law.visits![(first + 1) % law.visits!.length]![0]);
     }
+    for (const guard of law.guards) guardRound(law, guard).forEach((stop, leg, whole) => { const end = visitEnd(law, guard, leg), visit = law.visits!.flat().includes(stop); expect(end !== null, `${leg}`).toBe(visit); if (end !== null) { expect(law.visits!.flat()).not.toContain(whole[end % whole.length]); expect(end - leg).toBeGreaterThan(0); expect(end - leg).toBeLessThanOrEqual(Math.max(...law.visits!.map(({ length }) => length))); } });
     const plain = { ...law.guards[0]! }; delete (plain as { visits?: unknown }).visits; expect(guardRound(law, plain)).toBe(plain.round);
   });
   it('run faster than a player walks and slower than one runs, whatever the pace of players is', () => {
