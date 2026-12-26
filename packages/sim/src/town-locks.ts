@@ -24,7 +24,13 @@ export function pickNoise(law: TownLawDefinition, pick: TownPick, way: 'slip' | 
   const tenths = way === 'slow' ? pick.slowTenths : law.picking.slipTenths * pick.noisePermille / 1_000;
   return Math.round(tenths * (oiled && law.picking.oil !== undefined ? law.picking.oil.noisePermille / 1_000 : 1) * TILE_SIZE_FIXED / 10);
 }
-export const townLock = (law: TownLawDefinition, id: string): TownLock | null => law.locked.find(lock => lock.id === id) ?? null;
+/** A door, so it never yields goods, consumes a key, or stays open for the day. */
+export const CELL_DOOR = 'cell_door';
+export function townLock(law: TownLawDefinition, id: string): TownLock | null {
+  if (id !== CELL_DOOR) return law.locked.find(lock => lock.id === id) ?? null;
+  const { cell, room } = law.settle;
+  return cell === undefined || room.space === undefined ? null : { id, name: 'Cell door', lock: cell.lock, space: room.space, x: cell.x, y: cell.y };
+}
 /** A chest in the wild. It belongs to nobody, so nobody minds who opens it. */
 export const wildChest = (lock: Pick<TownLock, 'loot'> | null): boolean => lock?.loot !== undefined;
 /** What lies behind a lock. */

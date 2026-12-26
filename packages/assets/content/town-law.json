@@ -715,6 +715,13 @@
     "settle": {
       "bronzeAMinute": 300,
       "mostSeconds": 600,
+      "cell": {
+        "tileX": 7,
+        "tileY": 4,
+        "x": 120,
+        "y": 96,
+        "lock": "brass"
+      },
       "room": {
         "space": "space:willow_watch_room",
         "tileX": 7,

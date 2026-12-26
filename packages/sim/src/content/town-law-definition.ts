@@ -134,6 +134,8 @@ export interface TownLawDefinition {
     readonly bronzeAMinute: number;
     /** Nobody sits longer than this for one list, in real seconds. */
     readonly mostSeconds: number;
+    /** A barred part of the watch room. Arrival in tiles, door in room pixels. */
+    readonly cell?: { readonly tileX: number; readonly tileY: number; readonly x: number; readonly y: number; readonly lock: TownLockKind };
     readonly room: TownPlace;
     /** Where one comes out again. */
     readonly out: TownPlace;
@@ -266,7 +268,8 @@ function fromBeforePrices(json: unknown): unknown {
   whole(settle, 'settle', 'pursePermille', 0, 1_000);
   whole(settle, 'settle', 'sitSeconds', 5, 600);
   const { warnedMinutes, dearerPermille, manyADay } = numbers(law['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 });
-  return { ...law, noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
+  const { bronzeAMinute, mostSeconds } = current.settle;
+  return { ...law, noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { bronzeAMinute, mostSeconds, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
 }
 
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
@@ -280,7 +283,10 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   if (edge.right <= edge.left || edge.bottom <= edge.top) fail('edge', 'expected a box');
   const senses = record(source['senses'], 'senses', ['people', 'guards']);
   const taking = record(source['taking'], 'taking', ['tenths', 'dearFromBronze', 'dearTenths', 'mostCarried', 'warnSeconds']);
-  const settle = record(source['settle'], 'settle', ['bronzeAMinute', 'mostSeconds', 'room', 'out']);
+  const settle = record(source['settle'], 'settle', ['bronzeAMinute', 'mostSeconds', 'room', 'out', 'cell']);
+  const cell = settle['cell'] === undefined ? undefined : record(settle['cell'], 'settle.cell', ['tileX', 'tileY', 'x', 'y', 'lock']);
+  const room = place(settle['room'], 'settle.room');
+  if (cell !== undefined && room.space === undefined) fail('settle.room.space', 'a cell needs a room');
   const crimes = source['crimes'], priced = record(crimes, 'crimes', typeof crimes === 'object' && crimes !== null ? Object.keys(crimes) : []);
   for (const kind of CRIME_KINDS) if (priced[kind] === undefined) fail(`crimes.${kind}`, 'every deed the town can know needs a price');
   const trespass = record(source['trespass'], 'trespass', ['askSeconds', 'closingSeconds', 'forgetMinutes', 'newcomerMinutes', 'nearTiles', 'strike']), strike = record(trespass['strike'], 'trespass.strike', ['damagePermille', 'everyTenths']);
@@ -318,6 +324,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const locked = list(source['locked'], 'locked', 0).map((entry, index): TownLock => {
     const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner', 'loot', 'key']), id = text(lock['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
+    if (id === 'cell_door') fail(`${path}.id`, 'reserved for the watch room');
     if (lock['owner'] !== undefined && lock['loot'] !== undefined) fail(`${path}.loot`, 'what belongs to somebody holds goods of the town, not loot');
     return { id, name: text(lock['name'], `${path}.name`, 40), lock: TOWN_LOCK_KINDS.find(kind => kind === lock['lock']) ?? fail(`${path}.lock`, `expected ${TOWN_LOCK_KINDS.join(', ')}`), space: reference(lock['space'], `${path}.space`, 'space'),
       x: whole(lock, path, 'x', 0, 16_383), y: whole(lock, path, 'y', 0, 16_383), ...(lock['owner'] === undefined ? { loot: reference(lock['loot'], `${path}.loot`, 'loot') } : { owner: reference(lock['owner'], `${path}.owner`, 'npc') }), ...(lock['key'] === undefined ? {} : { key: reference(lock['key'], `${path}.key`, 'item') }) };
@@ -346,7 +353,10 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(kind)) fail(path, 'expected a plain name');
       return [kind, { bronze: whole(crime, path, 'bronze', 0, 1_000_000), seconds: whole(crime, path, 'seconds', 0, 3_600), remembersMinutes: whole(crime, path, 'remembersMinutes', 1, 43_200), says: text(crime['says'], `${path}.says`, 80) }];
     })) as unknown as TownLawDefinition['crimes'],
-    settle: { bronzeAMinute: whole(settle, 'settle', 'bronzeAMinute', 1, 1_000_000), mostSeconds: whole(settle, 'settle', 'mostSeconds', 30, 3_600), room: place(settle['room'], 'settle.room'), out: place(settle['out'], 'settle.out') },
+    settle: { bronzeAMinute: whole(settle, 'settle', 'bronzeAMinute', 1, 1_000_000), mostSeconds: whole(settle, 'settle', 'mostSeconds', 30, 3_600), room, out: place(settle['out'], 'settle.out'),
+      ...(cell === undefined ? {} : { cell: { tileX: whole(cell, 'settle.cell', 'tileX', 0, 4_095), tileY: whole(cell, 'settle.cell', 'tileY', 0, 4_095),
+        x: whole(cell, 'settle.cell', 'x', 0, 16_383), y: whole(cell, 'settle.cell', 'y', 0, 16_383),
+        lock: TOWN_LOCK_KINDS.find(kind => kind === cell['lock']) ?? fail('settle.cell.lock', 'expected a lock') } }) },
     memory: numbers(source['memory'], 'memory', { warnedMinutes: 1_440, dearerPermille: 500, manyADay: 100 }),
     trespass: {
       // Nobody is called for somebody who was never asked, or who had no time to go.

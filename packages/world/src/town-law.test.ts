@@ -3,7 +3,7 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { LOOKS_ROUND, wake } from './sleep.js';
@@ -403,7 +403,8 @@ describe('guards', () => {
     expect([it.guard(EAST)['x'], it.guard(EAST)['y']].map(at => Math.floor(at as number / TILE_SIZE_FIXED))).toEqual([rest.tileX, rest.tileY]);
     // A bed and a chest for each of them.
     const beds = room.roomPlan!.things!.filter(({ object }) => object.endsWith('_bed')).map(({ at: [x, y] }) => `${(x - 8) / 16},${y / 16}`);
-    expect(beds.sort()).toEqual(law.guards.map(({ rest }) => `${rest.tileX},${rest.tileY}`).sort());
+    expect(beds).toHaveLength(law.guards.length + 1);
+    expect(beds).toEqual(expect.arrayContaining(law.guards.map(({ rest }) => `${rest.tileX},${rest.tileY}`)));
     expect(room.roomPlan!.things!.filter(({ object }) => /(?:chest|trunk)$/u.test(object))).toHaveLength(2);
   });
   it('bring the light of their lantern into the place where they are, after dark', () => {
@@ -471,7 +472,7 @@ describe('settling', () => {
   });
   it('is never needed by somebody new in the game: the guard shows them the door', () => {
     const it = town(); it.welcome({ newcomer: true }); it.caught(); it.knows('struck_guard'); it.db.town_sought.held.set('me', { ...it.sought()!, stage: 'chase', x: tiles(15.5), y: tiles(24.6), besideTick: 0n }); expect(until(it, () => it.deeds().length === 0)).toBe(true);
-    expect(it.hears('moveOn')).toBe(true); expect([it.sought(), it.deeds()]).toEqual([undefined, []]); expect(it.taken()).toMatchObject({ carried: false }); expect(it.purseNow()).toBe(100_000n);
+    expect(it.hears('moveOn')).toBe(true); expect(it.db.player_position.held.get('me')?.['spaceId']).toBe(STREET); expect([it.sought(), it.deeds()]).toEqual([undefined, []]); expect(it.taken()).toMatchObject({ carried: false }); expect(it.purseNow()).toBe(100_000n);
   });
   it('lets whoever sits out again by itself, and nobody stays in the room', () => {
     const it = town(); it.caught(); settleWithGuard(it.ctx, it.services, 'sit');
@@ -484,6 +485,34 @@ describe('settling', () => {
     it.stand({ spaceId: WATCH_ROOM }); it.step(1);
     expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: STREET });
   });
+  it('lets time pass while away and never sends the player back into the cell on reconnect', () => {
+    const it = town(); it.caught(); settleWithGuard(it.ctx, it.services, 'sit');
+    const view = ownTownLawRows(it.ctx)[0]!;
+    expect(view.ledAtMicros).toBeGreaterThan(0n);
+    expect(view.releaseMicros - view.ledAtMicros).toBe(BigInt(took.seconds) * 1_000_000n);
+    expect(view.knownKinds).toEqual([]);
+    it.step(); expect(it.guard()['spaceId']).toBe(WATCH_ROOM);
+    it.leaveGame(true); it.step(100); expect(it.sought()?.['stage']).toBe('sitting');
+    it.minutes(12); it.leaveGame(false); it.step(2);
+    expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: STREET }); expect(it.deeds()).toEqual([]);
+    expect(it.sought()).toBeUndefined();
+  });
+  it('keeps the lock on the inside and restores the old list on escape, with a new entry only if seen', () => {
+    for (const seen of [false, true]) {
+      const it = town(); it.caught(); settleWithGuard(it.ctx, it.services, 'sit'); it.step(100);
+      it.db.world_npc.held.clear(); it.bag.push('tension_iron', 'hook_pick');
+      it.stand({ ...site(WATCH_ROOM, 7, 4), low: true });
+      if (seen) it.person(SMITH, WATCH_ROOM, 7, 7, 'up');
+      beginLock(it.ctx, it.services, CELL_DOOR); easeLock(it.ctx, it.services);
+      expect(until(it, () => it.sought() === undefined)).toBe(true);
+      expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: STREET });
+      expect(ownTownLawRows(it.ctx)[0]!.knownKinds).toEqual(seen ? ['took_hand', 'broke_out'] : ['took_hand']);
+      expect(it.taken()?.['carried']).toBe(false); expect(it.bag).toEqual(['tension_iron', 'hook_pick']);
+      it.stand({ ...site(WATCH_ROOM, 7, 4) });
+      expect(() => beginLock(it.ctx, it.services, CELL_DOOR)).toThrow('town_no_lock');
+    }
+  });
+
   it('does not move a rider into the room, who may still pay', () => {
     const it = town(); it.caught(); it.mount(true);
     expect(() => settleWithGuard(it.ctx, it.services, 'sit')).toThrow('mounted_action_forbidden');
@@ -690,13 +719,13 @@ describe('where one should not be', () => {
     expect(it.inside()).toMatchObject({ stage: 'called' });
   });
   const where = (it: ReturnType<typeof town>) => it.db.player_position.held.get('me')!['spaceId'];
-  it('has its price when it happens again within the hour, and whoever pays is taken to the door as well', () => {
+  it('has its price when it happens again within the hour, and whoever pays stays there', () => {
     const it = watched(); it.person(EAST, SMITHY, 16, 24, 'left'); expect(until(it, () => where(it) === STREET, 4_000)).toBe(true); expect(it.deeds()).toMatchObject([{ waived: true }]);
     it.db.active_dialogue.held.set('me', { identity: it.ctx['sender'], nodeId: 'shop' });
     it.stand({ spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6) }); it.person(EAST, SMITHY, 16, 24, 'left'); expect(until(it, () => it.sought()?.['stage'] === 'held', 4_000)).toBe(true);
     expect(it.db.active_dialogue.held.has('me')).toBe(false);
     expect(it.deeds().map(({ waived }) => waived)).toEqual([true, false]); settleWithGuard(it.ctx, it.services, 'pay');
-    expect(100_000n - it.purseNow()).toBe(BigInt(law.crimes.would_not_leave.bronze)); expect(where(it)).toBe(STREET); expect([it.sought(), it.deeds()]).toEqual([undefined, []]);
+    expect(100_000n - it.purseNow()).toBe(BigInt(law.crimes.would_not_leave.bronze)); expect(where(it)).toBe(SMITHY); expect([it.sought(), it.deeds()]).toEqual([undefined, []]);
   });
   it('finds what nobody saw taken, and that goes back without a price', () => {
     const it = watched(); it.stand({ low: true }); it.db.world_npc.held.delete(String(SMITH)); it.carry(); it.stand({ low: false }); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 16, 24, 'left');

@@ -1,7 +1,7 @@
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockPin, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockPin, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -181,7 +181,8 @@ export interface TownScene {
 
 export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
-  private open: 'guard' | 'buyer' | null = null;
+  private arrival = 0n;
+  private open: 'guard' | 'buyer' | 'notice' | null = null;
   talk: { readonly npcId: bigint; readonly talk: NpcQuestTalk } | null = null;
   private buyerPage: BuyerPage = 'hello';
   private afterHours = false;
@@ -200,6 +201,7 @@ export class TownLawClient {
   }
   answer(id: string): boolean {
     if (this.talk === null) return false;
+    if (this.open === 'notice') { this.closeWindow(); return true; }
     if (this.open === 'buyer') {
       if (id === 'buyer:bye') this.closeWindow();
       else if (id === 'back') this.buyerPage = 'hello';
@@ -224,7 +226,7 @@ export class TownLawClient {
   /** The guard was told to wait: the window does not come back by itself. */ private shut = false;
   constructor(private readonly host: TownHost) {}
   get modal(): boolean { return this.host.lockWindow.isOpen; }
-  clear(): void { this.before = undefined; this.shut = false; this.closeWindow(); }
+  clear(): void { this.before = undefined; this.arrival = 0n; this.shut = false; this.closeWindow(); }
   closeWindow(): void { this.talk = null; this.open = null; this.goods = null; this.host.lockWindow.close(); }
   /** What this shop asks more of the player now, in thousandths. */
   dearer(view: Pick<TownView, 'registry' | 'micros'>, npcId: bigint): number {
@@ -251,7 +253,8 @@ export class TownLawClient {
       });
     }
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
-    for (const lock of law.locked) {
+    const door = record?.soughtStage === 'sitting' ? townLock(law, CELL_DOOR) : null;
+    for (const lock of door === null ? law.locked : [door]) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
       const work = calls.lock(), oils = law.picking.oil !== undefined && !ownKey && key === null && view.inHand === lockTool(law.picking.oil.item) && !(work?.oiled === lock.id && Number(work.oiledTick) > view.tick);
@@ -278,6 +281,15 @@ export class TownLawClient {
     this.open = 'guard'; this.host.suspend();
     this.talk = { npcId: record.guard, talk: guardModel(law, record, view, guardName(view, people, record.guard)) };
   }
+  private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
+    if (!npcId) return;
+    const body = where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
+      : where === 'outside' ? 'Here we are. Stay outside until you are welcome again.'
+      : 'Your time is up. You are free to go.';
+    this.closeWindow(); this.host.suspend(); this.open = 'notice';
+    this.talk = { npcId, talk: { nodeId: `watch:${where}`, menu: [], page: { speaker: guardName(view, people, npcId), body,
+      answers: [{ id: 'watch:done', label: where === 'release' ? 'Goodbye.' : 'I understand.', final: false }] } } };
+  }
   /** Everything that follows from the own row of the town, once a picture. */
   update(view: TownView, people: Iterable<TownPerson>, player: Vec2Fixed | null): void {
     const { host } = this, law = townLawOf(view.registry), record = host.calls.own(), now = { stage: record?.handStage ?? '', good: record?.handGood ?? '', due: record?.handDueTick ?? 0n, carried: record?.carriedGoods.length ?? 0, sought: record?.soughtStage ?? '' }, { before } = this;
@@ -290,9 +302,18 @@ export class TownLawClient {
       if (now.carried > before.carried && record !== undefined && townLock(law, before.good) !== null) { host.sound('open'); const names = lockedGoods(law, before.good).filter(({ id }) => record.carriedGoods.includes(id)).map(good => view.itemName(kindOf(good))); host.tell(`Open. Under your coat: ${listed(names)}. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
       else if (now.carried > before.carried && record !== undefined) { const good = townGood(law, before.good); host.sound('taken'); host.tell(`${good === null ? 'It' : view.itemName(kindOf(good))} is under your coat. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
       if (now.sought === 'sought' && before.sought === '') { host.sound('seen'); if (host.signed?.() !== true) host.tell('They called a guard. Leave, hide, or wait and speak with them.', 'failure'); }
-      if (before.sought === 'sitting' && now.sought === '') host.tell('You may go. It is forgotten.', 'success');
+      if (before.sought === 'sitting' && now.sought === '') {
+        if (known(record, view.micros).length > 0) host.tell('You got out. The watch still remembers.', 'info');
+        else this.tellAtDoor(view, people, record?.ledBy ?? 0n, 'release');
+      }
       if (before.sought === 'sought' && now.sought === '' && known(record, view.micros).length > 0) host.tell('They lost you. The guards know your face for a while.', 'info');
       else if (before.sought === 'sought' && now.sought === '' && now.carried < before.carried) host.tell('What was under your coat goes back. This time it is only a word.', 'info');
+    }
+    if (record?.ledAtMicros && this.arrival !== record.ledAtMicros && view.micros >= record.ledAtMicros + 4_000_000n) {
+      this.arrival = record.ledAtMicros;
+      if (view.micros < this.arrival + 10_000_000n && (record.ledToCell ? now.sought === 'sitting' : now.sought === '')) {
+        this.tellAtDoor(view, people, record.ledBy, record.ledToCell ? 'cell' : 'outside');
+      }
     }
     this.showLock(law, record, view);
     if (now.sought !== 'held') { this.shut = false; if (this.open === 'guard') this.closeWindow(); }
@@ -320,7 +341,13 @@ export class TownLawClient {
   }
   private shownLock = '';
   /** The line that says how long one still sits. */
-  sitting(view: Pick<TownView, 'tick'>): string | null { const record = this.host.calls.own(); return record?.soughtStage === 'sitting' ? `Watch room. ${seconds(record.soughtDueTick, view.tick)} seconds left` : null; }
+  sitting(view: Pick<TownView, 'tick' | 'micros'>): string | null {
+    const record = this.host.calls.own();
+    if (record?.soughtStage !== 'sitting') return null;
+    if (record.releaseMicros === 0n) return `Watch room. ${seconds(record.soughtDueTick, view.tick)} seconds left`;
+    const left = Math.max(0, Math.ceil(Number(record.releaseMicros - view.micros) / 1_000_000));
+    return `In the cell. ${lasting(left)} left`;
+  }
 
   enqueue(view: TownView, scene: TownScene): void {
     const law = townLawOf(view.registry); if (law === null) return;

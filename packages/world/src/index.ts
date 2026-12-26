@@ -33295,7 +33295,7 @@ const townServices: TownServices = {
   },
   mayBeLed: (ctx, identity) => {
     const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-    if (mountedNpcFor(ctx, identity) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
+    if (mountedNpcFor(ctx, identity) !== null || pullsCart(ctx.db, identity, null) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
     try { requireCombatActionReady(ctx, identity, tick); return true; } catch { return false; }
   },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
