@@ -1,1 +1,4 @@
-- Private places now have lines of two kinds. A yellow dashed line with a palm means you are not allowed there. A red line with thorns and crossed blades means you will be attacked there. Each player sees their own lines: whoever is allowed in sees none.
+- Private places now have lines of two kinds. A yellow dashed line with a palm means you are not allowed there. The same line in red with crossed blades means you will be attacked there. Each player sees their own lines: whoever is allowed in sees none.
+- While you are inside a private place, the name under the round map says "Private" as well.
+- In some places the people who live there see to it themselves: they ask you to leave, then walk up to you and lead you out at the door. No guard, no fine, and nothing is held against you.
+- Nobody does anything as long as nobody sees you. New players are never attacked behind a red line, only led out.

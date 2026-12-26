@@ -322,7 +322,11 @@
       "closingSeconds": 60,
       "forgetMinutes": 10,
       "newcomerMinutes": 120,
-      "nearTiles": 3
+      "nearTiles": 3,
+      "strike": {
+        "damagePermille": 1000,
+        "everyTenths": 12
+      }
     },
     "buyer": {
       "npc": "npc:quay_night_buyer",
@@ -542,6 +546,11 @@
       "intruder": [
         "Guard! There is somebody in here!",
         "I asked you to go. Guard!"
+      ],
+      "throwOut": [
+        "I asked you twice. Then I will help you out.",
+        "That is enough. Come with me, please.",
+        "Right. The door is over here."
       ],
       "leadOut": [
         "Come along. I will see you to the door.",

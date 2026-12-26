@@ -8,7 +8,7 @@ import { paintUiSkin, type UiKitArt } from './art.js';
 
 /**
  * Two marks for places in which one should not be. An open palm where one is asked to leave, and crossed blades where one is attacked on sight. It stands on the board of a closed door, over the line on the floor, in the
- * prompt and on the sign, so that nobody has to know a colour to read it: the line of the palm is dashed, that of the blades has no gap and bears thorns. Nothing of it moves or flashes.
+ * prompt and on the sign, so that nobody has to know a colour to read it. The line itself is the same for both, yellow or red: it is a sign on the screen and no thing of the world. Nothing of it moves or flashes.
  */
 const PALM = ['.......###..........', '.......###.###......', '...###.###.###......', '...###.###.###.##...', '...###.###.###.###..', '...###.###.###.###..', '...###.###.###.###..',
   '...###.###.###.###..', '...###.###.###.###..', '...###.###.###.###..', '...###############..', '##.###############..', '###.##############..', '####.#############..', '.#################..',
@@ -18,7 +18,11 @@ const BLADES = ['##................##', '###..............##s', '.###...........
   '.......##s###.......', '......##s..###......', '.rr..##s....###..rr.', '.rrr##s......###rrr.', '..rrrs........srrr..', '...rrr........rrr...', '..rrrrr......rrrrr..', '.rrr.rrr....rrr.rrr.', 'rrr...rr....rr...rrr', 'rr................rr'];
 /** The two kinds of line, by what happens behind it. */
 export type UiPrivateKind = 'asked' | 'attacked';
-const INK = '#241a1e', LIGHT = '#f5e7c8', SHADE = '#c4a582', GOLD = '#f0c96a', CALM = '#b9c4d6', WELL = '#120e14', TROUGH = '#5a4a45', SAND = '#e8b75a', YELLOW = '#f2cb5e', BRASS = '#b9782a', RED = '#c43d38', GLOW = '#f08a68', DEEP = '#7a1c2c', STEEL = '#8f9aa8', ALARM = '#f6b088';
+const INK = '#241a1e', LIGHT = '#f5e7c8', SHADE = '#c4a582', GOLD = '#f0c96a', CALM = '#b9c4d6', WELL = '#120e14', TROUGH = '#5a4a45', SAND = '#e8b75a', YELLOW = '#f2cb5e', BRASS = '#b9782a', RED = '#c43d38', STEEL = '#8f9aa8', ALARM = '#f6b088';
+/** What each kind of line is drawn in, and its lower edge. The red is light enough for brick and for the night. */
+const LINES: Readonly<Record<UiPrivateKind, readonly [string, string]>> = { asked: [YELLOW, BRASS], attacked: ['#f0605a', '#a02c38'] };
+/** The ink of words that belong to a line. */
+export const PRIVATE_INK: Readonly<Record<UiPrivateKind, string>> = { asked: YELLOW, attacked: '#ff8f80' };
 type Pen = Pick<CanvasRenderingContext2D, 'fillStyle' | 'fillRect'>;
 type Runs = readonly { readonly ink: string; readonly row: number; readonly column: number; readonly many: number }[];
 /** What to fill for a drawing in letters, with a dark edge round it. */
@@ -50,20 +54,12 @@ export function paintPrivateBoard(pen: Pen, x: number, y: number, scale = 1, kin
   box(INK, 0, 4.5, 16, 15); box('#58291f', .5, 5, 15, 14); box('#7a3f2c', 1, 5.5, 14, 13); box('#a05e3e', 1, 5.5, 14, .5);
   paintPrivateMark(pen, x + 3.2 * scale, y + 6.8 * scale, scale, kind);
 }
-/** The line on the floor of a way in with its mark over the middle: yellow dashes, or a red cord without a gap that bears thorns. Its ends are in device dots; it runs along the floor or down it. */
+/** The line on the floor of a way in with its mark over the middle: yellow dashes or red ones. Its ends are in device dots; it runs along the floor or down it. */
 export function paintPrivateLine(pen: Pen, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale = 1, mark = true, kind: UiPrivateKind = 'asked'): void {
   const along = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y), length = (along ? Math.abs(to.x - from.x) : Math.abs(to.y - from.y)) / scale, left = Math.min(from.x, to.x), top = Math.min(from.y, to.y);
   const box = (ink: string, at: number, across: number, long: number, wide: number): void => { pen.fillStyle = ink; if (along) pen.fillRect(left + at * scale, from.y + across * scale, long * scale, wide * scale); else pen.fillRect(from.x + across * scale, top + at * scale, wide * scale, long * scale); };
-  if (kind === 'attacked') {
-    const count = Math.max(1, Math.round(length / 8)), step = length / count, thorns = Array.from({ length: count }, (_, at) => Math.round((at + .5) * step * 2) / 2);
-    box(INK, -.5, -1.5, length + 1, 3);
-    for (const at of thorns) { box(INK, at - 1.5, -2.5, 3, 5); box(INK, at - 1, -4, 2, 8); }
-    box(RED, -.5, -1, length + 1, 1.5); box(DEEP, -.5, .5, length + 1, .5);
-    for (const at of thorns) { box(RED, at - 1, -2, 2, 4); box(GLOW, at - .5, -3.5, 1, 7); }
-  } else {
-    const count = Math.max(1, Math.floor((length + 1) / 5)), first = (length - (count * 5 - 2)) / 2;
-    for (let dash = 0; dash < count; dash += 1) { const at = first + dash * 5; box(INK, at - .5, -1.5, 4, 3); box(YELLOW, at, -1, 3, 1.5); box(BRASS, at, .5, 3, .5); }
-  }
+  const [ink, shade] = LINES[kind], count = Math.max(1, Math.floor((length + 1) / 5)), first = (length - (count * 5 - 2)) / 2;
+  for (let dash = 0; dash < count; dash += 1) { const at = first + dash * 5; box(INK, at - .5, -1.5, 4, 3); box(ink, at, -1, 3, 1.5); box(shade, at, .5, 3, .5); }
   if (!mark) return;
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   paintPrivateMark(pen, middle.x - 5 * scale, along ? middle.y - 15 * scale : middle.y - 5.5 * scale, scale, kind);

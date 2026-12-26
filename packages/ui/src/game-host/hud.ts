@@ -233,7 +233,7 @@ export class GameHud {
       land: (context, glass, tile) => { if (this.model) this.painters.drawMinimap(context, glass, tile, this.model.minimapTrackingEnabled); },
       drawMoon: (context, bounds) => { const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase); },
       moonTip: () => this.model?.zone.moon?.label ?? '',
-      nameTip: () => { const zone = this.model?.zone; return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`, zone?.forecast && forecastLabel(zone.forecast)].filter(Boolean).join('\n'); },
+      nameTip: () => { const zone = this.model?.zone; return [zone?.title, this.model?.privateSign?.place, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`, zone?.forecast && forecastLabel(zone.forecast)].filter(Boolean).join('\n'); },
       onFold: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.mapCrowded) { if (this.model?.instruments?.fieldMap) this.callbacks.openFieldMap?.(); return; } const by = this.roots.zoneMinimap.focus.inputSource; if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded; else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(by); },
       ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }),
       onZoom: step => { this.mapZoom = Math.max(MAP_ZOOM.least, Math.min(MAP_ZOOM.most, this.mapZoom + step)); this.sync(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
@@ -444,7 +444,7 @@ export class GameHud {
   private get roundMap(): UiRoundMapModel | null {
     const { model } = this; if (!model) return null; const { zone } = model, compass = model.instruments?.compass === true, fieldMap = model.instruments?.fieldMap === true;
     const zoom = fieldMap ? this.mapZoom : MAP_ZOOM.usual;
-    return { zone: zone.title, ...(zone.subtitle ? { warning: zone.subtitle } : {}), moon: zone.moon !== undefined, ...(zone.watch ? { watch: { time: zone.watch.time, date: zone.watch.date } } : {}), ...(zone.forecast ? { forecast: zone.forecast } : {}),
+    return { zone: zone.title, ...(zone.subtitle ? { warning: zone.subtitle } : {}), ...(model.privateSign ? { inPrivate: model.privateSign.kind ?? 'asked' } : {}), moon: zone.moon !== undefined, ...(zone.watch ? { watch: { time: zone.watch.time, date: zone.watch.date } } : {}), ...(zone.forecast ? { forecast: zone.forecast } : {}),
       ...(zone.onlineCount === undefined ? {} : { online: zone.onlineCount }), compass, fieldMap, ...(compass && model.mapMarks ? { marks: model.mapMarks } : {}),
       tile: zoom * (model.indoors ? 2 : 1) * (this.mapSize === 'full' ? 1 : .75), zoomIn: zoom < MAP_ZOOM.most, zoomOut: zoom > MAP_ZOOM.least };
   }

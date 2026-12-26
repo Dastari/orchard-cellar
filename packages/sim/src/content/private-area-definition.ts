@@ -47,6 +47,11 @@ export interface PrivateAreaDefinition {
   /** Where a guard leads somebody. Without it: out of the door of the house. An area of the land needs one. */
   readonly out?: { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number };
   readonly answer: AreaAnswer;
+  /**
+   * Its people know of somebody inside although nobody has seen them. Everywhere else nothing happens to whoever is not seen. Only for whole spaces, which one
+   * enters through a door or another passage: nobody may be known of who only stepped over a line.
+   */
+  readonly withoutWitness?: true;
   /** One of these is enough to be welcome at any hour: a guild, a rank, a quest under way, an invitation that is remembered. */
   readonly allow: readonly AreaConditionContent[];
   /** One of these is enough to be unwelcome at any hour. This list wins over `allow` and over the hours, and never over a quest that sends somebody there. */
@@ -78,7 +83,7 @@ function outside(value: unknown): NonNullable<PrivateAreaDefinition['out']> {
 export function parsePrivateAreaDefinition(value: string | unknown): PrivateAreaDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid private area JSON'); }
-  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'answer', 'out', 'allow', 'block']);
+  const source = record(json, 'private_area', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'places', 'open', 'belongs', 'minds', 'answer', 'withoutWitness', 'out', 'allow', 'block']);
   if (source['kind'] !== 'private_area') throw new ContentParseError('kind_mismatch', 'kind', 'expected private_area');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const name = source['name'];
@@ -86,35 +91,39 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
   if (minds === 'own' && belongs.length === 0) fail('belongs', 'somebody has to mind it, or nobody ever does');
   const answer = source['answer'] === undefined ? 'guard' : AREA_ANSWERS.find(one => one === source['answer']) ?? fail('answer', `expected ${AREA_ANSWERS.join(', ')}`);
   if (answer !== 'guard' && belongs.length === 0) fail('belongs', 'whoever answers without the watch has to be named');
+  if (source['withoutWitness'] !== undefined && source['withoutWitness'] !== true) fail('withoutWitness', 'expected true');
+  if (source['withoutWitness'] === true && belongs.length === 0) fail('belongs', 'somebody has to know of it');
   const conditions = (key: 'allow' | 'block') => source[key] === undefined ? [] : list(source[key], key, 0).map((entry, at): AreaConditionContent => {
     const path = `${key}[${at}]`;
     if (entry === null || typeof entry !== 'object' || !('owesTown' in entry)) return parseQuestCondition(entry, path);
     return record(entry, path, ['owesTown'])['owesTown'] === true ? { owesTown: true } : fail(`${path}.owesTown`, 'expected true');
   });
   const block = conditions('block');
+  const places = list(source['places'], 'places', 1).map((entry, at): PrivateAreaPlace => {
+    const path = `places[${at}]`, place = record(entry, path, ['region', 'land', 'deck', 'space', 'room', 'area']);
+    if (place['region'] !== undefined) return Object.keys(place).length === 1 ? { region: matching(place['region'], `${path}.region`, PLACE_ID, 'the id of a region') } : fail(path, 'a region of the land stands alone');
+    if (place['land'] !== undefined || place['deck'] !== undefined) {
+      if (Object.keys(place).some(key => key !== 'land' && key !== 'deck')) fail(path, 'tiles of the land stand alone');
+      if (place['deck'] !== undefined && place['deck'] !== true) fail(`${path}.deck`, 'expected true');
+      const fault = mapRowsError(place['land'], LAND_TILES, LAND_TILES); if (fault !== null || (place['land'] as readonly unknown[]).length === 0) fail(`${path}.land`, `expected rows of tiles [y, from, to, ...]${fault === null ? '' : `: ${fault}`}`);
+      return { land: (place['land'] as readonly (readonly number[])[]).map(row => [...row]), ...(place['deck'] === true ? { deck: true as const } : {}) };
+    }
+    if (place['room'] !== undefined && place['area'] !== undefined) fail(path, 'expected a room or an area, not both');
+    return { space: reference(place['space'], `${path}.space`, 'space'), ...(place['room'] === undefined ? {} : { room: matching<string>(place['room'], `${path}.room`, PLACE_ID, 'the id of a room') }),
+      ...(place['area'] === undefined ? {} : { area: matching<string>(place['area'], `${path}.area`, PLACE_ID, 'the id of an area') }) };
+  });
+  if (source['withoutWitness'] === true && !places.every(place => 'space' in place && place.room === undefined && place.area === undefined)) fail('withoutWitness', 'only for a whole space, which one enters through a door');
   return {
     id: reference(source['id'], 'id', 'private_area'), kind: 'private_area', schemaVersion: 1,
     ...(source['retired'] === undefined ? {} : { retired: source['retired'] === true || fail('retired', 'expected true') as never }),
     ...(source['replacement'] === undefined ? {} : { replacement: reference(source['replacement'], 'replacement', 'private_area') }),
     name: typeof name === 'string' && name.trim() === name && name !== '' && name.length <= 40 ? name : fail('name', 'expected 1..40 letters'),
-    places: list(source['places'], 'places', 1).map((entry, at): PrivateAreaPlace => {
-      const path = `places[${at}]`, place = record(entry, path, ['region', 'land', 'deck', 'space', 'room', 'area']);
-      if (place['region'] !== undefined) return Object.keys(place).length === 1 ? { region: matching(place['region'], `${path}.region`, PLACE_ID, 'the id of a region') } : fail(path, 'a region of the land stands alone');
-      if (place['land'] !== undefined || place['deck'] !== undefined) {
-        if (Object.keys(place).some(key => key !== 'land' && key !== 'deck')) fail(path, 'tiles of the land stand alone');
-        if (place['deck'] !== undefined && place['deck'] !== true) fail(`${path}.deck`, 'expected true');
-        const fault = mapRowsError(place['land'], LAND_TILES, LAND_TILES); if (fault !== null || (place['land'] as readonly unknown[]).length === 0) fail(`${path}.land`, `expected rows of tiles [y, from, to, ...]${fault === null ? '' : `: ${fault}`}`);
-        return { land: (place['land'] as readonly (readonly number[])[]).map(row => [...row]), ...(place['deck'] === true ? { deck: true as const } : {}) };
-      }
-      if (place['room'] !== undefined && place['area'] !== undefined) fail(path, 'expected a room or an area, not both');
-      return { space: reference(place['space'], `${path}.space`, 'space'), ...(place['room'] === undefined ? {} : { room: matching<string>(place['room'], `${path}.room`, PLACE_ID, 'the id of a room') }),
-        ...(place['area'] === undefined ? {} : { area: matching<string>(place['area'], `${path}.area`, PLACE_ID, 'the id of an area') }) };
-    }),
+    places,
     open: list(source['open'], 'open', 0).map((entry, at): AreaHours => {
       const path = `open[${at}]`, span = record(entry, path, ['from', 'to']), from = hour(span['from'], `${path}.from`), to = hour(span['to'], `${path}.to`);
       return from % 24 === to % 24 && !(from === 0 && to === 24 && block.length > 0) ? fail(path, 'a span needs a beginning and an end; open all day, from 0 to 24, only makes sense with somebody to block') : { from, to };
     }),
-    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), answer, allow: conditions('allow'), block,
+    belongs, minds, ...(source['out'] === undefined ? {} : { out: outside(source['out']) }), answer, ...(source['withoutWitness'] === true ? { withoutWitness: true as const } : {}), allow: conditions('allow'), block,
   };
 }
 
@@ -131,6 +140,7 @@ export function privateAreaIssues(definitions: readonly Known[]): readonly { rea
     area.places.forEach((place, at) => {
       if ('region' in place || 'land' in place) { if (area.out === undefined) say('out', 'an area of the land has no door; say where a guard leads people'); return; }
       const space = there.get(place.space) as SpaceWithPlan | undefined, plan = space?.roomPlan;
+      if (area.withoutWitness === true && space !== undefined && !doors.some(({ fromSpace, toSpace }) => toSpace === place.space && fromSpace !== place.space)) say('withoutWitness', `no door leads into ${place.space}`);
       if (space === undefined) say(`places[${at}].space`, `${place.space} is not there`);
       // Nobody may ever be caught in a place where they should not be.
       else if (area.out === undefined && !doors.some(({ fromSpace, toSpace }) => fromSpace === place.space && toSpace !== place.space)) say('out', `no door leads out of ${place.space}; say where a guard leads people`);
