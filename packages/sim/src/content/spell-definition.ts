@@ -60,6 +60,7 @@ export const SPELL_KINDS = {
   boon: ['targets', 'radiusTiles'],
   /** Creatures in a ring forget their quarrel until somebody hurts them. The undead do not listen. */
   calm: ['holdTicks', 'targets', 'reachPixels'],
+  taunt: ['durationTicks'],
   /** Mist over a place: nobody sees who stands in it. */
   veil: ['reachPixels', 'durationTicks'],
   /** Every blow on a player does less for a while. */

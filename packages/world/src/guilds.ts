@@ -166,7 +166,7 @@ export function playerGuildFacts(
   ctx: Pick<Context, 'db'>,
   registry: Pick<ContentRegistry, 'guilds'>,
   identity: Identity,
-): Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'> {
+): Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildRankWhenLeft' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'> {
   return {
     guildMembership: (guildId: string): QuestGuildMembership => {
       const state = ctx.db.player_guild?.id.find(guildRowId(identity, guildId))?.state;
@@ -177,6 +177,10 @@ export function playerGuildFacts(
       if (guild === undefined) return false;
       const row = ctx.db.player_guild?.id.find(guildRowId(identity, guildId)) ?? null;
       return guildRecordHasRankAtLeast(guild, row === null ? undefined : recordFromRow(row), rankId);
+    },
+    guildRankWhenLeft: (guildId: string) => {
+      const row = ctx.db.player_guild?.id.find(guildRowId(identity, guildId));
+      return row?.state === 'left' ? registry.guilds.get(guildId)?.ranks[row.rank - 1]?.id : undefined;
     },
     guildTimesLeft: (guildId: string): number => (
       ctx.db.player_guild?.id.find(guildRowId(identity, guildId))?.timesLeft ?? 0
@@ -295,9 +299,13 @@ export function changePlayerGuildStanding(
     return false;
   }
   const existing = ctx.db.player_guild.id.find(guildRowId(identity, holder));
+  const next = existing?.state === 'member' ? guild.ranks[existing.rank] : undefined;
+  const priorTrial = next?.trialQuest;
+  const recovering = guild.reentry.resetsRankOnReentry && existing && existing.timesLeft > 0 && priorTrial !== undefined
+    && ctx.db.player_quest.id.find(JSON.stringify([identity.toHexString(), priorTrial.slice(6)]))?.state === 'turned_in';
   const decision = planGuildStandingChange(
     existing === null ? undefined : recordFromRow(existing),
-    amount,
+    recovering && amount > 0 ? amount * (guild.reentry.recoveryStandingMultiplier ?? 1) : amount,
     effectiveGuildNowMicros(ctx),
     { ...(options.duty === undefined ? {} : { duty: options.duty }) },
   );

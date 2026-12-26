@@ -56,7 +56,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * carriedCount;
     const lack = missingBook !== undefined
       ? 'book' as const
-      : !focus ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
+      : !focus && row.spellKind !== 'taunt' ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
     entries.push({
       spell, row, slot, lack,
       ...(missingBook === undefined ? {} : { book: missingBook }),

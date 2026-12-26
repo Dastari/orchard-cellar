@@ -1,5 +1,158 @@
 [
   {
+    "id": "dialogue:ashguard_brigida",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_brigida}",
+        "body": "Between me and the straw, facing me. A Recruit needs 100 standing and Combat 8 to become a Guard.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_garci",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_garci}",
+        "body": "Anyone can take a white slip. Yellow’s for old hands, and the more you take in a day, the thinner my purse gets.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_judocus",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_judocus}",
+        "body": "Looking for a post? Take a contract from {first:npc:ashguard_garci} at the board. Come back when it’s paid.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "membership",
+            "label": "May I see my entry?",
+            "nextNodeId": "membership"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "membership",
+        "speaker": "{name:npc:ashguard_judocus}",
+        "body": "Leave and you lose your bed, Strength and access. You keep Taunt. A Recruit can return freely. A Guard must face three guards and start over with triple standing. Other guilds ask you to wait a real day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_polonia",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_polonia}",
+        "body": "I count you out and I count you back. Work is on the board inside.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:ashguard_toribio",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:ashguard_toribio",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:ashguard_toribio}",
+        "body": "What do you need? Let me see the old one before you buy another.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "May I see your stock?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:ashguard_toribio}",
+        "body": "Try it for size.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:bakery_baker",
     "kind": "dialogue",
     "schemaVersion": 1,

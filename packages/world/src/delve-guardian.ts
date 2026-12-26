@@ -7,7 +7,7 @@ import { clearPatches, fightTakes, forgetFight, hasPatches, phaseOf, stepAbility
 import { delveAway, delveFall, delveState } from './delve-run.js';
 import type { DelveServices, WorldReducerContext as Context } from './index.js';
 import { inMist } from './spell-guards.js';
-import { enemyHeld } from './spell-state.js';
+import { challengedBy, enemyHeld } from './spell-state.js';
 
 /**
  * The guardians of the Delve, its elites and the keepers of its hoards play abilities (`enemy-abilities.ts`), so the ground
@@ -119,7 +119,8 @@ export function stepDelveMoves(ctx: Context, s: DelveServices, rogue: Rogue, tur
   }
   if (does !== 'acts' && (begun === null || begun === undefined || begun.ability !== '') && !enemyHeld(ctx.db, npc.id, tick)) {
     // Mist hides somebody from it, as from every enemy.
-    const target = ground.players.filter(player => !inMist(ctx.db, player, tick)).sort((a, b) => (a.x - npc.x) ** 2 + (a.y - npc.y) ** 2 - ((b.x - npc.x) ** 2 + (b.y - npc.y) ** 2))[0], own = ctx.db.rogue_enemy_profile.npcId.find(rogue.npcId);
+    const visible = ground.players.filter(player => !inMist(ctx.db, player, tick));
+    const target = challengedBy(ctx.db, npc.id, visible, tick) ?? visible.sort((a, b) => (a.x - npc.x) ** 2 + (a.y - npc.y) ** 2 - ((b.x - npc.x) ** 2 + (b.y - npc.y) ** 2))[0], own = ctx.db.rogue_enemy_profile.npcId.find(rogue.npcId);
     if (target !== undefined && own && takeTurn(ground, ctx.db.world_npc.id.find(npc.id) ?? npc, camper(own), moves.authored, target) === 'acts') does = 'acts';
   }
   for (const { identity } of fallen) if (!delveFall(ctx, s, run, identity, npc.displayName)) { s.finishRogueRun(ctx, run, { by: npc.displayName }); return 'acts'; }

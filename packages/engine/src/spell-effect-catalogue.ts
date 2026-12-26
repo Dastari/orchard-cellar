@@ -111,5 +111,5 @@ export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map(
 export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([
   ...[wet, slowed, mending, warded, held, felled, ...CHARM_STATES].map(effect => [effect.id, effect] as const),
   // What a fight leaves looks like what a spell does.
-  ['chilled', slowed], ['rooted', held],
+  ['chilled', slowed], ['rooted', held], ['taunted', felled],
 ]);

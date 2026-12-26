@@ -27,7 +27,7 @@ export type QuestCondition =
   | { readonly memory: { readonly key: string; readonly equals?: StateValue } }
   | { readonly questState: { readonly questId: string; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly questId: string; readonly endingId: string } }
-  | { readonly guild: { readonly id: string; readonly membership?: QuestGuildMembership; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly guild: { readonly id: string; readonly membership?: QuestGuildMembership; readonly rankAtLeast?: string; readonly rankWhenLeft?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
   | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: string }

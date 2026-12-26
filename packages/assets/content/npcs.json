@@ -1,5 +1,313 @@
 [
   {
+    "id": "npc:ashguard_brigida",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966653",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Brigida",
+    "home": {
+      "spaceId": 0,
+      "tileX": 680,
+      "tileY": 169
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_brigida",
+    "questGiver": [
+      "quest:ashguard_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_brigida",
+    "outfit": {
+      "looks": {
+        "hairKind": "crest",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "moustache"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_garci",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966651",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Garci",
+    "familyName": "Tekelenburg",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 17,
+      "tileY": 8
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_garci",
+    "questGiver": [
+      "quest:ashguard_shore",
+      "quest:ashguard_roost",
+      "quest:ashguard_road",
+      "quest:ashguard_twice",
+      "quest:ashguard_caldera"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_garci",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_sallet"
+        },
+        "body": {
+          "piece": "body_guard_tabard",
+          "way": "cloth.red/cloth.charcoal/metal.brass/metal.iron"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hunting_spear"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_judocus",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966650",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Judocus",
+    "familyName": "Loots",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 12,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_judocus",
+    "questGiver": [
+      "quest:ashguard_oath",
+      "quest:ashguard_return",
+      "quest:ashguard_bouts"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_judocus",
+    "outfit": {
+      "looks": {
+        "hairKind": "long_wavy",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_plumed_helm"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.red/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_greaves"
+        },
+        "feet": {
+          "piece": "feet_sabatons"
+        },
+        "hands": {
+          "piece": "hands_gauntlets"
+        }
+      },
+      "holds": {
+        "piece": "broadsword"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_polonia",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966654",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Polonia",
+    "home": {
+      "spaceId": 0,
+      "tileX": 675,
+      "tileY": 174
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_polonia",
+    "questGiver": [
+      "quest:ashguard_home"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_polonia",
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_toribio",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966652",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Toribio",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 24,
+      "tileY": 15
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_toribio",
+    "shop": "shop:ashguard_toribio",
+    "questGiver": [
+      "quest:ashguard_shelf"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_toribio",
+    "outfit": {
+      "looks": {
+        "hairKind": "mohawk",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "goatee"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_bandana",
+          "way": "cloth.charcoal/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_smith_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hammer_forge"
+      }
+    }
+  },
+  {
     "id": "npc:bakery_baker",
     "kind": "npc",
     "schemaVersion": 1,

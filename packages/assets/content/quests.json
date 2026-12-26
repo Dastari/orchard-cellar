@@ -2118,6 +2118,1795 @@
     ]
   },
   {
+    "id": "quest:ashguard_bouts",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Return to the Ashguard",
+    "summary": "Face three guards in the ring behind the hall. Block for three seconds and strike back in each bout.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "left",
+          "rankWhenLeft": "guard",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉6b86f7dc925a1e49.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉6b86f7dc925a1e49.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉6b86f7dc925a1e49.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉6b86f7dc925a1e49.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉6b86f7dc925a1e49.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "guard1",
+    "stages": [
+      {
+        "id": "guard1",
+        "goals": [
+          {
+            "id": "stop1",
+            "label": "Bout 1 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.5",
+        "lines": [
+          {
+            "id": "to_reply1",
+            "to": "reply1",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply1",
+        "goals": [
+          {
+            "id": "hit1",
+            "label": "Bout 1 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.6",
+        "lines": [
+          {
+            "id": "to_guard2",
+            "to": "guard2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "guard2",
+        "goals": [
+          {
+            "id": "stop2",
+            "label": "Bout 2 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.7",
+        "lines": [
+          {
+            "id": "to_reply2",
+            "to": "reply2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply2",
+        "goals": [
+          {
+            "id": "hit2",
+            "label": "Bout 2 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.8",
+        "lines": [
+          {
+            "id": "to_guard3",
+            "to": "guard3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "guard3",
+        "goals": [
+          {
+            "id": "stop3",
+            "label": "Bout 3 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.9",
+        "lines": [
+          {
+            "id": "to_reply3",
+            "to": "reply3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply3",
+        "goals": [
+          {
+            "id": "hit3",
+            "label": "Bout 3 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.10",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉6b86f7dc925a1e49.11",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉6b86f7dc925a1e49.12",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉6b86f7dc925a1e49.13",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉6b86f7dc925a1e49.14",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉6b86f7dc925a1e49.15",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉6b86f7dc925a1e49.16"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉6b86f7dc925a1e49.17",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_caldera",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Caldera Warden",
+    "summary": "Defeat the Caldera Warden at the summit. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 5
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉29e012a6e819dc0a.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉29e012a6e819dc0a.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉29e012a6e819dc0a.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉29e012a6e819dc0a.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉29e012a6e819dc0a.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "warden",
+            "label": "Defeat the Caldera Warden at the summit",
+            "kind": "action",
+            "actionKind": "cinder_caldera_warden_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉29e012a6e819dc0a.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉29e012a6e819dc0a.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉29e012a6e819dc0a.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉29e012a6e819dc0a.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉29e012a6e819dc0a.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉29e012a6e819dc0a.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉29e012a6e819dc0a.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉29e012a6e819dc0a.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_home",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Bring them home",
+    "summary": "Find the traveller near the shore south of the hall and walk them back to the gate of Ashguard Hall.",
+    "giver": "npc:ashguard_polonia",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_polonia",
+      "label": "✉442fca6843fe1662.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉442fca6843fe1662.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉442fca6843fe1662.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉442fca6843fe1662.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉442fca6843fe1662.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Talk to the traveller north of Ash Shore",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉442fca6843fe1662.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "gate",
+            "label": "Walk the traveller back to the gate of Ashguard Hall",
+            "kind": "location",
+            "place": "place:ashguard_gate"
+          }
+        ],
+        "shows": "✉442fca6843fe1662.6",
+        "lines": [
+          {
+            "id": "fall",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_polonia",
+            "label": "✉442fca6843fe1662.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉442fca6843fe1662.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉442fca6843fe1662.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉442fca6843fe1662.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉442fca6843fe1662.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉442fca6843fe1662.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉442fca6843fe1662.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 3000,
+          "experience": [],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "changeStanding",
+            "with": "guild:fighters",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_oath",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "One Minute",
+    "summary": "Stand by the straw figure east of the hall for a minute without striking. Return to {first:npc:ashguard_judocus}.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "noGuild": true
+      },
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:ashguard_shore",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_roost",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_road",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_twice",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_caldera",
+              "state": "turned_in"
+            }
+          }
+        ]
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉7c66abef6708c45e.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7c66abef6708c45e.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7c66abef6708c45e.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7c66abef6708c45e.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7c66abef6708c45e.4"
+        }
+      ]
+    },
+    "start": "come",
+    "stages": [
+      {
+        "id": "come",
+        "goals": [
+          {
+            "id": "yard",
+            "label": "Go to the straw figure east of the hall",
+            "kind": "location",
+            "place": "place:ashguard_post"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_hold",
+            "to": "hold",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "hold",
+        "goals": [
+          {
+            "id": "minute",
+            "label": "Hold the post for a minute without striking",
+            "kind": "stay",
+            "place": "place:ashguard_post",
+            "seconds": 60
+          }
+        ],
+        "lines": [
+          {
+            "id": "reset",
+            "to": "come",
+            "trigger": {
+              "kind": "when"
+            },
+            "conditions": [
+              {
+                "not": {
+                  "inPlace": "place:ashguard_post"
+                }
+              }
+            ]
+          },
+          {
+            "id": "struck",
+            "to": "come",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "quest_actions",
+                "subjectKind": "ashguard_strike"
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉7c66abef6708c45e.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7c66abef6708c45e.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7c66abef6708c45e.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉7c66abef6708c45e.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7c66abef6708c45e.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7c66abef6708c45e.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉7c66abef6708c45e.11",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "combat",
+              "amount": 80
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:taunt"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Return to the Ashguard",
+    "summary": "Speak to {first:npc:ashguard_judocus} again to return.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "left",
+          "rankWhenLeft": "recruit",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉f0cdec79c5190f79.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉f0cdec79c5190f79.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉f0cdec79c5190f79.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉f0cdec79c5190f79.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉f0cdec79c5190f79.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉f0cdec79c5190f79.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉f0cdec79c5190f79.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉f0cdec79c5190f79.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉f0cdec79c5190f79.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉f0cdec79c5190f79.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉f0cdec79c5190f79.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉f0cdec79c5190f79.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_road",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Shore and Roost",
+    "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 3
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉8258d17a0312f457.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉8258d17a0312f457.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉8258d17a0312f457.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉8258d17a0312f457.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉8258d17a0312f457.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "shore",
+            "label": "Clear the Ember Slimes at Ash Shore, south of the hall",
+            "kind": "action",
+            "actionKind": "hearth_ash_shore_cleared",
+            "count": 1
+          },
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉8258d17a0312f457.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8258d17a0312f457.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉8258d17a0312f457.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8258d17a0312f457.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉8258d17a0312f457.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉8258d17a0312f457.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉8258d17a0312f457.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉8258d17a0312f457.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_roost",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "White · Skull Roost",
+    "summary": "Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 2
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉e13b190ef83f604e.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉e13b190ef83f604e.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉e13b190ef83f604e.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉e13b190ef83f604e.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉e13b190ef83f604e.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉e13b190ef83f604e.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e13b190ef83f604e.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉e13b190ef83f604e.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e13b190ef83f604e.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉e13b190ef83f604e.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉e13b190ef83f604e.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉e13b190ef83f604e.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉e13b190ef83f604e.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_shelf",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Restock the shelf",
+    "summary": "Bring three iron bars to {first:npc:ashguard_toribio}.",
+    "giver": "npc:ashguard_toribio",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_toribio",
+      "label": "✉395a142cb01f91c0.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉395a142cb01f91c0.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉395a142cb01f91c0.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉395a142cb01f91c0.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉395a142cb01f91c0.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "bars",
+            "label": "Bring three iron bars",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:iron_bar",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_toribio",
+            "label": "✉395a142cb01f91c0.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉395a142cb01f91c0.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_toribio",
+            "label": "✉395a142cb01f91c0.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉395a142cb01f91c0.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉395a142cb01f91c0.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉395a142cb01f91c0.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉395a142cb01f91c0.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉395a142cb01f91c0.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉395a142cb01f91c0.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 690,
+          "experience": [],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:iron_bar",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:fighters",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_shore",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "White · Ash Shore",
+    "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 1
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉3754a12a2b63b63c.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉3754a12a2b63b63c.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉3754a12a2b63b63c.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉3754a12a2b63b63c.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉3754a12a2b63b63c.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "shore",
+            "label": "Clear the Ember Slimes at Ash Shore, south of the hall",
+            "kind": "action",
+            "actionKind": "hearth_ash_shore_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉3754a12a2b63b63c.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉3754a12a2b63b63c.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉3754a12a2b63b63c.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉3754a12a2b63b63c.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉3754a12a2b63b63c.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉3754a12a2b63b63c.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉3754a12a2b63b63c.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉3754a12a2b63b63c.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Guard the straw figure",
+    "summary": "Stand in front of the straw figure and hold your shield up.",
+    "giver": "npc:ashguard_brigida",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:fighters",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_brigida",
+      "label": "✉7b9948a4559965c9.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7b9948a4559965c9.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7b9948a4559965c9.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7b9948a4559965c9.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7b9948a4559965c9.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "save",
+            "label": "Stand in front of the straw figure and hold your shield up",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_post"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_brigida",
+            "label": "✉7b9948a4559965c9.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7b9948a4559965c9.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_brigida",
+            "label": "✉7b9948a4559965c9.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7b9948a4559965c9.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7b9948a4559965c9.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      },
+                      {
+                        "standing": {
+                          "with": "guild:fighters",
+                          "atLeast": 100
+                        }
+                      }
+                    ],
+                    "lacks": "✉7b9948a4559965c9.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7b9948a4559965c9.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7b9948a4559965c9.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉7b9948a4559965c9.13",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:fighters",
+            "rank": "guard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_twice",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Twice at the Roost",
+    "summary": "Clear Skull Roost on the eastern ridge twice. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 4
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉af8d1156c427335a.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉af8d1156c427335a.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉af8d1156c427335a.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉af8d1156c427335a.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉af8d1156c427335a.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge twice",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 2
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉af8d1156c427335a.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉af8d1156c427335a.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉af8d1156c427335a.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉af8d1156c427335a.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉af8d1156c427335a.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉af8d1156c427335a.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉af8d1156c427335a.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉af8d1156c427335a.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:bread_for_a_gull",
     "kind": "quest",
     "schemaVersion": 1,
