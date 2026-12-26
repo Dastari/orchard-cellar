@@ -65,6 +65,7 @@ describe('assembleChunkLiveIslandRuntime', () => {
     const { manifest, readBlob } = island(), decoded = new Map();
     for (const read of [readBlob, () => undefined]) {
       const { staticView } = assembleChunkLiveIslandRuntime(manifest, read, registry, { decoded });
+      expect([65, 66, 67, 68].map(x => staticView.onPath?.(x, 1))).toEqual([false, true, false, false]);
       expect([65, 66, 67, 68].map(x => staticView.paintedGround?.(x, 1))).toEqual(['boards', 'hard', 'soft', undefined]);
     }
   });

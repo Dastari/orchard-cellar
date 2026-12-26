@@ -15,7 +15,7 @@ import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
-  const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
+  const names=['landIsOpen','npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','settleOutdoorCamps','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
     'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','metAt','fightGround','callOutdoorHelper','growArena','campLevel','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','wakeAfterKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
@@ -75,8 +75,10 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
   const searches=new Map<bigint,bigint>();
-  const api=production({...sim,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),OUTDOOR_SEARCH_TICKS:searches,MISSED_OUTDOOR_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
+  let calendar=0n;
+  const api=production({...sim,cropCalendarTick:()=>calendar,chance,chanceNumber,...campChanges,...decks,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),OUTDOOR_SEARCH_TICKS:searches,MISSED_OUTDOOR_PATHS:new Map(),SLEEPING_CAMPS:new Map(),CAMPS_TO_SETTLE:{registry:null,ids:new Set()},
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
+    publishedRuntime:()=>({staticView:{onPath:()=>true}}),
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},mapThingsNear:()=>[],
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},
     collisionForSpace:(_ctx:unknown,_space:number,_actor:unknown,rows?:{chunkScope:Set<string>})=>{if(rows)scopeKeys.push(...rows.chunkScope);collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
@@ -93,7 +95,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const noises:object[]=[];
   const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
     ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}),{noises:noises as never});
-  return {noises,searches,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeKeys,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
+  return {clock:(hour:number)=>{calendar=BigInt(Math.round(sim.AUTHORITY_TICKS_PER_DAY*sim.dayProgressAtClockTime(hour)));},noises,searches,publish:(next:sim.ContentRegistry)=>{registry=next;},counted,api,ctx,db,player,unit,collision,scopeKeys,scopeQueries,collisionBuilds:()=>collisionBuilds,waterBuilds:()=>waterBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
     watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
     spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
     tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
@@ -645,6 +647,60 @@ describe('a camp that new content has changed (BUG-250)',()=>{
   const one=()=>content(camp=>({...camp,members:camp.members.slice(0,1)}));
   const people=(f:ReturnType<typeof fixture>)=>[...f.db.outdoor_enemy_profile.by_encounter.filter(id)].map(({npcId})=>f.db.world_npc.id.find(npcId));
   const run=(f:ReturnType<typeof fixture>,from:bigint,to:bigint,players:readonly (typeof f.player)[]=[])=>{for(let tick=from;tick<=to;tick++)f.tick(tick,players);};
+  it('opens an island dock without waking or reading the camps of another land',()=>{
+    const registry=content(camp=>({...camp,spaceId:1}));
+    const dock=sim.runtimeHearthFerryNetwork(registry)!.destinations.find(row=>row.requiresOutdoorEncounters)!;
+    const f=fixture(false,false,registry);
+    expect(f.api.landIsOpen(f.ctx,dock.id)).toBe(false);
+    const reads=vi.spyOn(f.db.outdoor_encounter.id,'find');
+    const profiles=vi.spyOn(f.db.outdoor_enemy_profile.by_encounter,'filter');
+    f.spawn();
+    for(let tick=21n;tick<=60n;tick++)f.tick(tick);
+    // The fixture map has only Cinderwake. Also stand up the road camps of the full island.
+    for(const row of sim.activeHearthEncounterDefinitions(registry))if(row.spaceId===0&&!f.db.outdoor_encounter.rows.has(row.id))
+      f.db.outdoor_encounter.insert({id:row.id});
+    expect(profiles).not.toHaveBeenCalledWith(id);
+    expect(f.api.landIsOpen(f.ctx,dock.id)).toBe(true);
+    expect(reads).not.toHaveBeenCalledWith(id);
+    expect(people(f)).toHaveLength(0);
+  });
+  it('leaves even an already populated land asleep after a content change',()=>{
+    const f=fixture();f.spawn();
+    const bodies=people(f).map(row=>row!.id);
+    const encounters=vi.spyOn(f.db.outdoor_encounter.id,'find');
+    const profiles=vi.spyOn(f.db.outdoor_enemy_profile.by_encounter,'filter');
+    const npcs=vi.spyOn(f.db.world_npc.id,'find');
+    f.publish(content(camp=>({...camp,spaceId:1})));
+    const harbour=sim.HEARTH_ISLANDS.willowharbour.arrival;
+    run(f,21n,220n,[{...f.player,x:harbour.tileX*f.unit,y:harbour.tileY*f.unit}]);
+    expect(encounters).not.toHaveBeenCalledWith(id);
+    expect(profiles).not.toHaveBeenCalledWith(id);
+    for(const body of bodies)expect(npcs).not.toHaveBeenCalledWith(body);
+  });
+  it('lets somebody on a path walk past a quiet group but still answers a blow',()=>{
+    const f=fixture(false,false,content(camp=>({...camp,roles:['off_road']})));
+    f.spawn();run(f,21n,120n,[f.player]);
+    expect(f.db.enemy_alarm.rows.size).toBe(0);
+    f.hurt();run(f,121n,220n,[f.player]);
+    expect(f.db.enemy_alarm.rows.size).toBeGreaterThan(0);
+  });
+  it('changes watches out of sight without paying a second generation or shortening a cooldown',()=>{
+    for(const [role,open,closed] of [['night_watch',22,12],['day_watch',12,22]] as const){
+      const f=fixture(false,false,content(camp=>({...camp,roles:[role]})));
+      f.clock(closed);f.spawn();expect(people(f)).toHaveLength(0);
+      f.clock(open);f.tick(40n,[]);expect(people(f)).toHaveLength(2);
+      const seed=f.camp().worldSeed;
+      f.clock(closed);f.tick(60n,[{...f.player,x:f.player.x+20*f.unit}]);expect(people(f)).toHaveLength(2);
+      f.tick(80n,[]);expect(people(f)).toHaveLength(0);
+      expect(f.camp().phase).toBe('resting');
+      f.clock(open);f.tick(100n,[]);expect(people(f)).toHaveLength(2);
+      expect(f.camp()).toMatchObject({generation:1n,worldSeed:seed});
+      f.db.outdoor_encounter.id.update({...f.camp(),phase:'completed',respawnAfterTick:2000n});
+      f.clock(closed);f.tick(800n,[]);f.clock(open);f.tick(1000n,[]);
+      expect(f.camp()).toMatchObject({phase:'completed',generation:1n});
+      f.tick(2000n,[]);expect(f.camp().generation).toBe(2n);
+    }
+  });
   it('gets its new number as soon as nobody is near, more or fewer',()=>{
     for(const [next,count] of [[three(),3],[one(),1]] as const){
       const f=fixture();f.spawn();const others=f.db.world_npc.rows.size-2;f.publish(next);run(f,21n,60n);
