@@ -296,7 +296,12 @@ describe('the world', () => {
   it('puts doors, shouts, hooks and slipped pins on the list of noises, and gives the watchers what stands there', () => {
     expect(source).toContain('noises: noisesNow(ctx.db, authorityTick),');
     expect(source).toContain("picksLock: identity => ['picking', 'easing'].includes(");
-    for (const made of ["for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door',", "if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout',", "position, thrown ? 'hook' : 'rope',", "?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip',"]) expect(source).toContain(made);
+    for (const made of ["for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door',", "if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout',", "position, thrown ? 'hook' : 'rope',"]) expect(source).toContain(made);
+    // Tool and oil set the reach. A second fixed-distance report here would undo both.
+    expect(source).not.toContain("makeNoise(ctx.db, ctx.sender, position, 'lock_slip'");
+    const locks = readFileSync(new URL('./town-locks.ts', import.meta.url), 'utf8');
+    expect(locks).toContain("pickNoise(law, pick, 'slip'");
+    expect(locks).toContain('makeNoiseOf(ctx.db, ctx.sender, position, reach, tick, wildChest(lock))');
   });
   it('lets an animal run from the place where a pebble clacked, and not go and look', () => {
     expect(source).toMatch(/if \(found\.mood === 'doubt' && found\.lure !== undefined\) \{[^}]*startleWildlife\(ctx, npc, wildlifeProfile\.species, \{ identity: found\.lure\.maker, x: found\.lure\.x, y: found\.lure\.y \}, authorityTick\);/u);
