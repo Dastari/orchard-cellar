@@ -2811,9 +2811,6 @@
         "beard": "full"
       },
       "wears": {
-        "head": {
-          "piece": "head_felt_cap"
-        },
         "body": {
           "piece": "body_flannel_braces"
         },
