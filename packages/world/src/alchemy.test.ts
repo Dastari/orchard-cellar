@@ -107,7 +107,7 @@ describe('the Alchemy Bench on the server', () => {
   });
   it('learns from a leaflet what it names and nothing more', () => {
     const { ctx, seen, begin } = bench(RICH), known = () => seen().known.mixtures.map(({ id }) => id); expect(known()).toEqual(['lab_one']); expect(knowsMixtures(ctx.db, me, ['mixture:lab_two'])).toBe(false);
-    begin(); expect(teachMixtures(ctx, me, ['mixture:lab_two'])).toBe(1); expect(known()).toEqual(['lab_one', 'lab_two']); expect(seen().desk.work).not.toBeNull(); expect(seen().known.traits).toEqual({});
+    begin(); expect(teachMixtures(ctx, me, ['mixture:lab_two', 'mixture:lab_two'])).toBe(1); expect(known()).toEqual(['lab_one', 'lab_two']); expect(seen().desk.work).not.toBeNull(); expect(seen().known.traits).toEqual({});
     expect(teachMixtures(ctx, me, ['mixture:lab_two'])).toBe(0); expect(knowsMixtures(ctx.db, me, ['mixture:lab_two'])).toBe(true);
   });
   it('needs a bench, a lore and its glass', () => {
