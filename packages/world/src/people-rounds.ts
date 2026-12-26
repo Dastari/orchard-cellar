@@ -1,7 +1,7 @@
 import {
   personStopAt, TILE_SIZE_FIXED as tile, type CollisionMap, type ContentRegistry, type NpcContentDefinition, type PersonAct, type PersonStop,
 } from '@orchard/sim';
-import { islandDoors } from './resident-housing.js';
+import { outsideDoors } from '../../sim/src/living/harbour.js';
 import { advance, route, same, site, type Point, type Site } from './resident-route.js';
 
 /**
@@ -23,7 +23,7 @@ export interface RoundsMoment {
   readonly breadDay?: boolean;
   /** Something they heard or saw has made them look round: they keep looking there while they stand. */
   readonly turned?: boolean;
-  /** The way into a house from the island and out again. Without it nobody goes through a door. */
+  /** The way into a house from its own land and out again. Without it nobody goes through a door. */
   readonly doors?: Doors;
 }
 type Door = { readonly from: Site; readonly to: Site };
@@ -41,10 +41,16 @@ export function houseDoors(registry: ContentRegistry): Doors {
   return spaceId => {
     let pair = known.get(spaceId);
     if (pair === undefined) {
-      const doors = islandDoors(registry, spaceId);
+      const room = [...registry.spaces.values()].find(space => space.spaceId === spaceId && !space.retired);
+      const pairs = room?.environment === 'indoor' ? [...registry.spaces.values()].flatMap(land => {
+        if (land.retired || land.spaceId !== 0 && land.generator !== 'land') return [];
+        const doors = outsideDoors(registry, room.id, land.id);
+        return doors ? [{ ...doors, outside: land.spaceId }] : [];
+      }) : [];
+      const doors = pairs.length === 1 ? pairs[0]! : null;
       known.set(spaceId, pair = doors === null ? null : {
-        enter: { from: site(0, doors.enter.fromTileX, doors.enter.fromTileY), to: site(spaceId, doors.enter.toTileX, doors.enter.toTileY) },
-        exit: { from: site(spaceId, doors.exit.fromTileX, doors.exit.fromTileY), to: site(0, doors.exit.toTileX, doors.exit.toTileY) } });
+        enter: { from: site(doors.outside, doors.enter.fromTileX, doors.enter.fromTileY), to: site(spaceId, doors.enter.toTileX, doors.enter.toTileY) },
+        exit: { from: site(spaceId, doors.exit.fromTileX, doors.exit.fromTileY), to: site(doors.outside, doors.exit.toTileX, doors.exit.toTileY) } });
     }
     return pair;
   };
@@ -67,9 +73,10 @@ export function stepRounds(definition: NpcContentDefinition, person: WalkingPers
   if (present(person, goal)) { ways.delete(person.id); return arrived(person, now.stop, now.act, goal, turned); }
   const waits = (): Move | null => person.moving || person.wanderDirection !== 'stand' ? { ...at(person), facing: person.facing, moving: false, wanderDirection: 'stand' } : null;
   // Whoever is under another roof first goes to the door: out of the one house, and then into the other.
-  const door = person.spaceId === goal.spaceId ? null : person.spaceId === 0 ? doors?.(goal.spaceId)?.enter : doors?.(person.spaceId)?.exit;
+  const enter = person.spaceId === goal.spaceId ? undefined : doors?.(goal.spaceId)?.enter;
+  const door = person.spaceId === goal.spaceId ? null : enter?.from.spaceId === person.spaceId ? enter : doors?.(person.spaceId)?.exit;
   if (door === undefined) return watched(person) || watched(goal) ? waits() : arrived(person, now.stop, now.act, goal);
-  if (door !== null && same(person, door.from)) { ways.delete(person.id); return { ...putDown(person, door.to), facing: person.spaceId === 0 ? 'up' : 'down', moving: true, wanderDirection: 'walking' }; }
+  if (door !== null && same(person, door.from)) { ways.delete(person.id); return { ...putDown(person, door.to), facing: door === enter ? 'up' : 'down', moving: true, wanderDirection: 'walking' }; }
   const next = door?.from ?? goal, child = definition.child === true;
   let way = ways.get(person.id);
   if (way === undefined || !present(way.goal, next) || way.path.length === 0 && tick >= way.retry) ways.set(person.id, way = { goal: next, path: route(map, person, next), retry: tick + RETRY_TICKS });
