@@ -5,6 +5,7 @@ import {
   type WorkBoard,
 } from '../../sim/src/living/shortage-contracts.js';
 
+import { uiManyOf } from '@orchard/ui/game';
 import { AUTHORITY_HZ } from '@orchard/sim';
 import type { Offer, Reply } from '../../sim/src/living/shortage-contracts.js';
 
@@ -18,7 +19,12 @@ export function within(minutes: number): string {
 }
 /** A job in plain words: what it is about, and from where to where. */
 export function jobWords(offer: Offer, name: (id: string) => string): { readonly title: string; readonly way: string } {
-  const goods = `${offer.quantity} ${name(offer.item)}` + (typeof offer.freight === 'string' ? ` + ${offer.quantity} ${name(offer.freight)}` : ''), to = name(offer.destination);
+  const count = (item: string) => {
+    const label = name(item), many = offer.freight ? uiManyOf(offer.quantity, label) : label;
+    return `${offer.quantity} ${offer.freight ? many.charAt(0).toUpperCase() + many.slice(1) : label}`;
+  };
+  const goods = count(offer.item) + (offer.freight?.also ? ' + ' + count(offer.freight.also) : '');
+  const to = name(offer.destination);
   if (offer.status === 'returning') return { title: goods, way: `Back to ${to}` };
   const way = offer.pickupSite ? `From ${name(offer.pickupSite)} to ${to}` : { delivery: 'Bring to ', gathering: 'Find it, and bring it to ', manufacturing: 'Make it for ', construction: 'Build it at ' }[offer.kind] + to;
   return { title: goods, way: offer.freight ? way + '. Take the Bell Lake ferry. Watch for danger in the woods.' : way };

@@ -30,7 +30,7 @@ export interface Reply {
 export interface Offer extends Shortage {
   pickupSite?: string;
   /** Freight may include a second item in equal quantity. */
-  freight?: true | string;
+  freight?: { deliveryMinutes: number; also?: string; next?: { tileX: number; tileY: number } };
   revision: number;
   status: 'open' | 'yours' | 'taken' | 'returning';
   actions: Reply['action'][];

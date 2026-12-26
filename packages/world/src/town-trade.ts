@@ -1,10 +1,11 @@
 import {
-  AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day, calendarAtTick, SIM_STEPS_PER_AUTHORITY_TICK,
+  AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day, calendarAtTick, DAYS_PER_SEASON, SIM_STEPS_PER_AUTHORITY_TICK,
   TILE_SIZE_FIXED, tileTargetWithinFixedReach, type ContentRegistry,
 } from '@orchard/sim';
 import { townKey, type ProductionTown } from '@orchard/sim/living/towns';
 import { spendable } from '@orchard/sim/living/production';
 import { workAction, type Offer } from '../../sim/src/living/shortage-contracts.js';
+import { FERRY_WAGE as fee } from './economy.js';
 import type { InnState } from './inn-orders.js';
 import { site, type Site } from './resident-route.js';
 import type { ResidentHooks } from './residents.js';
@@ -22,6 +23,7 @@ type Load = {
  * The fruit proceeds stay on deposit against the return purchase. */
 export type Trade = {
   town: string; issuer: string; yard: End; landing: End;
+  dutyFee: number; dailyWages: number;
   picked: number; packed: number; served: number; drinks: number; meals: number;
   apple: number; pear: number; cups: number; lastHarvest?: number; lastPacked?: number;
   load?: Load; kitchen?: { ready?: number }; advance: number; proceeds: number; fees: number; receipts: number;
@@ -29,33 +31,37 @@ export type Trade = {
   staples: { meal: number; drink: number; day: number };
 };
 
-const fee = 4, price = 4, pairs = 2;
+const price = 4, pairs = 2;
 const firstRefusal = 120 * AUTHORITY_HZ, lease = 600 * AUTHORITY_HZ;
 const from = (t: Trade, leg: Leg) => leg === 'fruit' ? t.yard : t.landing;
 const to = (t: Trade, leg: Leg) => leg === 'fruit' ? t.landing : t.yard;
 const point = (end: End) => site(0, end.tileX, end.tileY);
 function offer(t: Trade, leg: Leg, tick: number) {
-  t.load = { leg, id: 'freight/' + t.town + '/' + t.packed + '/' + leg, deadline: tick + firstRefusal };
+  t.load = { leg, id: 'freight/' + t.town + '/' + t.packed + '/' + leg, deadline: tick + firstRefusal,
+    ...(t.fees === t.dutyFee * (leg === 'fruit' ? 2 : 1) ? { resident: true as const } : {}) };
 }
 
 export function tradeOffer(s: InnState, actor: string): Offer | null {
   const t = s.trade, load = t?.load;
   if (!t?.active || !load || load.resident) return null;
   const yours = load.player === actor;
+  const { tileX, tileY } = load.aboard ? to(t, load.leg) : from(t, load.leg);
   return {
     shortageId: load.id, town: t.town, issuer: t.issuer, business: t.town, kind: 'delivery',
     item: load.leg === 'fruit' ? 'apple' : 'orchard_tea', quantity: pairs,
     pickupSite: from(t, load.leg).label, destination: to(t, load.leg).label,
-    freight: load.leg === 'fruit' ? 'pear' : true,
+    freight: { deliveryMinutes: lease / (60 * AUTHORITY_HZ), ...(load.leg === 'fruit' ? { also: 'pear' } : {}),
+      ...(yours ? { next: { tileX, tileY } } : {}) },
     revision: s.revision, status: yours ? 'yours' : load.player ? 'taken' : 'open',
     actions: yours ? load.aboard ? ['complete'] : ['pickup', 'cancel'] : load.player ? [] : ['accept'],
     deadlineTick: load.deadline, budgetBronze: fee, unlock: null,
   };
 }
 
-function deliver(s: InnState, t: Trade) {
+function deliver(s: InnState, t: Trade, till?: Cash) {
   const load = t.load!;
-  if (!load.aboard || t.fees < fee || (load.leg === 'fruit' ? t.advance : t.proceeds) !== price) throw Error('No paid consignment');
+  const held = t.fees / (load.leg === 'fruit' ? 2 : 1);
+  if (!load.aboard || (held !== fee && !(till && held === t.dutyFee)) || (load.leg === 'fruit' ? t.advance : t.proceeds) !== price) throw Error('No paid consignment');
   if (load.leg === 'fruit') {
     t.proceeds += t.advance;
     t.advance = 0;
@@ -66,9 +72,12 @@ function deliver(s: InnState, t: Trade) {
     t.cups += pairs;
   }
   t.receipts++;
-  t.fees -= fee;
+  t.fees -= held;
+  // The employed porter earns a local wage. Release unused outside hire
+  // money only when that leg actually reaches its destination.
+  if (till) till.bronze += held - t.dutyFee;
   delete t.load;
-  return fee;
+  return till ? t.dutyFee : fee;
 }
 
 /** Same board, signed-in sender, revision check and wallet transaction as the inn orders. */
@@ -107,7 +116,10 @@ export function tradeRoute(registry: ContentRegistry, town: ProductionTown) {
   const label = [...registry.spaces.values()].find(p => p.spaceId === actor.home.spaceId)!.name;
   const ferry = [...registry.spaces.values()].flatMap(p => p.ferry ?? []).find(d => d[4] === landing.tileX && d[5] === landing.tileY);
   if (!ferry || yard.spaceId || landing.spaceId || !job('cook') || !job('picker') || !job('sorter')) throw Error('Invalid freight route');
+  const dailyWages = town.shifts.reduce((sum, job) => sum + (job.business === porter.business ? job.payBronze : 0), 0);
+  if (!porter.payBronze || porter.payBronze > fee) throw Error('Invalid carrier rate');
   return {
+    dutyFee: porter.payBronze, dailyWages,
     town: town.id, issuer: actor.id, porter: BigInt(porter.resident),
     till: townKey(town.id, 'business', porter.business),
     yard: { ...yard, label: label + ' steps' }, landing: { ...landing, label: ferry[1] + ' landing' },
@@ -117,8 +129,8 @@ export function tradeRoute(registry: ContentRegistry, town: ProductionTown) {
 type Route = NonNullable<ReturnType<typeof tradeRoute>>;
 
 export function openTrade(route: Route): Trade {
-  const { town, issuer, yard, landing } = route;
-  return { town, issuer, yard, landing, picked: 0, packed: 0, served: 0, meals: 0, drinks: 0,
+  const { town, issuer, yard, landing, dutyFee, dailyWages } = route;
+  return { town, issuer, yard, landing, dutyFee, dailyWages, picked: 0, packed: 0, served: 0, meals: 0, drinks: 0,
     apple: 0, pear: 0, cups: 0, advance: 0, proceeds: 0, fees: 0, receipts: 0, active: true, staples: { meal: 72, drink: 96, day: -1 } };
 }
 
@@ -152,7 +164,7 @@ export function workTrade(registry: ContentRegistry, s: InnState, t: Trade, tick
       load.aboard = true;
       s.revision++;
     } else if (load.aboard && at(point(to(t, load.leg)))) {
-      porter.bronze += deliver(s, t);
+      porter.bronze += deliver(s, t, till);
       s.revision++;
     }
     return;
@@ -182,17 +194,19 @@ export function workTrade(registry: ContentRegistry, s: InnState, t: Trade, tick
       s.revision++;
     }
   }
-  if (t.cups || t.apple < pairs || t.pear < pairs || !working('packer') || !working('sorter') || till.bronze < 2 * fee + 30) return;
+  if (t.cups || t.apple < pairs || t.pear < pairs || !working('packer') || !working('sorter') || till.bronze < 2 * t.dutyFee + t.dailyWages) return;
   const reserved = s.economy!.orders.reduce((n, o) => n + (o.business === 'inn' ? o.budgetBronze : 0), 0);
-  if (spendable(s.fish, 'inn') - reserved < price + 30) return;
+  if (spendable(s.fish, 'inn') - reserved < price + fee) return;
   t.lastPacked = date;
   t.apple -= pairs;
   t.pear -= pairs;
   t.packed++;
   s.fish.accounts[0]!.bronze -= price;
   t.advance = price;
-  till.bronze -= 2 * fee;
-  t.fees = 2 * fee;
+  // A poor packhouse uses its own porter. Outside hire may never spend
+  // the wages set aside for the three days of winter.
+  t.fees = 2 * (till.bronze >= 2 * fee + DAYS_PER_SEASON * t.dailyWages ? fee : t.dutyFee);
+  till.bronze -= t.fees;
   offer(t, 'fruit', tick);
   s.revision++;
 }

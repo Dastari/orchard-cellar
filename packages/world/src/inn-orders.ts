@@ -4,7 +4,7 @@ import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './te
 import {
   activateEconomy,
   consumeMeal,
-  FERRY_ORDER,
+  FERRY_ORDER, FERRY_WAGE,
   isFerryOrder,
   consumeTea,
   haul,
@@ -171,10 +171,10 @@ function ferryGuests(s: InnState, tick: number) {
   }
   if (!window || tick < window.openTick || tick >= window.serviceEndTick) return;
   const boats = Math.floor((tick - window.openTick) / REAL_QUARTER_TICKS), asked = s.ferry?.openTick === window.openTick ? s.ferry.asked : 0;
-  if (boats <= asked || s.cooked === 0 || s.fish.jobs.length > 0 || s.fireStart !== null || s.fish.bins[0]!.units < 3 || s.fish.accounts[0]!.bronze < 30) return;
+  if (boats <= asked || s.cooked === 0 || s.fish.jobs.length > 0 || s.fireStart !== null || s.fish.bins[0]!.units < 3 || s.fish.accounts[0]!.bronze < FERRY_WAGE) return;
   s.ferry = { openTick: window.openTick, asked: boats };
   s.fish = applyDelivery(s.fish, tick, {
-    town, kind: 'offer', request: 'offer', job: FERRY_ORDER + s.revision, payer: 'inn', source: 'landing', destination: 'kitchen', quantity: 3, wage: 30,
+    town, kind: 'offer', request: 'offer', job: FERRY_ORDER + s.revision, payer: 'inn', source: 'landing', destination: 'kitchen', quantity: 3, wage: FERRY_WAGE,
   }).state;
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
@@ -235,7 +235,7 @@ function review(s: InnState, registry: ContentRegistry, tick: number) {
       source: 'landing',
       destination: 'kitchen',
       quantity: 3,
-      wage: 30,
+      wage: FERRY_WAGE,
     }).state;
   }
   ferryGuests(s, tick);

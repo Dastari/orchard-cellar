@@ -593,7 +593,12 @@ export function tickTownResidents(
         const carrier = rows.find(a => a.member.id === route.porter)!;
         carrier.plan.trail = route.trail;
         const target = freightPost(trade);
-        if (target && carrier.job) carrier.plan.post = target;
+        if (target && carrier.job) {
+          carrier.plan.post = target;
+          // Stick to this leg until a scheduled break. A distant meal can
+          // otherwise turn a worker around halfway through each crossing.
+          if (time >= carrier.plan.start) carrier.plan.called = true;
+        }
         if (authority % BigInt(AUTHORITY_HZ) === 0n && islandAvailable) {
           const till = payroll.state.businesses.find(b => b.key === route.till)!;
           const wallet = payroll.state.wallets.find(w => w.key === townKey(route.town, 'resident', String(route.porter)))!;

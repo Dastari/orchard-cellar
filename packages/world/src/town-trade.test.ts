@@ -9,7 +9,7 @@ import { localTable, carryTrade, freightPost, openTrade, tradeOffer, workTrade }
 import { compileTownRoster, payAttendance, type Payroll } from './town-authority.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
 import type { WorldReducerContext } from './index.js';
-import { boardAction, readWorkNotice } from '../../client/src/shortage-contracts.js';
+import { contractMarker, workAction, type WorkBoard } from '../../sim/src/living/shortage-contracts.js';
 import { rentalFerry } from './resident-housing.js';
 import { newRoutine, residentStep } from './residents.js';
 import { site, type Site } from './resident-route.js';
@@ -52,9 +52,10 @@ function act(c: Copy, tick: number, verb: 'accept' | 'pickup' | 'complete', here
     sender: { toHexString: () => 'a' },
     db: { player_village_order_progress: { identity: { find: () => null } }, player_position: { identity: { find: () => here } } },
   } as unknown as WorldReducerContext;
-  const { offers } = readWorkNotice(workNotice(ctx, registry, c.state), c.state.revision);
+  const { offers }: WorkBoard = JSON.parse(workNotice(ctx, registry, c.state).split(contractMarker)[1]!);
   const job = offers.find(o => o.freight)!;
-  const action = boardAction(offers, { shortageId: job.shortageId, revision: job.revision, action: verb });
+  expect(job.actions).toContain(verb);
+  const action = workAction({ shortageId: job.shortageId, revision: job.revision, action: verb });
   const result = runWorkOrder(ctx, registry, c.state, job.revision, action,
     { actor: 'a', tick, at: () => false, learned: false, debit: () => { throw Error('sealed load'); } });
   c.state = result.state;
@@ -86,7 +87,7 @@ it('keeps a sealed load with its carrier across a missed crossing, a restart and
     c = JSON.parse(JSON.stringify(c));
     sample(c, end + at(hour), at(hour), site(0, 408, 317));
     expect(c.state.trade!.receipts).toBe(0);
-    expect(c.state.trade!.fees).toBe(8);
+    expect(c.state.trade!.fees).toBe(60);
     balance(c);
   }
   expect(cross(10, false, false)).toMatchObject(landing);
@@ -94,7 +95,7 @@ it('keeps a sealed load with its carrier across a missed crossing, a restart and
   sample(c, day + at(11), day + at(11), landing, false);
   expect(c.state.trade!.kitchen).toEqual({});
   expect(c.state.trade!.receipts).toBe(1);
-  expect(c.state.trade!.fees).toBe(4);
+  expect(c.state.trade!.fees).toBe(30);
   balance(c);
 });
 
@@ -120,7 +121,34 @@ it('returns an unclaimed or abandoned waybill unpaid and rejects stale, distant 
   act(c, tick + 1, 'pickup', landing);
   const receipt = act(c, tick + 2, 'complete', yard);
   expect(() => carryTrade(c.state, receipt, 'a', tick + 3, yard)).toThrow();
-  expect(c.player).toBe(4);
+  expect(c.player).toBe(30);
+  balance(c);
+});
+
+it('keeps fruit out of inventory, even with a full bag, disconnect and expiry on the last tick', () => {
+  let c = start();
+  sample(c, 0, at(9));
+  const last = c.state.trade!.load!.deadline - 1;
+  act(c, last, 'accept', yard);
+  const end = c.state.trade!.load!.deadline;
+  expect(end - last).toBe(600 * hz);
+  // The test context has no inventory table and refuses every bag debit. Collection
+  // must still work. Only the signed waybill can be handed in, never an item stack.
+  act(c, last + 1, 'pickup', yard);
+  c = JSON.parse(JSON.stringify(c));
+  const held = c.state.trade!;
+  expect(held.load).toMatchObject({ player: 'a', aboard: true, leg: 'fruit' });
+  expect(tradeOffer(c.state, 'a')?.actions).toEqual(['complete']);
+  const before = JSON.stringify(held);
+  for (const use of ['eat', 'sell', 'drop', 'trade', 'chest']) {
+    expect(() => carryTrade(c.state, 'work/' + use + '/' + held.load!.id, 'a', end - 1, yard)).toThrow();
+    expect(JSON.stringify(held)).toBe(before);
+  }
+  sample(c, end, at(15), landing);
+  sample(c, end + 1, at(15), landing);
+  expect(held.load).toEqual({ id: held.load!.id, leg: 'fruit', resident: true, deadline: end });
+  expect(held).toMatchObject({ apple: 0, pear: 0, picked: 1, packed: 1, receipts: 0 });
+  expect(c.player).toBe(0);
   balance(c);
 });
 
@@ -137,13 +165,15 @@ it('waits for a funded buyer and a working recipe before setting any fruit aside
     wallet(c.payroll, String(route.porter)), () => true, () => false, true);
   expect(tradeOffer(c.state, 'visitor')).toBeNull();
   sample(c, 2 * hz, at(11));
-  expect(tradeOffer(c.state, 'visitor')).toMatchObject({ status: 'open', budgetBronze: 4 });
+  expect(tradeOffer(c.state, 'visitor')).toMatchObject({ status: 'open', budgetBronze: 30 });
   balance(c);
 });
 
-it.each([46, 200])('reconciles 36 days of shifts, meals, fruit, tea and paid legs at %i minutes', minutes => {
+it.each([46, 200].flatMap(minutes => (['all', 'none', 'some'] as const).map(hire => ({ minutes, hire }))))(
+  'reconciles 36 days at $minutes minutes with players taking $hire offers', ({ minutes, hire }) => {
   const pace = changedPace(0n, 0n, minutes);
   let c = start();
+  let hired = 0, least = Infinity;
   for (let d = 0; d < 36; d++) {
     c = JSON.parse(JSON.stringify(c));
     const { payroll } = c;
@@ -163,7 +193,11 @@ it.each([46, 200])('reconciles 36 days of shifts, meals, fruit, tea and paid leg
     }
     const tick = sampleHour(9);
     if (d % 12 < 9) {
-      if (d % 3 === 0) {
+      least = Math.min(least, payroll.businesses[0]!.bronze);
+      const open = !!tradeOffer(c.state, 'a');
+      if (open) expect(payroll.businesses[0]!.bronze).toBeGreaterThanOrEqual(90);
+      if (open && (hire === 'all' || (hire === 'some' && d % 3 === 0))) {
+        hired++;
         act(c, tick + 1, 'accept', yard);
         act(c, tick + 2, 'pickup', yard);
         act(c, tick + 80 * hz, 'complete', landing);
@@ -172,9 +206,16 @@ it.each([46, 200])('reconciles 36 days of shifts, meals, fruit, tea and paid leg
         sampleHour(12, landing);
       }
       sampleHour(14);
-      sampleHour(14.5);
-      sampleHour(15.75, landing);
-      sampleHour(16.75, yard);
+      const tea = sampleHour(14.5);
+      if (hire === 'all' && tradeOffer(c.state, 'a')) {
+        hired++;
+        act(c, tea + 1, 'accept', landing);
+        act(c, tea + 2, 'pickup', landing);
+        act(c, tea + 80 * hz, 'complete', yard);
+      } else {
+        sampleHour(15.75, landing);
+        sampleHour(16.75, yard);
+      }
       expect(c.state.trade!.cups).toBe(2);
     } else expect(c.state.trade!.load).toBeUndefined();
     const table = localTable(route, payroll, () => c.state);
@@ -184,6 +225,9 @@ it.each([46, 200])('reconciles 36 days of shifts, meals, fruit, tea and paid leg
     expect(c.state.trade!.cups).toBe(0);
   }
   expect(c.state.trade).toMatchObject({ packed: 27, receipts: 54, served: 54, meals: 432, drinks: 432 });
-  expect(c.player).toBe(36);
-  if (process.env.ORCHARD_AUTHORITY_BENCH) console.log(minutes, balance(c));
+  expect(least).toBeGreaterThan(0);
+  expect(c.player).toBe(30 * hired);
+  const result = { all: [16, 88], some: [9, 309], none: [0, 534] }[hire];
+  expect([hired, c.payroll.businesses[0]!.bronze]).toEqual(result);
+  if (process.env.ORCHARD_AUTHORITY_BENCH) console.log(minutes, hire, hired, least, balance(c));
 });

@@ -1,4 +1,4 @@
-import { fillNames, type ContentRegistry } from '@orchard/sim';
+import { TILE_SIZE_FIXED, tileTargetWithinFixedReach, fillNames, type ContentRegistry } from '@orchard/sim';
 import type { UiWorkAction, UiWorkBoardModel, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from '@orchard/ui/game';
 import { dishLabel, innServiceMarker, type InnDish, type InnServiceProjection } from '../../sim/src/living/inn-service.js';
 import type { Offer } from '../../sim/src/living/shortage-contracts.js';
@@ -24,17 +24,22 @@ export function workName(registry: WorkRegistry, id: string): string {
 const JOB_ACTIONS: Readonly<Record<Offer['actions'][number], UiWorkAction>> = { accept: { id: 'accept', label: 'Take it', tone: 'success' }, pickup: { id: 'pickup', label: 'Collect it', tone: 'success' }, complete: { id: 'complete', label: 'Hand it over', tone: 'success' },
   cancel: { id: 'cancel', label: 'Give it up', tone: 'danger' }, return: { id: 'return', label: 'Give it back', tone: 'success' } };
 
-export function workJob(offer: Offer, registry: WorkRegistry, tick: number, aside: boolean): UiWorkJob {
+export function workJob(offer: Offer, registry: WorkRegistry, tick: number, aside: boolean,
+  position?: { x: number; y: number; spaceId: number }): UiWorkJob {
+  const target = offer.freight?.next;
+  const inReach = !target || (position?.spaceId === 0 && tileTargetWithinFixedReach(position.x, position.y, target, 2 * TILE_SIZE_FIXED));
+  const actions = inReach ? offer.actions : offer.actions.filter(a => a !== 'pickup' && a !== 'complete');
   const name = (id: string) => workName(registry, id), words = jobWords(offer, name), can = (action: Offer['actions'][number]) => offer.actions.includes(action);
   const next = offer.status === 'returning' ? `Take it back to ${name(offer.destination)}. There is no pay for it.` : offer.status !== 'yours' ? undefined
     : can('pickup') && offer.pickupSite ? `Next: collect it at ${name(offer.pickupSite)}.` : can('complete') ? `Next: hand it over at ${name(offer.destination)}.` : undefined;
   const press = (action: UiWorkAction): UiWorkAction => ({ ...action, id: JSON.stringify({ kind: 'job', job: offer.shortageId, action: action.id }) });
   const no = (label: string): UiWorkAction => ({ id: JSON.stringify({ kind: 'aside', job: offer.shortageId }), label, tone: 'neutral' });
   return { id: offer.shortageId, itemKind: offer.item, title: words.title, way: words.way, asks: `For ${name(offer.issuer)}`, bronze: offer.budgetBronze, status: offer.status,
-    ...(offer.status === 'returning' ? {} : { time: `${within(minutesLeft(offer, tick))} left` }), ...(next ? { next } : {}),
+    ...(offer.status === 'returning' ? {} : { time: offer.freight && offer.status === 'open'
+      ? `${offer.freight.deliveryMinutes} minutes from taking the job` : `${within(minutesLeft(offer, tick))} left` }), ...(next ? { next } : {}),
     ...(offer.freight && offer.status === 'yours' ? { extra: 'When time runs out the load goes back unpaid.' } : {}),
     ...(offer.unlock && offer.status !== 'returning' ? { extra: `You can also learn the ${name(offer.unlock.id)} ${offer.unlock.kind}.` } : {}),
-    ...(aside ? { aside: true, actions: [no('Look again')] } : { actions: [...offer.actions.map(action => press(JOB_ACTIONS[action])), ...(can('accept') ? [no('Not for me')] : [])] }) };
+    ...(aside ? { aside: true, actions: [no('Look again')] } : { actions: [...actions.map(action => press(JOB_ACTIONS[action])), ...(can('accept') ? [no('Not for me')] : [])] }) };
 }
 
 const town = (label: string, action: string, tone?: UiWorkAction['tone'], short?: string): UiWorkAction => ({ id: JSON.stringify({ kind: 'town', action }), label, ...(short ? { short } : {}), ...(tone ? { tone } : {}) });
