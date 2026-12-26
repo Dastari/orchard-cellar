@@ -1,1 +1,0 @@
-- The warning on the ground now ends where the blow ends: behind a rock or a big stone the ground stays free, so you see where you are safe.

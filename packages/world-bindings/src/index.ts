@@ -359,6 +359,7 @@ import * as AdminTelemetryProcedure from "./admin_telemetry_procedure";
 import * as AdminValidateWorldProcedure from "./admin_validate_world_procedure";
 import * as AuditChunkAuthorityProcedure from "./audit_chunk_authority_procedure";
 import * as BringBackLiveMapInStepsProcedure from "./bring_back_live_map_in_steps_procedure";
+import * as ClearLandChunksProcedure from "./clear_land_chunks_procedure";
 import * as InspectWorldChunkShadowProcedure from "./inspect_world_chunk_shadow_procedure";
 import * as ListLiveMapChunkHistoryProcedure from "./list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_history_copy_status_procedure";
@@ -2775,6 +2776,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("admin_validate_world", AdminValidateWorldProcedure.params, AdminValidateWorldProcedure.returnType),
   __procedureSchema("audit_chunk_authority", AuditChunkAuthorityProcedure.params, AuditChunkAuthorityProcedure.returnType),
   __procedureSchema("bring_back_live_map_in_steps", BringBackLiveMapInStepsProcedure.params, BringBackLiveMapInStepsProcedure.returnType),
+  __procedureSchema("clear_land_chunks", ClearLandChunksProcedure.params, ClearLandChunksProcedure.returnType),
   __procedureSchema("inspect_world_chunk_shadow", InspectWorldChunkShadowProcedure.params, InspectWorldChunkShadowProcedure.returnType),
   __procedureSchema("list_live_map_chunk_history", ListLiveMapChunkHistoryProcedure.params, ListLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("live_map_chunk_history_copy_status", LiveMapChunkHistoryCopyStatusProcedure.params, LiveMapChunkHistoryCopyStatusProcedure.returnType),

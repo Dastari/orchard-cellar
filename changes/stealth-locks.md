@@ -1,5 +1,0 @@
-- Some cupboards, desks and chests in the shops of Willowharbour are locked: iron, brass and steel locks. With a Tension Iron and a Hook Pick you can open them while you walk low.
-- Picking a lock is a small game of timing: hold, the pin climbs, let go in the light band. A slip can be heard, and the third one breaks the pick. If you would rather not play, work slowly: it takes longer and nothing slips.
-- What lies inside is your own copy, once a day. Some locks have a key that hangs somewhere.
-- The smith sells picks and irons, and both can be made at an anvil.
-- Chests and houses of players cannot be picked, by nobody and with nothing.

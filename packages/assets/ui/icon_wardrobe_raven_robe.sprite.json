@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_raven_robe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..000......000..",
+        ".01220000001130.",
+        "0224522444466330",
+        "3377552444555534",
+        "0124455555753360",
+        "08975a55b5a55330",
+        "0372455775513530",
+        "03584557755135c0",
+        "0053575775553500",
+        ".055ba511699350.",
+        "0c7bdda716699710",
+        "0c75eea716699710",
+        ".025baa71469990.",
+        ".02255511469990.",
+        ".00043011169600.",
+        ".0..00.000000.0."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#a068cc",
+    "2": "#b3b8c4",
+    "3": "#7b8094",
+    "4": "#50536c",
+    "5": "#0f0e1e",
+    "6": "#33344e",
+    "7": "#2a1448",
+    "8": "#f2dcfd",
+    "9": "#1e1e34",
+    "a": "#c3a17c",
+    "b": "#fff3d6",
+    "c": "#d0a0ec",
+    "d": "#4cbfa6",
+    "e": "#dafbe2"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_robe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_robe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
