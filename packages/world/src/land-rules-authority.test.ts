@@ -248,6 +248,9 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
     requireChestPlacementTile: () => {},
     requireHomesteadBuildPlacement: () => {},
     requirePlaceablePlacementTile: () => {},
+    carriedCombatTargetFor: () => null,
+    carriedPlaceableFor: () => ({ kind: 'chest' }),
+    carriedChestFor: () => null,
     validateBoatLaunch: () => 77n,
     validateFruitSeedPlacement: () => {},
     genericChest: () => false,
@@ -398,6 +401,12 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
     expect(() => openBlocked.apply([{ consumeSelected: 1 }, { spawnObject: { definitionId: placeableObject!.id, at: openBlocked.tile } }]))
       .toThrow('island_placement_camp_only');
     expect(openBlocked.writes).toEqual([]);
+  });
+
+  it('also refuses a full chest brought ashore in the hands', () => {
+    const h = buildBehaviourWriterHarness({ spaceId: sim.TOPSIDE_SPACE_ID, itemKind: 'chest' });
+    expect(() => h.apply([{ placeCarried: { at: h.tile } }])).toThrow('island_placement_camp_only');
+    expect(h.writes).toEqual([]);
   });
 
   it('refuses spawnNpc (boat launch) in the exact legacy cases with zero writes', () => {

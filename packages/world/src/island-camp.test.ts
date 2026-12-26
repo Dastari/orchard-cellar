@@ -28,7 +28,7 @@ function world() {
       returns.push(who + '/' + place.kind);
       if (remove) db.world_placeable.id.delete(place.id);
     },
-  } as CampServices;
+  } satisfies Partial<CampServices> as CampServices;
   return { db, as, piece, services, returns };
 }
 
@@ -97,11 +97,11 @@ describe('island loans', () => {
     const keep = questGround({ ...registry, places: new Map(), quests: new Map([['quest:test', { stages: [{
       goals: [{ kind: 'location', spaceId: 0, x: 11.5 * TILE_SIZE_FIXED, y: 12.5 * TILE_SIZE_FIXED, radiusFixed: 2 * TILE_SIZE_FIXED }],
       shows: [{ kind: 'thing', spaceId: 0, tileX: 6, tileY: 7 }],
-    }] }]]) } as never, {} as never);
+    }] }]]) } as never, () => undefined);
     expect(keep(11, 13)).toBe(true);
     expect(keep(6, 7)).toBe(true);
     expect(keep(3, 3)).toBe(false);
     const at = registry.places.get('place:bob_farm')!.at;
-    expect(questGround(registry, {} as never)(at.tileX, at.tileY)).toBe(true);
+    expect(questGround(registry, () => undefined)(at.tileX, at.tileY)).toBe(true);
   });
 });

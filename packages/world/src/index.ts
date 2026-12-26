@@ -9904,6 +9904,10 @@ export const ownPlacedPlaceableContainerCells = spacetimedb.view(
   (ctx) => {
     const rows = [];
     for (const placeable of ctx.db.world_placeable.by_placer.filter(ctx.sender)) {
+      if (isCampPiece(placeable.id) && placeable.kind === 'campfire') {
+        const cook = ctx.db.borrowed_station.placeableId.find(placeable.id);
+        if (cook && !cook.identity.isEqual(ctx.sender)) continue;
+      }
       rows.push(...ctx.db.placeable_container_cell.by_placeable.filter(placeable.id));
     }
     return rows;
@@ -14131,6 +14135,7 @@ function worldBehaviourEffectWriter(
         throw new SenderError('behaviour_pickup_item_invalid');
       }
       const placeable = target?.kind === 'chest' ? null : targetPlaceableChest();
+      if (placeable !== null && isLoan(placeable.id)) throw new SenderError('landmark_not_movable');
       const carry = target?.kind === 'chest'
         ? legacyChestCarry(ctx)
         : runtimeObjectCarry(contentRegistry(ctx), placeable!);
@@ -14210,6 +14215,11 @@ function worldBehaviourEffectWriter(
       const carriedTarget = carriedCombatTargetFor(ctx, ctx.sender);
       const carriedPlaceable = carriedPlaceableFor(ctx, ctx.sender);
       const carriedChest = carriedChestFor(ctx, ctx.sender);
+      // A full chest can arrive in somebody's arms from a farm or a ship's hold.
+      if ((carriedPlaceable || carriedChest) && position.spaceId === TOPSIDE_SPACE_ID
+        && runtimeLandRules(contentRegistry(ctx))?.switches.islandPlacementCampOnly) {
+        throw new SenderError('island_placement_camp_only');
+      }
       if (carriedTarget !== null
         && runtimeObjectCarry(contentRegistry(ctx), combatTargetObjectReference(carriedTarget)) === null) {
         throw new SenderError('carried_object_not_found');
@@ -22845,7 +22855,7 @@ function requireChestPlacementTile(
   tileY: number,
 ): void {
   if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, [{ tileX, tileY }]);
-  if (position.spaceId === TOPSIDE_SPACE_ID && (activeWildlifeFeedReservedAt(ctx, tileX, tileY) || farmPlotAt(ctx, tileX, tileY))) {
+  if (position.spaceId === TOPSIDE_SPACE_ID && (activeWildlifeFeedReservedAt(ctx, tileX, tileY) || farmPlotAt(ctx, tileX, tileY) || campSoil(ctx, tileX, tileY))) {
     throw new SenderError('chest_tile_blocked');
   }
   requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'build');
@@ -22872,7 +22882,7 @@ function requirePlaceablePlacementTile(
   reference?: { readonly kind: string; readonly definitionId?: string },
 ): void {
   if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, [{ tileX, tileY }]);
-  if (position.spaceId === TOPSIDE_SPACE_ID && (activeWildlifeFeedReservedAt(ctx, tileX, tileY) || farmPlotAt(ctx, tileX, tileY))) {
+  if (position.spaceId === TOPSIDE_SPACE_ID && (activeWildlifeFeedReservedAt(ctx, tileX, tileY) || farmPlotAt(ctx, tileX, tileY) || campSoil(ctx, tileX, tileY))) {
     throw new SenderError('placement_blocked');
   }
   requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'build');
@@ -22894,7 +22904,7 @@ function requirePlaceablePlacementTile(
     || tile.tileX >= collision.width || tile.tileY >= collision.height
     || tileTargetIsBlocked(collision, tile)
     || tileOverlapsAnyPlayer(ctx, position.spaceId, tile.tileX, tile.tileY)
-    || (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY)))) {
+    || (position.spaceId === TOPSIDE_SPACE_ID && (activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY) || campSoil(ctx, tile.tileX, tile.tileY))))) {
     throw new SenderError('placement_blocked');
   }
   requireWayOut(ctx, position.spaceId, tileX, tileY, reference);
@@ -23291,7 +23301,7 @@ const campServices: CampServices = {
     ctx.db.station_fire.placeableId.delete(row.id);
     ctx.db.object_lifecycle_state.placeableId.delete(row.id);
     if (remove) ctx.db.world_placeable.id.delete(row.id);
-    else ctx.db.world_placeable.id.update({ ...row, smeltStartTick: undefined, cookStartTick: undefined, cookStartedBy: undefined,
+    else ctx.db.world_placeable.id.update({ ...row, barrelSealedTick: undefined, barrelSealedBy: undefined, smeltStartTick: undefined, cookStartTick: undefined, cookStartedBy: undefined,
       cookInputKind: undefined, processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined });
   },
 };

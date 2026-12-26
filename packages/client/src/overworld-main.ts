@@ -809,6 +809,10 @@ const chatOverlay = new ChatOverlay(
 let campHintSeen = false;
 async function submitChatInput(body: string): Promise<void> {
   const line = body.trim().toLowerCase();
+  if (line === '/camp help') {
+    setToast('Borrow tools outside the village workshops, a press at Bob’s farm and a cask at Marlow’s tent.', 'info', 480);
+    return;
+  }
   if (line === '/camp' || line === '/pack') {
     try {
       await network.changeIslandCamp(line === '/pack');
@@ -8599,7 +8603,7 @@ function renderFrame(alpha = 1): void {
   if (!campHintSeen && snapshot.connected && snapshot.characterProfile?.nameChosen && worldClientReady()
     && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && runtimeLandRules(snapshot.content.registry)?.switches.campEnabled) {
     campHintSeen = true;
-    setToast('Type /camp in chat on clear ground for a bed, fire and tools. Use /pack to move them.', 'info', 420);
+    setToast('Type /camp in chat on clear ground for a bed, fire and tools. Try /camp help for shared tools.', 'info', 420);
   }
   const unionWords = snapshot.connected ? unionReminder.observe(snapshot.content.registry, snapshot.identityHex === null ? null : `${snapshot.identityHex}:${network.sessionGeneration}`, ownGuilds(snapshot), BigInt(Date.now()) * 1_000n) : null;
   if (unionWords !== null) setToast(unionWords, 'info', 300);

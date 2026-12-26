@@ -3,13 +3,14 @@ import { SenderError, table, t } from 'spacetimedb/server';
 import { type Identity } from 'spacetimedb';
 import {
   CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, clearPitch, inPitch, isCampPiece, isLoan, isPublicTool,
-  anchorTile, isProtectedPlace, placeAreas, placeContains, type PlaceArea, privateAreasAt, PUBLIC_TOOLS, publicToolId, runtimeLandRules, runtimeObjectFootprintTiles,
+  activeSurvivalLandmarks, anchorTile, newStationFire, isProtectedPlace, placeAreas, placeContains, type PlaceArea, privateAreasAt, PUBLIC_TOOLS, publicToolId, runtimeLandRules, runtimeObjectFootprintTiles,
   SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapRegion,
 } from '@orchard/sim';
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { openQuestScene, openQuestShown, type QuestWords } from '@orchard/sim/quest-engine';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { type IslandTile } from '@orchard/sim/farm-land-plots';
+import { stationFireRow } from './behaviour/processors.js';
 import { campThingRow } from './camp-things.js';
 import { islandChunks } from './farm-land.js';
 import type { WorldPlaceableRow, WorldReducerContext as Context } from './index.js';
@@ -110,6 +111,9 @@ function put(ctx: Context, registry: ContentRegistry, owner: Identity, id: bigin
   const state = Object.fromEntries(Object.entries(definition.components.states ?? {}).map(([key, declaration]) => [key, declaration.default]));
   ctx.db.world_placeable.insert({ ...campThingRow({ id, object, definition, spaceId: TOPSIDE_SPACE_ID, tileX, tileY, lit: kind === 'campfire' }, owner),
     stateJson: JSON.stringify(state) });
+  // A free loan cannot supply a fresh log every time somebody moves camp.
+  if (kind === 'campfire') ctx.db.station_fire.insert(stationFireRow(id, 'needs_input',
+    newStationFire('campfire', ctx.db.world_clock.id.find(0)!.authorityTick, false)));
 }
 
 function occupied(ctx: Context, registry: ContentRegistry, corner: IslandTile, side: number): Set<string> {
@@ -199,11 +203,16 @@ export function lendTools(ctx: Context, services: CampServices): void {
   for (const [slot, name, kind] of missing) {
     const door = portals.find(p => p.kind === name + '_enter');
     if (!door) continue;
-    const tileX = door.fromTileX, tileY = door.fromTileY, ground = farmGroundFromChunks(source, { tileX, tileY }, 12);
+    // Bob's fenced yard is reserved for his livestock. Lend at the gate outside it.
+    const fence = name === 'bob_farmhouse' ? activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID)
+      .find(site => site.id === 'farmer_bob_farm')?.decorations.find(part => part.kind === 'fence_rectangle') : undefined;
+    const tileX = fence?.gateTileX ?? door.fromTileX, tileY = fence?.gateTileY ?? door.fromTileY;
+    const ground = farmGroundFromChunks(source, { tileX, tileY }, 12);
     if (!ground) continue;
     const taken = occupied(ctx, registry, { tileX: tileX - 10, tileY: tileY - 10 }, 24);
     const free = (x: number, y: number) => !taken.has(x + ',' + y) && !ground.fixed?.(x, y) && !ground.tree(x, y)
       && !ground.things?.(x, y).length && !ground.places.some(p => p.tileX === x && p.tileY === y)
+      && (!fence || Math.abs(x - tileX) > 1)
       && !portals.some(p => Math.abs(x - p.fromTileX) <= 1 && Math.abs(y - p.fromTileY) <= 1)
       && !privateTile(registry, regions, x, y) && !services.reserved(ctx, x, y) && !campSoil(ctx, x, y)
       && ground.level(x, y) === ground.level(tileX, tileY) && farmLandRule(ground.kind(x, y))?.walk === true;
