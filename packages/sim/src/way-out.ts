@@ -83,11 +83,14 @@ function openArea({ blocked, width, height, originX = 0, originY = 0 }: Collisio
   }
   return { minX: minX + originX, minY: minY + originY, maxX: Math.max(minX, maxX) + originX, maxY: Math.max(minY, maxY) + originY };
 }
-function exitCells(ground: Ground, exits: readonly { readonly tileX: number; readonly tileY: number }[]): number[] {
+/** Ladders have a single approach tile. Ordinary doors can be used from either side. */
+interface ExitTile { readonly tileX: number; readonly tileY: number; readonly exact?: boolean }
+function exitCells(ground: Ground, exits: readonly ExitTile[]): number[] {
   const found: number[] = [];
-  for (const { tileX, tileY } of exits) {
-    for (let y = 0; y < 3 * PER_TILE; y++) for (let x = 0; x < 3 * PER_TILE; x++) {
-      const cx = (tileX - 1 - ground.area.minX) * PER_TILE + x, cy = (tileY - 1 - ground.area.minY) * PER_TILE + y;
+  for (const { tileX, tileY, exact } of exits) {
+    const radius = exact ? 0 : 1, size = (2 * radius + 1) * PER_TILE;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const cx = (tileX - radius - ground.area.minX) * PER_TILE + x, cy = (tileY - radius - ground.area.minY) * PER_TILE + y;
       if (cx >= 0 && cy >= 0 && cx < ground.width && cy < ground.height) found.push(cy * ground.width + cx);
     }
   }
@@ -102,7 +105,7 @@ function exitCells(ground: Ground, exits: readonly { readonly tileX: number; rea
  */
 export function closesWayOut(
   map: CollisionMap, added: readonly CollisionObstacle[], people: readonly Vec2Fixed[],
-  exits: readonly { readonly tileX: number; readonly tileY: number }[], area: TileArea = openArea(map),
+  exits: readonly ExitTile[], area: TileArea = openArea(map),
 ): boolean {
   if (added.length === 0 || people.length === 0 || exits.length === 0) return false;
   const tile = (value: number) => Math.floor(value / TILE_SIZE_FIXED);
@@ -190,7 +193,7 @@ export function visitorInsideGate(
   gates: readonly GateObstacles[],
   targetId: bigint,
   visitor: Vec2Fixed,
-  exits: readonly { readonly tileX: number; readonly tileY: number }[],
+  exits: readonly ExitTile[],
   area: TileArea = openArea(baseMap),
 ): boolean {
   const target = gates.find((gate) => gate.id === targetId);

@@ -27,4 +27,5 @@ export default __t.row({
   homeTileX: __t.u16().name("home_tile_x"),
   homeTileY: __t.u16().name("home_tile_y"),
   friendsWelcome: __t.bool().name("friends_welcome"),
+  caveSeed: __t.u32().name("cave_seed"),
 });

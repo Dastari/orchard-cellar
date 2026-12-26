@@ -339,7 +339,7 @@ import {
   homesteadBoundaryTiles,
   homesteadPlotBounds,
   homesteadPlayableTile,
-  cellarPlayableTile,
+  cellarPlayableTile, cellarCave, farmCaveCellAt, CAVE_ROCK,
   avatarActionAfterMovement,
   generateSurvivalResources,
   findSurvivalSpawnTile,
@@ -592,7 +592,7 @@ import {
   runtimeHearthLobbyDefinition,
   playerHitboxBounds, collisionTileIsBlocked,
   playerInteractionOrigin,
-  positionCollides, movementPositionAllowed,
+  positionCollides, positionCollidesTerrain, movementPositionAllowed,
   tileTargetBounds,
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
@@ -2783,6 +2783,8 @@ const homestead = table(
     homeTileX: t.u16().default(0), homeTileY: t.u16().default(0),
     /** While the gate is closed: whether guests come in, as they always did, or only those who work here (`@orchard/sim/farm-visits`). */
     friendsWelcome: t.bool().default(true),
+    /** Zero preserves a pre-existing cellar. Rolled only at founding. */
+    caveSeed: t.u32().default(0),
   },
 );
 
@@ -5126,7 +5128,14 @@ function usePortalRow(
   } else if (mounted && !allowMounted) {
     throw new SenderError('no_horses_underground');
   }
-  if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !farmLetsIn(ctx, destinationHomestead, position.identity)) throw new SenderError('homestead_private');
+  if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !farmLetsIn(ctx, destinationHomestead, position.identity)) {
+    // A visit may have ended underground. The house door still leads out.
+    if (destinationHomestead.caveSeed && portal.fromSpace === destinationHomestead.residenceSpaceId) {
+      showOut(ctx, destinationHomestead, position.identity);
+      return;
+    }
+    throw new SenderError('homestead_private');
+  }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !isFarmLand(destinationHomestead)) {
     const exitPortal = ctx.db.space_portal.id.find(destinationHomestead.spaceId * 2 + 1);
     if (exitPortal !== null && (exitPortal.fromTileX !== HOMESTEAD_EXIT_TILE.tileX
@@ -5191,10 +5200,10 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
   else ctx.db.farm_entry.identity.update(entry);
 });
 /** Stepped over the line: back to where they pressed E, or, for who came another way, to the door beside the plot. */
-function leaveFarm(ctx: WorldReducerContext, position: PlayerPositionRow): void {
-  const island = collisionForSpace(ctx, TOPSIDE_SPACE_ID), entry = ctx.db.farm_entry.identity.find(position.identity), door = ctx.db.space_portal.id.find(position.spaceId * 2 + 1);
+function leaveFarm(ctx: WorldReducerContext, position: PlayerPositionRow, farmId = position.spaceId): void {
+  const island = collisionForSpace(ctx, TOPSIDE_SPACE_ID), entry = ctx.db.farm_entry.identity.find(position.identity), door = ctx.db.space_portal.id.find(farmId * 2 + 1);
   const beside = door === null ? null : { x: (door.toTileX + 0.5) * TILE_SIZE_FIXED, y: (door.toTileY + 0.5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET };
-  const spot = (entry !== null && entry.spaceId === position.spaceId ? farmReturn(island, entry) : null) ?? (beside === null ? null : farmReturn(island, beside)) ?? beside;
+  const spot = (entry !== null && entry.spaceId === farmId ? farmReturn(island, entry) : null) ?? (beside === null ? null : farmReturn(island, beside)) ?? beside;
   if (spot !== null) teleportPlayer(ctx, position, TOPSIDE_SPACE_ID, spot.x, spot.y);
 }
 const farmLetsIn = (ctx: WorldReducerContext, home: HomesteadRow, identity: WorldReducerContext['sender']): boolean => {
@@ -5208,6 +5217,7 @@ const onFarmOf = (home: HomesteadRow, spaceId: number): boolean =>
 function showOut(ctx: WorldReducerContext, home: HomesteadRow, identity: WorldReducerContext['sender']): void {
   const target = ctx.db.player_position.identity.find(identity);
   if (target === null || !onFarmOf(home, target.spaceId)) return;
+  if (home.caveSeed && isFarmLand(home)) return leaveFarm(ctx, target, home.spaceId);
   teleportPlayer(ctx, target, TOPSIDE_SPACE_ID, home.overworldTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET);
 }
@@ -6312,7 +6322,8 @@ function visitorMayUseGate(
   position: PlayerPositionRow,
   gate: WorldPlaceableRow,
 ): boolean {
-  if (position.spaceId !== home.spaceId || gate.spaceId !== position.spaceId || gate.carriedBy !== undefined) {
+  const cave = !!home.caveSeed && home.residenceSpaceId === position.spaceId - 1;
+  if ((!cave && position.spaceId !== home.spaceId) || gate.spaceId !== position.spaceId || gate.carriedBy !== undefined) {
     return false;
   }
   const registry = contentRegistry(ctx);
@@ -6330,7 +6341,7 @@ function visitorMayUseGate(
   ));
   const portals = [...ctx.db.space_portal.by_from_space.filter(position.spaceId)];
   const leadsIn = ({ kind }: { readonly kind: string }) => /^(residence|cellar)_enter:/.test(kind);
-  const open = isFarmLand(home);
+  const open = !cave && isFarmLand(home);
   const exits = open
     ? farmTilesBeyond()
     : portals.filter((portal) => !leadsIn(portal)).map((portal) => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
@@ -6341,8 +6352,8 @@ function visitorMayUseGate(
     gates,
     gate.id,
     { x: position.x, y: position.y },
-    exits,
-    { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY },
+    cave ? [{ ...CELLAR_ENTRY_TILE, exact: true }] : exits,
+    cave ? undefined : { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY },
   );
 }
 
@@ -16626,7 +16637,12 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       const tileY = Math.floor(connectedPosition.y / TILE_SIZE_FIXED);
       // Cellars grew from the early 32×32 technology demo into the centred
       // 1024×1024 dig field. Repair persisted demo coordinates on reconnect.
-      if (connectedSpace?.generator === 'cellar' && !cellarTileIsDug(ctx, connectedSpace.spaceId, tileX, tileY)) {
+      const caveHome = connectedSpace?.caveSeed ? homesteadForSpace(ctx, connectedPosition.spaceId) : null;
+      if (caveHome && !farmLetsIn(ctx, caveHome, ctx.sender)) {
+        showOut(ctx, caveHome, ctx.sender);
+      } else if (connectedSpace?.generator === 'cellar' && (caveHome
+        ? positionCollidesTerrain(connectedPosition, collisionForSpace(ctx, connectedPosition.spaceId))
+        : !cellarTileIsDug(ctx, connectedSpace.spaceId, tileX, tileY))) {
         teleportPlayer(
           ctx,
           connectedPosition,
@@ -22954,17 +22970,24 @@ function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: read
   if (home === null || added.length === 0) return false;
   // The house door and the cellar stairs lead further in, not out: whoever comes back through one must still get away from there.
   const portals = [...ctx.db.space_portal.by_from_space.filter(spaceId)], leadsIn = ({ kind }: { readonly kind: string }) => /^(residence|cellar)_enter:/.test(kind);
+  // Somebody asleep beyond a narrow passage needs the same way back to the ladder.
+  const cave = !!home.caveSeed && home.residenceSpaceId === spaceId - 1;
   const people = [
     ...[...ctx.db.player_position.by_chunk.filter(spaceId)].filter(({ identity }) =>
-      ctx.db.player_public.identity.find(identity)?.online && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity)),
+      (cave || ctx.db.player_public.identity.find(identity)?.online) && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity)),
     ...portals.filter(leadsIn).map((door) => ({ x: (door.fromTileX + 0.5) * TILE_SIZE_FIXED, y: (door.fromTileY + 1.5) * TILE_SIZE_FIXED })),
   ];
+  if (cave) {
+    const landing = tileTargetBounds(CELLAR_ENTRY_TILE);
+    if (added.some(box => boundsOverlap(box, landing) || people.some(person => boundsOverlap(box, playerHitboxBounds(person))))) return true;
+  }
   // Off the land of the island one goes over the line, on any side.
   const open = spaceId === home.spaceId && isFarmLand(home), exits = open ? farmTilesBeyond() : portals.filter((portal) => !leadsIn(portal)).map((portal) => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
   const plot = homesteadPlotBounds(activeSpaceDefinition(ctx, spaceId, home)?.sizeTiles);
   // Closed gates count as open: whoever stands behind one can open it.
   const map = collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, false, true);
-  return closesWayOut(open ? { ...map, obstacles: [...map.obstacles ?? [], ...farmEdgeWalls(map)] } : map, added, people, exits,
+  return closesWayOut(open ? { ...map, obstacles: [...map.obstacles ?? [], ...farmEdgeWalls(map)] } : map, added, people,
+    cave ? [{ ...CELLAR_ENTRY_TILE, exact: true }] : exits,
     spaceId === home.spaceId ? { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY } : undefined);
 }
 /** The same for a chest, a fence or a station. Furniture in a house has its own check. */
@@ -23433,6 +23456,7 @@ function foundFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tile
   const { land, house, plot, door } = planFarmAt(ctx, position, tileX, tileY), registry = contentRegistry(ctx), ownerName = ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? 'Farmer';
   const spaceId = nextHomesteadSpaceId(ctx), residenceSpaceId = nextResidenceSpacePair(ctx), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   ctx.db.homestead.insert({
+    caveSeed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1,
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY, sizeTier: FARM_LAND_TIER, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: tick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'), homeTileX: house.tileX, homeTileY: house.tileY,
   });
@@ -23522,6 +23546,7 @@ function establishHomesteadAt(
   const residenceSpaceId = nextResidenceSpacePair(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   ctx.db.homestead.insert({
+    caveSeed: chanceNumber(ctx.db, ['farm.cave', spaceId, residenceSpaceId]) || 1,
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY,
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'),
@@ -27486,8 +27511,10 @@ function cellarExcavationId(spaceId: number, tileX: number, tileY: number): stri
   return JSON.stringify([spaceId, tileX, tileY]);
 }
 
-function cellarTileIsDug(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number): boolean {
+function cellarTileIsDug(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, caveSeed?: number): boolean {
+  const cave = cellarCave(caveSeed);
   return cellarPlayableTile(tileX, tileY)
+    || (cave !== undefined && farmCaveCellAt(cave, tileX, tileY) !== CAVE_ROCK)
     || cellarExcavationAnchorsAffectingTile(
       tileX,
       tileY,
@@ -27514,11 +27541,12 @@ function applyDigCellarTileLifecycle(
     if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     const definition = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
+    const home = definition?.generator === 'cellar' ? homesteadForSpace(ctx, position.spaceId) : null;
     const excavateDecision = checkSpaceLandAction(contentRegistry(ctx), {
       spaceId: position.spaceId,
       generator: definition?.generator,
-      home: definition?.generator === 'cellar' ? { spaceId: position.spaceId } : null,
-      role: 'owner',
+      home,
+      role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
       action: 'excavate',
     });
     if (!excavateDecision.allowed) throw new SenderError(excavateDecision.code);
@@ -27529,10 +27557,10 @@ function applyDigCellarTileLifecycle(
     if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, 2 * TILE_SIZE_FIXED)) {
       throw new SenderError('target_out_of_range');
     }
-    if (cellarTileIsDug(ctx, position.spaceId, tileX, tileY)) throw new SenderError('cellar_tile_already_dug');
+    if (cellarTileIsDug(ctx, position.spaceId, tileX, tileY, definition?.caveSeed)) throw new SenderError('cellar_tile_already_dug');
     const neighbours = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
     if (!neighbours.some(([offsetX, offsetY]) => (
-      cellarTileIsDug(ctx, position.spaceId, tileX + offsetX, tileY + offsetY)
+      cellarTileIsDug(ctx, position.spaceId, tileX + offsetX, tileY + offsetY, definition?.caveSeed)
     ))) throw new SenderError('cellar_wall_not_exposed');
 
     const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
@@ -34241,7 +34269,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
         p.tileY > 0 &&
         p.tileX < CELLAR_SIZE_TILES - 1 &&
         p.tileY < CELLAR_SIZE_TILES - 1 &&
-        cellarTileIsDug(ctx, spaceId, p.tileX, p.tileY));
+        cellarTileIsDug(ctx, spaceId, p.tileX, p.tileY, definition?.caveSeed));
   const travel = (actor: string, p: RailTile) => loaded(p) && role(actor) !== null;
   // The ground below the machines: a machine must not find itself in its own way.
   const collision = collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, true);

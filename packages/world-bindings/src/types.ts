@@ -970,6 +970,7 @@ export const Homestead = __t.object("Homestead", {
   homeTileX: __t.u16(),
   homeTileY: __t.u16(),
   friendsWelcome: __t.bool(),
+  caveSeed: __t.u32(),
 });
 export type Homestead = __Infer<typeof Homestead>;
 
