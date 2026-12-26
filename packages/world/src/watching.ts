@@ -63,7 +63,10 @@ export const DEED_TICKS = 10n;
 /** What hands and feet are doing, as the loudest noise of the moment. */
 export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | 'actionStartedTick'>, running: boolean, tick: bigint): NoiseKind {
   const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
+  if (player.actionKind === 'quiet_drag' && player.moving) return 'drag';
   if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
+  if (player.actionKind === 'quiet_pipe' || player.actionKind === 'quiet_cloth') return gait === 'still' ? 'dart' : gait;
+  if (player.actionKind === 'quiet_cosh') return 'cosh';
   if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
   if (player.actionKind === 'swing_sword') return 'fight';
   if (player.actionKind === 'ranged_weapon') return gait === 'run' ? gait : 'arrow';
@@ -80,6 +83,8 @@ export interface Watch {
   readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
   readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Player };
+  /** Whether a watcher sees somebody who lies there. Leaves and the dark hide them as they hide a player. */
+  readonly finds: (npc: Npc, senses: CreatureSenses, lying: Npc) => boolean;
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
@@ -113,10 +118,10 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   };
   const carriesLight = (player: Player): boolean => player.equippedLit
     && registry.items.get(`item:${player.equippedKind}`)?.light !== undefined;
-  const lightAt = (player: Player): number => {
+  const lightAt = (player: Pick<Player, 'spaceId' | 'x' | 'y' | 'chunkX' | 'chunkY'>, lit: boolean): number => {
     const here = at(player.spaceId);
     if (here === null) return 1;
-    if (carriesLight(player)) return 1;
+    if (lit) return 1;
     // By day no lamp makes a difference worth looking for.
     if (brightnessOf(here.place.radiance) > .85) return 1;
     const lamps = here.place.map === null ? [] : [...mapLampsNear(mapLamps(here.place.map, registry), player.chunkX, player.chunkY)];
@@ -176,7 +181,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
         const planted = plant === null ? 0 : PLANTS.indexOf(plant);
         const rustlesUntil = before !== null && before.plant !== planted ? tick + BigInt(RUSTLE_TICKS) : before?.rustlesUntil ?? 0n;
         const cover = coverOf({
-          light: lightAt(player), low: player.low, still: still && tick >= stillSince + BigInt(STILL_TICKS),
+          light: lightAt(player, carriesLight(player)), low: player.low, still: still && tick >= stillSince + BigInt(STILL_TICKS),
           wet: at(player.spaceId)?.place.raining === true, ...(plant === null ? {} : { plant }),
         });
         const next = { identity: player.identity, cover, stillSince, plant: planted, rustlesUntil };
@@ -204,6 +209,13 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     notices: (npc, senses, among, noticeOf, behindLow) => {
       const { seen, heard } = perceive(npc, senses, among, noticeOf, behindLow);
       return seen !== undefined ? { seen } : heard !== undefined ? { heard } : {};
+    },
+    finds: (npc, senses, lying) => {
+      const here = at(npc.spaceId);
+      if (here === null || lying.spaceId !== npc.spaceId) return false;
+      const plant = here.place.map === null ? null : plantAt(here.place.map, lying);
+      const cover = coverOf({ light: lightAt(lying, false), low: true, still: true, wet: here.place.raining, ...(plant === null ? {} : { plant }) });
+      return sightShare({ x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing }, senses, lying, cover) !== null && !here.lines.blocked(npc, lying);
     },
   };
 }

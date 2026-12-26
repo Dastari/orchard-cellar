@@ -59,7 +59,7 @@ export function giveEnemyStatus(ctx: Context, registry: ContentRegistry, npc: Np
 /** What somebody has now, in the place where it was given: whoever has gone elsewhere left it behind. */
 export function statusesOf(db: Context['db'], player: { readonly identity: Who; readonly spaceId: number }, tick: bigint): readonly StatusRow[] {
   const subject = playerSubject(player.identity);
-  return KINDS.flatMap(kind => { const row = spellState(db, subject, kind, tick); return row === null || row.spaceId !== player.spaceId ? [] : [row]; });
+  return [...KINDS, 'dragging' as const].flatMap(kind => { const row = spellState(db, subject, kind, tick); return row === null || row.spaceId !== player.spaceId ? [] : [row]; });
 }
 export const isRooted = (db: Context['db'], player: { readonly identity: Who; readonly spaceId: number }, tick: bigint): boolean => {
   const row = spellState(db, playerSubject(player.identity), 'rooted', tick);
@@ -67,7 +67,7 @@ export const isRooted = (db: Context['db'], player: { readonly identity: Who; re
 };
 /** Knocked out and awake elsewhere: nothing of the fight clings to them. */
 export function clearStatuses(db: Context['db'], identity: Who): void {
-  for (const kind of [...KINDS, 'steady']) db.spell_state.id.delete(`${playerSubject(identity)}|${kind}`);
+  for (const kind of [...KINDS, 'steady', 'dragging']) db.spell_state.id.delete(`${playerSubject(identity)}|${kind}`);
 }
 
 /** Awake again after a knockout: time to walk away, wherever that is. */

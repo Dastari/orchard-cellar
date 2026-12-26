@@ -17,6 +17,8 @@ export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'fe
   'stoneskin', 'mirrored', 'revealed',
   // A hard blow: it reels for a moment (blow-state.ts).
   'staggered',
+  // Of quiet tools: somebody sleeps, and somebody drags a sleeper (quiet-tools.ts).
+  'asleep', 'dragging',
   // On a place: a dome, mist, burning grass.
   'shelled', 'veiled', 'ablaze'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
@@ -64,12 +66,13 @@ export function endSpellStates(db: Db, tick: bigint): void {
 }
 
 /** What keeps an enemy where it is: it neither walks nor begins an attack. */
-export const HOLDS = ['held', 'felled', 'lifted', 'calmed', 'frozen', 'jolted', 'staggered'] as const satisfies readonly SpellStateKind[];
+export const HOLDS = ['held', 'felled', 'lifted', 'calmed', 'frozen', 'jolted', 'staggered', 'asleep'] as const satisfies readonly SpellStateKind[];
 /** Which resistance of an enemy (`resist` of its row, permille) helps it against each of these. */
-export const RESISTED_AS = { held: 'rooted', felled: 'rooted', lifted: 'rooted', jolted: 'rooted', staggered: 'rooted', frozen: 'chilled', calmed: 'afraid', slowed: 'slowed' } as const satisfies Readonly<Record<typeof HOLDS[number] | 'slowed', string>>;
+export const RESISTED_AS = { held: 'rooted', felled: 'rooted', lifted: 'rooted', jolted: 'rooted', staggered: 'rooted', frozen: 'chilled', calmed: 'afraid', asleep: 'afraid', slowed: 'slowed' } as const satisfies Readonly<Record<typeof HOLDS[number] | 'slowed', string>>;
 export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => HOLDS.some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
-/** Whoever is hurt remembers the quarrel. */
-export const rouse = (db: Db, npcId: bigint): void => { const id = `${npcSubject(npcId)}|calmed`; if (db.spell_state.id.find(id)) db.spell_state.id.delete(id); };
+/** Whoever is hurt remembers the quarrel, and wakes. */
+export const rouse = (db: Db, npcId: bigint): void => { for (const kind of ['calmed', 'asleep']) { const id = `${npcSubject(npcId)}|${kind}`; if (db.spell_state.id.find(id)) db.spell_state.id.delete(id); } };
+export const isAsleep = (db: Db, npcId: bigint, tick: bigint): boolean => spellState(db, npcSubject(npcId), 'asleep', tick) !== null;
 /** Skin of stone takes its part of a blow, and a ward what it still holds; the answer is what comes through. */
 export function throughWard(db: Db, identity: Context['sender'], blowCenti: number, tick: bigint): number {
   const stone = blowCenti > 0 ? spellState(db, playerSubject(identity), 'stoneskin', tick) : null;

@@ -2654,6 +2654,17 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const QuietWork = __t.object("QuietWork", {
+  identity: __t.identity(),
+  way: __t.string(),
+  item: __t.string(),
+  npcId: __t.u64(),
+  dueTick: __t.u64(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type QuietWork = __Infer<typeof QuietWork>;
+
 export const RailNetwork = __t.object("RailNetwork", {
   spaceId: __t.u16(),
   revision: __t.u32(),

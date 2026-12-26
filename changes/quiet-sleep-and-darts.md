@@ -1,0 +1,6 @@
+- The Trapper sells The Hunter's Blowpipe, a book that teaches the blowpipe, three kinds of darts and the sleeping cloth. The cosh needs no book.
+- With a blowpipe in the hand, E blows the first dart of your bag that does something at whoever stands ahead, up to seven tiles away. Stand still for a second. A plain dart hurts a little, a poison dart hurts for four seconds, and a sleep dart puts common robbers and wreckers to sleep for a minute. Somebody who has seen you is only slowed by it.
+- From behind and in the low walk, a cosh or a sleeping cloth does the same. The strong shake it off and turn on you.
+- Whoever sleeps can be dragged out of sight, slowly and with both hands full. Friends who see a sleeper come and wake them, and so does the first blow.
+- Town guards can be put to sleep as well, never hurt. The key asks twice. Another guard who finds them rings the bell of the town.
+- Wild chests sometimes hold darts, cloths and vials.

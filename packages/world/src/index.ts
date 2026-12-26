@@ -112,13 +112,14 @@ import { campHasOtherPeople, campIsSeen, campsToSettle, type CampsToSettle } fro
 import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, levelReward, strengthAt } from './enemy-level.js';
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
-import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import { drivenOffBy } from './driven-off.js';
 import { player_standing } from './standing.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { beginDrag, beginQuiet, dragsSomebody, endQuiet, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -4150,7 +4151,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
-  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, quiet_work,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -6352,7 +6353,8 @@ function handsOccupiedFor(
 ): boolean {
   return carriedChestFor(ctx, identity) !== null
     || carriedCombatTargetFor(ctx, identity) !== null
-    || carriedPlaceableFor(ctx, identity) !== null;
+    || carriedPlaceableFor(ctx, identity) !== null
+    || dragsSomebody(ctx.db, identity);
 }
 
 function mountedNpcFor(
@@ -27648,7 +27650,7 @@ function campWatchers(ctx:WorldReducerContext,definition:HearthEncounterDefiniti
   if(definition.activation==='interact')return [];
   return [...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].flatMap(profile=>{
     const npc=ctx.db.world_npc.id.find(profile.npcId),authored=runtimeHearthEnemyDefinition(contentRegistry(ctx),profile.enemyKind);
-    return npc===null||authored===null||npc.health===0||profile.generation!==generation?[]:[{npc,senses:authored.senses,
+    return npc===null||authored===null||npc.health===0||profile.generation!==generation||isAsleep(ctx.db,npc.id,tick)?[]:[{npc,senses:authored.senses,
       ...(profile.level===0?{}:{noticeOf:({identity}:PlayerPositionRow)=>isUnseen(ctx.db,identity,tick)?0:levelMeeting(ctx,contentRegistry(ctx),profile.level,identity,tick).notice}),
       ...(authored.group?.callTiles===undefined?{}:{callTiles:authored.group.callTiles})}];
   });
@@ -31984,6 +31986,7 @@ export const stepWorld = spacetimedb.reducer(
       };
     });
     watch.settleCovers();
+    stepQuietTools(ctx, quietServices, { tick: authorityTick, players: outdoorPlayers, watch, collision: spaceId => collisionBySpace.get(spaceId) });
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, withCampGrounds(ctx, tickLiveMapRuntime?.combatPolicy), watch);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
@@ -33167,6 +33170,29 @@ const inTown = (ctx: WorldReducerContext): void => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
 };
+const quietServices: QuietServices = {
+  registry: contentRegistry,
+  requireReady: (ctx, position) => {
+    townServices.requireReady(ctx, position);
+    if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  },
+  inHand: ctx => { const row = ctx.db.player_survival.identity.find(ctx.sender); return (row === null ? null : selectedInventorySlot(ctx, ctx.sender, row.selectedSlot))?.itemKind ?? 'empty'; },
+  has: (ctx, identity, itemKind) => hotbarAndBackpackCells(ctx, identity).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, identity, itemKind).length > 0,
+  spend: (ctx, identity, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1, identity),
+  mayFight: (ctx, npc, identity, from) => outdoorEnemyDamageAllowed(ctx, npc, identity, from),
+  clear: (ctx, spaceId, from, to) => !shotObstructed(from, to, collisionForSpace(ctx, spaceId)),
+  hurt: (ctx, npc, identity, damageCenti, tick, from) => { damageOutdoorEnemy(ctx, npc, identity, damageCenti, false, tick, from); },
+  intelligence: (ctx, identity, tick) => resolvedStatsForRow(ctx, ensurePlayerStats(ctx, identity, tick), identity, tick).attributes.int,
+  mayLie: (ctx, npc, to, collision) => {
+    const profile = ctx.db.outdoor_enemy_profile.npcId.find(npc.id), definition = profile === null ? null : runtimeHearthEncounterDefinition(contentRegistry(ctx), profile.encounterId), policy = liveIslandCombatPolicy(ctx, npc.spaceId);
+    return definition !== null && policy !== undefined && outdoorMovementAllowed(policy, definition, npc, to, collision);
+  },
+  write: updateWorldNpc,
+};
+/** The blowpipe, the cosh and the cloth, each on somebody who is close enough. `item`: the dart. */
+export const useQuietTool = spacetimedb.reducer({ npcId: t.u64(), item: t.string() }, (ctx, { npcId, item }) => { inTown(ctx); beginQuiet(ctx, quietServices, npcId, item); });
+export const dragSleeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId }) => { inTown(ctx); beginDrag(ctx, quietServices, npcId); });
+export const letGoOfSleeper = spacetimedb.reducer({}, ctx => { inTown(ctx); endQuiet(ctx, ctx.sender); });
 export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
 export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
 export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });

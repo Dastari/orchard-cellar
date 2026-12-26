@@ -221,6 +221,7 @@
       "item:tent_plans",
       "item:lock_rake_plan",
       "item:locks_plans",
+      "item:darts_plans",
       "item:whisper_pick_plan"
     ],
     "trigger": "secondary",

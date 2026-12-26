@@ -1155,6 +1155,25 @@
     }
   },
   {
+    "id": "item:blowpipe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blowpipe",
+    "icon": {
+      "asset": "icon_utility_blowpipe"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:blue_dye",
     "kind": "item",
     "schemaVersion": 1,
@@ -5181,6 +5200,24 @@
     }
   },
   {
+    "id": "item:cosh",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cosh",
+    "icon": {
+      "asset": "icon_utility_cosh"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:cottage_plans",
     "kind": "item",
     "schemaVersion": 1,
@@ -6279,6 +6316,102 @@
       "slot": "feet",
       "itemLevel": 14
     }
+  },
+  {
+    "id": "item:dart_plain",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plain Dart",
+    "icon": {
+      "asset": "icon_utility_dart_plain"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:dart_poison",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Poison Dart",
+    "icon": {
+      "asset": "icon_utility_dart_poison"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:dart_sleep",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sleep Dart",
+    "icon": {
+      "asset": "icon_utility_dart_sleep"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "utility.dart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:darts_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Hunter's Blowpipe",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "READ",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:blowpipe",
+              "recipe:dart_plain",
+              "recipe:dart_sleep",
+              "recipe:dart_poison",
+              "recipe:sleeping_cloth"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:date",
@@ -41118,6 +41251,25 @@
     }
   },
   {
+    "id": "item:sleeping_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sleeping Cloth",
+    "icon": {
+      "asset": "icon_utility_sleeping_cloth"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "utility.quiet_tool"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
     "id": "item:slime_gel",
     "kind": "item",
     "schemaVersion": 1,
@@ -46138,6 +46290,44 @@
     "equip": {
       "slot": "body",
       "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:vial_poison",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vial of Poison",
+    "icon": {
+      "asset": "icon_alchemy_vial_poison"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.vial"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
+    "id": "item:vial_sleep",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vial of Sleep",
+    "icon": {
+      "asset": "icon_alchemy_vial_sleep"
+    },
+    "quality": "uncommon",
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "alchemy.vial"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
     }
   },
   {

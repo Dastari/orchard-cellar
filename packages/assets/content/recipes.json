@@ -865,6 +865,36 @@
     ]
   },
   {
+    "id": "recipe:blowpipe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:blowpipe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:long_shaft"
+      ],
+      [
+        "item:linen_thread"
+      ],
+      [
+        "item:long_shaft"
+      ]
+    ]
+  },
+  {
     "id": "recipe:blue_dye",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3404,6 +3434,35 @@
     ]
   },
   {
+    "id": "recipe:cosh",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:cosh",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:iron_bar"
+      ],
+      [
+        "item:leather",
+        null
+      ],
+      [
+        "item:ashwood",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:cranberry_rice",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -4209,6 +4268,92 @@
         null,
         "item:leather"
       ]
+    ]
+  },
+  {
+    "id": "recipe:dart_plain",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 4,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:dart_plain",
+      "count": 10
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:linen_thread"
+      ],
+      [
+        "item:feather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:dart_poison",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "workSeconds": 6,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:dart_poison",
+      "count": 10
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dart_plain",
+        "count": 10
+      },
+      {
+        "item": "item:vial_poison",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:dart_sleep",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "workSeconds": 6,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:dart_sleep",
+      "count": 10
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dart_plain",
+        "count": 10
+      },
+      {
+        "item": "item:vial_sleep",
+        "count": 1
+      }
     ]
   },
   {
@@ -32764,6 +32909,33 @@
         "item:linen_cloth",
         "item:string",
         "item:linen_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:sleeping_cloth",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 6,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:sleeping_cloth",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth"
+      ],
+      [
+        "item:vial_sleep"
       ]
     ]
   },

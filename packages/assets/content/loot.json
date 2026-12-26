@@ -9026,6 +9026,58 @@
             }
           }
         ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "dart_sleep",
+            "weight": 3,
+            "target": {
+              "item": "item:dart_sleep",
+              "min": 3,
+              "max": 6
+            }
+          },
+          {
+            "id": "sleeping_cloth",
+            "weight": 2,
+            "target": {
+              "item": "item:sleeping_cloth",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "vial_sleep",
+            "weight": 1,
+            "target": {
+              "item": "item:vial_sleep",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "vial_poison",
+            "weight": 1,
+            "target": {
+              "item": "item:vial_poison",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -9200,6 +9252,49 @@
               "item": "item:lock_rake_plan",
               "min": 1,
               "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "dart_plain",
+            "weight": 3,
+            "target": {
+              "item": "item:dart_plain",
+              "min": 4,
+              "max": 8
+            }
+          },
+          {
+            "id": "dart_sleep",
+            "weight": 2,
+            "target": {
+              "item": "item:dart_sleep",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "dart_poison",
+            "weight": 2,
+            "target": {
+              "item": "item:dart_poison",
+              "min": 2,
+              "max": 4
             }
           }
         ]
@@ -9395,6 +9490,49 @@
               "item": "item:key_ring",
               "min": 1,
               "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "vial_sleep",
+            "weight": 2,
+            "target": {
+              "item": "item:vial_sleep",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "vial_poison",
+            "weight": 2,
+            "target": {
+              "item": "item:vial_poison",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "sleeping_cloth",
+            "weight": 1,
+            "target": {
+              "item": "item:sleeping_cloth",
+              "min": 2,
+              "max": 3
             }
           }
         ]

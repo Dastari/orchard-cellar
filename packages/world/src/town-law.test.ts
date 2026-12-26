@@ -229,6 +229,20 @@ describe('guards', () => {
   });
 });
 
+describe('a guard on the ground', () => {
+  it('is found by another, who rings the bell, shakes them awake and looks round with them', () => {
+    const it = town(), stop = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!.round.find(({ space }) => space === undefined)!;
+    it.stand({ spaceId: STREET, x: tiles(stop.tileX + 9.5), y: tiles(stop.tileY + .5), low: false });
+    it.person(EAST, STREET, stop.tileX, stop.tileY, 'down'); it.person(WEST, STREET, stop.tileX - 5, stop.tileY, 'right');
+    it.db.world_npc.held.set(String(EAST), { ...it.guard(), wanderDirection: 'asleep' }); it.db.spell_state.held.set(`npc:${EAST}|asleep`, { id: `npc:${EAST}|asleep`, subject: `npc:${EAST}`, kind: 'asleep', until: 9_999n, spaceId: 0 });
+    it.step(8); expect(it.db.npc_doubt.held.get(String(WEST))).toMatchObject({ x: it.guard()['x'], y: it.guard()['y'] }); expect([...it.db.world_speech.held.values()].some(({ kind }) => kind === 'bell')).toBe(true);
+    expect(it.guard()).toMatchObject({ wanderDirection: 'asleep' });
+    for (let n = 0; n < 200 && it.guard()['wanderDirection'] === 'asleep'; n += 1) it.step();
+    expect(it.guard()['wanderDirection']).not.toBe('asleep'); expect(it.db.spell_state.held.size).toBe(0);
+    const where = { x: it.guard()['x'], y: it.guard()['y'] }; it.step(100); expect(it.guard()).toMatchObject(where);
+    it.step(1_200); expect(it.guard()).not.toMatchObject(where);
+  });
+});
 describe('settling', () => {
   it('gives the things back for a tenth, and the keeper remembers for a while', () => {
     const it = town(); it.caught(); settleWithGuard(it.ctx, it.services, 'give_back');

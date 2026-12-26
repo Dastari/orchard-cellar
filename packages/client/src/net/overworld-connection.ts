@@ -1841,6 +1841,9 @@ export class OverworldConnection {
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
+  useQuietTool(npcId: bigint, item: string): Promise<void> { return this.reducer((c) => c.reducers.useQuietTool({ npcId, item })); }
+  dragSleeper(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.dragSleeper({ npcId })); }
+  letGoOfSleeper(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfSleeper({})); }
   easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
   askForTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.askForTownGood({ good })); }
   takeTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.takeTownGood({ good })); }

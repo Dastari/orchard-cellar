@@ -1,0 +1,98 @@
+vi.mock('spacetimedb/server', () => {
+  const column: object = new Proxy({}, { get: () => () => column });
+  return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
+});
+import { describe, expect, it, vi } from 'vitest';
+import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
+import { memoryTable, type Row } from './memory-table.fixture.js';
+import { beginDrag, beginQuiet, dragsSomebody, endQuiet, stepQuietTools, type QuietServices } from './quiet-tools.js';
+import { enemyHeld, isAsleep, rouse } from './spell-state.js';
+
+const registry = bootstrapContentRegistry(), T = TILE_SIZE_FIXED, GUARD = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId);
+/** A camp on the road with one swordhand, a mate who looks the same way, and their captain; and a player behind the first. */
+function camp() {
+  const db = {
+    player_position: memoryTable('identity'), world_clock: memoryTable('id'), world_npc: memoryTable('id'), spell_state: memoryTable('id', { by_space: row => row['spaceId'] }), npc_doubt: memoryTable('npcId'), enemy_alarm: memoryTable('npcId'),
+    outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), town_guard: memoryTable('npcId'),
+  };
+  const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me }, bag: string[] = [], hurt: number[] = [];
+  let tick = 100n, hand = 'cosh', sees = false;
+  const person = (id: bigint, x: number, y: number, enemyKind?: string) => {
+    db.world_npc.insert({ id, spaceId: 0, x: x * T, y: y * T, deck: false, chunkX: 0, chunkY: 0, facing: 'down', moving: false, health: 40, kind: 'x', wanderDirection: 'watching', authorityTick: 0n });
+    if (enemyKind !== undefined) db.outdoor_enemy_profile.insert({ npcId: id, enemyKind, encounterId: 'encounter:road_camp', generation: 1n, elite: '' });
+  };
+  person(1n, 10, 10, 'enemy:road_swordhand'); person(2n, 10, 4, 'enemy:road_spearhand'); person(3n, 16, 10, 'enemy:road_captain'); person(GUARD, 30, 10);
+  db.world_clock.insert({ id: 0, authorityTick: tick });
+  db.player_position.insert({ identity: me, spaceId: 0, x: 10 * T, y: 9 * T, deck: false, low: true, moving: false, facing: 'down', actionKind: 'none', actionStartedTick: 0n });
+  const services: QuietServices = {
+    registry: () => registry, requireReady: () => undefined, inHand: () => hand, has: (_ctx, _who, item) => bag.includes(item), spend: (_ctx, _who, item) => { bag.splice(bag.indexOf(item), 1); },
+    mayFight: () => true, clear: () => true, hurt: (_ctx, _npc, _who, centi) => { hurt.push(centi); }, intelligence: () => 10, mayLie: (_ctx, _npc, to) => to.x < 14 * T, write: (_ctx, npc) => { db.world_npc.id.update(npc as never); },
+  };
+  const ctx = { db, sender: me } as never, open: CollisionMap = { width: 64, height: 64, blocked: new Uint8Array(64 * 64) };
+  const step = (count = 1) => { for (let n = 0; n < count; n += 1) {
+    tick += 1n; db.world_clock.id.update({ id: 0, authorityTick: tick });
+    stepQuietTools(ctx, services, { tick, players: db.player_position.all() as never, watch: { finds: () => sees } as never, collision: () => open });
+  } };
+  const player = () => db.player_position.id.find('me')!, npc = (id = 1n) => db.world_npc.id.find(id)!, move = (more: Row) => { db.player_position.id.update({ ...player(), ...more }); };
+  return { db, ctx, services, bag, hurt, step, player, npc, move, hold: (item: string) => { hand = item; }, see: (on: boolean) => { sees = on; }, now: () => tick,
+    use: (id = 1n, item = '') => beginQuiet(ctx, services, id, item), drag: (id = 1n) => beginDrag(ctx, services, id), letGo: () => endQuiet(ctx, me as never), asleep: (id = 1n) => isAsleep(db as never, id, tick), drags: () => dragsSomebody(db as never, me as never) };
+}
+
+describe('the cosh', () => {
+  it('puts somebody to sleep for a minute, and they look round when they wake', () => {
+    const it = camp(); it.use();
+    expect(it.asleep()).toBe(true); expect(it.npc()).toMatchObject({ wanderDirection: 'asleep' }); expect(enemyHeld(it.db as never, 1n, it.now())).toBe(true); expect(it.player()).toMatchObject({ actionKind: 'quiet_cosh' });
+    it.step(1_190); expect(it.asleep()).toBe(true);
+    it.step(12); expect(it.asleep()).toBe(false); expect(it.npc()).toMatchObject({ wanderDirection: 'suspicious' }); expect(it.db.npc_doubt.id.find(1n)).not.toBeNull();
+  });
+  it('needs the back of somebody who knows of nobody', () => {
+    const it = camp(); it.move({ y: 11 * T }); expect(() => it.use()).toThrow('quiet_out_of_reach');
+    it.move({ y: 9 * T, low: false }); expect(() => it.use()).toThrow('quiet_out_of_reach');
+    it.move({ low: true }); it.db.enemy_alarm.insert({ npcId: 1n, seenTick: 0n, x: 0, y: 0 }); expect(() => it.use()).toThrow('quiet_no_use');
+  });
+  it('only wakes the anger of somebody strong', () => {
+    const it = camp(); it.move({ x: 16 * T }); it.use(3n);
+    expect(it.asleep(3n)).toBe(false); expect(it.db.enemy_alarm.id.find(3n)).not.toBeNull();
+  });
+  it('ends with the first blow', () => { const it = camp(); it.use(); rouse(it.db as never, 1n); expect(it.asleep()).toBe(false); });
+  it('works on a guard once in half an hour', () => {
+    const it = camp(); it.move({ x: 30 * T }); it.use(GUARD); expect(it.asleep(GUARD)).toBe(true);
+    it.step(1_201); expect(it.asleep(GUARD)).toBe(false); expect(() => it.use(GUARD)).toThrow('quiet_no_use');
+    it.step(36_001); it.use(GUARD); expect(it.asleep(GUARD)).toBe(true);
+  });
+});
+describe('the blowpipe', () => {
+  const armed = () => { const it = camp(); it.hold('blowpipe'); it.move({ y: 16 * T, low: false }); return it; };
+  it('takes a second of aim, and the dart with it', () => {
+    const it = armed(); expect(() => it.use(1n, 'dart_sleep')).toThrow('quiet_no_dart');
+    it.bag.push('dart_sleep'); it.use(1n, 'dart_sleep'); it.step(19); expect(it.asleep()).toBe(false);
+    it.step(); expect(it.asleep()).toBe(true); expect(it.bag).toEqual([]);
+  });
+  it('keeps the dart of somebody who takes a step', () => {
+    const it = armed(); it.bag.push('dart_sleep'); it.use(1n, 'dart_sleep'); it.move({ moving: true }); it.step(30);
+    expect(it.asleep()).toBe(false); expect(it.bag).toEqual(['dart_sleep']); expect(it.player()).toMatchObject({ actionKind: 'none' });
+  });
+  it('hurts a little, or poisons for four seconds', () => {
+    const it = armed(); it.bag.push('dart_plain', 'dart_poison'); it.use(1n, 'dart_plain'); it.step(20); expect(it.hurt).toEqual([300]);
+    it.use(1n, 'dart_poison'); it.step(20); expect(it.db.spell_state.id.find('npc:1|poisoned')).toMatchObject({ amount: 150, until: it.now() + 80n }); expect(it.db.enemy_alarm.id.find(1n)).not.toBeNull();
+  });
+  it('only slows somebody who noticed in time', () => {
+    const it = armed(); it.bag.push('dart_sleep'); it.use(1n, 'dart_sleep'); it.db.enemy_alarm.insert({ npcId: 1n, seenTick: 0n, x: 0, y: 0 }); it.step(20);
+    expect(it.asleep()).toBe(false); expect(it.db.spell_state.id.find('npc:1|slowed')).toMatchObject({ amount: 40 });
+  });
+});
+it('uses up a cloth', () => { const it = camp(); it.hold('sleeping_cloth'); it.bag.push('sleeping_cloth'); it.use(); it.step(20); expect(it.asleep()).toBe(true); expect(it.bag).toEqual([]); });
+describe('a sleeper', () => {
+  it('is noticed by a friend, who comes and wakes them', () => {
+    const it = camp(); it.use(); it.see(true); it.step(6);
+    expect(it.db.npc_doubt.id.find(2n)).toMatchObject({ seen: false, y: 10 * T }); expect(it.asleep()).toBe(true);
+    it.db.world_npc.id.update({ ...it.npc(2n), y: 9 * T }); it.step(6); expect(it.asleep()).toBe(false);
+  });
+  it('trails behind whoever drags them, and slips out of the hands at the edge of the camp', () => {
+    const it = camp(); expect(() => it.drag()).toThrow('quiet_no_use'); it.use(); it.drag();
+    expect(it.drags()).toBe(true); expect(it.db.spell_state.id.find('player:me|dragging')).toMatchObject({ amount: 67 }); expect(it.player()).toMatchObject({ actionKind: 'quiet_drag' });
+    it.move({ x: 12 * T, moving: true }); it.step(); expect(Number(it.npc()['x'])).toBeGreaterThan(11 * T); expect(it.npc()).toMatchObject({ wanderDirection: 'asleep' });
+    it.move({ x: 17 * T }); it.step(); expect(it.drags()).toBe(false); expect(it.db.spell_state.id.find('player:me|dragging')).toBeNull(); expect(it.player()).toMatchObject({ actionKind: 'none' });
+  });
+  it('is let go by hand', () => { const it = camp(); it.use(); it.drag(); it.letGo(); expect(it.drags()).toBe(false); expect(it.asleep()).toBe(true); });
+});
