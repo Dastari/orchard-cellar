@@ -29,11 +29,11 @@ describe('the homes, yards and gardens of Willowharbour', () => {
     }
   });
   it.each([
-    ['the yard of the smithy', 'ember_and_iron_yard', [[184, 422], [190, 427], [182, 420], [195, 427]], [[185, 418], [198, 427], [189, 413]]],
-    ['the yard of the furnisher', 'thread_and_timber_yard', [[161, 423], [172, 424], [159, 419]], [[166, 427], [166, 425], [156, 420]]],
+    ['the yard of the smithy', 'ember_and_iron_yard', [[187, 420], [190, 427], [194, 422], [195, 427]], [[185, 418], [198, 427], [189, 413], [185, 421], [184, 426], [187, 425]]],
+    ['the yard of the furnisher', 'thread_and_timber_yard', [[161, 423], [172, 424], [159, 419]], [[166, 427], [166, 425], [156, 420], [164, 423], [165, 424]]],
     ['the garden behind the picket fence', 'foxglove_garden', [[125, 385], [118, 372], [127, 387]], [[124, 388], [124, 390], [130, 380]]],
     ['the orchard', 'applewood_orchard', [[104, 424], [101, 417], [117, 428], [113, 428]], [[113, 429], [104, 429], [113, 431], [119, 420]]],
-  ] as const)('%s is free by day and closed at night, and what lies outside its fence is always free', (_name, id, inside, outside) => {
+  ] as const)('%s is free by day and closed at night, and what lies outside it is always free, the way to the door of a shop too', (_name, id, inside, outside) => {
     for (const hour of hours) {
       for (const [x, y] of inside) expect(closed(tile(LAND, x, y), hour), `${x},${y} at ${hour}`).toEqual(hour >= 7 && hour < 21 ? [] : [id]);
       for (const [x, y] of outside) expect(closed(tile(LAND, x, y), hour), `${x},${y} at ${hour}`).toEqual([]);
@@ -75,7 +75,7 @@ describe('nothing that has to stay open is ever closed', () => {
     for (const space of ['bob_farmhouse', 'fin_hut', 'marlow_tent']) expect(all.filter(({ places }) => places.some(place => 'space' in place && place.space === `space:${space}`)), space).toEqual([]);
     const fresh: Welcome = { ...STRANGER, newcomer: true };
     for (const area of all) expect(area.answer, area.id).not.toBe('strike');
-    for (const hour of hours) for (const [x, y] of [[184, 422], [125, 385], [104, 424]] as const) expect(closed(tile(LAND, x, y), hour, fresh)).toEqual([]);
+    for (const hour of hours) for (const [x, y] of [[194, 422], [125, 385], [104, 424]] as const) expect(closed(tile(LAND, x, y), hour, fresh)).toEqual([]);
   });
 });
 
