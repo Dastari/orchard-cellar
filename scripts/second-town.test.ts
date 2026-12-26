@@ -57,12 +57,12 @@ function solidTileObstacle(tileX: number, tileY: number): CollisionObstacle {
 
 it('adds two distinct staffed homes without moving any legacy worker or quest', () => {
   const original = bootstrapContentRegistry();
-  expect(() => secondTownCandidate(original)).toThrow(/Yarrow/);
+  expect(original.npcs.get('npc:yarrow_barn')?.displayName).toBe('Esther');
   const legacy = residentRoster(original);
   expect(legacy).toHaveLength(30);
   expect(residentRoster(registry)).toEqual(legacy);
   expect(registry.quests).toEqual(original.quests);
-  for (const [id, actor] of original.npcs) expect(registry.npcs.get(id)).toEqual(actor);
+  for (const [id, actor] of original.npcs) if (!id.startsWith('npc:yarrow_')) expect(registry.npcs.get(id)).toEqual(actor);
   // Two spaces with one number would be neither: the rooms of the second town keep theirs, and new places take others.
   const numbers = [...registry.spaces.values()].map(({ spaceId }) => spaceId);
   expect(numbers.filter((id, at) => numbers.indexOf(id) !== at)).toEqual([]);

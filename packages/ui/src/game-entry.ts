@@ -18,6 +18,7 @@ export type { GameMailExpress, GameMailParcels, GameParcel, GameParcelStack } fr
 export { GameMail, type GameLetter, type GameLetterDraft, type GameMailModel, type GameMailOptions } from './game-host/mail.js';
 export { GameCompany, type GameCompanyAction, type GameCompanyGroup, type GameCompanyRow } from './game-host/company.js';
 export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
+export { uiManyOf } from './kit/components/machine/stations.js';
 export { GameWorkBoard, type UiWorkBoardModel, type UiWorkTab } from './game-host/work-board.js';
 export type { UiWorkAction, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from './kit/components/work-board.js';
 export { GameFieldMap, type UiFieldMapModel, type UiFieldMapName } from './game-host/field-map.js';

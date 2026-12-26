@@ -94,6 +94,7 @@ describe('NPC/dialogue/quest content definitions', () => {
       'tower_observatory 4294966664', 'tower_yard 4294966661', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'willow_councillor 4294966870', 'willow_midwife 4294966871', 'willow_rope_maker 4294966872',
       'wreck_salvager 4294966810',
+      'yarrow_barn 4294966950', 'yarrow_cook 4294966954', 'yarrow_general_store 4294966951', 'yarrow_picker 4294966952', 'yarrow_porter 4294966955', 'yarrow_sorter 4294966953',
     ]);
     // The children: the same holds for them.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.child === true).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
