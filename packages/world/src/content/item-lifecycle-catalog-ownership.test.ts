@@ -117,11 +117,11 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(51);
-    expect(items).toHaveLength(1657);
+    expect(items).toHaveLength(1662);
     expect(callbackIds).toHaveLength(356);
     expect(inertIds).toHaveLength(471);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1657,
+      bootstrapItemCount: 1662,
       dataGraphItemCount: 276,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 51,
@@ -241,14 +241,16 @@ it('proves the additional action owners against the actual registry and resolved
   // Every piece of the sets, of the garden, of the island homes, of the sunken court, of the wood lodge and of the old drains can be learned, from one book only. So can the tools for locks and the blowpipe.
   expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18 + 30 + 6 + 50 + 10 + 15 + 13 + 11 + 30 + 9 + 4 + 5);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
-  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone', 'claimSpellPage', 'startPageMend', 'startChapterBind', 'collectBookbindingJob']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
+  // The pages of a trail and the chapter they make: found, mended and bound, never cast.
+  const pages = ['item:kindle_page_1', 'item:kindle_page_2_faded', 'item:kindle_page_2', 'item:kindle_page_3', 'item:kindle_chapter'];
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:wayfarer_charms', 'item:thunderhead_book', 'item:lamp_charms', 'item:river_charms', 'item:shelter_charms', 'item:ground_charms', 'item:daybreak_book', 'item:mirror_charms', 'item:starfall_book', ...stones.sort(),
-    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll']); expect(stones).toHaveLength(7);
+    'item:warm_breeze_scroll', 'item:fair_wind_scroll', 'item:arrow_shell_scroll', 'item:root_bridge_scroll', 'item:mist_scroll', 'item:wisp_scroll', 'item:lantern_scroll', 'item:mend_scroll', 'item:ward_scroll', 'item:calm_scroll', ...pages]); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
-  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id) && !pages.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);
