@@ -22506,10 +22506,10 @@ export const craftInventoryRecipe = spacetimedb.reducer(
       craftedAtLeastOnce = true;
       if (!craftAll) break;
     }
-    if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
     if (!craftedAtLeastOnce) {
       throw new SenderError('recipe_output_blocked');
     }
+    if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
     writePlayerInventory(ctx, inventory, original, results);
     updateEquippedForIdentity(ctx, ctx.sender);
     if (craftedItemKind !== null) {
