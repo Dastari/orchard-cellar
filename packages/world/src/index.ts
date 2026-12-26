@@ -7520,6 +7520,10 @@ function putInventoryCell(ctx: Pick<WorldReducerContext, 'db'>, row: PlayerCellR
   requirePlayerContainerCells(ctx, row.identity);
   if (!isPlayerContainerId(row.container)) throw new SenderError('inventory_slot_missing');
   putPlayerCell(ctx.db, row.identity, row.container, row.index, row);
+  // A single-slot drop or use frees space just like a change from the bag window.
+  if (ctx.db.inventory_overflow_retry.identity.find(row.identity) !== null) {
+    ctx.db.inventory_overflow_retry.identity.delete(row.identity);
+  }
   if (row.container === 'hotbar' && row.quantity > 0) settleSpellSlots(ctx.db, row.identity);
 }
 
