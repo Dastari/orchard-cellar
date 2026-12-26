@@ -9,6 +9,7 @@ import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
 import { belongs, isLedOut, minds, seenInside, tickPrivateAreas, type AreaServices, type Trespasser } from './private-areas.js';
 import { goAfter, isPursuing, stepPursuits } from './private-answers.js';
+import { attends, forgetsNoise, hearTown, stepWoken, WONDER_SECONDS } from './town-hearing.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { Watch } from './watching.js';
 import { deckParts } from './decks.js';
@@ -325,6 +326,11 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
     (one, area) => { const host = peopleIn(ctx, registry, one.spaceId).find(npc => belongs(registry, area, npc.id)); if (host !== undefined) say(ctx, law, host, 'closing', tick); },
     // They have gone by themselves. Whoever has something under the coat is another matter.
     identity => { if (carriedBy(ctx, identity).length === 0 && ctx.db.town_sought.identity.find(identity)?.stage !== 'sitting') ctx.db.town_sought.identity.delete(identity); }).filter(({ unseen }) => unseen);
+  if (env.watch.newNoises.length > 0) {
+    const hour = gameHour(env.calendarTick), onDuty = guards.filter(({ plan }) => onWatch(hour, plan)).flatMap(({ id }) => { const npc = ctx.db.world_npc.id.find(id), state = ctx.db.town_guard.npcId.find(id); return npc === null || state?.target !== undefined ? [] : [npc]; });
+    hearTown(ctx, law, env, registry, inside, owned, spaceId => { const door = doors(registry).into.get(spaceId); return spaceId === TOPSIDE_SPACE_ID || (door !== undefined && insideTown(law, door.from)); },
+      to => [...onDuty].sort((a, b) => far(registry, a, to) - far(registry, b, to)));
+  }
   watchRooms(ctx, services, law, env, registry, owned, about, taking, hands, inside);
   watchLand(ctx, law, env, registry, owned, inside);
   // The few places that know of somebody without a witness. Somebody of the house has to be awake in it: they come, and do what they always do.
@@ -352,6 +358,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
 
   stepGuards(ctx, services, law, env, registry, guards, about, player);
   for (const id of stepPursuits(ctx, services, law, env, registry, player)) owned.add(id);
+  for (const id of stepWoken(ctx, law, env)) owned.add(id);
   // Nobody is about: a guard who stands still costs nothing.
   return owned;
 }
@@ -444,13 +451,20 @@ export function peopleIn(ctx: Context, registry: ContentRegistry, spaceId: numbe
   return [...ctx.db.world_npc.by_chunk.filter(spaceId)].filter(npc => awake(known, npc));
 }
 /** Everybody awake around somebody: in the same room, or in the squares of the land beside them. */
-export function awakeNear(ctx: Context, registry: ContentRegistry, one: Position): readonly Npc[] {
-  if (one.spaceId !== TOPSIDE_SPACE_ID) return peopleIn(ctx, registry, one.spaceId);
-  const known = peopleOf(registry), near = new Map<bigint, Npc>();
-  for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const npc of ctx.db.world_npc.by_chunk.filter([TOPSIDE_SPACE_ID, one.chunkX + dx, one.chunkY + dy])) if (awake(known, npc)) near.set(npc.id, npc);
+export function awakeNear(ctx: Context, registry: ContentRegistry, one: At): readonly Npc[] {
+  const known = peopleOf(registry);
+  return around(ctx, one).filter(npc => awake(known, npc));
+}
+type At = Pick<Position, 'spaceId' | 'x' | 'y'>;
+function around(ctx: Context, one: At): readonly Npc[] {
+  if (one.spaceId !== TOPSIDE_SPACE_ID) return [...ctx.db.world_npc.by_chunk.filter(one.spaceId)];
+  const near = new Map<bigint, Npc>(), chunkX = chunkAt(one.x), chunkY = chunkAt(one.y);
+  for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const npc of ctx.db.world_npc.by_chunk.filter([TOPSIDE_SPACE_ID, chunkX + dx, chunkY + dy])) near.set(npc.id, npc);
   return [...near.values()];
 }
 const awake = (known: ReadonlySet<string>, npc: Npc): boolean => known.has(String(npc.id)) && npc.health > 0 && npc.wanderDirection !== 'sleep' && npc.rider === undefined;
+/** Everybody who sleeps in the same room, or in the squares of the land around. */
+export const sleepersNear = (ctx: Context, registry: ContentRegistry, one: At): readonly Npc[] => around(ctx, one).filter(npc => peopleOf(registry).has(String(npc.id)) && npc.health > 0 && npc.wanderDirection === 'sleep' && npc.rider === undefined);
 const people = new WeakMap<ContentRegistry, ReadonlySet<string>>();
 function peopleOf(registry: ContentRegistry): ReadonlySet<string> {
   let known = people.get(registry);
@@ -473,13 +487,13 @@ function finishTaking(ctx: Context, law: TownLawDefinition, env: TownTick, regis
   putUnderCoat(ctx, hand.identity, good.id, good.item);
   // Something heavy scrapes. Whoever hears it turns round, and may still see who it was.
   const reach = noiseReach('take', { ground: 'boards' }) * (good.size === 'heavy' ? 3 : good.size === 'large' ? 2 : 1);
-  hearNoise(ctx, law, registry, owned, one, reach, env.tick);
+  hearHand(ctx, law, registry, owned, one, reach, env);
 }
-/** Whoever hears a noise turns round, and wonders for a while. */
-export function hearNoise(ctx: Context, law: TownLawDefinition, registry: ContentRegistry, deaf: ReadonlySet<bigint>, one: Position, reach: number, tick: bigint): void {
+/** Whoever hears a hand at work turns round, and wonders for a while. */
+function hearHand(ctx: Context, law: TownLawDefinition, registry: ContentRegistry, deaf: ReadonlySet<bigint>, one: Position, reach: number, { tick, watch }: TownTick): void {
   for (const npc of peopleIn(ctx, registry, one.spaceId)) {
-    if (deaf.has(npc.id) || Math.hypot(npc.x - one.x, npc.y - one.y) > reach || ctx.db.npc_doubt.npcId.find(npc.id) !== null) continue;
-    ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(6), x: one.x, y: one.y });
+    if (deaf.has(npc.id) || ctx.db.npc_doubt.npcId.find(npc.id) !== null || !watch.hears(npc, { spaceId: one.spaceId, x: one.x, y: one.y, reach }, law.senses.people.hearingPermille)) continue;
+    ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(WONDER_SECONDS), x: one.x, y: one.y });
     if (!isChild(registry, npc)) say(ctx, law, npc, 'wonder', tick);
   }
 }
@@ -518,8 +532,11 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
       if (sought !== null && one === undefined) { ctx.db.town_sought.identity.delete(target); if (carriedBy(ctx, target).length > 0) keepName(ctx, target, soughtName(law, nameOf(ctx, target), now)); }
       Object.assign(state, { target: undefined, via: -1, path: [], goal: '', waitTick: 0n, misses: 0 });
     }
+    if (state.target !== undefined) forgetsNoise(ctx, npc.id);
     if (state.target !== undefined && sought !== null && one !== undefined) npc = follow(ctx, services, law, env, registry, member.plan, npc, state, sought, one, now);
-    else npc = waitsFor(npc, state, asked, player, tick) ?? patrol(env, law, registry, member.plan, npc, state, member.duty);
+    else npc = waitsFor(npc, state, asked, player, tick)
+      ?? attends(ctx, law, tick, npc, to => go(env, registry, member.plan, npc, state, standingOn(to), law.chase.walkPermille, to), () => state.misses >= 3, () => { Object.assign(state, { via: -1, path: [], goal: '', waitTick: 0n, misses: 0 }); })
+      ?? patrol(env, law, registry, member.plan, npc, state, member.duty);
     if (npc !== member.npc && (npc.x !== member.npc.x || npc.y !== member.npc.y || npc.spaceId !== member.npc.spaceId || npc.facing !== member.npc.facing || npc.moving !== member.npc.moving || npc.wanderDirection !== member.npc.wanderDirection)) {
       env.write({ ...npc, chunkX: chunkAt(npc.x), chunkY: chunkAt(npc.y), authorityTick: tick });
     }

@@ -319,6 +319,7 @@ export * from './content/world-rules-definition.js';
 export * from './content/land-rules-definition.js';
 export * from './land-rules.js';
 export * from './town-bell.js';
+export * from './town-noise.js';
 export * from './town-law.js';
 export * from './town-locks.js';
 export * from './content/town-law-definition.js';

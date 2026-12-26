@@ -212,7 +212,7 @@ describe('a noise that is no step', () => {
   /** A shot of a noise at a place, made by `maker`, for an animal that looks the other way. */
   const doubt = (x: number, y: number, kind: NoiseKind, { raining = false, blocked = [] as readonly number[], maker = 'a', spaceId = 0 } = {}) => {
     const world = field({ radiance: 0, raining, blocked }); world.add('a', 28, 28); const [a] = [...world.position.values()];
-    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind) } as never);
+    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind), madeTick: 0n } as never);
     const found = world.tick(100n, { facing: 'up' });
     return found?.mood === 'doubt' ? { x: found.towards!.x / TILE_SIZE_FIXED, y: found.towards!.y / TILE_SIZE_FIXED } : null;
   };

@@ -8,7 +8,7 @@ export const world_noise = table({ name: 'world_noise', indexes: [{ accessor: 'b
   /** In fixed units, as on a dry day. */ reach: t.u32(),
   madeTick: t.u64(),
 });
-export interface StandingNoise extends PlacedNoise { readonly maker: Context['sender'] }
+export interface StandingNoise extends PlacedNoise { readonly maker: Context['sender']; readonly madeTick: bigint }
 type Db = Pick<Context['db'], 'world_noise'>;
 
 /** Somebody makes a noise at a place. The same one again only lasts longer, so nobody can fill the list with one door. */
