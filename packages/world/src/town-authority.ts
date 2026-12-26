@@ -8,6 +8,7 @@ import {
 import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/living/towns';
 import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
+import { placeKey, type Place } from './inn-company.js';
 import { site, present } from './resident-route.js';
 import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import {
@@ -601,8 +602,22 @@ export function tickTownResidents(
       if (list) list.push(id);
       else neighbours.set(space, [id]);
     }
-    for (const { member, npc, held } of rows)
+    // Rebuild reservations alongside the existing neighbour index. A
+    // walker holds their goal until arrival, then their actual position.
+    const claims = new Map<string, bigint>();
+    const guests = new Map<bigint, Place>();
+    function claim(id: bigint, place: Place) {
+      claims.set(placeKey(place), id);
+      guests.set(id, place);
+      return place;
+    }
+    for (const { member, npc, held, plan, state } of rows) {
       if (npc && !held && !npc.moving) offerPeer(member.id, npc.spaceId, npc.wanderDirection);
+      if (!npc || !plan.inn || npc.spaceId !== plan.inn.spaceId || time < evening || time >= night) continue;
+      const key = state.goal || placeKey(npc);
+      const place = plan.inn.byGoal.get(key);
+      if (place && !claims.has(key)) claim(member.id, place);
+    }
 
     function socialHooks(plan: MovementPlan, state: State, actor: Parameters<typeof residentStep>[1]): ResidentHooks {
       if (hooks.companion || hooks.companions) return hooks;
@@ -611,12 +626,33 @@ export function tickTownResidents(
       const meetingSpace = plan.inn && time >= evening && time >= plan.end && time < night && state.person.levels.belonging < 550
         ? plan.inn.spaceId
         : plan.inn && onBreak(plan, time) && state.person.urgent.includes('belonging') ? 0 : undefined;
+      let meetingPlace: Place | undefined;
+      if (plan.inn && meetingSpace === plan.inn.spaceId && actor.spaceId === meetingSpace) {
+        const previous = guests.get(plan.id);
+        const free = (p: Place) => !claims.has(placeKey(p));
+        const seat = !previous?.seated && state.autonomy?.trip?.offer.activity !== 'visit'
+          ? plan.inn.places.find(free) : undefined;
+        meetingPlace = seat ?? previous ?? plan.inn.standing.find(free);
+        if (meetingPlace && meetingPlace !== previous) {
+          if (previous) claims.delete(placeKey(previous));
+          claim(plan.id, meetingPlace);
+        }
+      }
       const spaces = [meetingSpace ?? plan.post.spaceId];
       if (meetingSpace === undefined && plan.home && plan.home.position.spaceId !== plan.post.spaceId)
         spaces.push(plan.home.position.spaceId);
       const ids: bigint[] = [];
       for (const space of spaces) {
-        if (meetingSpace !== undefined && meetingSpace !== 0 && actor.spaceId !== meetingSpace) continue;
+        if (meetingSpace !== undefined && meetingSpace !== 0) {
+          if (meetingPlace && present(actor, meetingPlace)) {
+            for (const key of meetingPlace.near) {
+              const peer = claims.get(key);
+              if (peer !== undefined) ids.push(peer);
+              if (ids.length === MAX_SOCIAL_CANDIDATES) break;
+            }
+          }
+          continue;
+        }
         const local = neighbours.get(space);
         if (!local) continue;
         // A short break may start with only distant stalls in the sample.
@@ -630,6 +666,7 @@ export function tickTownResidents(
       return createBoundedSocialHooks({
         ...hooks,
         ...(meetingSpace !== undefined && { meetingSpace }),
+        ...(meetingPlace && { meetingPlace }),
         onSocialEncounter(event) {
           hooks.onSocialEncounter?.(event);
           const id = BigInt(event.counterpartId);
@@ -645,6 +682,7 @@ export function tickTownResidents(
           // Earlier actors may already have departed this tick.
           const npc = ctx.db.world_npc.id.find(id);
           if (!npc) return null;
+          if (meetingPlace && !meetingPlace.near.includes(placeKey(npc))) return null;
           if (npc.wanderDirection === 'working' && meetingSpace !== 0) return null;
           if (meetingSpace === 0 && plan.home) {
             // Keep a short break local. Do not set out a second time
@@ -783,6 +821,11 @@ export function tickTownResidents(
       );
       const next = coordinate(plan, state, npc, step, held);
       const cue = publicResidentCue(residentCue(state));
+      // The public pose is sitting. Keep the actual conversation in
+      // the private routine, with the same attendance and duration.
+      const place = stepHooks.meetingPlace;
+      if (place?.seated && !next.moving && present(next, place) &&
+          (next.wanderDirection === 'home' || next.wanderDirection === 'break')) cue.residentAction = 'rest';
       const json = JSON.stringify(state);
       store.save({ lastTick: authority, calendarTick: calendar, state: json }, !!old);
       saved.set(member.id, { json, state });

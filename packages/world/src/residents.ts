@@ -26,6 +26,7 @@ import {
 } from '@orchard/sim';
 import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
+import { taproom } from './inn-company.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
 import { harbourSide, villageHousing, villageHomes, rentedHomes, workHours } from '../../sim/src/living/harbour.js';
@@ -70,12 +71,9 @@ function buildRoster(registry: ContentRegistry) {
   // table approaches and both doors with the cached roster, never in a save.
   const room = housing.interiors.find(i => i.spaceId === registry.npcs.get('npc:willow_cook')?.home.spaceId && i.kind === 'inn');
   const doorsToInn = room && islandDoors(registry, room.spaceId);
-  const tables = room?.furniture.filter(f => f.kind.endsWith('_dining_table')) ?? [];
-  const inn = room && doorsToInn && tables.length ? {
-    ...doorsToInn, spaceId: room.spaceId,
-    places: tables.flatMap(table => [-3, -2, -1, 0, 1, 2, 3].flatMap(dx =>
-      [-2, 2].map(dy => site(room.spaceId, table.tileX + dx, table.tileY + dy)))),
-  } : undefined;
+  const seating = room && taproom(registry, room.spaceId);
+  const inn = room && doorsToInn && seating?.places.length
+    ? { ...doorsToInn, spaceId: room.spaceId, ...seating } : undefined;
   return [...villageHomes.map(([id]) => id as string), ...housing.others.map((h) => h.actor.id)].flatMap((definition) => {
     const actor = registry.npcs.get(definition);
     // A child only sleeps here: no wages, no meals to pay for, no errands. Their day is in `children.ts` of the sim.
@@ -434,6 +432,7 @@ export function residentStep(
         ? 'duty'
         : 'home';
   const company = mode === 'home' && inn && hooks.meetingSpace === inn.spaceId && !p.urgent.includes('energy');
+  const place = company ? hooks.meetingPlace : undefined;
   const disabled = paused || invalid || !home || !plan.sites;
   const trip = a.trip;
   const activity = trip?.offer.activity;
@@ -444,7 +443,8 @@ export function residentStep(
     (!partner ||
       String(partner.id) !== trip.counterpart ||
       partner.spaceId !== trip.destination.spaceId ||
-      Math.abs(partner.x - trip.destination.x) + Math.abs(partner.y - trip.destination.y) !== tile);
+      (place ? !present(place, trip.destination) :
+        Math.abs(partner.x - trip.destination.x) + Math.abs(partner.y - trip.destination.y) !== tile));
   const mapHere = trip && present(npc, trip.destination) ? collision(npc.spaceId) : null;
   // An old route can outlive a furniture edit or reassignment. Verify its anchor
   // against the current catalog before the final tick can debit any inventory.
@@ -579,14 +579,9 @@ export function residentStep(
       else delete a.trip;
     }
     goal = a.trip?.destination ?? home.position;
-    if (!a.trip && company && inn) {
-      const map = collision(inn.spaceId);
-      const start = Number(npc.id % BigInt(inn.places.length));
-      if (map) for (let i = 0; i < inn.places.length; i++) {
-        const place = inn.places[(start + i) % inn.places.length]!;
-        if (!positionCollides(place, map)) { goal = place; break; }
-      }
-    }
+    // Only claim a place on entering the room. Guests talk across the
+    // table from their own place instead of all walking to the same tile.
+    if (!a.trip && company && inn) goal = place ?? inn.places[0]!;
     const serving =
       a.trip?.offer.activity === 'service' && onShift(plan, time) && present(npc, goal) && !npc.moving;
     coverage(serving);
@@ -594,6 +589,15 @@ export function residentStep(
       state.path = [];
       state.goal = '';
       delete state.trail;
+      if (place && present(npc, place) && (!a.trip || a.trip.offer.activity === 'visit')) {
+        if (a.trip && !npc.moving) p.current ??= { offer: a.trip.offer, endTick: p.tick + a.trip.offer.durationTicks };
+        const other = a.trip ? partner ?? hooks.companion?.(npc.id) : hooks.companion?.(npc.id);
+        const facing = !other || place.seated ? place.facing
+          : Math.abs(other.x - npc.x) >= Math.abs(other.y - npc.y)
+            ? other.x > npc.x ? 'right' : 'left'
+            : other.y > npc.y ? 'down' : 'up';
+        return { ...stop(a.trip ? 'break' : 'home'), facing };
+      }
       if (!a.trip) return stop(mode === 'duty' || night ? 'blocked' : 'home');
       const { offer } = a.trip;
       if (npc.moving || (offer.activity === 'service' && !serving)) return stop('waiting');
@@ -678,7 +682,11 @@ export function residentStep(
       ? delveWaypoint(state, npc, target, !!ferry)
       : target;
   if (!state.path.length) {
-    if (canPlan()) state.path = route(map, npc, leg);
+    if (canPlan()) {
+      const via = place?.via && same(place, leg) ? place.via : undefined;
+      state.path = route(map, npc, via ?? leg);
+      if (via && (state.path.length || same(npc, via))) state.path.push({ x: leg.x, y: leg.y });
+    }
     else {
       // Clear an arrival tile while waiting for the shared planner. Continue
       // one tile away from the reverse threshold only on a clear aisle.

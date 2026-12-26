@@ -111,6 +111,8 @@ export interface ResidentHooks {
   staffing?: (event: { npcId: bigint; role: string; tick: number; attending: boolean; post: Site }) => void;
   /** Public place open to this off-duty visitor. */
   meetingSpace?: number;
+  /** A reserved approach to a seat or a standing place in the public room. */
+  meetingPlace?: import('./inn-company.js').Place;
   /** A stationary, available conversation partner. Rechecked throughout the visit. */
   companion?: (npcId: bigint) => SocialPeer | undefined;
   /** Optional bounded local candidate set (at most 4 evaluated, no global scans). */
@@ -647,7 +649,10 @@ export function chooseTrip(
   const chosenPeer = selectSocialPartner(p, a, profile, peers, hooks, collision);
   const partner = chosenPeer?.partner;
   const partnerEval = chosenPeer?.evaluation;
-  const visit = chosenPeer?.points ?? [];
+  const place = hooks.meetingPlace;
+  const visit = chosenPeer && place
+    ? [{ x: place.x, y: place.y, spaceId: place.spaceId }]
+    : chosenPeer?.points ?? [];
   const destinations: Partial<Record<Activity, Site[]>> = {
     ...sites,
     service: [post],
