@@ -55,10 +55,19 @@ export const LAND_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     if (held.northernPeople || held.northernCache) throw new Error(`Northern data on the island: ${JSON.stringify(held)}`);
     if (north || !sizes.length || sizes.includes(-1) || player.at()?.spaceId !== 0) throw new Error(`Incomplete island load or northern requests: ${north}`);
     console.log('WILLOW', JSON.stringify({ ...held, elapsed, files: sizes.length, bytes: sizes.reduce((sum, size) => sum + size, 0), north }));
-    if (process.env['LAND_LOAD_ONLY'] === '1') return;
-    console.log('TICK_START', Date.now());
-    await stage.sleep(150_000);
-    console.log('TICK_END', Date.now());
+    if (process.env['LAND_LOAD_ONLY'] !== '1') {
+      console.log('TICK_START', Date.now());
+      await stage.sleep(150_000);
+      console.log('TICK_END', Date.now());
+    }
+    // Offline characters still occupy their tile. Leave the same arrival
+    // point free for a second fresh browser in this disposable world.
+    for (const dx of [2, -2, 3, -3, 4, -4]) {
+      const refusal = await stage.owner.teleport(player.identity, 170 + dx, 393);
+      if (refusal === null) return;
+      if (refusal !== 'admin_position_blocked') throw new Error(refusal);
+    }
+    throw new Error('No free tile beside the Willowharbour arrival');
   },
   /** Hands in the chunks of the land and publishes them; its painted pictures go where the client looks for them. */
   async 'land-publish'(stage) {
