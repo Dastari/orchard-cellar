@@ -150,6 +150,11 @@ describe('the Sell window when shops get full', () => {
     // A drawing says what it teaches.
     expect(goodsNote(registry, 'drawing_uncommon', 'recipe:travellers_pack')).toBe(`Teaches: ${registry.items.get('item:travellers_pack')!.displayName}`);
   });
+  it('says what a potion does: at once, little by little, or for a while', () => {
+    expect(goodsNote(registry, 'health_potion_standard')).toBe('30 health at once\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'mending_potion_minor')).toBe('12 health over a minute\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'long_cooling_potion_greater')).toBe('+35% heat resistance\nLasts 6 minutes\nOne potion every 20 seconds');
+  });
 
   // Pictures for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/shop-fullness.test.ts
   it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws the window', async () => {

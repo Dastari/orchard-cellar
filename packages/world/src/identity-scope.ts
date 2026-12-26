@@ -90,6 +90,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   town_hand: { identity: 'character' },
   town_name: { identity: 'character' },
   town_sought: { identity: 'character' },
+  known_crime: { identity: 'character' },
+  town_deed: { identity: 'character' },
   town_guard: { target: 'character' },
   town_lock: { identity: 'character' },
   lock_crack: { identity: 'character' },
@@ -125,6 +127,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_industry: { identity: 'character' },
   workshop_stroke: { account: 'account' },
   hot_work: { identity: 'character' },
+  alchemy_lore: { updatedBy: 'account' },
+  player_alchemy: { identity: 'character' },
   // Ends when the character leaves the world, so none is left when it is deleted.
   bench_work: { identity: 'character' },
   animal_friend: { identity: 'character' },

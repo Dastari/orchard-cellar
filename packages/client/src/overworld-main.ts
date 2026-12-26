@@ -77,7 +77,7 @@ import { isVine, vineOnSlope } from '@orchard/sim/vines';
 import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
-import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, TRY_FAILURES, type FailureWording } from './failure-wording.js';
+import { ALCHEMY_FAILURES, ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, TRY_FAILURES, type FailureWording } from './failure-wording.js';
 import { childAsleep, ITEM_PICKUP_REACH_FIXED, keeperAsleep, NIGHT_PRICE_GRACE_SECONDS, nightDearerPermille, ROGUE_DOOR_REACH_FIXED } from '@orchard/sim';
 import { comesToDoor, counterCalls, knockAt, NIGHT_FAILURES, nightDoorNote, type NightView } from './night-shops.js';
 import { SignInAgain } from './sign-in-card.js';
@@ -1756,6 +1756,14 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     lay: () => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.layHide(bench.id), null, undefined, BENCH_FAILURES); },
     take: (place) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.takeHide(bench.id, place), null, undefined, BENCH_FAILURES); },
   },
+  alchemy: {
+    begin: (batch) => showResult(network.beginAlchemy(batch), null, undefined, ALCHEMY_FAILURES),
+    // A press that came a moment too early is nobody's mistake: the next one does it.
+    hand: (act, at) => showResult(network.handAlchemy(act, at).catch((error: unknown) => { if (!String(error).includes('hands_are_busy')) throw error; }), null, undefined, ALCHEMY_FAILURES),
+    fill: () => showResult(network.fillAlchemyVials(), null, undefined, ALCHEMY_FAILURES),
+    take: () => showResult(network.takeAlchemy(), null, undefined, ALCHEMY_FAILURES),
+    putAway: () => showResult(network.putAwayAlchemy(), null, undefined, ALCHEMY_FAILURES),
+  },
   forging: {
     start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
     pump: () => { playForgeSound('tool_swing', 0); showResult(network.pumpForge(), null, undefined, BENCH_FAILURES); },
@@ -1992,9 +2000,9 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   openWork: () => { const speaker = speakerId(latestSnapshot); void network.closeNpcDialogue().catch(() => undefined); openWorkBoard(speaker); },
   payUnionDues: (periods) => showReportedResult(network.payUnionDues(periods), 'Your union dues are paid'),
   leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the union'),
-  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), null); },
+  chooseDialogueOption: (choiceId) => { if (!townLaw.answer(choiceId) && !answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), null); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
-  closeDialogue: () => { if (!closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
+  closeDialogue: () => { if (!townLaw.dismiss() && !closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
@@ -8333,7 +8341,8 @@ function renderFrame(alpha = 1): void {
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || dyeVats.modal || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
-      near: hotWorkStations(snapshot), hotWork: network.hotWork, benchWork: network.benchWork,
+      near: hotWorkStations(snapshot), hotWork: network.hotWork, benchWork: network.benchWork, alchemyJson: network.alchemyJson,
+      level: (track) => skillLevelForExperience(skillTracks.find((row) => row.track === track)?.experience ?? 0n, runtimeProgression(snapshot.content.registry)),
       grimoire: network.ownGrimoire() ?? null,
       bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),
@@ -8474,7 +8483,7 @@ function renderFrame(alpha = 1): void {
     recipientName: snapshot.profiles.get(tradeSession.recipient.toHexString())?.displayName ?? 'Player',
   });
   const npcWasActive = npcInteractionUi.active;
-  const sceneQuestion = snapshot.activeDialogue === null ? sceneStage.question() : null;
+  const sceneQuestion = townLaw.talk ?? (snapshot.activeDialogue === null ? sceneStage.question() : null);
   const dialogue = sceneQuestion === null ? snapshot.activeDialogue : { npcId: sceneQuestion.npcId, dialogueId: 'own', nodeId: sceneQuestion.talk.nodeId, socialGreeting: '' };
   if (dialogue === null) greetings.close();
   npcInteractionUi.update(dialogue === null || !network.gameplayReady ? null : {
@@ -11016,6 +11025,8 @@ Object.assign(window, {
       casts: [...network.travelCasts()].map(cast => ({ owner: cast.owner.toHexString(), kind: cast.kind, start: Number(cast.start), ends: Number(cast.ends), ready: cast.ready })),
       passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })),
       doors: [...network.travelPortals()].map(row => ({ entrance: row.entrance, stone: row.stone, guests: row.guests, opened: Number(row.opened), closes: Number(row.closes) })) }),
+    /** The player's own bench and notes, as the server sent them. */
+    alchemyStatus: () => network.alchemyJson,
     townStatus: () => ({ law: network.ownTownLaw() ?? null, lock: network.ownTownLock() ?? null, area: network.ownPrivateAreas() ?? null }),
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),
     setWorldZoom: (zoom: number) => {

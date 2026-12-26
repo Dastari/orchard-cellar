@@ -39,6 +39,9 @@ import { creditCrafted, makePieces, type TradeDependencies } from './trade-craft
 import {
   BENCH_TIMER, bench_work, benchTimerFires, layInVat, piecesOf, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
 } from './bench-work.js';
+import {
+  alchemy_lore, beginAtBench, fillVials, handAtBench, knowsMixtures, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, teachMixtures, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
+} from './alchemy.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
@@ -101,6 +104,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
+import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
@@ -489,6 +493,9 @@ import {
   runtimeCreatureRespawnTicks,
   DELVE_COURSE_SHARE,
   effectsReplacedBy,
+  isTaughtMixture,
+  potionRefusal,
+  restoredVitals,
   modifiersForEffects,
   findHorseDismountPosition,
   findHorseJumpLanding,
@@ -4147,6 +4154,7 @@ const spacetimedb = schema({
   workshop_stroke,
   hot_work,
   bench_work,
+  alchemy_lore, player_alchemy,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -4174,7 +4182,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold, lock_crack, quiet_work, quiet_rest, quiet_dart, quiet_source,
-  trespass, area_welcome, area_pursuit, night_guest,
+  trespass, area_welcome, area_pursuit, night_guest, known_crime, town_deed,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -6809,6 +6817,7 @@ const questServices: QuestServices = {
     ctx.db.player_known_recipe.insert({ id, identity, recipeId, learnedAtTick, sourceKind: 'quest' });
     recordPlayerStatistic(ctx, identity, 'recipes_learned', 1n, learnedAtTick);
   },
+  learnMixture: (ctx, identity, mixture) => { teachMixtures(ctx, identity, [mixture]); },
   think: (ctx, identity, { body, tone, durationTicks }, issuedTick) => {
     const thought = { identity, body, tone, issuedTick, expiresTick: issuedTick + BigInt(durationTicks) };
     if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
@@ -7103,6 +7112,14 @@ function applyOrRefreshPlayerEffect(
     (kind) => runtimeEffectDefinition(registry, kind))) ctx.db.player_effect.id.delete(ended.id);
   if (existing === null) ctx.db.player_effect.insert({ ...refreshed, identity });
   else ctx.db.player_effect.id.update({ ...existing, ...refreshed });
+}
+
+/** A potion stays in the bag as long as it would do nothing, and in the Delve, where everybody has what the cards give. */
+function requirePotionWanted(ctx: WorldReducerContext, effectKind: string): void {
+  if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('potion_not_here');
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx), row = previewPlayerStats(ctx, ctx.sender, tick);
+  const refusal = potionRefusal(effectKind, [...ctx.db.player_effect.by_identity.filter(ctx.sender)], tick, (kind) => runtimeEffectDefinition(registry, kind), row, resolvedStatsForRow(ctx, row, ctx.sender, tick));
+  if (refusal !== null) throw new SenderError(refusal);
 }
 
 function isVitalsToolKind(ctx: WorldReducerContext, value: string): boolean {
@@ -9731,6 +9748,13 @@ export const ownHotWork = spacetimedb.view(
   { name: 'own_hot_work', public: true },
   t.array(hot_work.rowType),
   (ctx) => { const row = ctx.db.hot_work.identity.find(ctx.sender); return row === null ? [] : [row]; },
+);
+
+/** The sender's work at the alchemy bench, and what their notebook knows of the lore. The lore itself goes to nobody. */
+export const ownAlchemy = spacetimedb.view(
+  { name: 'own_alchemy', public: true },
+  t.array(ownAlchemyRow),
+  (ctx) => ownAlchemyRows(ctx.db, ctx.sender),
 );
 
 /** What the sender makes at a bench now. */
@@ -14019,11 +14043,12 @@ function worldBehaviourEffectWriter(
       const definition = effectKind === null
         ? null : runtimeEffectDefinition(contentRegistry(ctx), effectKind);
       const stacks = effect.applyEffect.stacks ?? 1;
-      if (definition === null || !Number.isSafeInteger(stacks)
+      if (effectKind === null || definition === null || !Number.isSafeInteger(stacks)
         || stacks < 1 || stacks > definition.maxStacks
         || ctx.db.world_clock.id.find(0) === null) {
         throw new SenderError('behaviour_effect_invalid');
       }
+      if (definition.potion !== undefined) requirePotionWanted(ctx, effectKind);
       return;
     }
     if (kind === 'statistic') {
@@ -14063,7 +14088,9 @@ function worldBehaviourEffectWriter(
         throw new SenderError('not_recipe_book');
       }
       const registry = contentRegistry(ctx);
+      if (effect.learnRecipes.every(isTaughtMixture) && knowsMixtures(ctx.db, ctx.sender, effect.learnRecipes)) throw new SenderError('mixture_known');
       for (const id of effect.learnRecipes) {
+        if (isTaughtMixture(id)) continue;
         const definition = registry.definitions.get(id);
         if (definition === undefined || definition.retired === true
           || (definition.kind !== 'recipe' && definition.kind !== 'process')) {
@@ -14669,6 +14696,10 @@ function worldBehaviourEffectWriter(
       applyOrRefreshPlayerEffect(
         ctx, ctx.sender, effectKind, authorityTick, applied.stacks ?? 1,
       );
+      if (definition.potion?.restores !== undefined) {
+        const row = ensurePlayerStats(ctx, ctx.sender, authorityTick);
+        ctx.db.player_stats.identity.update(restoredVitals(row, definition.potion.restores, resolvedStatsForRow(ctx, row, ctx.sender, authorityTick)));
+      }
     },
     statistic: (authored) => {
       const payload = typeof authored === 'string'
@@ -14690,7 +14721,8 @@ function worldBehaviourEffectWriter(
       const selected = selectedRow();
       const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
       const identityHex = ctx.sender.toHexString();
-      const recipeIds = definitionIds.map((id) => id.slice(id.indexOf(':') + 1));
+      const mixtures = definitionIds.filter(isTaughtMixture), learntMixtures = mixtures.length === 0 ? 0 : teachMixtures(ctx, ctx.sender, mixtures);
+      const recipeIds = definitionIds.filter((id) => !isTaughtMixture(id)).map((id) => id.slice(id.indexOf(':') + 1));
       const newRecipeIds = [...new Set(recipeIds)].filter((recipeId) => (
         ctx.db.player_known_recipe.id.find(`${identityHex}:${recipeId}`) === null
       ));
@@ -14705,7 +14737,7 @@ function worldBehaviourEffectWriter(
         ctx, ctx.sender, 'recipe_books_read', 1n, authorityTick, selected.itemKind,
       );
       recordPlayerStatistic(
-        ctx, ctx.sender, 'recipes_learned', BigInt(newRecipeIds.length), authorityTick,
+        ctx, ctx.sender, 'recipes_learned', BigInt(newRecipeIds.length + learntMixtures), authorityTick,
       );
     },
     learnDrawing: () => {
@@ -22424,13 +22456,13 @@ function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry
 }
 
 /** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
-function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number): void {
+function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number, track?: SkillTrack): void {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, { itemKind } = recipe.output;
   recordPlayerStatistic(ctx, ctx.sender, 'crafting_actions', BigInt(pieces), authorityTick);
   recordPlayerStatistic(ctx, ctx.sender, 'items_crafted', BigInt(quantity), authorityTick, itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(quantity), authorityTick, itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'largest_craft_batch', BigInt(quantity), authorityTick, itemKind);
-  creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
+  creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces, track);
 }
 
 /** The same for one press of a hand, which may also show how a similar thing is made. What a bench does by itself and the
@@ -22553,6 +22585,26 @@ export const pumpForge = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => 
 export const strikeForging = spacetimedb.reducer({ blow: t.string() }, (ctx, { blow }) => hotWorkReducer(ctx, () => strikeHotWork(hotWork, ctx, blow)));
 export const quenchForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => quenchHotWork(hotWork, ctx)));
 export const putDownForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putDownHotWork(ctx)));
+
+/** The alchemy bench (wiki: Roadmap/Chemistry). */
+const alchemy: AlchemyDependencies = {
+  now: hotWork.now, registry: (ctx) => contentRegistry(ctx), carried: goodsForBench,
+  benchNear: (ctx) => craftingStationNear(ctx, contentRegistry(ctx), 'alchemy', HOT_WORK_REACH),
+  level: (ctx, track) => questServices.trackLevel(ctx, ctx.sender, track),
+  credit: (ctx, recipe, quantity, track) => { recordCrafted(ctx, recipe, 1, quantity, track); refreshSenderQuestsFromInventory(ctx); },
+};
+export const beginAlchemy = spacetimedb.reducer(
+  { first: t.string(), firstWay: t.string(), second: t.string(), secondWay: t.string(), base: t.string(), size: t.u8(), again: t.bool() },
+  (ctx, begin) => hotWorkReducer(ctx, () => beginAtBench(alchemy, ctx, begin)),
+);
+export const handAlchemy = spacetimedb.reducer({ act: t.string(), at: t.u8() }, (ctx, { act, at }) => hotWorkReducer(ctx, () => handAtBench(alchemy, ctx, act, at)));
+export const fillAlchemyVials = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => fillVials(alchemy, ctx)));
+export const takeAlchemy = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => takeRepeated(alchemy, ctx)));
+export const putAwayAlchemy = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putAway(alchemy, ctx)));
+export const upsertAlchemyLore = spacetimedb.reducer({ loreJson: t.string() }, (ctx, { loreJson }) => {
+  requireStudioScope(ctx, 'world_rules');
+  putAlchemyLore(ctx, contentRegistry(ctx), accountOf(ctx.sender), loreJson);
+});
 
 /** Takes a piece, or as many as fit, from the goods on the nine places. */
 function craftFromGrid(ctx: WorldReducerContext, registry: ContentRegistry, recipeId: string, craftAll: boolean): void {
@@ -33349,6 +33401,8 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
+/** So long after the last blow a guard waits before they lead somebody away. */
+const LED_AFTER_FIGHT_SECONDS = 5;
 const lureServices: LureServices = {
   registry: contentRegistry,
   requireReady: ropeServices.requireReady,
@@ -33373,6 +33427,11 @@ const townServices: TownServices = {
     requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     if (protectedInScene(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)) throw new SenderError('player_unavailable');
+  },
+  mayBeLed: (ctx, identity) => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (mountedNpcFor(ctx, identity) !== null || triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick) || !isResting(ctx, identity, tick, LED_AFTER_FIGHT_SECONDS)) return false;
+    try { requireCombatActionReady(ctx, identity, tick); return true; } catch { return false; }
   },
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,

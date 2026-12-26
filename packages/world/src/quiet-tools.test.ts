@@ -16,7 +16,7 @@ function camp() {
   const db = {
     quiet_dart: memoryTable('id', { by_space: row => row['spaceId'] }), quiet_source: memoryTable('id'),
     player_position: memoryTable('identity'), world_clock: memoryTable('id'), world_npc: memoryTable('id'), spell_state: memoryTable('id', { by_space: row => row['spaceId'] }), npc_doubt: memoryTable('npcId'), enemy_alarm: memoryTable('npcId'),
-    outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), quiet_rest: memoryTable('identity'), town_guard: memoryTable('npcId'),
+    outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), quiet_rest: memoryTable('identity'), town_guard: memoryTable('npcId'), town_deed: memoryTable('id'),
   };
   const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me }, bag: string[] = [], hurt: number[] = [], launched: { item: string; ticks: number }[] = [], fallen: bigint[] = [];
   let tick = 100n, hand = 'cosh', sees = false;
@@ -59,6 +59,21 @@ describe('the cosh', () => {
     expect(it.asleep(3n)).toBe(false); expect(it.db.enemy_alarm.id.find(3n)).not.toBeNull();
   });
   it('ends with the first blow', () => { const it = camp(); it.use(); rouse(it.db as never, 1n); expect(it.asleep()).toBe(false); });
+  it.each(['cosh', 'sleeping_cloth', 'blowpipe'])('asks for witnesses once when a %s actually puts a guard to sleep', tool => {
+    const it = camp(), dart = tool === 'blowpipe';
+    it.hold(tool); it.bag.push(dart ? 'dart_sleep' : tool);
+    it.move({ x: 30 * T, y: (dart ? 16 : 9) * T, low: !dart });
+    it.use(GUARD, dart ? 'dart_sleep' : '');
+    if (tool !== 'cosh') expect(it.db.town_deed.all()).toEqual([]);
+    it.step(40);
+    expect(it.asleep(GUARD)).toBe(true);
+    expect(it.db.town_deed.all()).toMatchObject([{ identity: it.player()['identity'], kind: 'struck_guard', except: GUARD }]);
+  });
+  it('does not ask for witnesses to a blow on a road enemy', () => {
+    const it = camp(); it.use(); it.step(40);
+    expect(it.asleep()).toBe(true);
+    expect(it.db.town_deed.all()).toEqual([]);
+  });
   it('works on a guard once in half an hour', () => {
     const it = camp(); it.move({ x: 30 * T }); it.use(GUARD); expect(it.asleep(GUARD)).toBe(true);
     it.step(1_201); expect(it.asleep(GUARD)).toBe(false); expect(() => it.use(GUARD)).toThrow('quiet_no_use');

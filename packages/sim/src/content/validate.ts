@@ -33,6 +33,7 @@ import { weaponKindIssues } from './weapon-kind-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
+import { isTaughtMixture } from '../alchemy.js';
 import { roomPlanProblems } from '../room-plan.js';
 import { privateAreaIssues } from './private-area-definition.js';
 import { townLawIssues } from './town-law-definition.js';
@@ -2375,6 +2376,7 @@ export function validateContentDefinitions(
           errors.push(...validateAuthoredEffectReferences(definition, effect, effectPath, byId));
           if ('learnRecipes' in effect) {
             effect.learnRecipes.forEach((reference, referenceIndex) => {
+              if (isTaughtMixture(reference)) return;
               const expected = reference.startsWith('recipe:') ? 'recipe' : 'process';
               const target = byId.get(reference);
               const referencePath = `${effectPath}.learnRecipes[${referenceIndex}]`;

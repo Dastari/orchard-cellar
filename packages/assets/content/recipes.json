@@ -21,6 +21,39 @@
     ]
   },
   {
+    "id": "recipe:alchemy_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
+    "output": {
+      "item": "item:alchemy_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank",
+        "count": 10
+      },
+      {
+        "item": "item:iron_plate",
+        "count": 2
+      },
+      {
+        "item": "item:glass_tube",
+        "count": 4
+      },
+      {
+        "item": "item:ore_mortar",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:amethyst_dust",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2923,6 +2956,22 @@
       {
         "item": "item:fiber",
         "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:compost_from_dregs",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:compost",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:alchemy_dregs",
+        "count": 4
       }
     ]
   },

@@ -59,6 +59,7 @@ export type QuestEffectContent =
   | { readonly kind: 'setGuildRank'; readonly guild: `guild:${string}`; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spell: `spell:${string}` }
   | { readonly kind: 'learnRecipe'; readonly recipe: `recipe:${string}` }
+  /** A mixture of the Alchemy Bench. */ | { readonly kind: 'learnMixture'; readonly mixture: string }
   | { readonly kind: 'say'; readonly body: string; readonly tone: string; readonly durationTicks: number };
 
 /** A pool, a vein or a bush only this player sees. It holds as much as the goal still needs. */
@@ -334,6 +335,7 @@ function readEffect(source: Reader): QuestEffectContent {
     case 'setGuildRank': return { kind, guild: source.id('guild', 'guild'), rank: source.text('rank') };
     case 'learnSpell': return { kind, spell: source.id('spell', 'spell') };
     case 'learnRecipe': return { kind, recipe: source.id('recipe', 'recipe') };
+    case 'learnMixture': return { kind, mixture: source.slug('mixture') };
     case 'say': return { kind, body: source.text('body'), tone: source.text('tone'), durationTicks: source.integer('durationTicks', 1) };
     default: return fail(source.at('kind'), `unknown quest effect ${kind}`);
   }

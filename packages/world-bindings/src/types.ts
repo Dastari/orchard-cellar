@@ -155,6 +155,14 @@ export const AdminWorldValidationReport = __t.object("AdminWorldValidationReport
 });
 export type AdminWorldValidationReport = __Infer<typeof AdminWorldValidationReport>;
 
+export const AlchemyLore = __t.object("AlchemyLore", {
+  id: __t.u8(),
+  loreJson: __t.string(),
+  updatedBy: __t.identity(),
+  updatedAt: __t.timestamp(),
+});
+export type AlchemyLore = __Infer<typeof AlchemyLore>;
+
 export const AnimalFriend = __t.object("AnimalFriend", {
   npcId: __t.u64(),
   identity: __t.identity(),
@@ -1088,6 +1096,20 @@ export const InventorySlot = __t.object("InventorySlot", {
 });
 export type InventorySlot = __Infer<typeof InventorySlot>;
 
+export const KnownCrime = __t.object("KnownCrime", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  place: __t.string(),
+  kind: __t.string(),
+  what: __t.string(),
+  owedBronze: __t.u32(),
+  seenBy: __t.u64(),
+  untilMicros: __t.u64(),
+  waived: __t.bool(),
+  when: __t.u64(),
+});
+export type KnownCrime = __Infer<typeof KnownCrime>;
+
 export const LegacyFarmRetirementControl = __t.object("LegacyFarmRetirementControl", {
   id: __t.u8(),
   phase: __t.string(),
@@ -1495,6 +1517,15 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
+
+export const OwnAlchemy = __t.object("OwnAlchemy", {});
+export type OwnAlchemy = __Infer<typeof OwnAlchemy>;
+
+export const OwnAlchemyRecord = __t.object("OwnAlchemyRecord", {
+  identity: __t.identity(),
+  alchemyJson: __t.string(),
+});
+export type OwnAlchemyRecord = __Infer<typeof OwnAlchemyRecord>;
 
 export const OwnAnimalFriends = __t.object("OwnAnimalFriends", {});
 export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
@@ -2063,6 +2094,13 @@ export const PlantCare = __t.object("PlantCare", {
   prunedYear: __t.u32(),
 });
 export type PlantCare = __Infer<typeof PlantCare>;
+
+export const PlayerAlchemy = __t.object("PlayerAlchemy", {
+  identity: __t.identity(),
+  deskJson: __t.string(),
+  notesJson: __t.string(),
+});
+export type PlayerAlchemy = __Infer<typeof PlayerAlchemy>;
 
 export const PlayerAppearance = __t.object("PlayerAppearance", {
   identity: __t.identity(),
@@ -3310,6 +3348,16 @@ export const ThrownLure = __t.object("ThrownLure", {
 });
 export type ThrownLure = __Infer<typeof ThrownLure>;
 
+export const TownDeed = __t.object("TownDeed", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  kind: __t.string(),
+  what: __t.string(),
+  except: __t.u64(),
+  sinceTick: __t.u64(),
+});
+export type TownDeed = __Infer<typeof TownDeed>;
+
 export const TownGuard = __t.object("TownGuard", {
   npcId: __t.u64(),
   leg: __t.u16(),
@@ -3331,6 +3379,7 @@ export const TownHand = __t.object("TownHand", {
   dueTick: __t.u64(),
   x: __t.i32(),
   y: __t.i32(),
+  seenBy: __t.u64(),
 });
 export type TownHand = __Infer<typeof TownHand>;
 
@@ -3346,16 +3395,18 @@ export const TownLawView = __t.object("TownLawView", {
   soughtDueTick: __t.u64(),
   guard: __t.u64(),
   warnedUntil: __t.u64(),
-  settledUntil: __t.u64(),
-  soughtUntil: __t.u64(),
   dearerUntil: __t.u64(),
-  keeper: __t.string(),
   day: __t.u32(),
   clearedToday: __t.u16(),
   soldTo: __t.array(__t.string()),
   soldDays: __t.array(__t.u32()),
   soldBronze: __t.array(__t.u32()),
   trust: __t.u8(),
+  knownKinds: __t.array(__t.string()),
+  knownWhat: __t.array(__t.string()),
+  knownOwed: __t.array(__t.u32()),
+  knownUntil: __t.array(__t.u64()),
+  knownWhen: __t.array(__t.u64()),
 });
 export type TownLawView = __Infer<typeof TownLawView>;
 

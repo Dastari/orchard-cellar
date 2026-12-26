@@ -659,7 +659,7 @@ export function parseDataGraphEffect(value: unknown, path = '$'): Effect {
     case 'learnRecipes': {
       const recipes = array(source.learnRecipes, `${path}.learnRecipes`).map((entry, index) => {
         const id = stringValue(entry, `${path}.learnRecipes[${index}]`);
-        if (!/^(?:recipe|process):[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) {
+        if (!/^(?:recipe|process|mixture):[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) {
           fail(`${path}.learnRecipes[${index}]`, `invalid recipe or process definition id ${id}`);
         }
         return id;
