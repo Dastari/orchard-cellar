@@ -41,6 +41,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
       } }])) };
   };
   const db = {
+    chance_key: table('id'),
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
     town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'),
@@ -48,7 +49,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, night = false, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
   const start = 1_790_000_000_000_000n, bag: string[] = [], found: string[] = [], blows: number[] = [], struckFrom: bigint[] = []; let health = 1_000;
-  const ctx = { db, sender: me, databaseIdentity: 'the world', random: () => .37, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
+  const ctx = { db, sender: me, databaseIdentity: 'the world', get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
     equippedKind: 'none', equippedLit: false, ...db.player_position.held.get('me'), ...more }); };
   stand({});

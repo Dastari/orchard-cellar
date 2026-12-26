@@ -1,3 +1,4 @@
+import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
 import { carriedBy, forgetOldDays, handsBefore, hearNoise, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
@@ -42,7 +43,7 @@ export function beginLock(ctx: Context, services: TownServices, id: string): voi
   }
   if (!services.has(ctx, TENSION_IRON) || pickFor(law, lock.lock, position.equippedKind, kind => services.has(ctx, kind)) === null) throw new SenderError('town_no_picks');
   if (position.moving) throw new SenderError('town_stand_still');
-  keep(ctx, { identity: ctx.sender, lock: lock.id, pin: 0, slips: before?.slips ?? 0, tries: 0, seed: Math.floor(ctx.random() * 0x1_0000_0000) >>> 0, sinceTick: tick, oiled: before?.oiled ?? '', oiledTick: before?.oiledTick ?? 0n });
+  keep(ctx, { identity: ctx.sender, lock: lock.id, pin: 0, slips: before?.slips ?? 0, tries: 0, seed: chanceNumber(ctx.db, ['lock', ctx.sender.toHexString(), lock.id, tick]), sinceTick: tick, oiled: before?.oiled ?? '', oiledTick: before?.oiledTick ?? 0n });
   keepHand(ctx, { identity: ctx.sender, good: lock.id, stage: 'picking', sinceTick: tick, dueTick: tick + second(PATIENCE_SECONDS), x: position.x, y: position.y });
 }
 function atLock(ctx: Context, services: TownServices) {

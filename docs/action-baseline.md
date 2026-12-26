@@ -1239,7 +1239,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:pear_seed | callback | place | economy.sell=1; maxStack=99; schemaVersion=1 |
 | item:pear_wine | data graph | secondary | economy.sell=5500; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:pearl_string | inert: valuable | — | economy.sell=1800; maxStack=10; schemaVersion=1 |
-| item:pebble | inert: crafting_material | — | economy.sell=1; maxStack=99; schemaVersion=1 |
+| item:pebble | inert: thrown_lure | — | economy.sell=1; lure.farthestTiles=8; lure.nearestTiles=2; lure.noiseTiles=6; lure.waitTicks=20; maxStack=99; schemaVersion=1 |
 | item:pedlar_cart_frame | inert: cart_frame | — | economy.sell=28; maxStack=1; schemaVersion=1 |
 | item:perch | inert: raw_food_without_consumption_semantics | — | economy.sell=28; fish.leastGrams=150; fish.mostGrams=1900; maxStack=32; schemaVersion=1 |
 | item:pick_roll | inert: lock-tools-and-keys | — | economy.sell=30; holds.columns=6; holds.places=12; maxStack=1; schemaVersion=1 |

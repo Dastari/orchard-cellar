@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALARM_MARK_MS, CALL_MS, hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks.js';
+import { ALARM_MARK_MS, CALL_MS, markedWatchers, ownSign, WatchCalls, WatchMarks } from './watch-marks.js';
 
 const enemy = (wanderDirection: string, health = 10) => [{ id: 1n, health, wanderDirection }];
 
@@ -50,11 +50,18 @@ describe('the words over a head', () => {
   });
 });
 
-describe('the eye over the own head', () => {
-  it('needs the dark lens and the low walk, and shuts as the cover grows', () => {
+describe('the sign over the own head', () => {
+  const tiles = (count: number, loud = false) => ({ reach: count * 256, loud }), silent = tiles(0);
+  it('needs the dark lens and the low walk, and its eye shuts as the cover grows', () => {
     const never = () => { throw new Error('the bag is not asked while one walks upright'); };
-    expect(hiddenEye({ low: false, shroud: 3 }, never)).toBeNull();
-    expect(hiddenEye({ low: true, shroud: 2 }, () => false)).toBeNull();
-    expect([0, 1, 2, 3, 9].map((shroud) => hiddenEye({ low: true, shroud }, () => true)!.icon)).toEqual(['watch_eye_0', 'watch_eye_1', 'watch_eye_2', 'watch_eye_3', 'watch_eye_3']);
+    expect(ownSign({ low: false, shroud: 3 }, tiles(6), never)).toBeNull();
+    expect(ownSign({ low: true, shroud: 2 }, silent, () => false)).toBeNull();
+    expect([0, 1, 2, 3, 9].map((shroud) => ownSign({ low: true, shroud }, silent, () => true)!.icon)).toEqual(['watch_eye_0', 'watch_eye_1', 'watch_eye_2', 'watch_eye_3', 'watch_eye_3']);
   });
+  it('says with waves and in words how far one is heard', () => {
+    const said = (count: number) => { const sign = ownSign({ low: true, shroud: 1 }, tiles(count), () => true)!; return [sign.waves, sign.label]; };
+    expect([0, .5, 1.6, 4, 10].map(said)).toEqual([[0, 'Harder to see, not to be heard'], [1, 'Harder to see, heard 1 tile away'], [1, 'Harder to see, heard 2 tiles away'],
+      [2, 'Harder to see, heard 4 tiles away'], [3, 'Harder to see, heard 10 tiles away']]);
+  });
+  it('comes up by itself after a loud deed', () => { expect(ownSign({ low: false, shroud: 0 }, tiles(10, true), () => true)).toEqual({ icon: 'watch_eye_0', waves: 3, label: 'Plain to see, heard 10 tiles away' }); });
 });
