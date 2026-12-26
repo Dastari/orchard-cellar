@@ -37,7 +37,7 @@ describe('shadow metadata through the asset loader', () => {
     expect(first.bakedShadow).toBe(second.bakedShadow);
     expect(first.image).toBe(second.image);
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(fetch).toHaveBeenLastCalledWith('/generated/atlas_trees.meta.json?rev=one');
+    expect(fetch).toHaveBeenLastCalledWith('/generated/atlas_trees.meta.json?rev=one', { signal: expect.any(AbortSignal) as unknown });
   });
 
   it('rejects a mismatched category and permits a corrected retry', async () => {

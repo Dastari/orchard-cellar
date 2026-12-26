@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TILE_SIZE_FIXED, tileTargetBounds, TOPSIDE_SPACE_ID, type CollisionMap } from '@orchard/sim';
+import { TILE_SIZE_FIXED, tileTargetBounds, TOPSIDE_SPACE_ID, decksOver, type CollisionMap } from '@orchard/sim';
 import { parked } from '@orchard/sim/living/freight';
-import { freightView, nearWillowCart, willowCartInteractions } from './willow-freight.js';
+import { freightCollision, freightView, nearWillowCart, willowCartInteractions } from './willow-freight.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 describe('Bramble donation availability', () => {
@@ -10,6 +10,12 @@ describe('Bramble donation availability', () => {
     expect(freightView(row, 'touch')?.name).toBe('Bramble  Approach to donate');
     expect(freightView(row, 'touch-ready')?.name).toBe('Bramble  Donate 2 apples');
     expect(freightView(row)?.name).toBe('Bramble  Donate 2 apples');
+  });
+
+  it('stands in the way on the ground, but not on a deck, as in the world', () => {
+    const row = { motion: JSON.stringify(parked), item: 'apple', quantity: 0 }, open = { width: 512, height: 512, blocked: new Uint8Array(512 * 512) } as CollisionMap, boxes = freightCollision(row, open).obstacles!;
+    const rows = Array.from({ length: 12 }, () => '.'.repeat(12)), over = { ...open, ...decksOver('ground', [{ id: 'yard', tileX: 104, tileY: 438, height: 0, rows, ends: [] }]) };
+    expect(boxes.length).toBeGreaterThan(0); expect(freightCollision(row, over).obstacles).toEqual([]);
   });
 
   it('uses the same two-tile pickup radius for the action and Shift+J', () => {

@@ -28,6 +28,7 @@ import * as AdminTelemetryProcedure from "../admin_telemetry_procedure";
 import * as AdminValidateWorldProcedure from "../admin_validate_world_procedure";
 import * as AuditChunkAuthorityProcedure from "../audit_chunk_authority_procedure";
 import * as BringBackLiveMapInStepsProcedure from "../bring_back_live_map_in_steps_procedure";
+import * as ClearLandChunksProcedure from "../clear_land_chunks_procedure";
 import * as InspectWorldChunkShadowProcedure from "../inspect_world_chunk_shadow_procedure";
 import * as ListLiveMapChunkHistoryProcedure from "../list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "../live_map_chunk_history_copy_status_procedure";
@@ -92,6 +93,8 @@ export type AuditChunkAuthorityArgs = __Infer<typeof AuditChunkAuthorityProcedur
 export type AuditChunkAuthorityResult = __Infer<typeof AuditChunkAuthorityProcedure.returnType>;
 export type BringBackLiveMapInStepsArgs = __Infer<typeof BringBackLiveMapInStepsProcedure.params>;
 export type BringBackLiveMapInStepsResult = __Infer<typeof BringBackLiveMapInStepsProcedure.returnType>;
+export type ClearLandChunksArgs = __Infer<typeof ClearLandChunksProcedure.params>;
+export type ClearLandChunksResult = __Infer<typeof ClearLandChunksProcedure.returnType>;
 export type InspectWorldChunkShadowArgs = __Infer<typeof InspectWorldChunkShadowProcedure.params>;
 export type InspectWorldChunkShadowResult = __Infer<typeof InspectWorldChunkShadowProcedure.returnType>;
 export type ListLiveMapChunkHistoryArgs = __Infer<typeof ListLiveMapChunkHistoryProcedure.params>;

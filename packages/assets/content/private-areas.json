@@ -703,5 +703,23 @@
     ],
     "minds": "own",
     "leave": []
+  },
+  {
+    "id": "private_area:willow_tide_house_berth",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the berth",
+    "places": [
+      {
+        "space": "space:willow_tide_house",
+        "room": "berth"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:quay_night_buyer"
+    ],
+    "minds": "own",
+    "leave": []
   }
 ]

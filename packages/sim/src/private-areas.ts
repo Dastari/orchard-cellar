@@ -196,7 +196,9 @@ export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number
     if (a === null || b === null || (a !== b && !end)) return undefined;
     if (a !== b && !viewerUp && (under || (a ? heightOf(bx, by) : heightOf(ax, ay)) !== own)) return undefined;
     const one = closed(ax, ay, a), two = closed(bx, by, b), area = one === undefined ? two : two === undefined ? one : undefined;
-    return area === undefined ? undefined : a === b ? { area, up: a, side: 1 as const } : { area, up: viewerUp, side: a === viewerUp ? -1 as const : 1 as const };
+    if (area === undefined || a === b) return area === undefined ? undefined : { area, up: a, side: 1 };
+    // At an end as high as the ground before it the line lies on the deck, whose floor would cover half of it otherwise.
+    const lies = viewerUp || (a ? deckOn(ax, ay) : deckOn(bx, by))?.deck.height === own; return { area, up: lies, side: a === lies ? -1 : 1 };
   }, (a, b) => a.area === b.area && a.up === b.up && a.side === b.side)
     .map(edge => ({ ...edge, left: edge.left + left * TILE, right: edge.right + left * TILE, top: edge.top + top * TILE, bottom: edge.bottom + top * TILE }));
 }

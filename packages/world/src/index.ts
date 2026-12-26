@@ -181,6 +181,7 @@ import {
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
+import { clearOldLandChunks } from './content/old-land-chunks.js';
 import { checkedChunk, checkedChunks, dropChunk, hasChunk, keepCheck, keepChunk, type CheckedChunk } from './content/checked-chunks.js';
 import { publishedTerrainPictures, readPublishedTerrainPicture, stageTerrainPictures as keepTerrainPictures } from './terrain-pictures.js';
 import { LandRuntimes, landMapId, landPublicationRefusal, landSpace, planLandResources } from './content/lands.js';
@@ -31291,7 +31292,7 @@ export const stepWorld = spacetimedb.reducer(
         chunkScope: new Set(chunkScope.keys()),
       }, liveMapRuntime);
       collisionBySpace.set(spaceId, spaceId === TOPSIDE_SPACE_ID
-        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, playersBySpace.get(spaceId) ?? [], npcs)
+        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, (playersBySpace.get(spaceId) ?? []).map(player => metAt(ctx, collision, player)), npcs)
         : collision);
       const waterCollision = waterCollisionForSpace(
         ctx,
@@ -32687,6 +32688,13 @@ export const publishLandChunks = spacetimedb.procedure({ manifestJson: t.string(
   inSteps(ctx, { spaceId: spaceId!, mapId: landMapId(spaceId!) }, tx => { requireLandPublisher(tx); return { manifests: [input.manifestJson] }; },
     rows => workOnLand(rows, manifest, input), tx => { requireLandPublisher(tx); commitLandChunks(tx, manifest, input); });
   return {};
+});
+
+/** Chunks of lands that no map needs any more, as JSON; and with the `confirm` of that answer they go (`content/old-land-chunks.ts`). Never a chunk of the island. */
+export const clearLandChunks = spacetimedb.procedure({ wayBack: t.array(t.string()), withoutWayBack: t.array(t.u64()), confirm: t.string() }, t.string(), (ctx, input) => {
+  const answer = clearOldLandChunks(run => ctx.withTx(tx => { requireLandPublisher(tx); return run(tx.db); }), input);
+  if (answer.removed > 0) ctx.withTx(tx => insertLegacyAdminAudit(tx, { id: 0n, actor: tx.sender, action: 'clear_land_chunks', value: `${answer.removed} of ${answer.confirm}`, occurredAt: tx.timestamp }));
+  return JSON.stringify(answer);
 });
 interface LandPublicationInput { readonly manifestJson: string; readonly contentHash: string; readonly expectedRevision: number }
 

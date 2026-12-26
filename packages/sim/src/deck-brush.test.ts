@@ -42,6 +42,12 @@ describe('the brush for decks', () => {
     expect(turn(across, at(8, 11), at(7, 11)).decks![0]!.ends).toHaveLength(3);
     expect(turnDeckEnd(across, at(10, 11), at(10, 12))).toEqual({ ok: false, why: 'Nobody can stand on the water before this edge.' }); expect(turnDeckEnd(across, at(2, 2), at(2, 3)).ok).toBe(false);
   });
+  it('keeps the stairs of a deck, and says where one does not reach the ground', () => {
+    const deck = { ...across.decks![0]!, tileY: 8, rows: ['......', '....//', '....//'], ends: [12, 13].map(tileX => ({ tileX, tileY: 10, side: 's' as const, way: 'stairs' as const })) }, map = { ...across, decks: [deck] };
+    expect(deckFaults(map)).toEqual([]); expect(paint(map, [at(8, 7)], wall).decks).toMatchObject([{ rows: ['#     ', '......', '....//', '....//'], ends: deck.ends }]);
+    expect(deckFaults({ ...map, decks: [{ ...deck, height: 3 }] }).map(({ words }) => words)).toContain('This stair does not reach the ground: it needs one tile for each step.');
+    expect(deckFaults({ ...map, decks: [{ ...deck, ends: [deck.ends[0]!] }] }).map(({ words, tiles }) => [words, tiles])).toEqual([['No way leads up these steps. A stair begins at a way up over the edge of the deck.', [at(13, 9), at(13, 10)]]]);
+  });
   it('says what cannot be, and finds what is wrong with a deck', () => {
     expect(paintDeck(valley, box(1, 1, 3, 3), brick, pictures)).toEqual({ ok: false, why: 'A deck hangs over lower ground or over water. Choose a greater height.' });
     expect(paintDeck(across, [at(9, 10)], { ...brick, height: 3 }, pictures)).toEqual({ ok: false, why: 'A deck at another height is here already.' });

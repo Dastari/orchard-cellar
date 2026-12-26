@@ -154,6 +154,9 @@ describe('the line on the floor', () => {
     it('goes on over a bridge as high as its banks', () => {
       const bridge: MapDeck = { id: 'bridge', tileX: 10, tileY: 10, height: 1, rows: ['......'], ends: [{ tileX: 10, tileY: 10, side: 'w', way: 'level' }, { tileX: 15, tileY: 10, side: 'e', way: 'level' }] }, map = ground([bridge], x => x >= 10 && x <= 15, () => 1);
       const half = (x: number, _y: number, deck: boolean) => deck && x >= 12 ? 'half' : undefined; expect(lines(map, 9, 10, false, half)).toEqual([{ at: [12, 10, 12, 11], area: 'half', up: true, side: 1 }]);
+      // At an end as high as the ground the line lies on the deck from both sides, or the floor of the deck would cover half of it.
+      const all = (_x: number, _y: number, deck: boolean) => deck ? 'bridge' : undefined, ends = [{ at: [10, 10, 10, 11], area: 'bridge', up: true, side: 1 }, { at: [16, 10, 16, 11], area: 'bridge', up: true, side: -1 }];
+      for (const [x, up] of [[9, false], [12, true], [16, false]] as const) expect(lines(map, x, 10, up, all)).toEqual(ends);
       const valley = ground([{ ...bridge, height: 2 }], () => false, x => x >= 10 && x <= 15 ? 0 : 2); expect(lines(valley, 9, 10, false, half)).toEqual([{ at: [12, 10, 12, 11], area: 'half', up: true, side: 1 }]); expect(lines(valley, 12, 14, false, half)).toEqual([]);
     });
   });

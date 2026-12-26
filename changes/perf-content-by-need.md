@@ -1,1 +1,0 @@
-- A new visit no longer downloads the game's content again when the browser already has it.
