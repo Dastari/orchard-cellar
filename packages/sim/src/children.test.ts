@@ -25,10 +25,10 @@ describe('the children of the town', () => {
     for (const hour of [21, 23, 0, 6]) expect(childRound(amye, hour, true)).toMatchObject({ home: true, act: 'sleep' });
     for (const hour of [7, 12, 20]) expect(childRound(amye, hour)).toMatchObject({ home: true, act: 'stand' });
   });
-  it('have bread day every seventh day, from its first tick to its last', () => {
+  it('have bread day every fifth day, from its first tick to its last', () => {
     const day = BigInt(AUTHORITY_TICKS_PER_DAY), days = Array.from({ length: 22 }, (_, index) => index + 1);
-    expect(days.filter(number => isBreadDay(BigInt(number - 1) * day))).toEqual([7, 14, 21]);
-    expect([6n * day - 1n, 6n * day, 7n * day - 1n, 7n * day].map(isBreadDay)).toEqual([false, true, true, false]);
+    expect(days.filter(number => isBreadDay(BigInt(number - 1) * day))).toEqual([5, 10, 15, 20]);
+    expect([4n * day - 1n, 4n * day, 5n * day - 1n, 5n * day].map(isBreadDay)).toEqual([false, true, true, false]);
   });
   it('sleep below the pillow of their bed, or on a bedroll at home', () => {
     const bed = { ...amye, day: { bed: { spaceId: 77, tileX: 5, tileY: 6 } } }, without = { ...amye, day: undefined } as unknown as typeof amye;
@@ -66,10 +66,10 @@ describe('children can be spoken to', () => {
   it.each(children.map(child => [child.displayName, child] as const))('%s has words of their own and nothing to sell', (_, child) => {
     const talk = registry.dialogues.get(child.dialogue!)!; expect(talk.shop).toBeUndefined(); expect(Object.keys(talk.nodes)).toHaveLength(2);
   });
-  it('a dare gives one button and a little experience, never a coin, and is told while they are outside', () => {
+  it('a dare gives one button and a little experience, never a coin, and is asked for from eight to eight, before three at home', () => {
     const dares = [...registry.quests.values()].filter(({ giver }) => registry.npcs.get(giver)?.child === true); expect(dares.length).toBeGreaterThan(0);
     for (const { id, offerWhen, prerequisites, endings } of dares) {
-      expect(offerWhen!.slice(0, 1), id).toEqual([{ timeOfDay: { fromMinute: 15 * 60, toMinute: 20 * 60 } }]); expect(prerequisites, id).toBeUndefined();
+      expect(offerWhen!.slice(0, 1), id).toEqual([{ timeOfDay: { fromMinute: 8 * 60, toMinute: 20 * 60 } }]); expect(prerequisites, id).toBeUndefined();
       expect(endings.map(({ reward }) => reward), id).toEqual([{ bronze: 0, experience: [{ skill: 'explorer', amount: 25 }], items: [{ item: 'item:button', count: 1 }] }]);
     }
   });
