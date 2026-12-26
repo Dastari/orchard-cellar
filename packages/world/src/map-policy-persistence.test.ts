@@ -25,7 +25,7 @@ function fixture(blocked = false){
     live_map_document:{mapId:{find:()=>row,update:(next:typeof row)=>{row=next;}}},
     world_placeable:{by_placer:{filter:()=>[]}},world_environment:{id:{find:()=>null}},
     live_map_revision:{insert:(next:unknown)=>{history.push(next);return next;}}}};
-  const dependencies={...sim,WorkAhead,keepUnspecifiedPolicy,publicationMapHead,publicationHeadReader,planLiveMapResourceMoves,planLiveMapEntityStates,SenderError:Error,activeTopsideLandmarks:()=>landmarks,insertLegacyAdminAudit:()=>{},settleTownStreetlamps:()=>{},liveIslandCollisionRuntime:()=>null,
+  const dependencies={...sim,WorkAhead,keepUnspecifiedPolicy,publicationMapHead,publicationHeadReader,planLiveMapResourceMoves,planLiveMapEntityStates,SenderError:Error,activeTopsideLandmarks:()=>landmarks,insertLegacyAdminAudit:()=>{},settleTownStreetlamps:()=>{},cropCalendarTick:()=>0n,liveIslandCollisionRuntime:()=>null,
     contentRegistry:()=>sim.bootstrapContentRegistry(),archiveLiveMapChunkRevision:(_ctx:unknown,revision:unknown)=>archived.push(revision),
     runtimeResourceDefinition:(registry:sim.ContentRegistry,row:string|{kind:string})=>typeof row==='string'?sim.runtimeResourceDefinition(registry,row):[...sim.bootstrapContentRegistry().resources.values()].find(d=>d.runtimeKind==='tree_oak'),
     collisionForSpace:()=>({width:832,height:832,blocked:new Uint8Array(832*832).fill(blocked?1:0)}),
