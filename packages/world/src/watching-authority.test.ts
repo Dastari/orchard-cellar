@@ -224,7 +224,7 @@ describe('a noise that is no step', () => {
   /** A shot of a noise at a place, made by `maker`, for an animal that looks the other way. */
   const doubt = (x: number, y: number, kind: NoiseKind, { raining = false, blocked = [] as readonly number[], maker = 'a', spaceId = 0 } = {}) => {
     const world = field({ radiance: 0, raining, blocked }); world.add('a', 28, 28); const [a] = [...world.position.values()];
-    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind), lure: 0 } as never);
+    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind), madeTick: 0n, lure: 0 } as never);
     const found = world.tick(100n, { facing: 'up' });
     return found?.mood === 'doubt' ? { x: found.towards!.x / TILE_SIZE_FIXED, y: found.towards!.y / TILE_SIZE_FIXED } : null;
   };
@@ -244,7 +244,7 @@ describe('a noise that is no step', () => {
 });
 describe('a pebble that clacks', () => {
   /** One that lands south of the animal, thrown from the west by somebody far off. */
-  const clack = (world: ReturnType<typeof field>, lure: number, y = 13) => { world.noises.length = 0; world.noises.push({ maker: world.position.get('a')!['identity'], spaceId: 0, x: tiles(8), y: tiles(y), reach: tiles(6), lure, fromX: tiles(0), fromY: tiles(8) } as never); };
+  const clack = (world: ReturnType<typeof field>, lure: number, y = 13) => { world.noises.length = 0; world.noises.push({ maker: world.position.get('a')!['identity'], spaceId: 0, x: tiles(8), y: tiles(y), reach: tiles(6), lure, madeTick: 0n, fromX: tiles(0), fromY: tiles(8) } as never); };
   const dark = () => { const world = field({ radiance: 0 }); world.add('a', 28, 28); return world; };
   it('draws a watcher there, the second only turns the head and the third looks to the one who threw', () => {
     const towards = [1, 2, 3].map(lure => { const world = dark(); clack(world, lure); const found = world.tick(100n, { facing: 'up' }); return found?.mood === 'doubt' ? found.towards : null; });

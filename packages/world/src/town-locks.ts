@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, TILE_SIZE_FIXED, townLock, wildChest, type TownLawDefinition } from '@orchard/sim';
+import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, townLock, wildChest, type TownLawDefinition } from '@orchard/sim';
 import { knowCrime } from './known-crimes.js';
-import { carriedBy, forgetOldDays, handsBefore, hearNoise, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
+import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
@@ -39,14 +39,13 @@ function atLock(ctx: Context, services: TownServices) {
 }
 /** Lets go of a pin after so long. In the band it stays; otherwise it slips, which can be heard, and the third slip breaks the pick. */
 export function setPin(ctx: Context, services: TownServices, heldMs: number): void {
-  const { registry, law, lock, position, work, hand, tick } = atLock(ctx, services);
+  const { law, lock, work, hand, tick } = atLock(ctx, services);
   if (!heldLongEnough(heldMs, work.sinceTick, tick)) throw new SenderError('town_too_quick');
   if (pinSets(lockPin(law, lock.lock, work.seed, work.pin, work.tries), heldMs)) {
     if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) { openLock(ctx, services, law, ctx.sender, lock.id, { how: 'picked', seenBy: hand.seenBy }); return; }
     keep(ctx, { ...work, pin: work.pin + 1, sinceTick: tick });
     return;
   }
-  hearNoise(ctx, law, registry, new Set(), position, law.picking.slipTenths * TILE_SIZE_FIXED / 10, tick);
   const breaks = work.slips + 1 >= law.picking.slipsAPick;
   if (breaks) services.spend(ctx, HOOK_PICK);
   const goesOn = !breaks || services.has(ctx, HOOK_PICK);
