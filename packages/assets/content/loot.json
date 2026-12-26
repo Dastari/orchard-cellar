@@ -4174,6 +4174,1650 @@
     ]
   },
   {
+    "id": "loot:drawing_dead",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_dead",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_dead.found",
+              "comparison": "lt",
+              "threshold": 5,
+              "outOf": 1000,
+              "rankKey": "leader",
+              "perRank": 45
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "blue_vase",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:blue_vase",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crown",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:crown",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_delve_amber_lamp",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:furniture_delve_amber_lamp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_barrel",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_barrel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_chair",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_chair",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_curtained_bed",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_curtained_bed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_label_drawers",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_label_drawers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_paper_shelf",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_paper_shelf",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_rope_coil",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_rope_coil",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_stick_stand",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_stick_stand",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_window",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_window",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_goblet",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:gold_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_angler_pendant",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_angler_pendant",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_prospector_pendant",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_prospector_pendant",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "jewel_box",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:jewel_box",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "mantel_clock",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:mantel_clock",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moon_silver_staff",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:moon_silver_staff",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oval_portrait",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:oval_portrait",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pearl_string",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:pearl_string",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "red_ledger",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:red_ledger",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sapphire_brooch",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:sapphire_brooch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_teapot",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:silver_teapot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "smoked_glass",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:smoked_glass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_glass_rapier",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:storm_glass_rapier",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_glass_sword",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:storm_glass_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "watch",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:watch",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "weather_glass",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:weather_glass",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_caps",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_caps",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_caps.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "furniture_tower_banner",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_banner",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_cauldron",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_cauldron",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_desk_lamp",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_desk_lamp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_ivy_small",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_ivy_small",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_plain_side",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_plain_side",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_reading_ribs",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_reading_ribs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_skull_niche",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_skull_niche",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_wall_roots",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_wall_roots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_wood_lodge_staves",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_wood_lodge_staves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_orb",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:staff_orb",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_winged",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:staff_winged",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_cave",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_cave",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_cave.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "crystal_cuirass",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:crystal_cuirass",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_decanter",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:crystal_decanter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_gauntlets",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:crystal_gauntlets",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_helm",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:crystal_helm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_mantle",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:crystal_mantle",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "flamberge",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:flamberge",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_crystal",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:staff_crystal",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_drowned",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_drowned",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_drowned.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "furniture_sunken_court_jars_grey",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_sunken_court_jars_grey",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tide_dial",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tide_dial",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_dungeon",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_dungeon",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_dungeon.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "furniture_old_drains_bench",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_drains_bench",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_armchair_up",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_armchair_up",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_bust",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_bust",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_clock",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_clock",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_folding_screen",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_folding_screen",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_linen_basket",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_linen_basket",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_piano",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_piano",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_range",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_range",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_settle_right",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_settle_right",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_tea_table",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_tea_table",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_old_house_window_slit",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_old_house_window_slit",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "old_stone_low_wall",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:old_stone_low_wall",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_ice",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_ice",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_ice.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "star_slippers",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:star_slippers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_glass_daggers",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:storm_glass_daggers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_glass_knife_belt",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:storm_glass_knife_belt",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_glass_spear",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:storm_glass_spear",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_roots",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_roots",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_roots.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "jewel_box",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:jewel_box",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "mantel_clock",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:mantel_clock",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oval_portrait",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:oval_portrait",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "painted_shield",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:painted_shield",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_sands",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_sands",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_sands.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "watch",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:watch",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_delve_volcanic",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_delve_volcanic",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_delve_volcanic.found",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 1000
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "cinder_hammer",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:cinder_hammer",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_bow",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_hands",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_hands",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_legs",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_sword",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_sword",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_fire",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_fire",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_fire.found",
+              "comparison": "lt",
+              "threshold": 5,
+              "outOf": 1000,
+              "rankKey": "leader",
+              "perRank": 45
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "cinder_crossbow",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:cinder_crossbow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cinder_great_sword",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:cinder_great_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cinder_mace",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:cinder_mace",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_home_star_double_right_bed",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_home_star_double_right_bed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_armillary",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_armillary",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_chair_down",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_chair_down",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_globe",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_globe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_pale_portrait",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_pale_portrait",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_potted_fern",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_potted_fern",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_soul_jar",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_soul_jar",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_tower_window",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_tower_window",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_body",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_body",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_feet",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_feet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_head",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_head",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_epic_shield",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:hearth_epic_shield",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "orb_ember",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:orb_ember",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "orb_storm",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:orb_storm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_hood",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:raven_hood",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_robe",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:raven_robe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "spell_book",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:spell_book",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_ringed",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:staff_ringed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_star",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:staff_star",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "staff_storm",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:staff_storm",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "star_hat",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:star_hat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wand_star",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:wand_star",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_road",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_road",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_road.found",
+              "comparison": "lt",
+              "threshold": 5,
+              "outOf": 1000,
+              "rankKey": "leader",
+              "perRank": 45
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "archer_gloves",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:archer_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "arrows",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:arrows",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bow_horn",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:bow_horn",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "braided_whip",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:braided_whip",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_boots",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:bulwark_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_legs",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:bulwark_legs",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_plate",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:bulwark_plate",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fang_daggers",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:fang_daggers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fat_purse",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:fat_purse",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "field_basket",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:field_basket",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_parka",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:fur_parka",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_camp_barrel",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_camp_barrel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_wood_lodge_hide_rug",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_wood_lodge_hide_rug",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_wood_lodge_stump_small",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_wood_lodge_stump_small",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_common_body",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:hearth_common_body",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_common_shield",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:hearth_common_shield",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_rare_body",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_body",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_rare_hands",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_hands",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_rare_shield",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_shield",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_uncommon_body",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:hearth_uncommon_body",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "lace_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:lace_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "painted_shield",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:painted_shield",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "quiver_bolts",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:quiver_bolts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "rider_bow",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:rider_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scaled_bow",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:scaled_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scaled_halberd",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:scaled_halberd",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snow_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:snow_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "stone_sword",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:stone_sword",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:drawing_wreck",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "drawing",
+        "rollTag": "drawing.drawing_wreck",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.drawing_wreck.found",
+              "comparison": "lt",
+              "threshold": 5,
+              "outOf": 1000,
+              "rankKey": "leader",
+              "perRank": 45
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "boat",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:boat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dray_frame",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:dray_frame",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_river_herb_beam",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_river_herb_beam",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_shore_fish",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_shore_fish",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_sunken_court_deep_chair",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_sunken_court_deep_chair",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_sunken_court_urn",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_sunken_court_urn",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "oilskin_coat",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:oilskin_coat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sea_chart",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:sea_chart",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "souwester",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:souwester",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "trading_ketch",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:trading_ketch",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:fishing_gem",
     "kind": "loot",
     "schemaVersion": 1,
@@ -9922,6 +11566,26 @@
               "min": 1,
               "max": 1
             }
+          },
+          {
+            "id": "house_signet",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:house_signet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ruby_ring",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:ruby_ring",
+              "min": 1,
+              "max": 1
+            }
           }
         ]
       }
@@ -10014,6 +11678,16 @@
             "target": {
               "item": "item:drawing_common",
               "recipe": "recipe:sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scaled_axe",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:scaled_axe",
               "min": 1,
               "max": 1
             }
@@ -10574,6 +12248,26 @@
             "target": {
               "item": "item:drawing_common",
               "recipe": "recipe:tailors_table",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bulwark_fists",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:bulwark_fists",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "scaled_buckler",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:scaled_buckler",
               "min": 1,
               "max": 1
             }

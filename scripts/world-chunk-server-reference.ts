@@ -26,7 +26,8 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   // The server reuses contentRegistry(ctx) and optionally limits a tick to nearby chunks.
   // Studio always composes the whole island with the same registry and no scope.
   'collisionForSpace:ground-composition': '56ab2b9ba486310b03292570ace340d4522a6d8c0599a33605219931ca96099d',
-  'waterCollisionForSpace:water-composition': '7e46f9b291620dbd12e5eddbbd659b65c62b7e0a04d99723a4955c5951d22a94',
+  // Private places, reviewed: registryAt gives back the same registry for every space of the published content.
+  'waterCollisionForSpace:water-composition': '7b63585738dc3232f5948deaeb715dac40be8384b57b278ee944acd9aad9e0ea',
   // Resource placement, desired set and the orphan-placement keep rule. S3c: re-pinned after review; the
   // oracle mirrors them over the compiled runtime (staticView placements, generatedResources()).
   // Farms on the land, reviewed: rows that grew on a farm's plot are left out. The mirror is the published island without

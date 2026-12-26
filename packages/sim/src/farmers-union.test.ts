@@ -129,7 +129,8 @@ it('grants each trial rank once and teaches Clear Spirit to the Grower', () => {
   guild.ranks.slice(1).forEach((rank, index) => {
     const quest = registry.quests.get(rank.trialQuest!)!;
     expect(quest.offerWhen, rank.id).toContainEqual({ standing: { with: guild.id, atLeast: rank.requiredStanding } });
-    expect(quest.endings[0]!.effects, rank.id).toEqual([
+    // What a rank teaches besides is counted by recipe-sources.test.ts.
+    expect(quest.endings[0]!.effects!.filter(({ kind }) => kind !== 'learnRecipe'), rank.id).toEqual([
       { kind: 'setGuildRank', guild: guild.id, rank: rank.id },
       ...(rank.id === 'grower' ? [{ kind: 'learnMixture', mixture: 'spirit' }] : []),
     ]);

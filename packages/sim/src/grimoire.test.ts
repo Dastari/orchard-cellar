@@ -31,10 +31,12 @@ import { benchRecipes } from './trades.js';
 const baseRegistry = bootstrapContentRegistry();
 
 describe('grimoire and spell page trails content', () => {
-  it('ships switched off by default with zero public spell trails and a two-part Field Grimoire', () => {
-    expect(grimoireSpellPagesEnabled(baseRegistry)).toBe(false);
-    expect(baseRegistry.spellTrails.size).toBe(0);
-    expect(benchRecipes(baseRegistry, 'bookbinding').map((r) => r.output.itemKind)).not.toContain('field_grimoire');
+  it('ships the first spell trail and a two-part Field Grimoire', () => {
+    expect(grimoireSpellPagesEnabled(baseRegistry)).toBe(true);
+    expect(grimoireCatalogue(baseRegistry).bySpell.get('kindle')?.trail).toMatchObject({
+      minLevel: 0, pageCount: 3, pages: [{ state: 'whole' }, { state: 'faded' }, { state: 'whole' }],
+    });
+    expect(benchRecipes(baseRegistry, 'bookbinding').map((r) => r.output.itemKind)).toContain('field_grimoire');
 
     const grimoire = baseRegistry.items.get('item:field_grimoire')!;
     expect(grimoire.tags).toContain('spell.grimoire');
@@ -45,9 +47,9 @@ describe('grimoire and spell page trails content', () => {
       { places: 12, columns: 4, words: 'Loose pages', takes: ['spell.page'] },
     ]);
 
-    const enabled = registryWithTestGrimoire(baseRegistry, { enabled: true });
-    expect(grimoireSpellPagesEnabled(enabled)).toBe(true);
-    expect(benchRecipes(enabled, 'bookbinding').map((r) => r.output.itemKind)).toContain('field_grimoire');
+    const disabled = registryWithTestGrimoire(baseRegistry, { enabled: false });
+    expect(grimoireSpellPagesEnabled(disabled)).toBe(false);
+    expect(benchRecipes(disabled, 'bookbinding').map((r) => r.output.itemKind)).not.toContain('field_grimoire');
   });
 
   it('keeps places, drops, hints, and minSelfFound out of public spell_trail rows and validates private secrets separately', () => {

@@ -8,7 +8,7 @@ const runtimeSource = readFileSync(new URL('../../sim/src/content/runtime.ts', i
 describe('space live-content authority source guard', () => {
   it('routes every authoritative world space read through the durable live registry', () => {
     expect(worldSource).not.toContain('spaceDefinitionFor');
-    expect(worldSource).toContain('runtimeSpaceDefinition(contentRegistry(ctx), spaceId, instanceRow)');
+    expect(worldSource).toContain('runtimeSpaceDefinition(registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, instanceRow)');
     expect(worldSource).toContain('activeSpaceDefinition(ctx, portal.fromSpace, sourceHomestead)');
     expect(worldSource).toContain('activeSpaceDefinition(ctx, portal.toSpace, destinationHomestead)');
   });

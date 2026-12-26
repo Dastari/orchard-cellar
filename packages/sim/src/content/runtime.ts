@@ -1,4 +1,5 @@
 import { BRONZE_PER_GOLD, type ItemEconomyDefinition } from '../commerce.js';
+import { blendEffect } from '../vintner.js';
 import { mixedLabel } from '../stars.js';
 import type { ContainerSize } from '../container-sizes.js';
 import type { CropDefinition } from '../crops.js';
@@ -915,7 +916,7 @@ export function runtimeSkillNodes(registry: ContentRegistry, track?: SkillTrack)
 }
 
 export function runtimeEffectDefinition(registry: ContentRegistry, effectId: string): EffectDefinition | null {
-  return registry.compiled.effects[effectId] ?? null;
+  return effectId.startsWith('blend/') ? blendEffect(registry, effectId) : registry.compiled.effects[effectId] ?? null;
 }
 
 export function runtimeStatisticDefinition(registry: ContentRegistry, statisticKind: string): PlayerStatisticDefinition | null {

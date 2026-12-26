@@ -57,7 +57,7 @@ describe('mailboxes', () => {
   it('can be made by anybody, and nobody can sell them on at a gain', () => {
     for (const id of homes) {
       const recipe = registry.compiled.recipes[id]!, worth = recipeIngredientStacks(recipe).reduce((sum, { itemKind, quantity }) => sum + quantity * registry.items.get(`item:${itemKind}`)!.economy.sell, 0);
-      expect(registry.recipes.get(`recipe:${id}`)!.unlockHint, id).toBeUndefined(); expect(registry.items.get(`item:${id}`)!.economy.sell, id).toBeLessThan(worth);
+      expect(registry.recipes.get(`recipe:${id}`)!.requiresKnowledge, id).not.toBe(true); expect(registry.items.get(`item:${id}`)!.economy.sell, id).toBeLessThan(worth);
       expect(registry.objects.get(`object:${id}`)!.components.sprite!.animationByState).toEqual({ default: 'base', mail: 'flag' });
     }
   });

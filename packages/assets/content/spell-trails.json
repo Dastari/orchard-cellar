@@ -1,1 +1,49 @@
-[]
+[
+  {
+    "id": "spell_trail:kindle",
+    "kind": "spell_trail",
+    "schemaVersion": 1,
+    "spell": "spell:kindle",
+    "chapter": "item:kindle_chapter",
+    "pageCount": 3,
+    "minLevel": 0,
+    "pages": [
+      {
+        "number": 1,
+        "item": "item:kindle_page_1",
+        "state": "whole"
+      },
+      {
+        "number": 2,
+        "item": "item:kindle_page_2",
+        "state": "faded",
+        "fadedItem": "item:kindle_page_2_faded"
+      },
+      {
+        "number": 3,
+        "item": "item:kindle_page_3",
+        "state": "whole"
+      }
+    ],
+    "binding": {
+      "materials": [
+        {
+          "item": "item:paper",
+          "count": 1
+        },
+        {
+          "item": "item:linen_thread",
+          "count": 2
+        },
+        {
+          "item": "item:glue",
+          "count": 1
+        },
+        {
+          "item": "item:leather",
+          "count": 1
+        }
+      ]
+    }
+  }
+]

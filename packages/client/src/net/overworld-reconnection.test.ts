@@ -125,7 +125,7 @@ function seed(connection: FakeConnection): void {
   })) connection.table(table).rows = values.map((row) => ({ ...row }));
 }
 async function flush(): Promise<void> { await vi.advanceTimersByTimeAsync(5); }
-async function hydrate(connection: FakeConnection): Promise<void> {
+async function hydrate(connection: FakeConnection, inside = false): Promise<void> {
   await connection.connected(connection, identity, 'test-token');
   connection.subscriptions[0]?.applied();
   connection.subscriptions[1]?.applied();
@@ -133,7 +133,7 @@ async function hydrate(connection: FakeConnection): Promise<void> {
   connection.subscriptions[2]?.applied();
   await flush();
   // Auxiliary region metadata is optional; core rows must apply before ready.
-  expect(connection.subscriptions.length).toBeGreaterThanOrEqual(6);
+  expect(connection.subscriptions.length).toBeGreaterThanOrEqual(inside ? 5 : 6);
 }
 function applyTopsideCore(connection: FakeConnection): void {
   // Topside hydrates both static structures/collision ([4]) and dynamic actors ([6]) before ready.
@@ -375,6 +375,36 @@ describe('authenticated OverworldConnection recovery', () => {
     second.subscriptions[2]?.error();
     expect(network.gameplayReady).toBe(false);
     expect(network.view().error).toBe('self_subscription_failed');
+  });
+
+  it.each(['entry', 'return'])('keeps the own player through a doorway on %s and accepts destination rows first', async direction => {
+    const network = create(); await flush();
+    const connection = connections[0]!, entering = direction === 'entry';
+    const open = connection.table('playerPosition'), room = connection.table('roomPlayerPosition');
+    const outside = open.rows[0]!, inside = { ...outside, spaceId: 64000 };
+    if (!entering) { open.rows = []; room.rows = [inside]; }
+    await hydrate(connection, !entering);
+    for (const subscription of connection.subscriptions.slice(3)) subscription.applied();
+    await flush();
+    const old = entering ? outside : inside, next = entering ? inside : outside;
+    expect(network.ownPosition()).toBe(old);
+    const from = entering ? open : room, to = entering ? room : open;
+    const item = { id: 345n, spaceId: next['spaceId'] }, jump = { identity, spaceId: next['spaceId'] };
+    const event = { event: { id: direction } };
+    from.rows = []; to.rows = [next];
+    connection.table(entering ? 'roomWorldItem' : 'worldItem').inserted[0]!(event, item);
+    connection.table(entering ? 'roomPlayerJumpState' : 'playerJumpState').inserted[0]!(event, jump);
+    if (entering) from.deleted[0]!(event, old);
+    to.inserted[0]!(event, next);
+    if (!entering) from.deleted[0]!(event, old);
+    await flush();
+    expect(network.ownPosition()).toBe(next);
+    expect(network.view().players.get(identity.toHexString())).toBe(next);
+    expect(network.view().worldItems.get(item.id)).toBe(item);
+    expect(network.view().playerJumps.get(identity.toHexString())).toBe(jump);
+    const removed: string[] = [];
+    network.drainDeletedPositionIds(id => removed.push(id));
+    expect(removed).toEqual([]);
   });
 
   it('BUG-062: a hidden tab keeps its lease, a lapsed lease never blanks the own player, and return is instant', async () => {

@@ -244,6 +244,25 @@
       "item:tower_star_plans",
       "item:tower_study_plans",
       "item:tower_wall_plans",
+      "item:trade_book_boats_and_sails",
+      "item:trade_book_fine_clothes",
+      "item:trade_book_fine_jewellery",
+      "item:trade_book_fine_leatherwork",
+      "item:trade_book_fine_smithing",
+      "item:trade_book_fine_woodwork",
+      "item:trade_book_first_things_in_cloth",
+      "item:trade_book_first_things_in_leather",
+      "item:trade_book_first_things_in_metal",
+      "item:trade_book_first_things_in_silver_and_stone",
+      "item:trade_book_first_things_in_wood",
+      "item:trade_book_good_clothes",
+      "item:trade_book_good_jewellery",
+      "item:trade_book_good_leatherwork",
+      "item:trade_book_good_woodwork",
+      "item:trade_book_mills_presses_and_machines",
+      "item:trade_book_sheds_barns_and_glasshouses",
+      "item:trade_book_the_long_table",
+      "item:trade_book_things_for_house_and_yard",
       "item:valerian_tea",
       "item:vegetable_pie",
       "item:vigour_potion_greater",
@@ -828,12 +847,21 @@
       "item:lantern_scroll",
       "item:mend_scroll",
       "item:ward_scroll",
-      "item:calm_scroll"
+      "item:calm_scroll",
+      "item:kindle_page_1",
+      "item:kindle_page_2_faded",
+      "item:kindle_page_2",
+      "item:kindle_page_3",
+      "item:kindle_chapter"
     ],
     "reducers": [
       "castSpell",
       "castSpellAt",
-      "tendMemoryStone"
+      "tendMemoryStone",
+      "claimSpellPage",
+      "startPageMend",
+      "startChapterBind",
+      "collectBookbindingJob"
     ]
   }
 }

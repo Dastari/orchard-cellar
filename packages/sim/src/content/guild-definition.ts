@@ -34,8 +34,10 @@ export interface GuildRankDefinition {
   readonly requiredLevel: number;
   /** Minimum standing with this guild needed for this rank. */
   readonly requiredStanding: number;
-  /** Trial quest that must be completed before this rank can be granted. Required for ranks 2 to 5. */
+  /** Trial quest that must be completed before this rank can be granted. Required for open ranks 2 to 5. */
   readonly trialQuest?: QuestDefinitionId;
+  /** The rank is on the ladder but its trial is not open yet. */
+  readonly closed?: boolean;
 }
 
 /** Rule describing what returning to a guild after leaving early requires, per rank left at. */
@@ -126,9 +128,11 @@ function parseAttributes(value: unknown, path: string): readonly AttributeId[] {
 }
 
 function parseRank(value: unknown, path: string, index: number): GuildRankDefinition {
-  const source = record(value, path, ['id', 'name', 'requiredLevel', 'requiredStanding', 'trialQuest']);
+  const source = record(value, path, ['id', 'name', 'requiredLevel', 'requiredStanding', 'trialQuest', 'closed']);
   const trial = source['trialQuest'];
-  if (index > 0 && trial === undefined) {
+  const closed = source['closed'] === undefined ? undefined : bool(source['closed'], `${path}.closed`);
+  if (closed && (index === 0 || trial !== undefined)) return fail(`${path}.closed`, 'only later ranks without trials may be closed');
+  if (index > 0 && trial === undefined && !closed) {
     return fail(`${path}.trialQuest`, 'ranks 2 to 5 require a trialQuest');
   }
   const trialQuest = trial === undefined
@@ -141,6 +145,7 @@ function parseRank(value: unknown, path: string, index: number): GuildRankDefini
     name: text(source['name'], `${path}.name`, 48),
     requiredLevel: whole(source['requiredLevel'], `${path}.requiredLevel`, 0, GUILD_MAX_LEVEL),
     requiredStanding: whole(source['requiredStanding'], `${path}.requiredStanding`, 0, GUILD_MAX_STANDING),
+    ...(closed === undefined ? {} : { closed }),
     ...(trialQuest === undefined ? {} : { trialQuest }),
   });
 }
@@ -239,7 +244,8 @@ export function guildDefinitionIssues(guild: GuildContentDefinition): readonly G
       if (rank.requiredStanding < previous.requiredStanding) {
         issues.push({ path: `${path}.requiredStanding`, message: 'required standing must not decrease across ranks' });
       }
-      if (rank.trialQuest === undefined) {
+      if (previous.closed && !rank.closed) issues.push({ path, message: 'a rank after a closed rank must be closed' });
+      if (!rank.closed && rank.trialQuest === undefined) {
         issues.push({ path: `${path}.trialQuest`, message: 'ranks 2 to 5 require a trial quest' });
       }
     }

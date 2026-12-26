@@ -106,7 +106,7 @@ export function rejoinMapTransport(schema: unknown): RejoinMapTransport {
   return rejoinSchema(schema).transport;
 }
 
-function rejoinSchema(schema: unknown): { transport: RejoinMapTransport; shipment: boolean } {
+function rejoinSchema(schema: unknown): { transport: RejoinMapTransport; shipment: boolean; rooms: boolean } {
   const sections = object(schema)?.['sections'];
   if (!Array.isArray(sections)) throw new Error('rejoin_map_schema_invalid');
   const section = (name: string): unknown => {
@@ -135,19 +135,25 @@ function rejoinSchema(schema: unknown): { transport: RejoinMapTransport; shipmen
     throw new Error('rejoin_shipment_view_invalid');
   }
   const shipment = freight.length === 1;
+  const visits = viewDefinitions.filter(value => ['room_player_position', 'room_world_placeable'].includes(canonical('Function', value)));
+  const rooms = visits.length > 0;
+  if (rooms && (visits.length !== 2 || new Set(visits.map(value => canonical('Function', value))).size !== 2 ||
+      visits.some(value => object(value)?.['is_public'] !== true || object(value)?.['is_anonymous'] !== false))) {
+    throw new Error('rejoin_room_views_invalid');
+  }
   const digest = viewDefinitions.filter(value => canonical('Function', value) === 'live_map_head');
   if (digest.length > 0) {
     if (digest.length !== 1 || object(digest[0])?.['is_public'] !== true || object(digest[0])?.['is_anonymous'] !== true) {
       throw new Error('rejoin_map_digest_not_public');
     }
-    return { transport: 'digest', shipment };
+    return { transport: 'digest', shipment, rooms };
   }
   const legacy = definitions.filter(value => canonical('Table', value) === 'live_map_document');
   const access = object(object(legacy[0])?.['table_access']);
   if (legacy.length !== 1 || access === null || Object.keys(access).length !== 1 || !Array.isArray(access['Public']) || access['Public'].length !== 0) {
     throw new Error('rejoin_map_public_transport_missing');
   }
-  return { transport: 'legacy-public', shipment };
+  return { transport: 'legacy-public', shipment, rooms };
 }
 
 const LEGACY_MAP_COLUMNS = ['map_id', 'revision', 'content_hash', 'document_json', 'asset_registry_revision', 'client_mutation_id', 'updated_by', 'updated_at'] as const;
@@ -228,10 +234,11 @@ function queryFor(accessor: string, identity: Identity): unknown {
   return (tables as unknown as Record<string, unknown>)[accessor];
 }
 
-function subscribe(client: ConnectedIdentity, label: string, { transport, shipment }: ReturnType<typeof rejoinSchema>): Promise<void> {
+function subscribe(client: ConnectedIdentity, label: string, { transport, shipment, rooms }: ReturnType<typeof rejoinSchema>): Promise<void> {
   const queries = REQUIRED_REJOIN_TABLES.filter(({ accessor }) =>
     (transport === 'digest' || accessor !== 'liveMapDocument') &&
     (shipment || accessor !== 'ownShipment')).map(({ accessor }) => queryFor(accessor, client.identity));
+  if (rooms) queries.push(tables.roomPlayerPosition, tables.roomWorldPlaceable);
   if (queries.some((query) => query === undefined)) throw new Error('required_subscription_query_missing');
   type SubscriptionQuery = Parameters<ReturnType<DbConnection['subscriptionBuilder']>['subscribe']>[0];
   return timeout(`subscription:${label}`, new Promise((resolve, reject) => {
@@ -242,13 +249,21 @@ function subscribe(client: ConnectedIdentity, label: string, { transport, shipme
   }));
 }
 
-function captureIdentity(client: ConnectedIdentity, label: string, legacyRows?: readonly unknown[]): WorldRejoinIdentitySnapshot {
+function captureIdentity(client: ConnectedIdentity, label: string, rooms: boolean, legacyRows?: readonly unknown[]): WorldRejoinIdentitySnapshot {
   const database = client.connection.db as unknown as Record<string, { iter(): Iterable<unknown> } | undefined>;
   const rawTables = Object.fromEntries(REQUIRED_REJOIN_TABLES.map(({ accessor }) => {
     if (accessor === 'liveMapDocument' && legacyRows !== undefined) return [accessor, legacyRows];
     const table = database[accessor === 'liveMapDocument' ? 'liveMapHead' : accessor];
     if (table === undefined) throw new Error(`required_cache_table_missing:${accessor}`);
-    return [accessor, [...table.iter()]];
+    // A visit changes the source of these rows, never the continuity guarantee.
+    const rows = [...table.iter()];
+    if (rooms && accessor === 'playerPosition') {
+      for (const row of client.connection.db.roomPlayerPosition.iter()) if (row.identity.isEqual(client.identity)) rows.push(row);
+    }
+    if (rooms && accessor === 'worldPlaceable') {
+      for (const row of client.connection.db.roomWorldPlaceable.iter()) if (row.placedBy?.isEqual(client.identity)) rows.push(row);
+    }
+    return [accessor, rows];
   }));
   const identity = client.identity.toHexString();
   return Object.freeze({ label, identity, tables: normalizeRejoinTables(rawTables, identity) });
@@ -264,7 +279,7 @@ export async function captureAll(savedCredentials: readonly RejoinCredential[]):
       connected.push(client);
       await subscribe(client, credential.label, schema);
       const legacyRows = schema.transport === 'legacy-public' ? legacyMapRowsFromSql(await mapTransportJson(credential, 'legacy')) : undefined;
-      identities.push(captureIdentity(client, credential.label, legacyRows));
+      identities.push(captureIdentity(client, credential.label, schema.rooms, legacyRows));
     }
     if (new Set(identities.map(({ identity }) => identity)).size !== identities.length) {
       throw new Error('rejoin_credentials_share_identity');

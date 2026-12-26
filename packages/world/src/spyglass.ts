@@ -9,7 +9,7 @@ import { inScene } from './quest-scene.js';
  * what others see of it. Looking away is never refused.
  */
 export const spyglass_look = table(
-  { name: 'spyglass_look', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  { name: 'spyglass_look', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }, { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
   {
     identity: t.identity().primaryKey(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
     /** Where one of the sixteen ways leads, 0 is north, then clockwise. */ way: t.u8(),

@@ -153,6 +153,13 @@ it('reads primers and scrolls with the normal item key', () => {
   expect([spellTargetPrompt(of('fire'), false), spellTargetPrompt(of('rain'), true)]).toEqual(['Firebolt: click an enemy', 'Summon Rain: tap your dry crops']);
 });
 
+it('lets Firebolt aim at a straw mark only in the yard', () => {
+  const pointer = { point: { x: 460.5 * 256, y: 406 * 256 }, spaceId: 0, npc: null, player: null, object: null };
+  expect(aimSpell(of('fire'), pointer)).toEqual({ ...pointer.point, target: 0n, subject: '' });
+  expect(aimSpell(of('fire'), { ...pointer, spaceId: 1 })).toBe('Aim at an enemy');
+  expect(aimSpell({ ...of('fire'), id: 'spell:frost_shard' }, pointer)).toBe('Aim at an enemy');
+});
+
 it('reads the pointer as each kind of target asks', () => {
   const at = (target: SpellContentDefinition['target'], under: Partial<Parameters<typeof aimSpell>[1]> = {}) =>
     aimSpell({ ...of('fire'), target }, { point: { x: 5, y: 6 }, npc: null, player: null, object: null, ...under });

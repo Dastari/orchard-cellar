@@ -1,5 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import { FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED, type ContentRegistry } from '@orchard/sim';
+import { registryAt } from './private-places.js';
 import { unknownRoomAt } from '@orchard/sim/room-dark';
 import { roomPlanForSpace } from '@orchard/sim/room-plan-space';
 import type { WorldReducerContext as Context } from './index.js';
@@ -20,7 +21,7 @@ const footY = (at: number): number => at - PLAYER_HITBOX_FOOT_OFFSET - 1;
 export function rememberRoom(ctx: Context, registry: ContentRegistry, identity: Context['sender'], from: Place, to: Place | Omit<Place, 'spaceId'>): void {
   const spaceId = 'spaceId' in to ? to.spaceId : from.spaceId;
   if (spaceId === from.spaceId && tile(from.x) === tile(to.x) && tile(footY(from.y)) === tile(footY(to.y))) return;
-  const place = roomPlanForSpace(registry, spaceId), plan = place?.plan;
+  const place = roomPlanForSpace(registryAt(ctx, registry, spaceId), spaceId), plan = place?.plan;
   if (plan === undefined || plan.dark !== true && place?.sight !== 'full') return;
   const id = JSON.stringify([identity.toHexString(), spaceId]), row = ctx.db.player_rooms_seen.id.find(id);
   const room = unknownRoomAt(plan, new Set(row?.rooms), to.x / FIXED_UNITS_PER_PIXEL, footY(to.y) / FIXED_UNITS_PER_PIXEL);

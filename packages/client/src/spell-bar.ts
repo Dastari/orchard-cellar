@@ -1,5 +1,5 @@
-import { spellNumbers, TILE_SIZE_FIXED, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
-import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
+import { spellNumbers, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
+import { bestFocus, focuses, practiceMarkAt, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
 import { spellOfKind, uiRest, type SpellBarEntry, type UiSlotCooldown } from '@orchard/ui';
 import type { CastGesture } from '@orchard/ui/wardrobe';
@@ -145,6 +145,7 @@ export function spellTargetPrompt({ name, target }: SpellContentDefinition, touc
 
 /** What is under the pointer, for a spell that is about to be cast. */
 export interface SpellPointer {
+  readonly spaceId?: number;
   /** In fixed units on the ground; null when nothing was pointed at. */
   readonly point: { readonly x: number; readonly y: number } | null;
   readonly npc: { readonly id: bigint; readonly x: number; readonly y: number; readonly health: number } | null;
@@ -155,8 +156,9 @@ export interface SpellPointer {
 export interface SpellAimed { readonly x: number; readonly y: number; readonly target: bigint; readonly subject: string }
 /** Reads the pointer as the row's target asks; the answer is a sentence for the player when nothing fits. The server
  * decides. `chosen` spells are cast by the window that offers the choice. */
-export function aimSpell({ target }: SpellContentDefinition, { point, npc, player, object }: SpellPointer): SpellAimed | string {
+export function aimSpell({ id, target }: SpellContentDefinition, { point, npc, player, object, spaceId }: SpellPointer): SpellAimed | string {
   const at = { x: point?.x ?? 0, y: point?.y ?? 0, target: 0n, subject: '' };
+  if (id === 'spell:fire' && spaceId === TOPSIDE_SPACE_ID && point && practiceMarkAt(point)) return at;
   switch (target.kind) {
     case 'self': case 'chosen': return at;
     case 'friend': return { ...at, subject: player ?? '' };

@@ -1,0 +1,2 @@
+- The tradespeople sell nineteen recipe books. You can also learn patterns by helping villagers, learning a skill or finding a drawing at a landmark, in a chest or on a fallen foe. A loose sheet in a house or shop still belongs to somebody.
+- If you already worked at the anvil or the jeweller’s bench, you keep the patterns of that trade. Finished quests and skills you already know count too.

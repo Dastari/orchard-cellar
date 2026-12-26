@@ -13,23 +13,24 @@ export { seasonAtCalendarTick, yearAtCalendarTick };
 export const STARS_MAXIMUM = 5;
 
 /** A stack writes its stars, and later who made it, on its `label`: `3` or `3|2|Ada`. No label is a plain thing. */
-export interface GoodsLabel { readonly stars: number; readonly year?: number; readonly maker?: string }
+export interface GoodsLabel { readonly stars: number; readonly year?: number; readonly maker?: string; readonly blend?: readonly string[] }
 
 const MAKER_MAXIMUM = 32;
 
 export function readLabel(label: string | undefined): GoodsLabel {
   if (label === undefined) return { stars: 0 };
-  const [stars = '', year = '', maker = ''] = label.split('|');
+  const [stars = '', year = '', maker = '', ...blend] = label.split('|');
   return /^[1-5]$/u.test(stars)
-    ? { stars: Number(stars), ...(/^[1-9]\d{0,5}$/u.test(year) ? { year: Number(year) } : {}), ...(maker === '' ? {} : { maker }) }
+    ? { stars: Number(stars), ...(/^[1-9]\d{0,5}$/u.test(year) ? { year: Number(year) } : {}), ...(maker === '' ? {} : { maker }), ...(blend.length ? { blend } : {}) }
     : { stars: 0 };
 }
 
 /** The label for goods, or undefined for plain ones, so plain goods always lie together with those from before. */
-export function writeLabel({ stars, year, maker }: GoodsLabel): string | undefined {
+export function writeLabel({ stars, year, maker, blend }: GoodsLabel): string | undefined {
   const count = Math.min(STARS_MAXIMUM, Math.floor(stars));
   if (!(count >= 1)) return undefined;
   const name = (maker ?? '').replaceAll('|', ' ').trim().slice(0, MAKER_MAXIMUM);
+  if (blend?.length) return [count, year ?? '', name, ...blend].join('|');
   return year === undefined && name === '' ? String(count) : `${count}|${year ?? ''}|${name}`;
 }
 
@@ -230,7 +231,12 @@ export function starredPrice(registry: StarRegistry, itemKind: string, label: st
 export function starredEffect(registry: StarRegistry, itemKind: string, label: string | undefined, effectId: string): string {
   const row = label === undefined ? undefined : farmStars(registry)?.effects.find(({ item }) => item === `item:${itemKind}`);
   const stars = row === undefined ? 0 : goodsStars(registry, itemKind, label);
-  return row === undefined || stars < 1 ? effectId : row.stars[stars - 1]!.slice('effect:'.length);
+  if (row === undefined || stars < 1) return effectId;
+  const first = row.stars[stars - 1]!.slice('effect:'.length);
+  const other = readLabel(label).blend?.[0];
+  if (!other) return first;
+  const second = farmStars(registry)?.effects.find(({ item }) => item === `item:${other}`)?.stars[stars - 1];
+  return second ? `blend/${first}/${second.slice('effect:'.length)}` : first;
 }
 
 /** Good food fills more. */

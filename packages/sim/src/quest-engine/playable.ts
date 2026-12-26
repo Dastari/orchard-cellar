@@ -45,7 +45,7 @@ export function questBeyondToday(graph: QuestGraph): readonly string[] {
     conditions?.forEach(asks);
     for (const { variants, answers } of pages) { variants?.forEach((words) => words.conditions.forEach(asks)); answers.forEach(line); }
   };
-  if (graph.repeat !== undefined) found.add('a quest that repeats');
+  if (graph.repeat?.kind === 'day') found.add('a quest that repeats daily');
   graph.offerWhen?.forEach(asks); does(graph.onStart); does(graph.onAbandon);
   if (graph.offer !== undefined) talk(graph.offer);
   for (const stage of graph.stages) {

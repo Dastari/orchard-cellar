@@ -157,6 +157,12 @@ It needs `WORLD_REJOIN_TOKENS_FILE` and the label of somebody who may write ques
 names and no words, refuses this repository, and leaves a file alone that is newer than the
 world. `check` in the place of `copy` only looks.
 
+The release reads `rooms/` beside `QUEST_LETTERS_DIR`. Both `assert-current` and `apply`
+check the committed and pushed folder against the resulting content. A missing folder
+leaves the world alone. An empty folder clears the set. The confirmed `apply` sends
+changes last and checks the result. Keep these files in the private wiki repository.
+Use `npx tsx scripts/private-places.ts check FOLDER` to check the folder on its own.
+
 The routine entrypoint requires these existing inputs:
 
 - `WORLD_ROUTINE_RELEASE_DIRECTORY`: new absolute private evidence directory.

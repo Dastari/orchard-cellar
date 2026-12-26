@@ -24,7 +24,7 @@ import { readStrikes } from '@orchard/sim/pixel-magic';
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
   const registry: ContentRegistry = more.length === 0 ? bootstrapContentRegistry()
     : { ...bootstrapContentRegistry(), spells: new Map([...bootstrapContentRegistry().spells, ...more.map(row => [row.id, row] as const)]) };
-  const xp = vi.fn(), castCounted = vi.fn();
+  const practiceHit = vi.fn(), xp = vi.fn(), castCounted = vi.fn();
   const marks = new Map<string, { id: string; day: bigint }>();
   const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
   const owner = { __identity__: 1n, toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
@@ -150,7 +150,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const services = {
     contentRegistry: () => registry,
     playerSkillRanks: () => ranks,
-    grantSkillExperience: xp, spellWasCast: castCounted,
+    grantSkillExperience: xp, practiceHit, spellWasCast: castCounted,
     skillLevel: () => sky.magicLevel,
     itemName: (_ctx: unknown, kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
     selectedInventorySlot: () => slot,
@@ -208,7 +208,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   } as unknown as MagicServices;
   return {
     casts,
-    xp, castCounted,
+    xp, practiceHit, castCounted,
     clock,
     slot,
     stats,
@@ -319,6 +319,33 @@ it('never spends a held scroll for a spell cast from the bar', () => {
   f.step(16);
   expect(f.slot.quantity).toBe(3);
 });
+it('lets rain fall on the flower beds east of the tower steps without a farm plot', () => {
+  const f = fixture();
+  f.npc.health = 0;
+  Object.assign(f.collision, { width: 500, height: 500, blocked: new Uint8Array(500 * 500) });
+  Object.assign(f.p, { x: 481.5 * T, y: 405 * T });
+  f.send('rain', undefined, { x: 481.5 * T, y: 404.5 * T, target: 0n, subject: '' });
+  f.step(40);
+  expect(f.castCounted).toHaveBeenCalledWith(expect.anything(), f.p.identity, 'rain', expect.anything());
+  expect(f.soil.watered).toBe(false);
+});
+
+it('only credits a tower mark on impact, without hitting an NPC or teaching twice', () => {
+  const f = fixture();
+  const aim = { x: 460.5 * T, y: 409 * T, target: 0n, subject: 'south_dummy' };
+  expect(() => f.send('fire', undefined, aim)).toThrow();
+  Object.assign(f.p, { x: 465 * T, y: 409 * T });
+  expect(() => f.send('fire', undefined, { ...aim, x: 465 * T })).toThrow();
+  f.send('fire', undefined, aim);
+  expect(f.practiceHit).not.toHaveBeenCalled();
+  f.step(80);
+  f.send('fire', undefined, aim);
+  f.step(160);
+  expect(f.practiceHit.mock.calls.map(args => args[2])).toEqual(['north_target', 'north_target']);
+  expect(f.xp).toHaveBeenCalledTimes(1);
+  expect(f.damage).not.toHaveBeenCalled();
+});
+
 it('charges once, retains cooldown across retries and credits the original caster for hits and burns', () => {
   const f = fixture();
   f.send('fire');

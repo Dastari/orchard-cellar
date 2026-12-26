@@ -1,3 +1,4 @@
+import { practiceMarks } from '../pixel-magic.js';
 import { checkQuestGraph, type QuestCheckWorld } from '../quest-engine/check.js';
 import { questGraphFromContent, type QuestPlaces } from '../quest-engine/content.js';
 import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
@@ -19,6 +20,7 @@ export const contentPlaces = (byId: Content): QuestPlaces => (id) => { const pla
 export function questCheckWorld(byId: Content): QuestCheckWorld {
   const all = [...byId.values()], people = new Set(all.flatMap((entry) => entry.kind === 'npc' ? [BigInt(entry.runtimeId).toString()] : []));
   const actions = new Set(all.flatMap((entry) => entry.kind === 'encounter' ? (entry.completionStatistics ?? []).filter(({ kind }) => kind === 'quest_actions').map(({ subject }) => subject) : []));
+  for (const [mark] of practiceMarks) actions.add(`fire_${mark}`);
   return {
     has: (kind, id) => {
       // The content has no list of these yet.
