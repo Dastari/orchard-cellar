@@ -292,6 +292,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     readonly profile: 'steady' | 'flicker';
     readonly offsetY?: number;
   };
+  /** Can be thrown to make a noise somewhere else. It hurts nobody. */
+  readonly lure?: ItemLure;
   readonly equip?: {
     readonly slot: string;
     /** How good a fixed piece is, 1 to 60 (Gear-D1). Sets its base strength; shown in the description. */
@@ -311,6 +313,17 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
    * @authoringOptional The parser supplies a non-enumerable empty array when omitted from authored JSON.
    */
   readonly onUse: readonly InteractionDefinition[];
+}
+
+/** Something small one throws so that others look there. */
+export interface ItemLure {
+  /** How near and how far it can be thrown, in tiles. */
+  readonly nearestTiles: number;
+  readonly farthestTiles: number;
+  /** How far it is heard from where it lands, in tiles. */
+  readonly noiseTiles: number;
+  /** The least time between two throws, in ticks of a twentieth of a second. */
+  readonly waitTicks: number;
 }
 
 export interface ItemQuantity {
@@ -720,6 +733,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const swing = tool?.swing === undefined ? undefined : record(tool.swing, '$.tool.swing');
   const ranged = source.ranged === undefined ? undefined : record(source.ranged, '$.ranged');
   const light = source.light === undefined ? undefined : record(source.light, '$.light');
+  const lure = source.lure === undefined ? undefined : itemLure(record(source.lure, '$.lure'));
   const equip = source.equip === undefined ? undefined : record(source.equip, '$.equip');
   const combat = source.combat === undefined ? undefined : record(source.combat, '$.combat');
   if (combat !== undefined) {
@@ -861,6 +875,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       profile: profile as 'steady' | 'flicker',
       ...(light.offsetY === undefined ? {} : { offsetY: integer(light.offsetY, '$.light.offsetY', Number.MIN_SAFE_INTEGER) }),
     } }),
+    ...(lure === undefined ? {} : { lure }),
     ...(equip === undefined ? {} : { equip: {
       slot: stringValue(equip.slot, '$.equip.slot'),
       ...(equip.itemLevel === undefined ? {} : { itemLevel: integer(equip.itemLevel, '$.equip.itemLevel', 1, MAX_ITEM_LEVEL) }),
@@ -878,6 +893,11 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     });
   }
   return Object.freeze(definition) as ItemContentDefinition;
+}
+
+function itemLure(source: Record<string, unknown>): ItemLure {
+  const nearestTiles = integer(source['nearestTiles'], '$.lure.nearestTiles', 1, 32), farthestTiles = integer(source['farthestTiles'], '$.lure.farthestTiles', nearestTiles, 32);
+  return { nearestTiles, farthestTiles, noiseTiles: integer(source['noiseTiles'], '$.lure.noiseTiles', 1, 32), waitTicks: integer(source['waitTicks'], '$.lure.waitTicks', 1, 1_200) };
 }
 
 function blowCounts(value: unknown): BlowCounts {

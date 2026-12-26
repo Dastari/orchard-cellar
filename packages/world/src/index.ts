@@ -119,6 +119,7 @@ import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
+import { landLures, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
@@ -4148,7 +4149,7 @@ const spacetimedb = schema({
   market_till,
   market_good,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, enemy_alarm, enemy_fight, enemy_patch,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, world_noise, thrown_lure, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
   world_projectile,
@@ -27246,7 +27247,7 @@ function panicNearbyWildlife(
 }
 
 /** A shy animal is sure of somebody: it flees, and its herd with it. */
-function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: PlayerPositionRow, authorityTick: bigint): void {
+function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: Pick<PlayerPositionRow, 'identity' | 'x' | 'y'>, authorityTick: bigint): void {
   const definition = runtimeWildlifeDefinition(contentRegistry(ctx), species);
   if (definition === null) return;
   const panicUntilTick = authorityTick + BigInt(definition.panic.durationTicks);
@@ -31955,6 +31956,7 @@ export const stepWorld = spacetimedb.reducer(
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
       .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));
+    landLures(ctx.db, contentRegistry(ctx), authorityTick);
     const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
       const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
       if (collision === undefined || space === undefined) return null;
@@ -32458,6 +32460,12 @@ export const stepWorld = spacetimedb.reducer(
           const found = watch.look(npc, senses, runtimeWildlifeSleepingAtTick(wildlifeRegistry, wildlifeProfile.species, calendarTick) === true);
           if (found.mood === 'sure') {
             startleWildlife(ctx, npc, wildlifeProfile.species, found.towards, authorityTick);
+            recordTickRowTouch(updateCounters, 'npcUpdates');
+            continue;
+          }
+          if (found.mood === 'doubt' && found.lure !== undefined) {
+            // No animal goes and looks at what clacks beside it. It runs, so one can drive it.
+            startleWildlife(ctx, npc, wildlifeProfile.species, { identity: found.lure.maker, x: found.lure.x, y: found.lure.y }, authorityTick);
             recordTickRowTouch(updateCounters, 'npcUpdates');
             continue;
           }
@@ -33126,6 +33134,23 @@ export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { 
   startClimb(ctx, position, end, tick, climbOutcomeTicks(strength));
   ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
     facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
+});
+const lureServices: LureServices = {
+  registry: contentRegistry,
+  requireReady: ropeServices.requireReady,
+  busyHands: ropeServices.busyHands,
+  collision: ropeServices.collision,
+  held: ctx => {
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    return survival === null ? 'empty' : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot)?.itemKind ?? 'empty';
+  },
+  take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
+};
+/** Throws the pebble in the hand towards a place, so that others look there. It harms nobody. */
+export const throwLure = spacetimedb.reducer({ x: t.i32(), y: t.i32() }, (ctx, aim) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  throwLureAt(ctx, lureServices, aim);
 });
 const townServices: TownServices = {
   registry: contentRegistry,

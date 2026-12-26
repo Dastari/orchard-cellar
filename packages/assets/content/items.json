@@ -34167,6 +34167,12 @@
     "icon": {
       "asset": "icon_item_pebble"
     },
+    "lure": {
+      "nearestTiles": 2,
+      "farthestTiles": 8,
+      "noiseTiles": 6,
+      "waitTicks": 20
+    },
     "maxStack": 99,
     "tags": [
       "item.resource",

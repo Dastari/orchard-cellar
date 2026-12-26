@@ -165,6 +165,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   spyglass_look: { identity: 'character' },
   spell_state: { owner: 'character' },
   climbing_rope: { owner: 'character' },
+  thrown_lure: { owner: 'character' },
   clothes_dye: { owner: 'character' },
   bow_charge: { identity: 'character' },
   player_blow: { identity: 'character' },
