@@ -11,7 +11,7 @@ import {DEFAULT_PLAYER_APPEARANCE} from '@orchard/engine/overworld-art';
 import { drawPlayerDefenseCue } from '@orchard/engine/combat-telegraph';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { humanoidShadowContactY, horseShadowBody } from '@orchard/engine/overworld-art';
-import { ashguardBedAt, type Direction } from '@orchard/sim';
+import { guildBedAt, type Direction } from '@orchard/sim';
 import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
 import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
@@ -124,7 +124,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const seated=seatedFurnitureForPlayer(player,snapshot.placeables,snapshot.content.registry);
     const bench=seated===null?outdoorSeatOfPlayer(player,snapshot.placeables,snapshot.content.registry):null;
     const offline = worldPlayerIsOffline(local, snapshot.profiles.get(id)?.online);
-    const bed = player.actionKind === 'sitting' && !offline ? ashguardBedAt(snapshot.content.registry, player) : undefined;
+    const bed = player.actionKind === 'sitting' && !offline ? guildBedAt(snapshot.content.registry, player) : undefined;
     const display = local ? null : remoteDisplay.get(id) ?? null;
     const previousDisplay = local || display === null ? null : previousRemoteDisplay.get(id) ?? display;
     const renderedRemote = display === null || previousDisplay === null

@@ -21,7 +21,7 @@ let wardrobe: Wardrobe; beforeAll(async () => { wardrobe = (await localWardrobe(
 
 describe('who lives here', () => {
   // The villages, the roads and camps, the children, and the five of the mage tower.
-  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(68); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
+  it('knows everybody, but no boat and no horse', () => { const all = everybody(table()); expect(all).toHaveLength(72); expect(all.some(({ id }) => /horse|boat|sloop/u.test(id))).toBe(false); });
   it('offers the island first and every room by its name', () => { const places = placesToStand(registry); expect(places[0]).toEqual({ spaceId: 0, name: 'Main island' }); expect(places.length).toBeGreaterThan(12); expect(new Set(places.map(({ spaceId }) => spaceId)).size).toBe(places.length); for (const { home } of everybody(table())) expect(places.some(({ spaceId }) => spaceId === home.spaceId)).toBe(true); });
   it('finds nothing wrong with the people who are live', () => { expect(everybody(table()).flatMap(person => personFaults(registry, person, wardrobe).map(({ words }) => `${person.displayName}: ${words}`))).toEqual([]); });
 });

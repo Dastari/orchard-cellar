@@ -423,6 +423,37 @@
     }
   },
   {
+    "id": "shop:lodge_anka",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:arrow"
+      },
+      {
+        "item": "item:bow"
+      },
+      {
+        "item": "item:feather"
+      },
+      {
+        "item": "item:hearth_common_bow",
+        "membersOf": "guild:rangers"
+      },
+      {
+        "item": "item:hearth_common_hands",
+        "membersOf": "guild:rangers"
+      },
+      {
+        "item": "item:hearth_common_feet",
+        "membersOf": "guild:rangers"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:marsh_herbalist",
     "kind": "shop",
     "schemaVersion": 1,

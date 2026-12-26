@@ -67,15 +67,14 @@ function questGifts(ctx: Context, s: QuestServices, npcId: bigint) {
   }));
 }
 
-/** Whether an answer takes the quest. */
-const accepts = ({ graph }: QuestTalkPlace, at: { readonly talkId: string; readonly pageId?: string | undefined }, answerId: string): boolean =>
-  graph.offer?.id === at.talkId && graph.offer.pages.find(({ id }) => id === at.pageId)?.answers.find(({ id }) => id === answerId)?.pulls?.kind === 'accept';
-/** The trial of a guild says in its offer which level the rank asks for: nobody should gather for days and hear it at the end. */
-function rankAsks(ctx: Context, s: QuestServices, questId: string): string {
+/** Keep trial requirements beside the offer, outside the words spoken by the giver. */
+function rankAsks(ctx: Context, s: QuestServices, questId: string): string | undefined {
   const trial = rankOfTrial(s.registry(ctx).guilds.values(), `quest:${questId}`);
-  if (trial === null) return '';
-  const { guild: { skillTrack }, rank: { name, requiredLevel } } = trial, level = s.trackLevel(ctx, ctx.sender, skillTrack);
-  return ` (To be called ${name} you also need ${skillTrack} level ${requiredLevel}. ${level < requiredLevel ? `You are at level ${level}.` : 'You have it.'})`;
+  if (trial === null) return;
+  const { guild: { skillTrack }, rank: { requiredLevel } } = trial;
+  const level = s.trackLevel(ctx, ctx.sender, skillTrack);
+  const track = skillTrack === 'explorer' ? 'Journeyman' : skillTrack[0]!.toUpperCase() + skillTrack.slice(1);
+  return `${track} ${requiredLevel}` + (level < requiredLevel ? ` · You have ${level}` : '');
 }
 
 /** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
@@ -84,7 +83,7 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
   const heard = { greeting: seen?.greeting, standIn: seen?.standIn?.name };
   if (at === null) {
     const menu: { id: string; label: string; sign: string | undefined; note: string | undefined; resetMicros: bigint | undefined }[] = !inMenu ? [] : [
-      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined, resetMicros: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: undefined, resetMicros: undefined })),
+      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined, resetMicros: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: sign === 'offer' ? rankAsks(ctx, s, questId) : undefined, resetMicros: undefined })),
     ];
     if (inMenu) {
       // Keep every slip in its own place as it moves between offered, active and paid.
@@ -115,7 +114,7 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
   const name = ownPerson ? ownName(ctx, s, npcId, at.questId) : seen?.standIn?.name ?? [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
   return { npcId, nodeId, ...heard, menu: [], page: {
     // The quest can be changed while somebody is in the middle of this talk.
-    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body) + (page.answers.some(({ id }) => accepts(place!, at, id)) ? rankAsks(ctx, s, at.questId) : ''),
+    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body),
     answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label: read(label), tone: tone as string | undefined, lacks: lacks === undefined ? undefined : read(lacks), final: final === true })),
   } };
 }

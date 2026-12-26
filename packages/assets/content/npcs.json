@@ -3575,6 +3575,240 @@
     }
   },
   {
+    "id": "npc:lodge_anka",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966642",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Anka",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 26,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_anka",
+    "shop": "shop:lodge_anka",
+    "questGiver": [
+      "quest:lodge_arrows",
+      "quest:lodge_hides"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_anka",
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_smith_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "bow_long"
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_fedorko",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966643",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Fedorko",
+    "familyName": "Alkrugg",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 18,
+      "tileY": 15
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_fedorko",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "lodge_fedorko",
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "umber",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_fur_hat"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_trail_boots",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "knife"
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_senko",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966640",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Senko",
+    "familyName": "Paucefot",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 12,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_senko",
+    "questGiver": [
+      "quest:lodge_print",
+      "quest:lodge_oath",
+      "quest:lodge_return",
+      "quest:lodge_watch"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_senko",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_trail_boots",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_todda",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966641",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Todda",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 20,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_todda",
+    "questGiver": [
+      "quest:lodge_reed",
+      "quest:lodge_road",
+      "quest:lodge_guide",
+      "quest:lodge_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_todda",
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.brown/leather.dark/metal.brass/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:mail_cutter",
     "kind": "npc",
     "schemaVersion": 1,

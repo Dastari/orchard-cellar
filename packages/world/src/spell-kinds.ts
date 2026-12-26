@@ -10,7 +10,7 @@ import { alarmEnemy } from './enemy-watch.js';
 import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
-import { burst, douseWalls, snare, storm, wall, ward } from './spell-fields.js';
+import { burst, douseWalls, trap, snare, storm, wall, ward } from './spell-fields.js';
 import { elementsMeet, fireFalls } from './spell-elements.js';
 import { boon, calm, dome, guard, lantern, lift, mirror, relay, veil } from './spell-help.js';
 import { servant } from './spell-servant.js';
@@ -387,6 +387,6 @@ const taunt: SpellBehaviour = {
 
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
-  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, ice, blink, home, portal, mark, recall,
+  bolt, rain, light, kindle, mend, arc, growth, burst, trap, snare, ward, wall, storm, charge, moon, ice, blink, home, portal, mark, recall,
   lantern, lift, boon, calm, taunt, veil, guard, mirror, relay, dome, servant,
 };

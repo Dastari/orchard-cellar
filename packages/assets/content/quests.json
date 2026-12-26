@@ -7456,6 +7456,1817 @@
     ]
   },
   {
+    "id": "quest:lodge_arrows",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A straight dozen",
+    "summary": "Bring twelve arrows to {first:npc:lodge_anka}.",
+    "giver": "npc:lodge_anka",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_anka",
+      "label": "✉9f488d3857c69300.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉9f488d3857c69300.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉9f488d3857c69300.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉9f488d3857c69300.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉9f488d3857c69300.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Bring twelve arrows to {first:npc:lodge_anka}.",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:arrow",
+                "count": 12
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_anka",
+            "label": "✉9f488d3857c69300.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉9f488d3857c69300.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_anka",
+            "label": "✉9f488d3857c69300.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉9f488d3857c69300.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉9f488d3857c69300.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉9f488d3857c69300.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉9f488d3857c69300.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉9f488d3857c69300.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉9f488d3857c69300.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 15,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:arrow",
+                "count": 12
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:rangers",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_guide",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "There and back",
+    "summary": "Meet the traveller north of the Moss Stone. Guide them to the lake dock, to camp and back to the Moss Stone.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "long",
+      "order": 3
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member",
+          "rankAtLeast": "tracker"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉aad36251a7451eb8.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉aad36251a7451eb8.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉aad36251a7451eb8.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉aad36251a7451eb8.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉aad36251a7451eb8.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Speak with the traveller by the Moss Stone",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "dock",
+            "label": "Lead the traveller to the lake dock",
+            "kind": "location",
+            "place": "place:fin_dock"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.6",
+        "lines": [
+          {
+            "id": "fall_lead",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_camp",
+            "to": "camp",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "camp",
+        "goals": [
+          {
+            "id": "fire",
+            "label": "Stop by the camp fire",
+            "kind": "location",
+            "place": "place:marlow_camp"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.7",
+        "lines": [
+          {
+            "id": "fall_camp",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_back",
+            "to": "back",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "back",
+        "goals": [
+          {
+            "id": "back",
+            "label": "Bring the traveller back to the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.8",
+        "lines": [
+          {
+            "id": "fall_back",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉aad36251a7451eb8.9",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉aad36251a7451eb8.10",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉aad36251a7451eb8.11",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member",
+                          "rankAtLeast": "tracker"
+                        }
+                      }
+                    ],
+                    "lacks": "✉aad36251a7451eb8.12",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉aad36251a7451eb8.13",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉aad36251a7451eb8.14"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉aad36251a7451eb8.15",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 360
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_hides",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Use the offcuts",
+    "summary": "Bring four clean hides to {first:npc:lodge_anka}.",
+    "giver": "npc:lodge_anka",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_anka",
+      "label": "✉266f6b8d284a9187.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉266f6b8d284a9187.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉266f6b8d284a9187.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉266f6b8d284a9187.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉266f6b8d284a9187.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Bring four clean hides to {first:npc:lodge_anka}.",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:clean_hide",
+                "count": 4
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_anka",
+            "label": "✉266f6b8d284a9187.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉266f6b8d284a9187.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_anka",
+            "label": "✉266f6b8d284a9187.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉266f6b8d284a9187.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉266f6b8d284a9187.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉266f6b8d284a9187.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉266f6b8d284a9187.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉266f6b8d284a9187.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉266f6b8d284a9187.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 35,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:clean_hide",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:rangers",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_oath",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Scout’s word",
+    "summary": "Speak to {first:npc:lodge_senko} again to give your word.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "noGuild": true
+      },
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "none"
+        }
+      },
+      {
+        "questState": {
+          "quest": "quest:lodge_print",
+          "state": "turned_in"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉105cef95929f274b.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉105cef95929f274b.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉105cef95929f274b.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉105cef95929f274b.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉105cef95929f274b.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉105cef95929f274b.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉105cef95929f274b.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉105cef95929f274b.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      },
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "none"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:lodge_print",
+                          "state": "turned_in"
+                        }
+                      }
+                    ],
+                    "lacks": "✉105cef95929f274b.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉105cef95929f274b.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉105cef95929f274b.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉105cef95929f274b.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_print",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A print in clay",
+    "summary": "Meet {first:npc:lodge_fedorko}, {first:npc:lodge_todda} and {first:npc:lodge_anka}. Then read the print with {first:npc:lodge_senko}.",
+    "giver": "npc:lodge_senko",
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉8705d6043d57427c.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉8705d6043d57427c.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉8705d6043d57427c.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉8705d6043d57427c.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉8705d6043d57427c.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Meet {first:npc:lodge_fedorko}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_fedorko"
+            ],
+            "count": 1
+          },
+          {
+            "id": "b",
+            "label": "Meet {first:npc:lodge_todda}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_todda"
+            ],
+            "count": 1
+          },
+          {
+            "id": "c",
+            "label": "Meet {first:npc:lodge_anka}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_anka"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_senko",
+            "label": "✉8705d6043d57427c.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8705d6043d57427c.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉8705d6043d57427c.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8705d6043d57427c.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉8705d6043d57427c.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "c",
+                    "label": "✉8705d6043d57427c.10",
+                    "to": "c"
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉8705d6043d57427c.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉8705d6043d57427c.12"
+              },
+              {
+                "id": "c",
+                "body": "✉8705d6043d57427c.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉8705d6043d57427c.14",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 80
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_reed",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The torn net",
+    "summary": "Start at the Moss Stone. Read the snag by the Middle Stone, then clear the cord.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "short",
+      "order": 1
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉c041c9626b00ce51.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉c041c9626b00ce51.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉c041c9626b00ce51.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉c041c9626b00ce51.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉c041c9626b00ce51.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "first",
+    "stages": [
+      {
+        "id": "first",
+        "goals": [
+          {
+            "id": "start",
+            "label": "Look for webbed tracks at the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_next",
+            "to": "next",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "next",
+        "goals": [
+          {
+            "id": "next",
+            "label": "Follow the prints to the Middle Stone",
+            "kind": "location",
+            "place": "place:middle_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_free",
+            "to": "free",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "free",
+        "goals": [
+          {
+            "id": "net",
+            "label": "Free the goose by the Middle Stone",
+            "kind": "work",
+            "thing": "own:net",
+            "steps": [
+              {
+                "does": "Cover the wings"
+              },
+              {
+                "does": "Ease off the cord"
+              },
+              {
+                "does": "Gather the loose net"
+              }
+            ]
+          }
+        ],
+        "shows": "✉c041c9626b00ce51.5",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉c041c9626b00ce51.6",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c041c9626b00ce51.7",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉c041c9626b00ce51.8",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉c041c9626b00ce51.9",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉c041c9626b00ce51.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉c041c9626b00ce51.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉c041c9626b00ce51.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 240
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Back to the lodge",
+    "summary": "Speak to {first:npc:lodge_senko} again.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "left",
+          "rankWhenLeft": "scout",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉e94cdd26ae002d43.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉e94cdd26ae002d43.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉e94cdd26ae002d43.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉e94cdd26ae002d43.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉e94cdd26ae002d43.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉e94cdd26ae002d43.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e94cdd26ae002d43.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉e94cdd26ae002d43.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "left",
+                          "rankWhenLeft": "scout",
+                          "timesLeftAtLeast": 1
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉e94cdd26ae002d43.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉e94cdd26ae002d43.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉e94cdd26ae002d43.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉e94cdd26ae002d43.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_road",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A walk to camp",
+    "summary": "Find the traveller at the Moss Stone. Walk them to {first:npc:marlow}’s camp.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "short",
+      "order": 2
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉30e76bd2e7e738c3.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉30e76bd2e7e738c3.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉30e76bd2e7e738c3.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉30e76bd2e7e738c3.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉30e76bd2e7e738c3.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Speak with the traveller by the Moss Stone",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉30e76bd2e7e738c3.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "camp",
+            "label": "Lead the traveller to camp",
+            "kind": "location",
+            "place": "place:marlow_camp"
+          }
+        ],
+        "shows": "✉30e76bd2e7e738c3.6",
+        "lines": [
+          {
+            "id": "fall_lead",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉30e76bd2e7e738c3.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉30e76bd2e7e738c3.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉30e76bd2e7e738c3.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉30e76bd2e7e738c3.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉30e76bd2e7e738c3.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉30e76bd2e7e738c3.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉30e76bd2e7e738c3.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 240
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Light hands",
+    "summary": "Look for a covered basket by the Moss Stone. Catch the hare and let it go. Return at Journeyman 8.",
+    "giver": "npc:lodge_todda",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:rangers",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉00a9f2e5c4881830.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉00a9f2e5c4881830.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉00a9f2e5c4881830.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉00a9f2e5c4881830.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉00a9f2e5c4881830.4"
+        }
+      ]
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "stone",
+            "label": "Reach the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_lift",
+            "to": "lift",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lift",
+        "goals": [
+          {
+            "id": "basket",
+            "label": "Catch and release the hare",
+            "kind": "work",
+            "thing": "own:basket",
+            "steps": [
+              {
+                "does": "Lower the basket over the hare"
+              },
+              {
+                "does": "Lift the rim and let the hare go"
+              }
+            ]
+          }
+        ],
+        "shows": "✉00a9f2e5c4881830.5",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉00a9f2e5c4881830.6",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉00a9f2e5c4881830.7",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉00a9f2e5c4881830.8",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉00a9f2e5c4881830.9",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉00a9f2e5c4881830.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉00a9f2e5c4881830.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉00a9f2e5c4881830.12",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:rangers",
+            "rank": "tracker"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:snare_trap"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_watch",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Four watches",
+    "summary": "Keep watch at the Moss Stone for an hour in all. Only fifteen minutes count each real day.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "left",
+          "rankWhenLeft": "tracker",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉18dc25d0d60cf166.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉18dc25d0d60cf166.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉18dc25d0d60cf166.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉18dc25d0d60cf166.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉18dc25d0d60cf166.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "w1",
+    "stages": [
+      {
+        "id": "w1",
+        "goals": [
+          {
+            "id": "day1",
+            "label": "Watch 1 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w2",
+            "to": "w2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "goals": [
+          {
+            "id": "day2",
+            "label": "Watch 2 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w3",
+            "to": "w3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w3",
+        "goals": [
+          {
+            "id": "day3",
+            "label": "Watch 3 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w4",
+            "to": "w4",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w4",
+        "goals": [
+          {
+            "id": "day4",
+            "label": "Watch 4 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉18dc25d0d60cf166.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉18dc25d0d60cf166.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉18dc25d0d60cf166.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "left",
+                          "rankWhenLeft": "tracker",
+                          "timesLeftAtLeast": 1
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉18dc25d0d60cf166.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉18dc25d0d60cf166.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉18dc25d0d60cf166.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉18dc25d0d60cf166.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "quest:marlow_first_bottle",
     "kind": "quest",
     "schemaVersion": 1,

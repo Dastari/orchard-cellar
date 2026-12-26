@@ -2099,6 +2099,156 @@
     ]
   },
   {
+    "id": "dialogue:lodge_anka",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:lodge_anka",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_anka}",
+        "body": "Keep the shaft. Only the feather’s gone.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "May I see your stock?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:lodge_anka}",
+        "body": "Draw it once. You’ll know.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_fedorko",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_fedorko}",
+        "body": "A place at the table? Take two. The dog will want one.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "ask",
+            "label": "Who reads tracks?",
+            "nextNodeId": "ask"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "ask",
+        "speaker": "{name:npc:lodge_fedorko}",
+        "body": "{first:npc:lodge_senko}. Ask about the clay. If you want work, try {first:npc:lodge_todda}.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_senko",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_senko}",
+        "body": "Leave your boots on. The floor will tell me where you’ve been.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "membership",
+            "label": "How do I stand?",
+            "nextNodeId": "membership"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "membership",
+        "speaker": "{name:npc:lodge_senko}",
+        "body": "Leave and the bunk goes to someone else. A Scout may come straight back. A Tracker owes four watches on different days. Other guilds wait a day.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:lodge_todda",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:lodge_todda}",
+        "body": "One tally at a time. The hounds can count.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:marsh_herbalist",
     "kind": "dialogue",
     "schemaVersion": 1,

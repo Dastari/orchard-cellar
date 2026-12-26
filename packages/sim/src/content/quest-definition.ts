@@ -104,7 +104,7 @@ export type QuestGoalContent = QuestGoalBase & (
   /** One press of the key after the other beside a thing of the quest's own: mend it, load it, open it, spoil it. */
   | { readonly kind: 'work'; readonly thing: `own:${string}`; readonly steps: readonly QuestWorkStepContent[] }
   /** Seconds spent at a named place. A line that asks for "not there" decides what leaving means. */
-  | { readonly kind: 'stay'; readonly place: `place:${string}`; readonly seconds: number }
+  | { readonly kind: 'stay'; readonly place: `place:${string}`; readonly seconds: number; readonly dailyLimit?: number }
   | { readonly kind: 'action'; readonly actionKind: string; readonly count: number }
   /** A named place, or a spot on the map for a goal that no named place fits. */
   | { readonly kind: 'location'; readonly place: `place:${string}` }
@@ -370,7 +370,7 @@ function readGoal(source: Reader): QuestGoalContent {
       ...(source.has('anySubject') ? { anySubject: source.flag('anySubject') || fail(source.at('anySubject'), 'is true or not there') } as { anySubject: true } : {}), ...source.maybe('place', (key) => source.id(key, 'place')) };
     case 'give': return { ...shared, kind, npcs: source.list('npcs', person), item: source.id('item', 'item'), count: source.integer('count', 1), ...source.maybe('store', (key) => source.slug(key)) };
     case 'work': return { ...shared, kind, thing: source.id('thing', 'own'), steps: source.list('steps', parseWorkStep) };
-    case 'stay': return { ...shared, kind, place: source.id('place', 'place'), seconds: source.integer('seconds', 1) };
+    case 'stay': return { ...shared, kind, place: source.id('place', 'place'), seconds: source.integer('seconds', 1), ...source.maybe('dailyLimit', (key) => source.integer(key, 1)) };
     case 'action': return { ...shared, kind, actionKind: source.text('actionKind'), count: source.integer('count', 1) };
     case 'location': return source.has('place') ? { ...shared, kind, place: source.id('place', 'place') } : { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
     case 'talk': return { ...shared, kind, npcs: source.list('npcs', person), count: source.integer('count', 1) };
