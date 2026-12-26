@@ -62,7 +62,7 @@ import { biomeGround, chaptersInGrimoires, climbTile, grimoireCatalogue, grimoir
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
-import { placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { besideLoan, placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { goesAboard, shipLoading, shownHold } from './ship-loading.js';
 import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from './world-action-prompt.js';
@@ -4989,6 +4989,15 @@ function targetInteractionTile(): { readonly tileX: number; readonly tileY: numb
   return facedInteractionTile(predicted.position.x, predicted.position.y, predicted.facing);
 }
 
+// When facing a clearing, leave the camper just outside the five-tile square.
+// A pointer chooses the centre directly. Both the preview and F use this same target.
+function campTarget() {
+  const aim = targetInteractionTile();
+  if (!aim || worldPointer !== null || predicted === null) return aim;
+  const x = Math.floor(predicted.position.x / TILE_SIZE_FIXED), y = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
+  return { tileX: x + 3 * (aim.tileX - x), tileY: y + 3 * (aim.tileY - y) };
+}
+
 function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | null {
   if (!hasPublishedGround(activeSpaceDefinition)) {
     // The garden, and the cellar for what grows without light.
@@ -5917,8 +5926,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
       // Whoever reaches a free seat beside a friend wants to sit there, not to trade.
-      ...(isSeat(snapshot.content.registry, placeable)
-        && seatHasRoom(snapshot.content.registry, placeable, snapshot.players)
+      ...((isLoan(placeable.id) || (isSeat(snapshot.content.registry, placeable)
+        && seatHasRoom(snapshot.content.registry, placeable, snapshot.players)))
         && { beforePeople: true }),
     });
   }
@@ -7777,7 +7786,7 @@ function renderFrame(alpha = 1): void {
     || carriedCarriablePlaceable(snapshot) !== null
     || (!farmTileSelected
       && selectedItemLifecycleAction(placementContentDefinition, 'place') !== null);
-  const interactionTarget = tileToolSelected || placeableSelected ? targetInteractionTile() : null;
+  const interactionTarget = campSelected ? campTarget() : tileToolSelected || placeableSelected ? targetInteractionTile() : null;
   farmDeedAim = null;
   campRefusal = 'camp_needs_ground';
   const farmTarget = farmTileSelected ? interactionTarget : null;
@@ -9790,7 +9799,7 @@ window.addEventListener('keydown', (event) => {
     const pack = campPackAction(selectedItem(snapshot), network.campPitched);
     if (pack) {
       event.preventDefault();
-      const site = targetInteractionTile(), source = network.chunkTerrainStore;
+      const site = campTarget(), source = network.chunkTerrainStore;
       if (!site || !source || !predicted || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID || network.ownPosition()?.deck) {
         setToast(PITCH_WORDS.camp_needs_ground, 'failure', 90);
         return;
@@ -10720,6 +10729,21 @@ function performWorldPointerAction(
     if (tool === TREASURE_MAP) { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(tool)) { event.preventDefault(); return; }
     if (isSpyglass(liveItemContentDefinition(latestSnapshot, tool))) { raiseSpyglass(); event.preventDefault(); return; }
+  }
+  if ((event.button === 0 || event.button === 2) && worldPointerAvailable && predicted && hoveredInteractionTile
+    && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && !homesteadBuildMode && localMount(latestSnapshot) === null
+    && selectedAimedUseAction(latestSnapshot) === null) {
+    const tile = hoveredInteractionTile, registry = latestSnapshot.content.registry;
+    const placeable = [...latestSnapshot.placeables].find(row => isLoan(row.id) && row.spaceId === TOPSIDE_SPACE_ID
+      && row.kind !== 'camp_tent' && (row.kind !== 'camp_bedroll' || row.placedBy.toHexString() === latestSnapshot.identityHex)
+      && runtimeObjectFootprintTiles(registry, row).some(at => at.tileX === tile.tileX && at.tileY === tile.tileY));
+    if (placeable && besideLoan(registry, placeable, predicted.position)) {
+      const presentation = objectUseMetadata(registry, placeable, objectPresentations.resolve(latestSnapshot.content, placeable).state);
+      activateInteraction({ kind: 'placeable', ...tileInteractionPoint(tile.tileX, tile.tileY),
+        stableId: 'placeable:' + placeable.id, placeable, presentation }, latestSnapshot);
+      event.preventDefault();
+      return;
+    }
   }
   if ((event.button === 0 || event.button === 2) && worldPointerAvailable) {
     const nextTarget = entityTargetAtWorldPoint(

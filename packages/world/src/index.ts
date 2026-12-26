@@ -1,4 +1,4 @@
-import { isCampPiece, isLoan, runtimeLandRules } from '@orchard/sim';
+import { besideLoan, isCampPiece, isLoan, runtimeLandRules } from '@orchard/sim';
 import {
   blocked_tool, borrowed_station, camp_history, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
   mayWorkHere, requireLoanAccess, reserveBatch, type CampServices,
@@ -13224,6 +13224,13 @@ function assertBehaviourTargetReach(
       }
       return;
     }
+    if (verb === 'use' && target.kind === 'placeable' && isLoan(BigInt(target.ref.id))) {
+      const row = ctx.db.world_placeable.id.find(BigInt(target.ref.id));
+      if (!row || row.spaceId !== position.spaceId || !besideLoan(contentRegistry(ctx), row, position)) {
+        throw new SenderError('behaviour_target_out_of_range');
+      }
+      return;
+    }
     if (target.kind === 'placeable' && !target.snapshot.tags.includes('container.chest')) {
       const definition = contentRegistry(ctx).objects.get(target.snapshot.definitionId);
       const interaction = definition === undefined || definition.retired === true ? null
@@ -23460,10 +23467,10 @@ const campServices: CampServices = {
     ctx.db.station_fire.placeableId.delete(row.id);
     ctx.db.object_lifecycle_state.placeableId.delete(row.id);
     if (remove && row.kind === 'camp_stump_seat') {
-      // The stump is walk-through. An occupant can stand exactly where the seat was,
-      // even if their neighbours have filled every other tile since they sat down.
+      // Prefer the regular stand beside the seat. When every exit is occupied,
+      // packing removes the stump under the visitor, leaving their own spot clear.
       const seat = ctx.db.player_seat.placeableId.find(row.id);
-      if (seat) {
+      if (seat && !standHearthSeat(ctx, seat.identity)) {
         const sitting = ctx.db.player_position.identity.find(seat.identity);
         ctx.db.player_seat.identity.delete(seat.identity);
         if (sitting?.actionKind === 'sitting') ctx.db.player_position.identity.update({ ...sitting, actionKind: 'none' });

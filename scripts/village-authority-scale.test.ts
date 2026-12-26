@@ -314,17 +314,15 @@ it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
 // The 27 actual loan sites on the island fixture, keyed by permanent slot.
 // Include them in the same obstacle pass that stepWorld uses, even at the doors.
 it('leaves all thirty daily rounds open with every workshop lending tools', () => {
-  const sites = [
-    [147,407],[149,407],[146,408],[148,408],[150,408],[146,388],[148,388],[149,388],[185,426],
-    [184,426],[183,429],[185,429],[187,429],[188,429],[190,429],[165,425],[161,426],[163,426],
-    [155,441],[119,455],[115,456],[117,456],[181,383],[177,384],[169,391],[380,390],[330,358],
-  ] as const;
-  const tools = PUBLIC_TOOLS.map(([slot, , kind]) => {
-    const [tileX, tileY] = sites[slot - 1]!;
+  const tools = PUBLIC_TOOLS.map(([slot, name, kind, east, south]) => {
+    const door = [...portals.values()].find(row => row.portalKind === name + '_enter')!;
+    const tileX = (name === 'bob_farmhouse' ? 382 : door.fromTileX) + east;
+    const tileY = (name === 'bob_farmhouse' ? 389 : door.fromTileY) + south;
     return { tileX, tileY, id: publicToolId(slot), kind, definitionId: 'object:' + kind, open: false };
   });
-  const added = placedObjectObstacles(content, tools).flat();
-  expect(added).toEqual([]);
+  const boxes = placedObjectObstacles(content, tools);
+  for (const [i, feet] of boxes.entries()) expect(feet.length, tools[i]!.kind).toBeGreaterThan(0);
+  const added = boxes.flat();
   if (!fixture) return; // The full day needs the actual island and its authored doorways.
   const plans = roster(content);
   const rows: Rows = {
@@ -332,6 +330,7 @@ it('leaves all thirty daily rounds open with every workshop lending tools', () =
     saves: new Map(),
   };
   const control = deserialize(serialize(rows)) as Rows;
+  const differences = new Set<string>();
   const ordinaryDay = connect(control, content);
   const step = connect(rows, content, { ...street, obstacles: [...(street.obstacles ?? []), ...added] });
   const moved = new Set<bigint>(), returned = new Set<bigint>();
@@ -342,11 +341,12 @@ it('leaves all thirty daily rounds open with every workshop lending tools', () =
     for (const plan of plans) {
       const a = rows.actors.get(plan.id)!, b = control.actors.get(plan.id)!;
       if (a.spaceId !== b.spaceId || a.x !== b.x || a.y !== b.y || a.wanderDirection !== b.wanderDirection)
-        throw new Error('Workshop changed a resident’s round on tick ' + i);
+        differences.add(plan.role);
       if (!routes.present(rows.actors.get(plan.id)!, plan.post)) moved.add(plan.id);
       else if (moved.has(plan.id)) returned.add(plan.id);
     }
   }
+  expect([...differences]).toEqual([]);
   expect(moved.size).toBe(30);
   // The three outlying posts have separate routines. Nobody may lose a trip, even there.
   expect(plans.filter(p => !returned.has(p.id)).map(p => p.role).sort()).toEqual(['farmer_bob', 'fisherman_fin', 'marlow']);

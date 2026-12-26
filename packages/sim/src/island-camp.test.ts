@@ -11,7 +11,7 @@ const pitches = CAMP_PIECES.map(([kind], i) => ({ id: campPieceId(1n, i), kind }
 const stands = PUBLIC_TOOLS.map(([slot, , kind]) => ({ id: publicToolId(slot), kind }));
 
 describe('working before the first deed', () => {
-  it('uses real, working, walk-through tools outside actual doors', () => {
+  it('uses real, solid working tools outside actual doors', () => {
     const doors = runtimeSpacePortalPlans(registry);
     for (const [, name] of PUBLIC_TOOLS) expect(doors.some(d => d.portalKind === name + '_enter'), name).toBe(true);
     const loans = [...pitches, ...stands];
@@ -19,7 +19,7 @@ describe('working before the first deed', () => {
     for (const row of loans) {
       const object = registry.objects.get(`object:${row.kind}`)!;
       expect(object?.retired ?? !object, row.kind).toBe(false);
-      expect(runtimePlaceableBlocksMovement(registry, { ...row, definitionId: object.id, open: false }), row.kind).toBe(false);
+      expect(runtimePlaceableBlocksMovement(registry, { ...row, definitionId: object.id, open: false }), row.kind).toBe(row.kind !== 'camp_bedroll');
       if (!['camp_bedroll', 'camp_tent', 'camp_stump_seat'].includes(row.kind)) expect(object.components.interactions?.some(action => action.verb === 'use'), row.kind).toBe(true);
     }
     expect(runtimePlaceableBlocksMovement(registry, { id: 10n, kind: 'chest', open: false })).toBe(true);

@@ -1,5 +1,5 @@
 import {
-  PITCH_WORDS, runtimeNpcDefinition, villageBoards, activeSurvivalLandmarks, inPitch, isCampPiece, isProtectedPlace, pitchRefusal, privateAreasAt,
+  campAccess, pitchOnPlayer, PITCH_WORDS, runtimeNpcDefinition, villageBoards, activeSurvivalLandmarks, inPitch, isCampPiece, isProtectedPlace, pitchRefusal, privateAreasAt,
   runtimeObjectFootprintTiles, runtimeResourceDefinition, survivalLandmarkRoleReservedAt, tileTargetWithinFixedReach,
   TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, treeOverPitch, type MapRegion, type PitchRefusal,
 } from '@orchard/sim';
@@ -38,6 +38,12 @@ export class CampPreview {
     view: OverworldView, regions: readonly MapRegion[]): PitchRefusal | null {
     if (!tileTargetWithinFixedReach(position.x, position.y, tile, 8 * TILE_SIZE_FIXED)) return 'camp_out_of_reach';
     const { registry } = view.content, { tileX, tileY } = tile;
+    if (pitchOnPlayer(registry, tile, position)) return 'camp_step_back';
+    for (const other of view.players) {
+      if (other.spaceId === TOPSIDE_SPACE_ID && other.identity.toHexString() !== view.identityHex
+        && Math.abs(other.x / TILE_SIZE_FIXED - tileX) <= 4 && Math.abs(other.y / TILE_SIZE_FIXED - tileY) <= 4
+        && pitchOnPlayer(registry, tile, other)) return 'camp_player';
+    }
     const stamp = [source.manifest.sourceHash, registry.contentHash, view.identityHex, tileX, tileY,
       view.npcs.revision, view.portals.revision, view.homesteads.revision, view.placeables.revision, view.chests.revision,
       view.soil.revision, view.hives.revision, view.resources.revision, view.worldItems.revision].join('/');
@@ -78,6 +84,8 @@ export class CampPreview {
       if (inPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_occupied';
       if (treeOverPitch(tile, tree.tileX, tree.tileY) && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') return this.#reason = 'camp_tree';
     }
-    return this.#reason;
+    const neighbours = [...view.placeables].filter(row => row.carriedBy === undefined && near(row.tileX, row.tileY, 9)
+      && !(isCampPiece(row.id) && row.placedBy.toHexString() === view.identityHex));
+    return this.#reason = campAccess(registry, tile, ground, neighbours);
   }
 }

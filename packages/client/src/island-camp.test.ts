@@ -29,13 +29,13 @@ describe('holding the camp pack', () => {
 
   it('refuses a bush one row south that hides the third garden bed', () => {
     const preview = new CampPreview(), registry = bootstrapContentRegistry();
-    const view = { content: { registry }, soil: [], worldItems: [], homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
+    const view = { content: { registry }, players: [], soil: [], worldItems: [], homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
     const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
     const prefabs = [{ id: 'bush', placements: [{ assetName: 'prop_hide_bush_green_back' }] }];
     const records = [{ kind: 'objects', tileX: 443, tileY: 365, value: { prefabId: 'bush' } }];
     const source = { manifest: { width: 832, height: 832, metadata: { document: { prefabs } } }, peekChunk: () => ({ arrays: { biomes }, records }) } as never;
     const tile = { tileX: 441, tileY: 362 };
-    expect(preview.at(tile, { x: tile.tileX * TILE_SIZE_FIXED, y: tile.tileY * TILE_SIZE_FIXED }, source, view, [])).toBe('camp_cover');
+    expect(preview.at(tile, { x: tile.tileX * TILE_SIZE_FIXED, y: (tile.tileY + 3) * TILE_SIZE_FIXED }, source, view, [])).toBe('camp_cover');
   });
 
   it('only offers help before both the first pitch and the first farm', () => {
@@ -49,10 +49,10 @@ describe('holding the camp pack', () => {
     const registry = bootstrapContentRegistry(), preview = new CampPreview();
     const soil = new KeyedStore<string, { tileX: number; tileY: number }>();
     const worldItems = new KeyedStore<string, { x: number; y: number }>();
-    const view = { content: { registry }, soil, worldItems, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
+    const view = { content: { registry }, players: [], soil, worldItems, homesteads: [], npcs: [], portals: [], placeables: [], resources: [], hives: [], chests: [] } as never;
     const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
     const source = { manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never;
-    const aim = (x = 480) => preview.at({ tileX: 480, tileY: 360 }, { x: x * TILE_SIZE_FIXED, y: 360 * TILE_SIZE_FIXED }, source, view, []);
+    const aim = (x = 480) => preview.at({ tileX: 480, tileY: 360 }, { x: x * TILE_SIZE_FIXED, y: 363 * TILE_SIZE_FIXED }, source, view, []);
     expect(aim()).toBeNull();
     soil.set('corner', { tileX: 478, tileY: 362 });
     expect(aim()).toBe('camp_occupied');

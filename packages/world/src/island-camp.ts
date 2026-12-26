@@ -2,7 +2,7 @@ import { farmLandRule } from '@orchard/sim/farm-land-rules';
 import { SenderError, table, t } from 'spacetimedb/server';
 import { type Identity } from 'spacetimedb';
 import {
-  CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, pitchRefusal, treeOverPitch, runtimeResourceDefinition, runtimeNpcDefinition, villageBoards, inPitch, isCampPiece, isLoan, isPublicTool,
+  campAccess, pitchOnPlayer, CAMP_BEDS, CAMP_OFFLINE_MICROS, CAMP_PIECES, campBed, campPieceId, pitchRefusal, treeOverPitch, runtimeResourceDefinition, runtimeNpcDefinition, villageBoards, inPitch, isCampPiece, isLoan, isPublicTool,
   activeSurvivalLandmarks, anchorTile, newStationFire, isProtectedPlace, placeAreas, placeContains, type PlaceArea, privateAreasAt, PUBLIC_TOOLS, publicToolId, runtimeLandRules, runtimeObjectFootprintTiles,
   SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapRegion,
 } from '@orchard/sim';
@@ -204,6 +204,18 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
         && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
     }
   }
+  const neighbours: Place[] = [];
+  for (const chunk of islandChunks({ tileX: tileX - 9, tileY: tileY - 9 }, 19)) {
+    for (const actor of ctx.db.player_position.by_chunk.filter([...chunk])) {
+      if (Math.abs(actor.x / TILE_SIZE_FIXED - tileX) > 4 || Math.abs(actor.y / TILE_SIZE_FIXED - tileY) > 4) continue;
+      if (pitchOnPlayer(registry, centre, actor)) throw new SenderError(actor.identity.isEqual(ctx.sender) ? 'camp_step_back' : 'camp_player');
+    }
+    for (const row of ctx.db.world_placeable.by_chunk.filter([...chunk])) {
+      if (row.carriedBy === undefined && Math.abs(row.tileX - tileX) <= 9 && Math.abs(row.tileY - tileY) <= 9) neighbours.push(row);
+    }
+  }
+  const access = campAccess(registry, centre, ground, neighbours);
+  if (access) throw new SenderError(access);
   const pitch = ctx.db.island_camp.insert({ id: 0n, identity: ctx.sender, tileX, tileY });
   for (const [index, [kind, dx, dy]] of CAMP_PIECES.entries()) put(ctx, registry, ctx.sender, campPieceId(pitch.id, index), kind, tileX + dx, tileY + dy);
   const now = ctx.db.world_clock.id.find(0)!.authorityTick;
@@ -225,16 +237,23 @@ export function lendTools(ctx: Context, services: CampServices): void {
   if (!map) return;
   let source: FarmChunkSource | null | undefined, regions: readonly MapRegion[] | undefined;
   const portals = [...ctx.db.space_portal.iter()].filter(p => p.fromSpace === TOPSIDE_SPACE_ID);
-  loan: for (const [slot, name, kind] of missing) {
+  for (const [slot, name, kind, east, south] of missing) {
     const door = portals.find(p => p.kind === name + '_enter');
     if (!door) continue;
     // Bob's fenced yard is reserved for his livestock. Lend at the gate outside it.
     const fence = name === 'bob_farmhouse' ? activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID)
       .find(site => site.id === 'farmer_bob_farm')?.decorations.find(part => part.kind === 'fence_rectangle') : undefined;
     const tileX = fence?.gateTileX ?? door.fromTileX, tileY = fence?.gateTileY ?? door.fromTileY;
-    const taken = occupied(ctx, registry, { tileX: tileX - 10, tileY: tileY - 10 }, 24);
+    const x = tileX + east, y = tileY + south;
+    const taken = occupied(ctx, registry, { tileX: x, tileY: y }, 4);
+    for (const chunk of islandChunks({ tileX: x - 1, tileY: y - 1 }, 6)) {
+      for (const player of ctx.db.player_position.by_chunk.filter([...chunk])) {
+        const px = Math.floor(player.x / TILE_SIZE_FIXED), py = Math.floor(player.y / TILE_SIZE_FIXED);
+        if (Math.abs(px - x) <= 3 && Math.abs(py - y) <= 3) taken.add(px + ',' + py);
+      }
+    }
     const near = (x: number, y: number) => Math.abs(x - tileX) <= 15 && Math.abs(y - tileY) <= 15;
-    const neighbours = JSON.stringify([map.revision, map.contentHash, registry.contentHash, tileX, tileY, kind,
+    const neighbours = JSON.stringify([map.revision, map.contentHash, registry.contentHash, x, y, kind,
       [...taken].filter(key => { const [x, y] = key.split(','); return near(Number(x), Number(y)); }).sort(),
       portals.filter(p => near(p.fromTileX, p.fromTileY)).map(p => [p.fromTileX, p.fromTileY]),
       [...ctx.db.homestead.iter()].filter(h => near(h.overworldTileX, h.overworldTileY)).map(h => [h.overworldTileX, h.overworldTileY, h.sizeTier]),
@@ -252,18 +271,12 @@ export function lendTools(ctx: Context, services: CampServices): void {
       && !portals.some(p => Math.abs(x - p.fromTileX) <= 1 && Math.abs(y - p.fromTileY) <= 1)
       && !privateTile(registry, areas, x, y) && !services.reserved(ctx, x, y) && !campSoil(ctx, x, y)
       && ground.level(x, y) === ground.level(tileX, tileY) && farmLandRule(ground.kind(x, y))?.walk === true;
-    // Prefer a short row along the front of the shop, with a clear tile to work from.
-    for (let radius = 2; radius <= 10; radius++) {
-      for (let dy = 1; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
-        if (Math.max(Math.abs(dx), dy) !== radius) continue;
-        const x = tileX + dx, y = tileY + dy;
-        const tiles = runtimeObjectFootprintTiles(registry, { kind, definitionId: 'object:' + kind, tileX: x, tileY: y });
-        if (tiles.length && tiles.every(tile => free(tile.tileX, tile.tileY) && free(tile.tileX, tile.tileY + 1))) {
-          put(ctx, registry, ctx.databaseIdentity, publicToolId(slot), kind, x, y);
-          if (blocked) ctx.db.blocked_tool.slot.delete(slot);
-          continue loan;
-        }
-      }
+    // Only the checked site. Never spill into a resident’s path to work around an occupied tile.
+    const tiles = runtimeObjectFootprintTiles(registry, { kind, definitionId: 'object:' + kind, tileX: x, tileY: y });
+    if (tiles.length && tiles.every(tile => free(tile.tileX, tile.tileY) && free(tile.tileX, tile.tileY + 1))) {
+      put(ctx, registry, ctx.databaseIdentity, publicToolId(slot), kind, x, y);
+      if (blocked) ctx.db.blocked_tool.slot.delete(slot);
+      continue;
     }
     if (blocked) ctx.db.blocked_tool.slot.update({ slot, neighbours });
     else ctx.db.blocked_tool.insert({ slot, neighbours });

@@ -35,6 +35,9 @@ export const PITCH_WORDS = {
   camp_village: 'Pitch outside the village',
   camp_private_place: 'Keep clear of private land, doors and paths',
   camp_occupied: 'Find five by five clear tiles away from farms and other camps',
+  camp_player: 'Someone is standing where a camp piece would go',
+  camp_step_back: 'Step clear of the camp pieces',
+  camp_exit: 'Leave a clear way out of camp',
   camp_item: 'Pick up loose items before pitching here',
   camp_cover: 'Find a clearing where nothing hides your camp',
   camp_tree: 'A tree would hide your camp. Move into a clearing',
@@ -80,20 +83,21 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
 }
 
 /** Stable numbers, independent of the order of the list. Stands are outside the named
- * doors so opening hours and permission to enter a house do not gate the first tools. */
+ * doors so opening hours and permission to enter a house do not gate the first tools.
+ * Last two numbers are the east and south offsets from the door (or the farm gate). */
 export const PUBLIC_TOOLS = [
-  [1, 'willow_carpenter', 'workbench'], [2, 'willow_carpenter', 'sawbench'],
-  [3, 'willow_carpenter', 'joiners_bench'], [4, 'willow_carpenter', 'treadle_lathe'],
-  [5, 'willow_carpenter', 'steam_box'], [6, 'willow_bakery', 'bread_oven'],
-  [7, 'willow_bakery', 'quern'], [8, 'willow_bakery', 'mixing_tub'],
-  [9, 'willow_smith', 'anvil'], [10, 'willow_smith', 'furnace'],
-  [11, 'willow_smith', 'forge_hearth'], [12, 'willow_smith', 'quench_trough'],
-  [13, 'willow_smith', 'crucible'], [14, 'willow_smith', 'ore_mortar'],
-  [15, 'willow_smith', 'sieve'], [16, 'willow_furnisher', 'tailors_table'],
-  [17, 'willow_furnisher', 'spinning_wheel'], [18, 'willow_furnisher', 'hand_loom'],
-  [19, 'willow_rope_walk', 'furniture_ropewalk_wheel'], [20, 'willow_barn', 'fleshing_beam'],
-  [21, 'willow_barn', 'tanning_vat'], [22, 'willow_barn', 'saddlers_bench'],
-  [23, 'willow_guild', 'bookbinders_bench'], [24, 'willow_guild', 'jewellers_bench'],
-  [25, 'willow_inn', 'cauldron'], [26, 'bob_farmhouse', 'fruit_press'],
-  [27, 'marlow_tent', 'fermentation_cask'],
+  [1, 'willow_carpenter', 'workbench', 1, 2], [2, 'willow_carpenter', 'sawbench', 1, 4],
+  [3, 'willow_carpenter', 'joiners_bench', 6, 1], [4, 'willow_carpenter', 'treadle_lathe', -4, 3],
+  [5, 'willow_carpenter', 'steam_box', -6, 2], [6, 'willow_bakery', 'bread_oven', 0, 4],
+  [7, 'willow_bakery', 'quern', -2, 1], [8, 'willow_bakery', 'mixing_tub', -4, 1],
+  [9, 'willow_smith', 'anvil', -3, 1], [10, 'willow_smith', 'furnace', -2, 1],
+  [11, 'willow_smith', 'forge_hearth', -1, 6], [12, 'willow_smith', 'quench_trough', 2, 6],
+  [13, 'willow_smith', 'crucible', -9, 1], [14, 'willow_smith', 'ore_mortar', -8, 6],
+  [15, 'willow_smith', 'sieve', 8, 7], [16, 'willow_furnisher', 'tailors_table', 0, 6],
+  [17, 'willow_furnisher', 'spinning_wheel', 4, 4], [18, 'willow_furnisher', 'hand_loom', 2, 6],
+  [19, 'willow_rope_walk', 'furniture_ropewalk_wheel', 0, 2], [20, 'willow_barn', 'fleshing_beam', 5, 1],
+  [21, 'willow_barn', 'tanning_vat', 0, 5], [22, 'willow_barn', 'saddlers_bench', 7, 1],
+  [23, 'willow_guild', 'bookbinders_bench', 0, 2], [24, 'willow_guild', 'jewellers_bench', 2, 1],
+  [25, 'willow_inn', 'cauldron', 4, 1], [26, 'bob_farmhouse', 'fruit_press', -2, 1],
+  [27, 'marlow_tent', 'fermentation_cask', 0, 2],
 ] as const;

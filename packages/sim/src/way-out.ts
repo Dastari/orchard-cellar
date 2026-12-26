@@ -287,3 +287,27 @@ export function visitorInsideGate(
   const visitorDepth = Math.min(...visitorCells.map((at) => depth.get(seen[at]!) ?? Infinity));
   return visitorDepth > minSideDepth;
 }
+
+/** Reach from the edge of a bounded patch of island, on the same two-pixel grid as
+ * the farm exit check. A strip just outside the patch is included in the collision test. */
+export function islandExitReach(map: CollisionMap, area: TileArea, added: readonly CollisionObstacle[]) {
+  const before = groundOf(map, area), after = withObstacles(before, added);
+  const { width, height } = before;
+  const rim: number[] = [];
+  for (let x = 0; x < width; x++) rim.push(x, (height - 1) * width + x);
+  for (let y = 1; y < height - 1; y++) rim.push(y * width, y * width + width - 1);
+  const reached = (ground: Ground) => {
+    const seen = new Int32Array(ground.shut.length);
+    flood(ground, seen, 1, rim);
+    return seen;
+  };
+  const open = reached(after);
+  // An empty pocket matters too. A visitor could already be in it on reconnect.
+  const trapped = reached(before).some((was, i) =>
+    was === 1 && after.shut[i] === 0 && open[i] === 0);
+  return { trapped, canLeave({ x, y }: Vec2Fixed) {
+    const column = Math.round((x - area.minX * TILE_SIZE_FIXED) / GRID);
+    const row = Math.round((y - area.minY * TILE_SIZE_FIXED) / GRID);
+    return column >= 0 && column < width && row >= 0 && row < height && open[row * width + column] === 1;
+  } };
+}

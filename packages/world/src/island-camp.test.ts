@@ -15,7 +15,7 @@ const registry = bootstrapContentRegistry();
 function world() {
   const chunk = { by_chunk: (row: Record<string, unknown>) => [row['spaceId'], row['chunkX'], row['chunkY']] };
   const db = {
-    blocked_tool: memoryTable('slot'), world_chunk_shadow: memoryTable('spaceId'), homestead: memoryTable('spaceId'),
+    player_position: memoryTable('identity', chunk), blocked_tool: memoryTable('slot'), world_chunk_shadow: memoryTable('spaceId'), homestead: memoryTable('spaceId'),
     space_portal: memoryTable('kind'), world_chest: memoryTable('id', chunk), world_soil: memoryTable('id', chunk), world_hive: memoryTable('id', chunk),
     player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id', chunk),
     player_party_member: memoryTable('identity'), borrowed_station: memoryTable('placeableId'),
@@ -62,7 +62,7 @@ describe('island loans', () => {
     const sweep = () => lendTools(as(), { ...services, ground, reserved });
     sweep();
     const first = reserved.mock.calls.length;
-    expect(first).toBe(207);
+    expect(first).toBe(1);
     for (let i = 0; i < 50; i++) sweep();
     expect(ground).toHaveBeenCalledTimes(1);
     expect(reserved).toHaveBeenCalledTimes(first);
