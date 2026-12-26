@@ -13,6 +13,6 @@ export function mapCollision(map: MapDocumentV3): ReturnType<typeof collisionMap
 
 /** Shared by island acceptance and offline job routes: the pixel-by-pixel walker of `@orchard/sim` against terrain and resolved prefab hitboxes. */
 export function createIslandWalker(target: MapDocumentV3) {
-  const obstacles = liveMapObjectCollisionObstacles(target), { allowed, walk } = createTileWalker(mapCollision(target), obstacles);
-  return { allowed, walk, collisionObstacles: obstacles.length };
+  const obstacles = liveMapObjectCollisionObstacles(target), { allowed, walk, cross, climb } = createTileWalker(mapCollision(target), obstacles);
+  return { allowed, walk, cross, climb, collisionObstacles: obstacles.length };
 }
