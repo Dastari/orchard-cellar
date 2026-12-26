@@ -158,6 +158,26 @@ export function createFrameLightOccluder(
 
 const RIDGE = SURVIVAL_BIOMES.indexOf('ridge');
 
+// Animation replaces a few frames at a time but generally preserves painter order.
+// Remember only indices. A changed depth, tie or input order must still give the
+// exact stable sort, since the index is also the light receiver's owner number.
+const trunkOrder = new WeakMap<Uint8Array, number[]>();
+
+function orderedTrunks(trunks: readonly LightTrunkOccluder[], terrain: PreparedLightTerrainOcclusion): LightTrunkOccluder[] {
+  const compare = (i: number, j: number): number => {
+    const a = trunks[i]!, b = trunks[j]!;
+    return compareWorldDepthItems(a.painterOrder ?? { footY: a.footY, tie: '' },
+      b.painterOrder ?? { footY: b.footY, tie: '' }) || i - j;
+  };
+  let order = trunkOrder.get(terrain.hardBlocked);
+  if (order?.length !== trunks.length) {
+    order = Array.from({ length: trunks.length }, (_, i) => i);
+    trunkOrder.set(terrain.hardBlocked, order);
+  }
+  // The native sort is linear on an already ordered run and repairs local changes.
+  return order.sort(compare).map(i => trunks[i]!);
+}
+
 /** Builds the durable part of the visible light classification when collision
  * changes. Water remains transparent; only structural terrain is hard. */
 export function createLightOcclusionMap(
@@ -168,14 +188,12 @@ export function createLightOcclusionMap(
   raisedTerrainAsset?: LoadedAsset,
   preparedTerrain?: PreparedLightTerrainOcclusion,
 ): LightOcclusionMap {
+  const prepared = preparedTerrain ?? prepareLightTerrainOcclusion(terrain, raisedTerrainAsset);
   return {
-    ...(preparedTerrain ?? prepareLightTerrainOcclusion(terrain, raisedTerrainAsset)),
+    ...prepared,
     softObstacles,
     spriteOccluders,
-    trunkOccluders: [...trunkOccluders].sort((left, right) => compareWorldDepthItems(
-      left.painterOrder ?? { footY: left.footY, tie: '' },
-      right.painterOrder ?? { footY: right.footY, tie: '' },
-    )),
+    trunkOccluders: orderedTrunks(trunkOccluders, prepared),
   };
 }
 

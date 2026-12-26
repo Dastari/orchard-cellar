@@ -263,3 +263,26 @@ describe('Systems/Lighting & Seasons: light occlusion classification', () => {
     expect(relitReceiverOwners[0]).toBe(1);
   });
 });
+
+it('keeps stable owner order when an animation changes only a few trunks', () => {
+  const ground = terrain(), prepared = createLightOcclusionMap(ground);
+  let reads = 0;
+  const at = (y: number) => ({
+    obstacle: { left: 0, top: 0, right: 0, bottom: 0 }, receiver: null,
+    get footY() { reads++; return y; },
+  });
+  const list = Array.from({ length: 256 }, (_, i) => at(i * 111 % 256));
+  const sort = () => createLightOcclusionMap(ground, [], [], list, undefined, prepared).trunkOccluders;
+  sort();
+  reads = 0;
+  const ordered = sort();
+  expect(reads).toBeLessThan(list.length * 3);
+  expect(ordered.map(o => o.footY)).toEqual(Array.from({ length: 256 }, (_, i) => i));
+  // A tie follows the input order, even when last frame had them reversed.
+  list[2] = at(0); list[3] = at(0);
+  const tied = sort();
+  expect(tied[1]).toBe(list[2]);
+  expect(tied[2]).toBe(list[3]);
+  list.splice(12, 1);
+  expect(sort()).toEqual([...list].sort((a, b) => a.footY - b.footY));
+});
