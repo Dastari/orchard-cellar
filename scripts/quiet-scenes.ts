@@ -1,12 +1,10 @@
-import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { authorityDayProgress, bootstrapContentRegistry, clockMinutesAtDayProgress, TICKS_PER_DAY, townLawOf } from '../packages/sim/src/index.js';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** The quiet tools in the disposable world of scripts/travel-world.sh, played by keys like a person. `TRAVEL_MAP` has to name a map with the camps and the town. */
-const TILE = 256, CHUNK = 16, tag = Date.now().toString(36).slice(-4), registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
+const TILE = 256, tag = Date.now().toString(36).slice(-4), registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
 const [EAST = '', WEST = ''] = law.guards.map(({ npc }) => registry.npcs.get(npc)!.runtimeId);
 /** `QUIET_FROM=0,6`: blow from so many tiles beside and below them, else from behind. */
 const FROM = process.env['QUIET_FROM']?.split(',').map(Number);
@@ -14,17 +12,11 @@ const HOURS = (process.env['QUIET_HOURS'] ?? '12,23').split(',').map(Number);
 interface Somebody { readonly id: string; readonly name: string; readonly x: number; readonly y: number; readonly facing: string; readonly doing: string; readonly health: number; readonly foe: boolean }
 interface Seen { readonly x: number; readonly y: number; readonly low: boolean; readonly doing: string; readonly shots: number; readonly bell: string; readonly states: string[]; readonly people: Somebody[] }
 const LOOK = `(() => { const o = window.__orchardOverworld, s = o.snapshot(), p = s.players.find(row => row.identity.toHexString() === s.identityHex), foes = new Set([...s.outdoorEnemyProfiles].map(row => row.npcId));
-  return { x: p.x / ${TILE}, y: p.y / ${TILE}, low: p.low, doing: p.actionKind, shots: o.nearDarts().length, bell: String(s.worldSpeech.find(row => row.kind === 'bell')?.id ?? ''), states: [...(s.spellStates ?? [])].map(row => row.subject + ' ' + row.kind),
+  return { x: p.x / ${TILE}, y: p.y / ${TILE}, low: p.low, doing: p.actionKind, shots: o.nearDarts().length, bell: String([...s.worldSpeech].find(row => row.kind === 'bell')?.id ?? ''), states: [...(s.spellStates ?? [])].map(row => row.subject + ' ' + row.kind),
     people: [...s.npcs].map(row => row[1] ?? row).filter(n => n.spaceId === p.spaceId && n.health > 0 && n.displayName).map(n => ({ id: String(n.id), name: n.displayName, x: n.x / ${TILE}, y: n.y / ${TILE}, facing: n.facing, doing: n.wanderDirection, health: n.health, foe: foes.has(n.id) })) }; })()`;
 const look = async (who: Traveller): Promise<Seen> => await who.page.evaluate(LOOK) as Seen;
 const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as Readonly<Record<string, readonly [number, number]>>;
 const say = (words: unknown): void => { console.log(JSON.stringify(words)); };
-/** Rows of the disposable world, changed by whoever published it. */
-async function sql(words: string): Promise<void> {
-  const given = (name: string): string => process.argv[process.argv.indexOf(name) + 1]!;
-  await promisify(execFile)('spacetime', ['sql', given('--database'), '--no-config', '--server', given('--host'), words]);
-}
-const place = (id: string, tileX: number, tileY: number): Promise<void> => sql(`UPDATE world_npc SET x = ${(tileX + .5) * TILE}, y = ${(tileY + .5) * TILE}, chunk_x = ${Math.floor(tileX / CHUNK)}, chunk_y = ${Math.floor(tileY / CHUNK)}, space_id = 0 WHERE id = ${id}`);
 /** The hour of the world, for everybody. */
 async function hour(stage: Stage, wanted: number): Promise<void> {
   const tick = Array.from({ length: 96 }, (_, part) => BigInt(TICKS_PER_DAY) * 10n + BigInt(Math.floor(TICKS_PER_DAY * part / 96))).find(at => Math.floor(clockMinutesAtDayProgress(authorityDayProgress(at)) / 60) === wanted)!;
@@ -75,9 +67,8 @@ export const QUIET_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
           const friend = first.people.find(other => other.foe && other.id !== one.id && Math.hypot(other.x - after.x, other.y - after.y) < 9);
           if (!friend) throw new Error('no friend in camp');
           const x = Math.floor(after.x), y = Math.floor(after.y);
-          await place(friend.id, x + 2, y);
-          await sql(`UPDATE world_npc SET facing = 'left', home_x = ${(x + 2.5) * TILE}, home_y = ${(y + .5) * TILE} WHERE id = ${friend.id}`);
           const recording = film(who, 'friend', 4000);
+          await who.lever('quiet-place', friend.id + ',friend', x + 2, y);
           const woke = await until(who, 15000, seen => own(seen, one.id)?.doing === 'suspicious');
           say({ woke: woke !== null, friend: woke && own(woke, friend.id), pictures: await recording });
           await who.shot('friend-in-camp');
@@ -99,11 +90,7 @@ export const QUIET_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
     const before = (await look(who)).bell;
     // Stop a guard on the green, facing away. A short doubt keeps the patrol here for the two presses.
     const me = await look(who), x = Math.floor(me.x), y = Math.floor(me.y) - 1;
-    await sql(`DELETE FROM town_guard WHERE npc_id = ${WEST}`);
-    await place(WEST, x, y);
-    await sql(`DELETE FROM npc_doubt WHERE npc_id = ${WEST}`);
-    const tick = await who.page.evaluate('String(window.__orchardOverworld.snapshot().clock.authorityTick)') as string;
-    await sql(`INSERT INTO npc_doubt (npc_id, seen, due_tick, x, y) VALUES (${WEST}, false, ${BigInt(tick) + 300n}, ${(x + .5) * TILE}, ${(y + .5) * TILE})`);
+    await who.lever('quiet-place', WEST + ',stand', x, y);
     for (let nth = 0; nth < 3 && !struck; nth += 1) {
       await low(who);
       const away = await until(who, 7000, seen => own(seen, WEST)?.facing === 'up');
@@ -119,9 +106,8 @@ export const QUIET_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
     if (!struck) throw new Error('guard still standing');
     await who.shot('bell-1-struck');
     const lies = own(await look(who), WEST)!;
-    await sql(`DELETE FROM town_guard WHERE npc_id = ${EAST}`);
-    await place(EAST, Math.floor(lies.x) + 2, Math.floor(lies.y));
     const recording = film(who, 'bell', 6000);
+    await who.lever('quiet-place', EAST + ',watch', Math.floor(lies.x) + 2, Math.floor(lies.y));
     const rang = await until(who, 10000, seen => seen.bell !== '' && seen.bell !== before);
     if (rang !== null) await who.shot('bell-2-rang');
     const woke = await until(who, 10000, seen => own(seen, WEST)?.doing !== 'asleep');

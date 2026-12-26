@@ -66,7 +66,7 @@ export class Traveller {
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`, 60_000); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. Pulled by the owner: a call without a name brings a new character into the world each time. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear' | 'heal' | 'coins' | 'adrift' | 'delve' | 'party' | 'admin', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'quiet-place' | 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear' | 'heal' | 'coins' | 'adrift' | 'delve' | 'party' | 'admin', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${(await readFile(options.tokenFile, 'utf8')).trim()}` }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
