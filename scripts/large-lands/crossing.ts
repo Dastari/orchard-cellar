@@ -1,3 +1,4 @@
+import { encounters } from './shore-encounters.js';
 import { bedrooms, rooms } from './shore-rooms.js';
 /** Optional content for the disposable world. Keep the public bootstrap pack independent of the map. */
 import shore from '../../packages/assets/content/south-shore.json' with { type: 'json' };
@@ -28,18 +29,15 @@ export const seas = [
     buoys: [{ at: [653, 997], side: 'port' }, { at: [662, 997], side: 'starboard' }], passages: [] },
 ];
 
-// All other routes depend on encounters, their prerequisites or a different land.
-const errands = new Set([
-  'left_boots', 'the_sixth_bed', 'nine_hundred_turnips', 'a_rope_for_a_fish',
-  'a_swarm_on_a_hat', 'flowers_for_the_gun_ports', 'the_bench_with_two_names',
-  'the_iron_basket', 'the_last_post', 'the_price_of_a_song', 'too_many_turnips', 'two_sisters_one_wheel',
-]);
-const quests = shore.filter(row => row.kind === 'quest' && errands.has(row.id.slice(6)));
 const landing = shore.find(row => row.id === 'place:shore_quay')!.name!;
 const sites = shore.filter(row => row.id.startsWith('place:shore_') && row.id !== 'place:shore_quay').map(row => {
   const point = settlements[row.id.slice('place:shore_'.length) as Settlement];
   return point ? { ...row, at: { tileX: point[0], tileY: point[1] }, radius: point[2] } : row;
 });
+// Do not offer a branch whose journey would end on another land.
+const here = new Set([ ...sites.map(row => row.id), 'place:shore_quay' ]);
+const quests = shore.filter(row => row.kind === 'quest' && row.stages!.every(stage =>
+  stage.goals.every(goal => !('place' in goal) || !goal.place || here.has(goal.place))));
 const people = shorePeople.map(person => ({ ...person, questGiver: quests.filter(quest => quest.giver === person.id).map(q => q.id) }));
 // Retain the ordinary menu. Shop, remote directions and unplaced story branches stay closed.
 const dialogues = shore.filter(row => people.some(person => person.dialogue === row.id)).map(row => ({
@@ -70,6 +68,6 @@ const standing = { holder: 'shore_quay', name: landing, known: 3, friend: 6, our
   friendBenefit: 'The keepers let you into their stores.', greeting: `Welcome back to ${landing}.`,
   hint: `Help the keepers at ${landing} and leave their stores when asked.`, losses: { would_not_leave: 2 } };
 export const crossingRows = {
-  seas, spaces: rooms, 'private-areas': [...areas, ...bedrooms], 'town-law': [{ ...town, standing: [...town.standing, standing] }],
+  encounters, seas, spaces: rooms, 'private-areas': [...areas, ...bedrooms], 'town-law': [{ ...town, standing: [...town.standing, standing] }],
   places: sites, npcs: people, quests, dialogues,
 };
