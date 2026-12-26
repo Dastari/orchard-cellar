@@ -16,7 +16,7 @@ export const fair_entry = table({ name: 'fair_entry' }, {
   account: t.identity().primaryKey(), week: t.u32(), bottle: t.string(), stars: t.u8(), fruit: t.u8(), blend: t.bool(),
 });
 export const fair_shelf = table({ name: 'fair_shelf' }, {
-  week: t.u32().primaryKey(), account: t.identity(), bottle: t.string(), stars: t.u8(), fruit: t.u8(), blend: t.bool(), claimed: t.bool(), verdict: t.string(),
+  week: t.u32().primaryKey(), account: t.identity(), bottle: t.string(), label: t.string(), stars: t.u8(), fruit: t.u8(), blend: t.bool(), claimed: t.bool(), verdict: t.string(),
 });
 
 export const WINE_MENU = 'wine:menu';
@@ -62,6 +62,15 @@ function describe(registry: ContentRegistry, wine: Bottle): string {
   const stars = goodsStars(registry, wine.itemKind, wine.label);
   const bottle = [name(wine.itemKind), ...(blend?.map(name) ?? [])].join(' + ');
   return [bottle, stars === 1 ? '1 star' : `${stars} stars`, maker, year && `Year ${year}`].filter(Boolean).join(', ');
+}
+
+function spokenWine(registry: ContentRegistry, wine: Bottle): string {
+  const { blend } = readLabel(wine.label);
+  const name = (kind: string) => registry.items.get(`item:${kind}`)!.displayName;
+  if (!blend) return name(wine.itemKind);
+  const fruits = [youngWine(registry, wine)!, ...blend].map(kind => name(kind).replace(/ Wine$/u, ''));
+  const last = fruits.pop();
+  return `blend of ${fruits.join(', ')} and ${last}`;
 }
 
 export function taste(registry: ContentRegistry, wine: Bottle, tried: readonly string[]): string {
@@ -154,7 +163,7 @@ export function chooseWine(ctx: Context, registry: ContentRegistry, node: string
   ]);
   if (choice === 'wine:shelf') {
     const winner = ctx.db.fair_shelf.week.find(week - 1);
-    return page(winner ? `Last Saturday’s ribbon goes to ${winner.bottle}.` : 'No bottle took the ribbon last Saturday.');
+    return page(winner ? `Last Saturday’s ribbon goes to ${winner.label}.` : 'No bottle took the ribbon last Saturday.');
   }
   if (choice === 'wine:fair') {
     if (entry && entry.week < week) {
@@ -166,7 +175,7 @@ export function chooseWine(ctx: Context, registry: ContentRegistry, node: string
         }
         return page(`Your ${winner.bottle} took the ribbon! ${winner.verdict} Ten gold for the winner.`, [{ id: 'wine:enter', label: 'Enter this week.' }, back]);
       }
-      return page(`${winner.bottle} took the ribbon. ${reason(winner, entry)}`, [{ id: 'wine:enter', label: 'Enter this week.' }, back]);
+      return page(`The ${winner.bottle} took the ribbon. ${reason(winner, entry)}`, [{ id: 'wine:enter', label: 'Enter this week.' }, back]);
     }
     if (entry) return page(`I have your ${entry.bottle}. The judges sit ${judgingTime(ctx.timestamp.microsSinceUnixEpoch)}. Come back then.`);
     return page(`One bottle a week. The judges sit ${judgingTime(ctx.timestamp.microsSinceUnixEpoch)}. Stars first, then fruit, then the blend. Still level? First in wins ten gold.`, [{ id: 'wine:enter', label: 'Leave a bottle.' }, back]);
@@ -202,14 +211,15 @@ export function chooseWine(ctx: Context, registry: ContentRegistry, node: string
     return page(notes);
   }
   if (first && eligible(first) && choice === `wine:submit:${week}` && entry?.week !== week) {
-    const mark = { account, week, bottle: describe(registry, first), stars: goodsStars(registry, first.itemKind, first.label),
+    const mark = { account, week, bottle: spokenWine(registry, first), stars: goodsStars(registry, first.itemKind, first.label),
       fruit: labelStars(first.label), blend: !!readLabel(first.label).blend };
     service.take(first);
     if (entry) ctx.db.fair_entry.account.update(mark);
     else ctx.db.fair_entry.insert(mark);
+    const exhibit = { ...mark, label: describe(registry, first), claimed: false };
     const best = ctx.db.fair_shelf.week.find(week);
-    if (!best) ctx.db.fair_shelf.insert({ ...mark, claimed: false, verdict: 'The only glass, and good enough for the table.' });
-    else if (judge(mark, best) > 0) ctx.db.fair_shelf.week.update({ ...mark, claimed: false, verdict: reason(mark, best) });
+    if (!best) ctx.db.fair_shelf.insert({ ...exhibit, verdict: 'The only glass, and good enough for the table.' });
+    else if (judge(mark, best) > 0) ctx.db.fair_shelf.week.update({ ...exhibit, verdict: reason(mark, best) });
     else ctx.db.fair_shelf.week.update({ ...best, verdict: reason(best, mark) });
     return page('I’ll keep the name covered until Saturday. Come back then for the verdict.');
   }

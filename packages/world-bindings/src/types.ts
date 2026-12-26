@@ -748,6 +748,7 @@ export const FairShelf = __t.object("FairShelf", {
   week: __t.u32(),
   account: __t.identity(),
   bottle: __t.string(),
+  label: __t.string(),
   stars: __t.u8(),
   fruit: __t.u8(),
   blend: __t.bool(),

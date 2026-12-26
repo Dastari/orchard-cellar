@@ -139,6 +139,20 @@ describe('wine at the inn', () => {
     expect(db.fair_shelf.all()).toHaveLength(0);
   });
 
+  it('names the fruits in the verdict and leaves the full label on the shelf', () => {
+    const { visitor, now } = inn();
+    const { say, wines } = visitor(owner);
+    wines[3] = bottle('d', 'select_white_grape_wine', '4|1|Maker|golden_grape_wine|grape_wine');
+    say('wine:fair'); say('wine:enter'); say('wine:pick/enter/d'); say(`wine:submit:${fairWeek(cutoff - 1n)}`);
+    now.microsSinceUnixEpoch = cutoff;
+    say(WINE_MENU);
+    const verdict = say('wine:fair').body;
+    expect(verdict).toContain('Your blend of White Grape, Golden Grape and Grape took the ribbon!');
+    expect(verdict).not.toMatch(/Maker|stars|Year|\+/);
+    say(WINE_MENU);
+    expect(say('wine:shelf').body).toContain('Select White Grape Wine + Golden Grape Wine + Grape Wine, 4 stars, Maker, Year 1');
+  });
+
   it('judges once on Saturday, shares an entry across characters and pays only once, even three weeks later', () => {
     const { visitor, now } = inn();
     const enter = (id: Identity, label: string) => {
