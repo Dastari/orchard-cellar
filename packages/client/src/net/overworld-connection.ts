@@ -1838,11 +1838,17 @@ export class OverworldConnection {
   plantCare(resourceId: bigint) { return this.gameplayReady ? this.connection?.db.plantCare.resourceId.find(resourceId) : undefined; }
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  /** Pebbles thrown near here in the last minute. */
+  nearLures() { return this.gameplayReady ? this.connection?.db.nearLures.iter() ?? [] : []; }
+  throwLure(aim: { readonly x: number; readonly y: number }): Promise<void> { return this.reducer((c) => c.reducers.throwLure({ x: aim.x, y: aim.y })); }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
   ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
   ownNightShop() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownNightShop.iter() ?? []) return row; return undefined; }
   callForShopkeeper(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.callForShopkeeper({ npcId })); }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
+  /** The chest one strikes at, and its cracks. */
+  ownLockCrack() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownLockCrack.iter() ?? []) return row; return undefined; }
+  strikeLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.strikeLock({ lock })); }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
   easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
@@ -2228,6 +2234,7 @@ export class OverworldConnection {
       tables.ownRoomsSeen,
       tables.ownTownLaw,
       tables.ownTownLock,
+      tables.ownLockCrack,
       tables.ownPrivateAreas,
       tables.ownNightShop,
       tables.ownSeaKnown,
@@ -2263,6 +2270,7 @@ export class OverworldConnection {
       tables.ownChatChannels,
       tables.visibleChatMessages,
       tables.visibleWorldSpeech,
+      tables.nearLures,
     ];
     this.selfSubscriptionQueryCount = queries.length;
     this.selfSubscription = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {

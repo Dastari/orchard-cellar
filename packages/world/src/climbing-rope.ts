@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  checkSpaceLandAction, CLIMBING_ROPE_ITEM, deckRope, deckRopeRefusal, findRopePlace, reachesRope, ropeAhead, ropesAtOnce,
+  checkSpaceLandAction, climbTile, CLIMBING_ROPE_ITEM, deckRope, deckRopeRefusal, findRopePlace, reachesRope, ropeAhead, ropeFoot, ropesAtOnce,
   TILE_SIZE_FIXED, type ClimbDirection, type CollisionMap, type ContentRegistry, type Standing, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
@@ -57,8 +57,8 @@ function ready(ctx: Context, services: RopeServices): Position {
   return position;
 }
 
-/** Hangs a rope where the player stands and looks. The world finds the wall itself. */
-export function hangRope(ctx: Context, services: RopeServices): void {
+/** Hangs a rope where the player stands and looks. The world finds the wall itself. `thrown` says that the hook flew up from the foot of it. */
+export function hangRope(ctx: Context, services: RopeServices): { readonly position: Position; readonly thrown: boolean } {
   const position = ready(ctx, services), map = services.collision(ctx, position.spaceId), place = findRopePlace(position, position.facing, map, services.throwSteps(ctx));
   if (place === null) throw new SenderError(deckRopeRefusal(position, position.facing, map) === 'ground' ? 'rope_no_landing' : 'rope_no_wall');
   const { tileX, tileY, direction, steps } = place;
@@ -72,6 +72,8 @@ export function hangRope(ctx: Context, services: RopeServices): void {
   }
   ctx.db.climbing_rope.insert({ id: 0n, owner: ctx.sender, spaceId: position.spaceId, chunkX: chunkAt(tileX * TILE_SIZE_FIXED), chunkY: chunkAt(tileY * TILE_SIZE_FIXED),
     tileX, tileY, direction, steps, hungTick: ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n });
+  const foot = ropeFoot(place), [standsX, standsY] = climbTile(position);
+  return { position, thrown: standsX === foot.tileX && standsY === foot.tileY };
 }
 
 /** Takes a rope of one's own back, from the top or from the foot. */
