@@ -5,7 +5,7 @@ import { DEEP_SEA_COLOR, setGroundPictures, setSeaPictures } from '@orchard/engi
 import { NEW_MOON_NIGHT_AMBIENT } from '@orchard/engine/lighting';
 import { createCanvas } from '@napi-rs/canvas';
 import { terrainProjectedDepthAtFoot, type TerrainArray } from '@orchard/engine/terrain-sampling';
-import { MAP_BIOME_IDS, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { MAP_BIOME_IDS, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, TOWN_ALARM } from '@orchard/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Exploration, SightProjection, terrainSight, visibleGround, within, SIGHT_TILES } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -119,6 +119,9 @@ it('drops actors, items, combat cues and even lingering speech immediately witho
   expect(projection.project(raw, { x: 78, y: 32.5 }).npcs.size).toBe(2);
   expect(actors.size).toBe(3);
   expect(speech.size).toBe(2);
+  // The alarm of the town bell reaches everybody, wherever they are and whatever they see.
+  speech.set(3n, { id: 3n, x: 0, y: 0, spaceId: TOWN_ALARM.spaceId, kind: TOWN_ALARM.speech, speaker: id('world') });
+  expect(projection.project(raw, origin).worldSpeech.get(3n)).toBeDefined();
 });
 
 it('keeps old terrain and buildings while away, refreshes on return and never explores missing chunks', () => {

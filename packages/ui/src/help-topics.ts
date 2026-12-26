@@ -98,6 +98,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Some special recipes require learned knowledge or a skill. Their requirement still applies, as do nearby stations and materials.',
     'Take the result to craft one item. Shift-click the result repeats while materials and storage allow. If the result is unavailable, read the requirement below the grid.',
     'New farmers begin with basic wooden-tool and workbench patterns in their guide. Books, plans and discoveries add more patterns as you explore.',
+    'Make something in a trade, such as a hat for tailoring, and your guide shows all the ordinary patterns of that trade.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Workbench: stand nearby to make items that need this station.' }] },
   { title: 'Tools and repair', entries: [
     'Use an axe for trees, a pickaxe for ore, a hoe for soil, a watering can for crops, and a rod for fishing.',
@@ -264,14 +265,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ] },
   { title: 'Farming', touchEntries: [
     'Select a hoe and tap grass to till a plot.',
-    'Plant seeds, then water the soil. Rain helps. Winter pauses most crops.',
+    'Plant seeds, then water the soil. Rain helps. Winter pauses most crops, but not leek, cabbage, garlic and rye.',
     'Harvest ripe crops to cook, preserve, sell or fill orders.',
     'Wear a Watch to see how long a crop still takes.',
   ], entries: [
     'Select a hoe and target grass to till a plot. Right-click tilled soil to restore grass when the plot is clear.',
     'Plant suitable seeds on your prepared soil, then water it with the watering can. Read seed descriptions and shops for what you can grow.',
     'Point at a crop to see its stage and how far it has grown. How long it still takes is for whoever wears a Watch: on open ground no clock helps.',
-    'Harvest crops when they are ready. Rain helps water plots; winter pauses ordinary crop growth.',
+    'Harvest crops when they are ready. Rain helps water plots; winter pauses most crops, but leek, cabbage, garlic and rye go on.',
+    'Cover a bed with Bed Straw, made from hay, and any other crop goes on through the winter at half speed. The straw lies until you harvest.',
     'Compost supports crop care. Crops can become food, preserving batches, merchant goods or village-order deliveries.',
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
@@ -302,7 +304,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ] },
   { title: 'Weather and time', entries: [
     'Days, nights and seasons pass as you play. The time and weather display helps you plan work and travel.',
-    'Rain waters crops and helps tree regrowth. Each season lasts three days, and winter pauses ordinary crop growth, so plan supplies for the season.',
+    'Rain waters crops and helps tree regrowth. Each season lasts three days, and winter pauses most crops outdoors, so plan supplies for the season.',
     'Daylight changes through the seasons. Wind moves trees, grass and leaves; clouds and rain can make the world darker.',
     'Carry a light for dark places. Equip a lantern or torch in the Off Hand slot and press F to switch it on or off.',
   ], illustrations: [{ itemKind: 'torch', caption: 'Carry light for nights, interiors and cellars.' }] },

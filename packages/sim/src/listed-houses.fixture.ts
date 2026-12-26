@@ -10,7 +10,9 @@ import lists from './listed-houses.fixture.json' with { type: 'json' };
  */
 const LISTS = new Map<string, { readonly id: string }>(lists.map(row => [row.id, row]));
 export function listedHouseRows() {
-  return bootstrapContentRows().map(row => {
+  // Without a plan a house has no rooms that could be private.
+  const inARoom = ({ kind, json }: { readonly kind: string; readonly json: unknown }) => kind === 'private_area' && /"room"/u.test(typeof json === 'string' ? json : JSON.stringify(json));
+  return bootstrapContentRows().filter(row => !inARoom(row)).map(row => {
     const list = LISTS.get(row.id);
     if (list === undefined) return row;
     const space = JSON.parse(String(row.json)) as { roomPlan?: unknown };

@@ -1,3 +1,4 @@
+import { calendarAtSteady, type CalendarLead } from './calendar-pace.js';
 import type { FarmLivestockFields } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { CreatureContentDefinition, CreatureLivestock } from './content/world-definition.js';
@@ -14,9 +15,9 @@ import { AUTHORITY_TICKS_PER_DAY, clockHoursAtCalendarTick } from './time.js';
  * them away: a neglected animal only gives less and plainer goods. */
 
 export interface FarmAnimalState {
-  /** The calendar day it was born, was last looked after by the clock, was last stroked. */
+  /** The day it was born (days of the animals: 46 real minutes, however long the day of the world is), was last looked after by the clock, was last stroked. */
   readonly bornDay: number; readonly settledDay: number; readonly strokedDay: number;
-  /** The calendar day of its last wool, milk or eggs. A young one has none before it is grown. */
+  /** The day of its last wool, milk or eggs. A young one has none before it is grown. */
   readonly givenDay: number;
   /** From 0 to 100. */
   readonly care: number;
@@ -30,6 +31,9 @@ export function farmLivestock(registry: Pick<ContentRegistry, 'balances'>): Farm
 }
 export const calendarDay = (calendarTick: bigint): number => Number((calendarTick > 0n ? calendarTick : 0n) / BigInt(AUTHORITY_TICKS_PER_DAY));
 const inWinter = (day: number): boolean => seasonAtCalendarTick(BigInt(day) * BigInt(AUTHORITY_TICKS_PER_DAY)) === 'winter';
+/** Whether winter had come when a day of the animals began, in a world whose day may be longer than theirs. */
+export const winterOnFarmDay = (lead: CalendarLead) => (day: number): boolean =>
+  seasonAtCalendarTick(calendarAtSteady(lead, BigInt(day) * BigInt(AUTHORITY_TICKS_PER_DAY))) === 'winter';
 
 export const newFarmAnimal = (rules: FarmLivestockFields, day: number): FarmAnimalState =>
   ({ bornDay: day, settledDay: day, strokedDay: day - 1, givenDay: day, care: rules.startCare, hungry: false });
@@ -43,13 +47,13 @@ const kept = (rules: FarmLivestockFields, care: number): number => Math.max(rule
  * In winter each eats one hay a day from the racks. Only the last days count, so a long absence costs no more than a short one.
  */
 export function settleFarmAnimals<Row extends FarmAnimalState>(
-  rules: FarmLivestockFields, animals: readonly Row[], hay: number, today: number,
+  rules: FarmLivestockFields, animals: readonly Row[], hay: number, today: number, isWinter: (day: number) => boolean = inWinter,
 ): { readonly animals: readonly Row[]; readonly hayEaten: number } {
   let left = hay;
   const rows = animals.map((row) => ({ ...row }));
   const first = Math.max(Math.min(today, ...rows.map(({ settledDay }) => settledDay)), today - rules.catchUpDays);
   for (let day = first; day < today; day += 1) {
-    const winter = inWinter(day);
+    const winter = isWinter(day);
     for (const row of rows) {
       if (row.settledDay > day) continue;
       const fed = !winter || left > 0;

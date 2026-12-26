@@ -1,3 +1,4 @@
+import type { CalendarPace } from '@orchard/sim/calendar-pace';
 import { shownFarmhands } from '../farmhands.js';
 import { EDITOR_CAMP } from '../../../sim/src/developer-mode.js';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
@@ -242,6 +243,8 @@ export interface OperationalChatNotice {
   readonly issuedAtMicros: bigint;
 }
 
+/** The rows of `calendar_pace` go with it, once the day has had another length. */
+export type PacedEnvironment = WorldEnvironment & { readonly paces?: readonly CalendarPace[] };
 export interface OverworldView {
   readonly connected: boolean; readonly error: string | null; readonly identityHex: string | null;
   readonly content: LiveContentState;
@@ -362,7 +365,7 @@ export interface OverworldView {
   readonly delveRecord: DelveRecord | null;
   /** Won Delves of everybody who won one, by identity. */
   readonly delveWins: ReadonlyMap<string, number>;
-  readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
+  readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: PacedEnvironment | null; readonly wind: WorldWind | null;
 }
 
 export interface OverworldSnapshot {
@@ -413,7 +416,7 @@ export interface OverworldSnapshot {
   readonly rogueRun: DelveRun | null; readonly rogueRoomExits: readonly RogueRoomExit[];
   readonly rogueRewardOffers: readonly RogueRewardOffer[]; readonly rogueRunUpgrades: readonly RogueRunUpgrade[];
   readonly delveRecord: DelveRecord | null; readonly delveWins: ReadonlyMap<string, number>;
-  readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
+  readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: PacedEnvironment | null; readonly wind: WorldWind | null;
 }
 
 export interface NetcodeMetrics {
@@ -742,7 +745,7 @@ export class OverworldConnection {
   private readonly tradeOffers = new KeyedStore<string, PlayerTradeOffer>();
   private worldSeed: WorldSeed | null = null;
   private clock: WorldClock | null = null;
-  private environment: WorldEnvironment | null = null;
+  private environment: PacedEnvironment | null = null;
   private wind: WorldWind | null = null;
   private cellarExcavationRevisionValue = 0;
   private readonly content: LiveContentRegistry;
@@ -1804,6 +1807,7 @@ export class OverworldConnection {
   }
   interactHorse(horseId: bigint): Promise<void> { return this.interactEntity('npc', horseId, 'use'); }
   jumpHorse(): Promise<void> { return this.reducer((c) => c.reducers.jumpHorse({})); }
+  coverBed(tileX: number, tileY: number): Promise<void> { return this.reducer((c) => c.reducers.coverBed({ tileX, tileY })); }
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
@@ -1835,6 +1839,7 @@ export class OverworldConnection {
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
+  ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
@@ -1886,6 +1891,11 @@ export class OverworldConnection {
   resetSkillTree(track: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.resetSkillTree({ track }));
   }
+  /** How many real minutes a day lasts from now on, for everybody. */
+  setWorldDayMinutes(dayMinutes: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.setWorldDayMinutes({ dayMinutes }));
+  }
+
   setWorldTime(calendarTick: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.setWorldTime({ calendarTick }));
   }
@@ -2082,6 +2092,12 @@ export class OverworldConnection {
     }, 50);
   }
 
+  /** The environment of the world with the lengths its days have had, so that whoever reads the calendar has both. */
+  private readEnvironment(connection: DbConnection, row = connection.db.worldEnvironment.id.find(0)): void {
+    const paces = [...connection.db.calendarPace.iter()].sort((one, two) => one.atTick < two.atTick ? -1 : 1);
+    this.environment = row === null ? null : paces.length === 0 ? row : { ...row, paces };
+  }
+
   private subscribeTimeState(connection: DbConnection, identity: Identity, recovery = false): void {
     if (!this.currentConnection(connection) || this.timeSubscriptionPending) return;
     this.timeSubscriptionPending = true;
@@ -2089,7 +2105,7 @@ export class OverworldConnection {
       if (!this.currentConnection(connection)) return;
       this.timeSubscriptionPending = false;
       this.clock = connection.db.worldClock.id.find(0);
-      this.environment = connection.db.worldEnvironment.id.find(0);
+      this.readEnvironment(connection);
       if (!this.hasTimeState(connection)) {
         this.scheduleTimeStateRecovery(connection, identity);
         return;
@@ -2102,7 +2118,7 @@ export class OverworldConnection {
     }).onError(() => { if (!this.currentConnection(connection)) return;
       this.timeSubscriptionPending = false;
       this.scheduleTimeStateRecovery(connection, identity);
-    }).subscribe([tables.worldClock, tables.worldEnvironment]);
+    }).subscribe([tables.worldClock, tables.worldEnvironment, tables.calendarPace]);
     if (recovery) this.timeRecoverySubscriptions.push(handle);
     else this.timeSubscription = handle;
   }
@@ -2210,6 +2226,7 @@ export class OverworldConnection {
       tables.ownRoomsSeen,
       tables.ownTownLaw,
       tables.ownTownLock,
+      tables.ownPrivateAreas,
       tables.ownSeaKnown,
       tables.shipOutfit,
       tables.seaDrift,
@@ -2890,8 +2907,10 @@ export class OverworldConnection {
     connection.db.magicCast.onDelete((context, row) => incoming(context.event.id, () => this.passedMagicCasts.gone(row)));
     connection.db.worldClock.onInsert((context, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
     connection.db.worldClock.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
-    connection.db.worldEnvironment.onInsert((context, row) => incoming(context.event.id, () => { this.environment = row; }));
-    connection.db.worldEnvironment.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.environment = row; }));
+    connection.db.worldEnvironment.onInsert((context, row) => incoming(context.event.id, () => { this.readEnvironment(connection, row); }));
+    connection.db.worldEnvironment.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.readEnvironment(connection, row); }));
+    connection.db.calendarPace.onInsert((context) => incoming(context.event.id, () => { this.readEnvironment(connection); }));
+    connection.db.calendarPace.onUpdate((context) => incoming(context.event.id, () => { this.readEnvironment(connection); }));
     connection.db.worldCampfireState.onInsert((context, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
     connection.db.worldCampfireState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.campfires.set(row.id, row)));
     connection.db.worldCampfireState.onDelete((context, row) => incoming(context.event.id, () => this.campfires.delete(row.id)));
@@ -3379,7 +3398,7 @@ export class OverworldConnection {
       for (const row of connection.db.playerAppearance.iter()) this.appearances.set(identityHex(row.identity), row);
       this.fishingCasts.clear(); this.passedMagicCasts.clear();
       this.clock = [...connection.db.worldClock.iter()][0] ?? null;
-      this.environment = [...connection.db.worldEnvironment.iter()][0] ?? null;
+      this.readEnvironment(connection);
       this.wind = [...connection.db.worldWind.iter()][0] ?? null;
       this.worldSeed = [...connection.db.worldSeed.iter()][0] ?? null;
       this.globalsHydrated = true;

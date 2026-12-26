@@ -47,6 +47,20 @@ describe('the wage', () => {
     let purse: number | null = 0; for (let day = 0; day < rules.mostDays; day += 1) purse = pursePaid(rules, purse!);
     expect(purse).toBe(farmhandDayWage(rules) * rules.mostDays); expect(pursePaid(rules, purse!)).toBeNull(); expect(paidDays(rules, purse!)).toBe(rules.mostDays);
   });
+  it('goes by real time on a longer day: the same pay for the same work, and a box that holds three such days', () => {
+    // An hour of a day of 200 minutes is four hours and more of the old one: the steady clock counts them all.
+    const work: FarmWork = { ...none, dry: [at('crop', 'a', 30)] }, minutes = 10, start = hourTick(9), paid = (long: boolean) => {
+      let state = hand({ job: 'water', purse: 2_000 });
+      for (let tick = 0; tick < minutes * 1_200; tick += 1) {
+        const step = stepFarmhand(rules, state, walker(), { authorityTick: tick, calendarTick: start + BigInt(Math.floor(long ? tick * 46 / 200 : tick)), ...(long ? { wageTick: start + BigInt(tick) } : {}), door, collision: open, work: () => work });
+        state = step.hand;
+      }
+      return 2_000 - state.purse;
+    };
+    expect(paid(true)).toBe(paid(false)); expect(paid(true)).toBe(6 * rules.wagePerHour);
+    let purse: number | null = 0, presses = 0; while (purse !== null) { purse = pursePaid(rules, purse, 200); if (purse !== null) presses += 1; }
+    expect(presses * farmhandDayWage(rules)).toBe(2_145);
+  });
   it('is taken once an hour, in the hours of work, and only from somebody who has work', () => {
     const step = (state: FarmhandState, hour: number) => stepFarmhand(rules, state, walker(), { authorityTick: 100, calendarTick: hourTick(hour), door, collision: open, work: () => none }).hand;
     const first = step(hand({ job: 'water', purse: 100 }), rules.fromHour); expect(first.purse).toBe(100 - rules.wagePerHour); expect(step(first, rules.fromHour + .5).purse).toBe(first.purse);

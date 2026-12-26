@@ -30,6 +30,30 @@ export function bellPicture(tick: number): number | null {
   return null;
 }
 
+/** The alarm: eight strokes in two pitches, as the clapper swings to and fro and the bell never comes to rest. Seconds from the first one. */
+export const ALARM_STROKES = [
+  { at: 0, recording: 'town_bell_ding', take: 1, gain: 1 },
+  { at: .55, recording: 'town_bell_dong', take: 1, gain: .93 },
+  { at: 1.05, recording: 'town_bell_ding', take: 2, gain: 1.04 },
+  { at: 1.62, recording: 'town_bell_dong', take: 2, gain: .95 },
+  { at: 2.09, recording: 'town_bell_ding', take: 1, gain: 1.02 },
+  { at: 2.61, recording: 'town_bell_dong', take: 2, gain: .98 },
+  { at: 3.06, recording: 'town_bell_ding', take: 2, gain: 1.07 },
+  { at: 3.64, recording: 'town_bell_dong', take: 1, gain: 1.02 },
+] as const;
+/** The bell is pulled this many seconds before the first stroke, and swings out as long after the last. */
+export const ALARM_SWING = .5;
+export const ALARM_SECONDS = ALARM_STROKES.at(-1)!.at + ALARM_SWING;
+
+/** The picture of the bell in the alarm: it strikes in the third picture on one side and in the seventh on the other. Null before and after it. */
+export function alarmPicture(seconds: number): number | null {
+  if (seconds < -ALARM_SWING || seconds >= ALARM_SECONDS) return null;
+  const count = ALARM_STROKES.length, found = ALARM_STROKES.findIndex(({ at }) => at > seconds), to = found < 0 ? count : found;
+  const from = to === 0 ? -ALARM_SWING : ALARM_STROKES[to - 1]!.at, until = to === count ? ALARM_SECONDS : ALARM_STROKES[to]!.at, part = (seconds - from) / (until - from);
+  // Four pictures lie between two strokes, and two before the first and after the last.
+  return Math.floor(to === 0 ? 2 * part : 4 * to - 2 + (to === count ? 2 : 4) * part) % PICTURES;
+}
+
 /** The calendar has leapt when it is so far ahead: three seconds. */
 const LEAP = 3 * AUTHORITY_HZ;
 

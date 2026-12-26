@@ -23,4 +23,5 @@ export default __t.row({
   growthUpdatedAtTick: __t.u64().name("growth_updated_at_tick"),
   spaceId: __t.u16().name("space_id"),
   composted: __t.bool(),
+  strawAtTick: __t.u64().name("straw_at_tick"),
 });

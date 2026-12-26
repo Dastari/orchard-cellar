@@ -1,23 +1,25 @@
 import {
-  MAP_REGION_NAME_MAX, mapRegionRows, resolvedMapBiomeAt, resolvedMapCellAt, settleMapRegions,
+  deckLayer, deckTileKey, MAP_REGION_NAME_MAX, mapRegionRows, resolvedMapBiomeAt, resolvedMapCellAt, settleMapRegions,
   type MapDocumentV2, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind,
 } from '@orchard/sim';
 
 /** What the Regions tool does to the names of the land. Knows nothing of buttons; every function gives a new list. */
-export type RegionLevel = Exclude<MapRegionKind, 'island'>;
+/** Private areas lie over regions and places, in two layers: the ground, and the decks over it. */
+export type RegionLevel = Exclude<MapRegionKind, 'island'> | 'raised';
+export const levelOf = ({ kind, deck }: Pick<MapRegion, 'kind' | 'deck'>): RegionLevel | null => kind === 'island' ? null : deck === true ? 'raised' : kind;
 const NONE: readonly MapRegion[] = [];
 export const regionsOf = (document: MapDocumentV3): readonly MapRegion[] => document.regions ?? NONE;
 
 /** Who holds each tile, as a number: 0 nobody, otherwise one more than the place in the list. */
-export interface RegionOwners { readonly region: Uint16Array; readonly place: Uint16Array }
+export type RegionOwners = Readonly<Record<RegionLevel, Uint16Array>>;
 const owners = new WeakMap<readonly MapRegion[], RegionOwners & { readonly width: number }>();
 export function regionOwners(document: MapDocumentV3): RegionOwners {
   const regions = regionsOf(document), { width, height } = document, known = owners.get(regions);
   if (known?.width === width && known.region.length === width * height) return known;
-  const grids = { width, region: new Uint16Array(width * height), place: new Uint16Array(width * height) };
+  const grids = { width, region: new Uint16Array(width * height), place: new Uint16Array(width * height), private: new Uint16Array(width * height), raised: new Uint16Array(width * height) };
   regions.forEach((region, index) => {
-    if (region.kind === 'island') return;
-    const grid = grids[region.kind];
+    const level = levelOf(region); if (level === null) return;
+    const grid = grids[level];
     for (const row of region.rows) for (let at = 1; at < row.length; at += 2) grid.fill(index + 1, row[0]! * width + row[at]!, row[0]! * width + row[at + 1]! + 1);
   });
   owners.set(regions, grids); return grids;
@@ -29,9 +31,9 @@ const rowsOf = (document: MapDocumentV3, grid: Uint16Array, holds: (owner: numbe
 /** Gives tiles to a region or a place. Whoever held them loses them; a place takes nothing outside its region. */
 export function paintRegion(document: MapDocumentV3, id: string, tiles: ReadonlySet<number>): readonly MapRegion[] {
   const regions = regionsOf(document), index = regions.findIndex(region => region.id === id), region = regions[index];
-  if (region === undefined || region.kind === 'island') return regions;
+  const level = region === undefined ? null : levelOf(region); if (region === undefined || level === null) return regions;
   const grids = regionOwners(document), parent = regions.findIndex(({ id: other }) => other === region.parentId) + 1;
-  const rows = rowsOf(document, grids[region.kind], (owner, tile) => owner === index + 1 || tiles.has(tile) && (region.kind === 'region' || grids.region[tile] === parent));
+  const rows = rowsOf(document, grids[level], (owner, tile) => owner === index + 1 || tiles.has(tile) && (region.kind !== 'place' || grids.region[tile] === parent));
   return sameRows(rows, region.rows) ? regions : settleMapRegions(regions.map(other => other === region ? { ...region, rows } : other), new Set([id]));
 }
 /** Takes the name away from tiles, whoever holds them. Without its region a place is gone there too. */
@@ -43,17 +45,19 @@ export function eraseRegions(document: MapDocumentV3, level: RegionLevel, tiles:
 const sameRows = (one: MapRegion['rows'], two: MapRegion['rows']): boolean => one.length === two.length && one.every((row, at) => row.length === two[at]!.length && row.every((value, index) => value === two[at]![index]));
 
 export const REGION_FILL_LIMIT = 60_000;
+/** The deck over a tile whose floor one walks on, or nothing. */
+export const deckOver = (document: MapDocumentV3, tileX: number, tileY: number) => { const over = deckLayer(document.decks)?.tiles.get(deckTileKey(tileX, tileY)); return over?.floor === true ? over.deck : undefined; };
 /** The land around a tile up to water, a cliff or another region, or null when it would be too much for one press.
- * Water is filled the same way, up to its banks. */
+ * Water is filled the same way, up to its banks. Up on a deck it is the floor of that deck, up to its walls. */
 export function regionFill(document: MapDocumentV3, start: MapPoint, level: RegionLevel): Set<number> | null {
   const { width, height } = document, grid = regionOwners(document)[level], cells = document as unknown as MapDocumentV2;
   const water = (x: number, y: number) => { const biome = resolvedMapBiomeAt(document, x, y); return biome === 'water' ? 2 : biome === 'freshwater' || biome === 'waterfall' ? 1 : 0; };
-  const first = start.tileY * width + start.tileX, owner = grid[first]!, wet = water(start.tileX, start.tileY), step = resolvedMapCellAt(cells, start.tileX, start.tileY).elevation, found = new Set([first]), seen = new Set([first]), next = [first];
+  const first = start.tileY * width + start.tileX, owner = grid[first]!, wet = water(start.tileX, start.tileY), step = resolvedMapCellAt(cells, start.tileX, start.tileY).elevation, deck = level === 'raised' ? deckOver(document, start.tileX, start.tileY) : undefined, found = new Set([first]), seen = new Set([first]), next = [first];
   while (next.length > 0) {
     const tile = next.pop()!, x = tile % width, y = (tile - x) / width;
     for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
       const other = v * width + u; if (u < 0 || v < 0 || u >= width || v >= height || seen.has(other)) continue; seen.add(other);
-      if (grid[other] !== owner || water(u, v) !== wet || resolvedMapCellAt(cells, u, v).elevation !== step) continue;
+      if (grid[other] !== owner || (level === 'raised' ? deck === undefined || deckOver(document, u, v) !== deck : water(u, v) !== wet || resolvedMapCellAt(cells, u, v).elevation !== step)) continue;
       found.add(other); next.push(other); if (found.size > REGION_FILL_LIMIT) return null;
     }
   }
@@ -73,7 +77,7 @@ export function regionNameFault(regions: readonly MapRegion[], name: string, own
 }
 /** The island or region that a new one belongs to, when this one is chosen. */
 export function regionParent(regions: readonly MapRegion[], chosen: MapRegion | undefined, kind: MapRegionKind): string | undefined {
-  if (kind === 'island' || chosen === undefined) return undefined;
+  if (kind === 'island' || kind === 'private' || chosen === undefined) return undefined;
   if (kind === 'place') return chosen.kind === 'region' ? chosen.id : chosen.kind === 'place' ? chosen.parentId : undefined;
   return chosen.kind === 'island' ? chosen.id : chosen.kind === 'region' ? chosen.parentId : regions.find(({ id }) => id === chosen.parentId)?.parentId;
 }
@@ -81,16 +85,16 @@ export function removeRegion(regions: readonly MapRegion[], id: string): readonl
 /** `from` goes into `into`: its tiles, and whatever lies in it. */
 export function mergeRegions(document: MapDocumentV3, into: string, from: string): readonly MapRegion[] {
   const regions = regionsOf(document), one = regions.findIndex(({ id }) => id === into), two = regions.findIndex(({ id }) => id === from), target = regions[one], source = regions[two];
-  if (target === undefined || source === undefined || one === two || target.kind !== source.kind || target.kind === 'place' && target.parentId !== source.parentId) return regions;
-  const rows = target.kind === 'island' ? target.rows : rowsOf(document, regionOwners(document)[target.kind], owner => owner === one + 1 || owner === two + 1);
+  if (target === undefined || source === undefined || one === two || target.kind !== source.kind || target.deck !== source.deck || target.kind === 'place' && target.parentId !== source.parentId) return regions;
+  const rows = levelOf(target) === null ? target.rows : rowsOf(document, regionOwners(document)[levelOf(target)!], owner => owner === one + 1 || owner === two + 1);
   return settleMapRegions(regions.filter(({ id }) => id !== from).map(region => region.id === into ? { ...region, rows } : region.parentId === from ? { ...region, parentId: into } : region), new Set([into]));
 }
 
-/** The list as one reads it: every island with its regions, every region with its places, then what belongs to nobody. */
+/** The list as one reads it: every island with its regions, every region with its places, then what belongs to nobody, then the private areas. */
 export function regionTree(regions: readonly MapRegion[]): readonly { readonly region: MapRegion; readonly depth: 0 | 1 | 2 }[] {
   const named = [...regions].sort((a, b) => a.name.localeCompare(b.name)), inside = (parent: string | undefined, kind: MapRegionKind) => named.filter(region => region.kind === kind && region.parentId === parent);
   const land = (parent: string | undefined) => inside(parent, 'region').flatMap(region => [{ region, depth: 1 as const }, ...inside(region.id, 'place').map(place => ({ region: place, depth: 2 as const }))]);
-  return [...inside(undefined, 'island').flatMap(region => [{ region, depth: 0 as const }, ...land(region.id)]), ...land(undefined)];
+  return [...inside(undefined, 'island').flatMap(region => [{ region, depth: 0 as const }, ...land(region.id)]), ...land(undefined), ...inside(undefined, 'private').map(region => ({ region, depth: 1 as const }))];
 }
 
 const middles = new WeakMap<MapRegion['rows'], MapPoint | null>();
