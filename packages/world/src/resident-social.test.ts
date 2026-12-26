@@ -263,10 +263,13 @@ describe('resident social player dialogue API and bounded hooks', () => {
       stance: 'friend' as const,
       topic: 'warm_chat',
       valence: 16,
+      recovery: 200,
       destination: nell.post,
     };
+    peerRoutine.person.levels.belonging = 0;
     expect(recordReciprocatedVisit(peerRoutine, encounter)).toBe(true);
     expect(recordReciprocatedVisit(peerRoutine, encounter)).toBe(false);
+    expect(peerRoutine.person.levels.belonging).toBe(200);
     expect(peerRoutine.autonomy!.relationships).toMatchObject([
       { id: String(mara.id), affection: 7, trust: 3 },
     ]);

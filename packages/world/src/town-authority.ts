@@ -1,6 +1,7 @@
 import {
   AUTHORITY_TICKS_PER_DAY as day,
   FIRST_HOMESTEAD_SPACE_ID,
+  TILE_SIZE_FIXED as tile,
   dayProgressAtClockTime,
   type ContentRegistry,
 } from '@orchard/sim';
@@ -30,6 +31,7 @@ import { MAX_SOCIAL_CANDIDATES } from '../../sim/src/living/social.js';
 import { townContention } from './town-contention.js';
 import { activitySites, needsRelief } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
+const evening = Math.round(dayProgressAtClockTime(18) * day);
 const night = Math.round(dayProgressAtClockTime(22) * day);
 const BREAK_TICKS = Math.round(day / 48);
 type Context = WorldReducerContext;
@@ -594,7 +596,7 @@ export function tickTownResidents(
     /** Visited peers with nothing new to save: old memories may have gone from the object, so it is read again. */
     const unsaved = new Set<bigint>();
     function offerPeer(id: bigint, space: number, direction: string) {
-      if (direction !== 'home' && direction !== 'break') return;
+      if (direction !== 'home' && direction !== 'break' && !(space === 0 && direction === 'working')) return;
       const list = neighbours.get(space);
       if (list) list.push(id);
       else neighbours.set(space, [id]);
@@ -602,15 +604,24 @@ export function tickTownResidents(
     for (const { member, npc, held } of rows)
       if (npc && !held && !npc.moving) offerPeer(member.id, npc.spaceId, npc.wanderDirection);
 
-    function socialHooks(plan: MovementPlan, state: State): ResidentHooks {
+    function socialHooks(plan: MovementPlan, state: State, actor: Parameters<typeof residentStep>[1]): ResidentHooks {
       if (hooks.companion || hooks.companions) return hooks;
-      const spaces = [plan.post.spaceId];
-      if (plan.home && plan.home.position.spaceId !== plan.post.spaceId) spaces.push(plan.home.position.spaceId);
+      // A visitor goes to the public room first. Never chase a moving
+      // partner all the way from a house, or through somebody else's door.
+      const meetingSpace = plan.inn && time >= evening && time >= plan.end && time < night && state.person.levels.belonging < 550
+        ? plan.inn.spaceId
+        : plan.inn && onBreak(plan, time) && state.person.urgent.includes('belonging') ? 0 : undefined;
+      const spaces = [meetingSpace ?? plan.post.spaceId];
+      if (meetingSpace === undefined && plan.home && plan.home.position.spaceId !== plan.post.spaceId)
+        spaces.push(plan.home.position.spaceId);
       const ids: bigint[] = [];
       for (const space of spaces) {
+        if (meetingSpace !== undefined && meetingSpace !== 0 && actor.spaceId !== meetingSpace) continue;
         const local = neighbours.get(space);
         if (!local) continue;
-        const first = Number((plan.id + calendar / BigInt(day)) % BigInt(local.length));
+        // A short break may start with only distant stalls in the sample.
+        const turn = meetingSpace === 0 ? calendar / 120n : calendar / BigInt(day);
+        const first = Number((plan.id + turn) % BigInt(local.length));
         for (let i = 0; i < Math.min(local.length, MAX_SOCIAL_CANDIDATES + 1); i++) {
           const id = local[(first + i) % local.length]!;
           if (id !== plan.id) ids.push(id);
@@ -618,6 +629,7 @@ export function tickTownResidents(
       }
       return createBoundedSocialHooks({
         ...hooks,
+        ...(meetingSpace !== undefined && { meetingSpace }),
         onSocialEncounter(event) {
           hooks.onSocialEncounter?.(event);
           const id = BigInt(event.counterpartId);
@@ -633,6 +645,14 @@ export function tickTownResidents(
           // Earlier actors may already have departed this tick.
           const npc = ctx.db.world_npc.id.find(id);
           if (!npc) return null;
+          if (npc.wanderDirection === 'working' && meetingSpace !== 0) return null;
+          if (meetingSpace === 0 && plan.home) {
+            // Keep a short break local. Do not set out a second time
+            // as the next shift approaches.
+            if (time >= plan.pause + BREAK_TICKS / 2 && state.autonomy?.trip?.offer.activity !== 'visit') return null;
+            const from = actor.spaceId === 0 ? actor : site(0, plan.home.exit.toTileX, plan.home.exit.toTileY);
+            if (npc.wanderDirection !== 'working' || Math.abs(from.x - npc.x) + Math.abs(from.y - npc.y) > 90 * tile) return null;
+          }
           const { spaceId, x, y, moving, wanderDirection } = npc;
           return { position: { spaceId, x, y }, healthy: !!npc.health, moving, wanderDirection,
             inDialogue: peer.held, routine: peer.state };
@@ -679,7 +699,8 @@ export function tickTownResidents(
         lookup(npc.spaceId * 2 + 1)?.fromSpace === npc.spaceId;
       // An outdoor relief worker must first return through their own door.
       const returning =
-        npc.spaceId === 0 && plan.post.spaceId !== 0 && plan.home?.position.spaceId === plan.post.spaceId;
+        npc.spaceId === 0 && plan.post.spaceId !== 0 && plan.home?.position.spaceId === plan.post.spaceId &&
+        !(plan.inn && (onBreak(plan, time) || (time >= plan.end && time >= evening && time < night)));
       const movement = returning
         ? {
             ...plan,
@@ -739,7 +760,7 @@ export function tickTownResidents(
       if (elapsed > 1 && !stable) state.person.current = null;
       const stepHooks: ResidentHooks = {
         stride: residentStride(registry),
-        ...socialHooks(plan, state),
+        ...socialHooks(plan, state, npc),
         ...(enterprise ? { enterprise } : {}),
         ...(enterpriseFerry !== undefined ? { ferry: enterpriseFerry } : {}),
       };

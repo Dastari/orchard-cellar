@@ -19,7 +19,8 @@ function run(hooks: ResidentHooks = {}, plan = mara, start = plan.post) {
   let state = newRoutine(plan.id);
   let actor = { ...start, id: plan.id, health: 100, moving: false, facing: 'down', wanderDirection: 'idle' };
   let tick = 0;
-  function step(paused = false, time = plan.start + tick, blocked = false) {
+  let onBreak = false;
+  function step(paused = false, time = onBreak ? plan.pause : plan.start + tick, blocked = false) {
     const next = residentStep(
       plan,
       actor,
@@ -42,6 +43,7 @@ function run(hooks: ResidentHooks = {}, plan = mara, start = plan.post) {
   return {
     step,
     until,
+    takeBreak(value = true) { onBreak = value; },
     get state() {
       return state;
     },
@@ -59,6 +61,7 @@ it('walks to eat, wash, visit and rest, then returns to work and sleeps in the a
   let stock = 1;
   const r = run({
     staffing: (e) => attendance.push(e.attending),
+    canBuy: () => stock > 0,
     consume: (request) => {
       expect(present(r.actor, request.destination)).toBe(true);
       expect(request.activity).toBe('meal');
@@ -76,6 +79,7 @@ it('walks to eat, wash, visit and rest, then returns to work and sleeps in the a
     ['belonging', 'visit'],
     ['comfort', 'rest'],
   ] as const) {
+    if (action === 'visit') r.takeBreak();
     r.state.person.levels[need] = 100;
     r.step();
     expect(r.state.autonomy!.trip?.offer.activity).toBe(action);
@@ -94,6 +98,7 @@ it('walks to eat, wash, visit and rest, then returns to work and sleeps in the a
     }
     r.until(() => r.state.autonomy!.memories.some((m) => m.cause === action));
     expect(r.state.person.levels[need]).toBeGreaterThan(100);
+    if (action === 'visit') r.takeBreak(false);
     r.until(() => r.actor.wanderDirection === 'working');
   }
   expect(stock).toBe(0);
@@ -150,6 +155,9 @@ it('abandons a visit if the other resident leaves and expires stale wishes', () 
   let here = true;
   const r = run({ companion: () => (here ? { ...nell.post, id: nell.id } : undefined) });
   r.state.person.levels.belonging = 100;
+  r.step();
+  expect(r.actor.wanderDirection).toBe('working');
+  r.takeBreak();
   r.until(() => r.state.person.current?.offer.activity === 'visit');
   here = false;
   r.state.autonomy!.desires[0]!.expiresTick = r.state.person.tick + 1;
@@ -286,10 +294,14 @@ it('returns to work between missed visits without forgetting the need or resetti
   let here = true;
   const r = run({ companion: () => (here ? { ...nell.post, id: nell.id } : undefined) });
   r.state.person.levels.belonging = 100;
+  r.step();
+  expect(r.actor.wanderDirection).toBe('working');
+  r.takeBreak();
   r.until(() => r.state.person.current?.offer.activity === 'visit');
   here = false;
   r.step();
   const missed = r.state.person.tick;
+  r.takeBreak(false);
   here = true;
   r.until(() => r.actor.wanderDirection === 'working');
   r.resume();
@@ -297,6 +309,7 @@ it('returns to work between missed visits without forgetting the need or resetti
   expect(r.actor.wanderDirection).toBe('working');
   expect(r.state.person.urgent).toContain('belonging');
   expect(r.state.autonomy!.relationships).toHaveLength(0);
+  r.takeBreak();
   r.until(() => r.state.autonomy!.trip?.offer.activity === 'visit');
   r.until(() => r.state.autonomy!.relationships.length === 1);
 });
@@ -460,6 +473,7 @@ it('prefers friends over rivals, respects peer privacy, caps peer candidates and
   rivalRun.state.autonomy!.relationships = [
     { id: String(nell.id), familiarity: 35, trust: -35, affection: -45, obligation: 0, stance: 'rival' },
   ];
+  rivalRun.takeBreak();
   rivalRun.state.person.levels.belonging = 90;
   rivalRun.until(() => events.length === 1);
   expect(events[0]?.outcome).toBe('friction');
