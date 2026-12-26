@@ -26,6 +26,13 @@ function glideInto(context: CanvasRenderingContext2D, element: UiElement): void 
   context.translate(onScreen(rect.x + glide.x, a, e) - rect.x, onScreen(rect.y + glide.y, d, f) - rect.y);
 }
 
+/** The clip of an element with the room it may paint in outside its box, on every side that nothing cuts off. */
+function spilled({ rect, clip }: UiElement, spill: UiPaintSpill): UiRect {
+  const left = clip.x === rect.x ? spill.left : 0, top = clip.y === rect.y ? spill.top : 0;
+  const right = clip.x + clip.width === rect.x + rect.width ? spill.right : 0, bottom = clip.y + clip.height === rect.y + rect.height ? spill.bottom : 0;
+  return { x: clip.x - left, y: clip.y - top, width: clip.width + left + right, height: clip.height + top + bottom };
+}
+
 export class UiRoot {
   readonly tree = new UiElement({ id: 'ui-root', kind: 'root', style: { display: 'stack', width: 'grow', height: 'grow' } });
   readonly animations = new UiAnimations();
@@ -137,7 +144,7 @@ export class UiRoot {
     try {
       const paint = (element: UiElement, hook: UiElementHooks['paint']) => {
         if (!hook || element.clip.width <= 0 || element.clip.height <= 0) return;
-        const clip = viewportClip ? uiIntersectRect(element.clip, viewportClip) : element.clip;
+        const own = element.hooks.paintSpill ? spilled(element, element.hooks.paintSpill(element)) : element.clip, clip = viewportClip ? uiIntersectRect(own, viewportClip) : own;
         if (clip.width <= 0 || clip.height <= 0) return;
         context.save(); glideInto(context, element);
         context.beginPath(); context.rect(clip.x, clip.y, clip.width, clip.height); context.clip();

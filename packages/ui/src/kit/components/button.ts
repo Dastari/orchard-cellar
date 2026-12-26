@@ -1,7 +1,7 @@
 import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import { UiElement } from '../runtime/element.js';
+import { UiElement, type UiPaintSpill } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiShape, type UiTone } from '../tokens.js';
 import { resolveUiTextContrast } from '../skin/contrast.js';
@@ -23,6 +23,8 @@ export interface UiButtonOptions {
   readonly drag?: UiButtonDrag;
   /** Replaces the pack button chrome with bespoke art (HUD plaques, glyph faces); behaviour is unchanged. */
   readonly face?: UiButtonFace;
+  /** How far that face may paint outside the button: a ring round it, a seal above it. */
+  readonly spill?: UiPaintSpill;
 }
 export type UiButtonFace = (element: UiElement, paint: UiButtonFacePaint) => void;
 export interface UiButtonFacePaint {
@@ -60,6 +62,7 @@ export function uiButton(options: UiButtonOptions): UiElement {
       const width = measurePixelText(String(element.props['label']), 1, 'bold') + iconRoom(element) + 13 + left + right;
       return { min: { width: metrics.controlHeight, height: metrics.controlHeight }, preferred: { width, height: metrics.controlHeight } };
     },
+    ...(options.spill ? { paintSpill: () => options.spill! } : {}),
     onPointer(event, element) {
       const drag = options.drag;
       if (event.type === 'down' && event.button === 0) {

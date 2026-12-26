@@ -8058,6 +8058,7 @@ function renderFrame(alpha = 1): void {
         .join(' '),
     selectedSlot: optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
     spells: ownSpellEntries(snapshot),
+    itemRest: slotRests(snapshot.clock?.authorityTick ?? 0n, network.ownSpells(), snapshot.combatState, snapshot.content.registry, liveSpellBook()),
     armedSpell: spellCaster.armed ?? chargingSpell(network.magicCasts(), snapshot.identityHex),
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),

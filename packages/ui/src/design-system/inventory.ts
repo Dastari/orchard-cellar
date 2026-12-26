@@ -1,17 +1,7 @@
 import { sentenceCase } from '../wording.js';
-import { drawArt } from '../art-density.js';
-import type { ContainerSnapshot, CursorClickButton, CursorInteractionResult, ItemStack, QuickCraftMode, ContentRegistry } from '@orchard/sim';
+import type { ContainerSnapshot, CursorClickButton, CursorInteractionResult, ItemStack, QuickCraftMode } from '@orchard/sim';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, clickContainerSlot, itemDefinition, itemStacksCompatible, isUniqueQuestItemKind, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveItemStack, slotAcceptsItem } from '@orchard/sim/item-containers';
-import { uiDurabilityFraction } from '../item-durability.js';
-import type { LoadedAsset } from '../assets.js';
-import { drawOutlinedPixelText, type PixelUi } from '../pixel-ui.js';
 import type { UiRect, UiSize } from '../geometry.js';
-import { snapRectForContext } from '../nine-slice.js';
-import {
-  drawUiSkinAsset,
-  uiAssetFrame,
-  type UiSkin,
-} from '../skin.js';
 
 export interface UiInventorySlotRef {
   readonly container: string;
@@ -337,20 +327,6 @@ export class UiInventoryInteractionModel {
   }
 }
 
-export type UiItemArtwork = Readonly<Record<string, LoadedAsset>>;
-
-export interface DrawUiInventorySlotOptions {
-  readonly contentRegistry?: ContentRegistry;
-  readonly disabled?: boolean;
-  readonly selected?: boolean;
-  readonly hovered?: boolean;
-  readonly accepted?: boolean;
-  readonly denied?: boolean;
-  readonly hotkey?: string;
-  readonly equipmentPlaceholder?: string;
-  readonly reticleOutset?: number;
-}
-
 export type UiInventorySlotTone = 'common' | 'quest' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 /** Quest ownership is a gameplay classification, not a rarity. Its authored
@@ -360,23 +336,6 @@ export function uiInventorySlotTone(itemKind: string | null | undefined): UiInve
   return itemKind === null || itemKind === undefined
     ? 'common'
     : itemDefinition(itemKind)?.quality ?? 'common';
-}
-
-/** Draws the authored slot state shared by every inventory surface. */
-export function drawUiInventorySlotBacking(
-  context: CanvasRenderingContext2D,
-  skin: UiSkin,
-  rect: UiRect,
-  itemKind: string | null | undefined,
-  disabled = false,
-): void {
-  const tone = uiInventorySlotTone(itemKind);
-  context.save();
-  // The complete gray authored state keeps its fill and border at one muted
-  // strength; it never receives the generic inset-only disabled fallback.
-  if (disabled) context.globalAlpha *= 0.6;
-  drawUiSkinAsset(context, skin.slot, rect, disabled ? 'disabled' : tone === 'common' ? 'idle' : tone);
-  context.restore();
 }
 
 const SELECTOR_SOURCE_SIZE = 48;
@@ -400,102 +359,6 @@ export function uiInventorySelectorRect(rect: UiRect, outset = 3): UiRect {
     width: size,
     height: size,
   };
-}
-
-function drawItemArtwork(
-  context: CanvasRenderingContext2D,
-  rect: UiRect,
-  item: ItemStack,
-  artwork: UiItemArtwork,
-): void {
-  const asset = artwork[item.itemKind];
-  if (asset === undefined) return;
-  const definition = itemDefinition(item.itemKind);
-  const frame = uiAssetFrame(asset, definition?.iconAnimation ?? 'base');
-  if (frame === null) return;
-  const available = Math.max(8, Math.min(rect.width - 12, rect.height - 15, 16));
-  const scale = Math.min(available / frame.width, available / frame.height);
-  const width = Math.max(1, Math.round(frame.width * scale));
-  const height = Math.max(1, Math.round(frame.height * scale));
-  const x = Math.round(rect.x + (rect.width - width) / 2);
-  const y = Math.round(rect.y + 5 + (Math.max(1, rect.height - 12) - height) / 2);
-  context.save();
-  if (item.lit === false) {
-    context.filter = 'brightness(42%) saturate(55%)';
-    context.globalAlpha *= 0.88;
-  }
-  const destination = snapRectForContext(context, { x, y, width, height });
-  drawArt(context,
-    asset.image,
-    frame.x, frame.y, frame.width, frame.height,
-    destination.x, destination.y, destination.width, destination.height,
-  );
-  context.restore();
-}
-
-export function drawUiInventorySlot(
-  context: CanvasRenderingContext2D,
-  fonts: PixelUi,
-  skin: UiSkin,
-  artwork: UiItemArtwork,
-  rect: UiRect,
-  item: ItemStack | null,
-  options: DrawUiInventorySlotOptions = {},
-): void {
-  drawUiInventorySlotBacking(context, skin, rect, item?.itemKind, options.disabled === true);
-  if (item === null && options.equipmentPlaceholder !== undefined) {
-    const placeholder = uiAssetFrame(skin.equipmentSlotIcons, options.equipmentPlaceholder);
-    if (placeholder !== null) {
-      const destination = snapRectForContext(context, {
-        x: Math.round(rect.x + (rect.width - 16) / 2),
-        y: Math.round(rect.y + (rect.height - 16) / 2),
-        width: 16,
-        height: 16,
-      });
-      drawArt(context,
-        skin.equipmentSlotIcons.image,
-        placeholder.x, placeholder.y, placeholder.width, placeholder.height,
-        destination.x, destination.y, destination.width, destination.height,
-      );
-    }
-  }
-  if (item !== null && options.disabled !== true) {
-    drawItemArtwork(context, rect, item, artwork);
-    if (item.quantity > 1) drawOutlinedPixelText(
-      context,
-      fonts,
-      String(item.quantity),
-      rect.x + rect.width - 4,
-      rect.y + rect.height - 10,
-      { align: 'right', color: '#3f2832', outlineColor: '#f8ead0' },
-    );
-    const durability = uiDurabilityFraction(item.itemKind, item.durability, options.contentRegistry);
-    if (durability !== null) {
-      const track = { x: rect.x + 6, y: rect.y + rect.height - 5, width: rect.width - 12, height: 2 };
-      context.fillStyle = '#3f2832';
-      context.fillRect(track.x, track.y, track.width, track.height);
-      const fill = durability > 0.5 ? '#63c74d' : durability > 0.2 ? '#e3a84b' : '#d15b4d';
-      context.fillStyle = fill;
-      context.fillRect(track.x, track.y, Math.max(1, Math.round(track.width * durability)), 1);
-    }
-  }
-  if (options.hotkey !== undefined) drawOutlinedPixelText(
-    context,
-    fonts,
-    options.hotkey,
-    rect.x + 3,
-    rect.y + 3,
-    { color: '#51351f', outlineColor: '#f8ead0' },
-  );
-  const selector = options.denied === true ? skin.selectorDeny
-    : options.accepted === true || options.selected === true ? skin.selectorConfirm
-      : options.hovered === true ? skin.selectorNeutral : null;
-  if (selector !== null) drawUiSkinAsset(
-    context,
-    selector,
-    uiInventorySelectorRect(rect, options.reticleOutset),
-    'idle',
-  );
 }
 
 export function uiInventoryStackName(item: ItemStack | null): string {
