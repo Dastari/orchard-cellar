@@ -1,2 +1,2 @@
 - Bread day in Willowharbour is every fifth day, not every seventh.
-- The children tell of a dare from eight in the morning until eight in the evening. Before three in the afternoon they are at home, so one asks there; on bread day they are outside from eight.
+- The children tell of a dare from eight in the morning until eight in the evening. Before three in the afternoon they are at home, so one asks there; on bread day they are outside from eight. They play in the shop, the forge or the kitchen, so nobody has to walk into a bedroom to ask.

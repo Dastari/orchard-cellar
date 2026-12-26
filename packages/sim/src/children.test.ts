@@ -73,4 +73,12 @@ describe('children can be spoken to', () => {
       expect(endings.map(({ reward }) => reward), id).toEqual([{ bronze: 0, experience: [{ skill: 'explorer', amount: 25 }], items: [{ item: 'item:button', count: 1 }] }]);
     }
   });
+  it('whoever has a dare is at home in a room that is open to visitors', () => {
+    const givers = new Set([...registry.quests.values()].map(({ giver }) => giver)), daring = children.filter(({ id }) => givers.has(id)); expect(daring).toHaveLength(7);
+    for (const { id, home } of daring) {
+      const { rooms } = [...registry.spaces.values()].find(({ spaceId }) => spaceId === home.spaceId)!.roomPlan!, x = home.tileX * 16 + 8, y = home.tileY * 16 + 8;
+      const room = rooms.find(({ shapes }) => shapes.some(([left, top, right, bottom]) => x >= left! && x < right! && y >= top! && y < bottom!));
+      expect(['shop', 'hut', 'forge', 'guest'], id).toContain(room?.id);
+    }
+  });
 });
