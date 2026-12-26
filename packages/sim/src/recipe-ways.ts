@@ -14,7 +14,6 @@ export type RecipeWay =
   | 'quest' | 'orders' | 'seals' | 'delve';
 
 type Registry = ContentRegistry;
-/** The stations of the crafting grid. Every other station lists what is made there. */
 /** Whether a recipe is laid out in the nine places: by hand or at the workbench. */
 export const recipeAtGrid = (station: string | undefined): boolean => station === undefined || station === 'workbench';
 

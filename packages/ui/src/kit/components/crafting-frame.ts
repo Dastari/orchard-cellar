@@ -87,7 +87,7 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     if (!byHand()) return null; const output = snapshot.output!, recipe = snapshot.recipes.find(({ id, unknown }) => id === snapshot.making && !unknown);
     const stacks = places.flatMap(({ index }) => laid(index) ?? []), pieces = stacks.length ? Math.min(...stacks.map(({ quantity }) => quantity)) : 1;
     const base: UiTradeBenchPiece = recipe ? pieceOf(recipe) : { id: snapshot.making ?? output.itemKind, name: nameOf(output), output, group: '', line: '', gives: [], experience: 0, firstBonus: 0, pieces, needs: [] };
-    const { locked: _locked, ...piece } = base; return { ...piece, output, pieces, ...(snapshot.requirement ? { locked: snapshot.requirement } : {}) };
+    return { ...base, output, pieces, locked: snapshot.requirement ?? '' };
   };
   const model = (): UiTradeBenchModel => { if (from !== snapshot.recipes) { from = snapshot.recipes; pieces = snapshot.recipes.map(pieceOf); }
     return { id: 'crafting', title: snapshot.byHand ? 'By Hand' : 'Workbench', pieces, selected: byHand() ? null : snapshot.selected, laid: laidPiece(), ...(snapshot.groups ? { groups: snapshot.groups } : {}), notice: notice() }; };
