@@ -32091,7 +32091,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
-    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, lead, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
     }, regions: () => tickMapRegions(ctx, tickLiveMapRuntime?.key) });
