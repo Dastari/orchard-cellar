@@ -114,7 +114,7 @@ import { townAlarm } from './town-bell.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
 import { PrivateAreas, type AreaView } from './private-areas.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
-import { GameLockWindow, GameTownWindow, type GameLockModel, type GameTownModel } from '@orchard/ui/game';
+import { GameLockWindow, type GameLockModel } from '@orchard/ui/game';
 import { clockMinutesAtDayProgress, paidPrice } from '@orchard/sim';
 import { climbingBalance, climbStepCostCenti, throwSteps } from '@orchard/sim/climbing-strength';
 import { SOLES } from './travel-stage.js';
@@ -1296,7 +1296,6 @@ const townLaw = new TownLawClient({ signed: () => network.ownPrivateAreas()?.sta
   sell: good => showResult(network.sellTownGood(good), 'Sold', undefined, TOWN_FAILURES), clear: good => showResult(network.clearTownGood(good), 'Now it is honestly yours', undefined, TOWN_FAILURES) },
   tell: (words, tone) => setToast(words, tone, 200), sound: name => { void audio.playSfx(({ taken: 'cloth', seen: 'refuse', set: 'latch', slip: 'metal_hit', broken: 'clash', open: 'door' } as const)[name]).catch(() => undefined); },
   suspend: () => { keys.clear(); lowWalk.keep(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); clearPointerPresentation(); },
-  window: new KitWindowHost(document.body, (model: GameTownModel, onAction: (row: string, action: string) => void, kit, onClose) => new GameTownWindow({ model, ...(kit === undefined ? {} : { art: kit }), picture: item => art?.itemIcons[item], onAction, onClose }), () => canvas.focus()),
   lockWindow: new KitWindowHost<GameLockModel, { readonly held: (ms: number) => void; readonly ease: () => void }, GameLockWindow>(document.body, (model, act, kit, onClose) => new GameLockWindow({ model, ...(kit === undefined ? {} : { art: kit }), onHeld: act.held, onEase: act.ease, onClose }), () => canvas.focus(), lockKeys) });
 const privateAreas = new PrivateAreas({ own: () => network.ownPrivateAreas(), eye: seen => art?.itemIcons[seen ? 'watch_eye_0' : 'watch_eye_3'], person: id => latestSnapshot.npcs.get(id)?.displayName });
 /** The level the player is on, and the land as they meet it: whoever is in a boat goes below every deck. */

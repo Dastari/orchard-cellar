@@ -84,6 +84,7 @@ export interface NpcQuestTalk {
         readonly speaker: string;
         readonly body: string;
         readonly book?: WatchBook;
+        readonly panel?: UiMerchantPanelModel;
         readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly note?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
     } | undefined;
     /** What this person says to this player first, in place of their usual words. */
@@ -404,6 +405,7 @@ export class NpcInteractionUi {
             .finally(() => { if (current()) { this.unionPending = false; this.refresh(); } });
     }
     private panelModel(): UiMerchantPanelModel | null {
+        if (this.questPage?.panel) return this.questPage.panel;
         if (this.unionOpen && this.model?.contentRegistry !== undefined)
             return unionPanel({ registry: this.model.contentRegistry, guilds: this.model.guilds ?? [], npcId: this.model.npcId, nowMicros: this.model.realMicros ?? 0n, balanceBronze: this.model.balanceBronze, step: this.unionStep, pending: this.unionPending, notice: this.unionNotice });
         if (this.sealsOpen) {
@@ -421,14 +423,19 @@ export class NpcInteractionUi {
         }
         return null;
     }
-    private selectPanel(id: string): void { if (this.sealsOpen)
-        this.sealFlow.select(id);
-    else if (this.ordersOpen)
-        this.orderFlow.select(id);
-    else if (this.unionOpen && !this.unionPending) {
-        this.unionStep = unionStep(id);
-        this.unionNotice = '';
-    } this.refresh(); }
+    private selectPanel(id: string): void {
+        if (this.questPage?.panel) {
+            this.callbacks.chooseDialogueOption(id);
+            return;
+        }
+        if (this.sealsOpen) this.sealFlow.select(id);
+        else if (this.ordersOpen) this.orderFlow.select(id);
+        else if (this.unionOpen && !this.unionPending) {
+            this.unionStep = unionStep(id);
+            this.unionNotice = '';
+        }
+        this.refresh();
+    }
     private confirmPanel(event: UiButtonModifiers = {}): void {
         if (this.sealsOpen && this.callbacks.unlockHearthLegendaryRecipe) {
             const epoch = this.epoch;
@@ -465,7 +472,13 @@ export class NpcInteractionUi {
         this.focus();
         this.refresh();
     }
-    private back(close = false): void { if (this.sealsOpen) {
+    private back(close = false): void {
+        if (this.questPage?.panel) {
+            if (close) this.callbacks.closeDialogue();
+            else this.callbacks.chooseDialogueOption('back');
+            return;
+        }
+        if (this.sealsOpen) {
         if (!close && this.sealFlow.review && !this.sealFlow.pending)
             this.sealFlow.cancel();
         else
@@ -541,7 +554,7 @@ export class NpcInteractionUi {
         }
         if (event.key === 'Enter' && this.root.focus.current?.kind === 'button')
             return false;
-        if (this.sealsOpen || this.ordersOpen || this.unionOpen) {
+        if (this.questPage?.panel || this.sealsOpen || this.ordersOpen || this.unionOpen) {
             if (event.key === 'Enter' && this.panelModel()?.canConfirm) {
                 this.confirmPanel();
                 return true;
@@ -553,7 +566,7 @@ export class NpcInteractionUi {
             const index = Number(event.key) - 1;
             if (/^[1-6]$/.test(event.key)) {
                 const row = this.panelModel()?.rows[index];
-                if (row)
+                if (row && !row.disabled)
                     this.selectPanel(row.id);
                 return true;
             }

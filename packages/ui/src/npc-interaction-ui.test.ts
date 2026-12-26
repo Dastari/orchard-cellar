@@ -487,3 +487,20 @@ it('says where its window begins, so that a refusal is read above it', () => {
     ui.update(null);
     expect(ui.windowTop).toBeNull();
 });
+
+it('opens a merchant panel from a conversation and returns to the speaker', () => {
+    const panel = { id: 'sell', title: 'Night Buyer', lines: [], rows: [
+        { id: 'first', label: 'Gold Goblet', detail: 'Sell for 4 silver 20 bronze' },
+        { id: 'second', label: 'Clock', detail: 'Unavailable', disabled: true },
+    ], notice: '', pending: false, backLabel: 'Back' };
+    const page = { speaker: panel.title, body: 'Let me see.', answers: [], panel };
+    const { ui, callbacks } = fixture({ nodeId: 'sell', questTalk: { nodeId: 'sell', menu: [], page } });
+    ui.root.key({ key: '1' });
+    ui.root.key({ key: '2' });
+    expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('first');
+    expect(node(ui, 'merchant.panel.offer:second').disabled).toBe(true);
+    tap(ui, 'merchant.panel.back', 'touch');
+    expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('back');
+    ui.root.key({ key: 'Escape' });
+    expect(callbacks.closeDialogue).not.toHaveBeenCalled();
+});
