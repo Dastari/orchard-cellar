@@ -1,5 +1,104 @@
 [
   {
+    "id": "object:alchemy_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Alchemy Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.alchemy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_alchemy_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:alchemy_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "working"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "finished"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:anvil",
     "kind": "object",
     "schemaVersion": 1,

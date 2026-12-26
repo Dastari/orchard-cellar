@@ -189,10 +189,23 @@ function drawCellGate({ context, scale, cameraX, cameraY }: TownScene, door: Tow
     box(post, -40, 4, 41, '#10111e'); box(post + 1, -39, 2, 39, '#363a48'); box(post + 1, -39, 1, 36, '#7a8290');
     box(post + 1, -39, 2, 1, '#a9b0b6'); box(post, -4, 4, 1, '#20222f');
   }
-  const latch = open ? 15 : 9;
-  box(latch, -24, 6, 9, '#10111e'); box(latch + 1, -23, 4, 7, '#b06f28');
-  box(latch + 1, -23, 4, 1, '#edc463'); box(latch + 1, -22, 1, 5, '#d49a3c');
-  box(latch + 2, -21, 2, 2, '#2a1420'); box(latch + 3, -19, 1, 2, '#2a1420');
+  if (open) {
+    // The leaf swings out to the left. Its rails recede two pixels for every pixel of depth.
+    for (let bar = 0; bar <= 6; bar++) {
+      const x = -17 - bar * 4, y = bar * 2;
+      box(x, y - 38, 3, 38, '#10111e'); box(x + 1, y - 37, 1, 36, '#7a8290');
+      box(x + 1, y - 37, 1, 2, '#dfe2de');
+    }
+    for (const rail of [-35, -21, -5]) for (let step = 0; step <= 12; step++) {
+      const x = -17 - step * 2, y = rail + step;
+      box(x, y, 2, 4, '#10111e'); box(x, y + 1, 2, 1, '#a9b0b6'); box(x, y + 2, 2, 1, '#535968');
+    }
+    for (const y of [-34, -5]) { box(-19, y, 5, 3, '#20222f'); box(-18, y, 3, 1, '#a9b0b6'); }
+  }
+  const latch = open ? -42 : 9, y = open ? -12 : -24;
+  box(latch, y, 6, 9, '#10111e'); box(latch + 1, y + 1, 4, 7, '#b06f28');
+  box(latch + 1, y + 1, 4, 1, '#edc463'); box(latch + 1, y + 2, 1, 5, '#d49a3c');
+  box(latch + 2, y + 3, 2, 2, '#2a1420'); box(latch + 3, y + 5, 1, 2, '#2a1420');
 }
 
 export class TownLawClient {

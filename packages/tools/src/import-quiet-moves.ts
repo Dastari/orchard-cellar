@@ -47,7 +47,7 @@ const worn = (sheet: string): Groups => frames((move, face, index) => { const pi
 for (const part of wanted) {
   const tables: SheetTables = { frameLists: [], maps: [], sheets: {} }, number = /^quiet_arms_([1-3])$/.exec(part)?.[1]; let written = 0;
   if (number !== undefined) {
-    const { catalogue } = await readWardrobeCatalogue<WardrobePart>(root), sheets = Object.keys(catalogue.sheets).filter(name => WITH_ARMS.test(name) && !/_(blow|quiet)$/.test(name));
+    const { catalogue } = await readWardrobeCatalogue<WardrobePart>(root), sheets = Object.keys(catalogue.sheets).filter(name => WITH_ARMS.test(name) && !/_(blow|quiet|pry)$/.test(name));
     // The small pictures of clothes are cut to the bare body.
     const bare = Object.fromEntries(Object.entries(padWorn(worn('base'))).map(([group, cells]) => [group, cells.map(each => reduceCell(each))]));
     for (const sheet of sheets.filter((_, index) => index % ARMS === Number(number) - 1)) {

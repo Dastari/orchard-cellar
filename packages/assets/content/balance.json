@@ -2309,6 +2309,24 @@
     "description": "Most pieces one request at a trade bench may make at once."
   },
   {
+    "id": "balance:trade_discovery_first_per_mille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 50,
+    "unit": "count",
+    "description": "How often, in a thousand, the first piece of a kind made by hand shows how a similar thing is made. 0 turns it off."
+  },
+  {
+    "id": "balance:trade_discovery_later_per_mille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 10,
+    "unit": "count",
+    "description": "The same for every later piece of a kind."
+  },
+  {
     "id": "balance:trade_first_piece_factor",
     "kind": "balance",
     "schemaVersion": 1,
@@ -2352,6 +2370,15 @@
     "value": 6,
     "unit": "count",
     "description": "Ranks in a trade that give its work the second star."
+  },
+  {
+    "id": "balance:trade_try_pause_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 3,
+    "unit": "count",
+    "description": "How long after a try that came to nothing somebody can try other goods."
   },
   {
     "id": "balance:travel_bonus_limit_percent",

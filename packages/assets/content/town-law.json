@@ -1428,7 +1428,7 @@
         "space": "space:island",
         "x": 1368,
         "y": 6382,
-        "loot": "loot:wild_chest_iron",
+        "loot": "loot:wild_west_wood",
         "key": "item:key_camp"
       },
       {
@@ -1438,7 +1438,7 @@
         "space": "space:island",
         "x": 5656,
         "y": 5870,
-        "loot": "loot:wild_chest_iron",
+        "loot": "loot:wild_quarry",
         "key": "item:key_ruin"
       },
       {
@@ -1448,7 +1448,7 @@
         "space": "space:island",
         "x": 7800,
         "y": 5630,
-        "loot": "loot:wild_chest_iron",
+        "loot": "loot:wild_grey_moor",
         "key": "item:key_moor"
       },
       {
@@ -1456,9 +1456,9 @@
         "name": "Chest under the Giants",
         "lock": "brass",
         "space": "space:island",
-        "x": 8072,
-        "y": 7918,
-        "loot": "loot:wild_chest_brass",
+        "x": 8104,
+        "y": 7678,
+        "loot": "loot:wild_giants",
         "key": "item:key_giants"
       },
       {
@@ -1468,7 +1468,7 @@
         "space": "space:island",
         "x": 1368,
         "y": 5758,
-        "loot": "loot:wild_chest_brass",
+        "loot": "loot:wild_headwater",
         "key": "item:key_hill"
       },
       {
@@ -1478,7 +1478,7 @@
         "space": "space:island",
         "x": 6888,
         "y": 8238,
-        "loot": "loot:wild_chest_brass",
+        "loot": "loot:wild_lagoon",
         "key": "item:key_lagoon"
       },
       {
@@ -1486,9 +1486,9 @@
         "name": "Chest from the Wreck",
         "lock": "steel",
         "space": "space:island",
-        "x": 11768,
+        "x": 11624,
         "y": 3342,
-        "loot": "loot:wild_chest_steel",
+        "loot": "loot:wild_wreck",
         "key": "item:key_wreck"
       }
     ]

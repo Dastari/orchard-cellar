@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_pry_bar",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..........000...",
+        ".........012300.",
+        "........01003450",
+        ".......020..050.",
+        "......020...040.",
+        ".....670.....0..",
+        "....6896........",
+        "...6896.........",
+        "..0896..........",
+        "001a6...........",
+        "04b0............",
+        ".00.............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#c2cfde",
+    "2": "#5b6789",
+    "3": "#262a47",
+    "4": "#eef0ee",
+    "5": "#8b91a1",
+    "6": "#1e0b16",
+    "7": "#c97345",
+    "8": "#4c1d22",
+    "9": "#a04c36",
+    "a": "#2a0f1a",
+    "b": "#3c4366"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_pry_bar.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_pry_bar.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

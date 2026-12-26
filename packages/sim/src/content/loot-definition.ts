@@ -2,6 +2,10 @@ import type { SkillCheckSeedPart } from '../checks.js';
 
 export type LootDefinitionId = `loot:${string}`;
 
+/** A drawing teaches the recipe that stands on it. There is one item for each quality of what it teaches. */
+export const DRAWING_TAG = 'item.drawing';
+export const drawingItemId = (quality: string): `item:${string}` => `item:drawing_${quality === 'legendary' ? 'epic' : quality}`;
+
 export type LootScalar = string | number | boolean;
 
 export type LootCondition =
@@ -27,6 +31,8 @@ export type LootCondition =
 
 export interface LootItemTarget {
   readonly item: `item:${string}`;
+  /** Only on a drawing: the recipe it teaches. It ends up on the label of the stack. */
+  readonly recipe?: `recipe:${string}`;
   readonly min: number;
   readonly max: number;
 }
@@ -65,6 +71,8 @@ export interface LootRollContext {
   readonly values?: Readonly<Record<string, LootScalar>>;
   readonly toolTier?: number;
   readonly skillRanks?: Readonly<Record<string, number>>;
+  /** The recipes the finder knows, as `recipe:` ids. Drawings of others come first, as long as there are any. */
+  readonly knownRecipes?: ReadonlySet<string>;
 }
 
 export interface LootRollRequest {
@@ -77,6 +85,8 @@ export interface LootRollRequest {
 export interface LootDrop {
   readonly itemKind: string;
   readonly quantity: number;
+  /** What stands on it: the recipe of a drawing. */
+  readonly label?: string;
 }
 
 export interface LootRollResult {

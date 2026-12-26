@@ -13,7 +13,7 @@ import type { WorldReducerContext } from '../index.js';
 type WorldIdentity = WorldReducerContext['sender'];
 
 /** Loot with what stands on it: the stars of picked fruit. */
-export interface LabelledLootDrop extends LootDrop { readonly label?: string | undefined }
+export interface LabelledLootDrop extends Omit<LootDrop, 'label'> { readonly label?: string | undefined }
 
 export interface AuthorityLootDrop extends LabelledLootDrop {
   readonly x: number;

@@ -51,7 +51,8 @@ describe('Minecraft-style inventory cursor authority', () => {
   });
 
   it('crafts normal output onto the cursor and shift output across full inventory capacity', () => {
-    const craft = reducerSource('craftInventoryRecipe');
+    expect(reducerSource('craftInventoryRecipe')).toContain('craftFromGrid(ctx, makerRegistry(ctx), recipeId, craftAll)');
+    const craft = source.slice(source.indexOf('function craftFromGrid('), source.indexOf('export const craftInventoryRecipe'));
     expect(craft).toContain('const originalCursor = playerInventoryCursor(ctx, ctx.sender)');
     expect(craft).toContain('if (craftAll)');
     expect(craft).toContain("toContainers: ['hotbar', 'backpack']");

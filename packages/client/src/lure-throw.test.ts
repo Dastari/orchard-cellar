@@ -39,12 +39,22 @@ describe('a pebble in the air', () => {
   });
 });
 describe('the clack', () => {
-  const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [] });
+  const from = (x: number, tick = 111n) => ({ space: 0, listener: at(x, 10), tick, walls: [], groundAt: () => 'stone', raining: false });
   it('is heard once, six tiles round, and by the one who threw it from any distance', () => {
     const { lures, sound } = thrown([row()]); lures.listen(from(20, 109n)); expect(sound).not.toHaveBeenCalled();
-    lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'stone' });
+    lures.listen(from(20)); lures.listen(from(20, 112n)); expect(sound).toHaveBeenCalledTimes(1); expect(sound.mock.calls[0]![0]).toMatchObject({ recording: 'pebble_stone' });
     const far = thrown([row()]); far.lures.listen(from(22)); expect(far.sound).not.toHaveBeenCalled();
     const own = thrown([row({ own: true })]); own.lures.listen(from(23)); expect(own.sound).toHaveBeenCalledTimes(1);
+  });
+  it.each([['boardwalk', 'pebble_board'], ['meadow', 'pebble_grass'], ['paving', 'pebble_stone']])('clacks on the %s where it lands', (surface, clip) => {
+    const groundAt = vi.fn(() => surface), { lures, sound } = thrown([row({ deck: true })]);
+    lures.listen({ ...from(16), groundAt });
+    expect(groundAt).toHaveBeenCalledWith(15, 10, true);
+    expect(sound.mock.calls[0]![0]).toMatchObject({ recording: clip });
+  });
+  it('is muffled by rain for somebody else', () => {
+    const { lures, sound } = thrown([row()]); lures.listen({ ...from(20), raining: true });
+    expect(sound).not.toHaveBeenCalled();
   });
   it('is not heard by whoever arrives later, nor from another space', () => {
     const late = thrown([row()]); late.lures.listen(from(15, 200n)); const away = thrown([row({ spaceId: 4 })]); away.lures.listen(from(15));

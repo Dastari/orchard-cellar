@@ -1,0 +1,3 @@
+- Look for drawings in wild chests, at sea and among the spoils from a camp. Read a drawing to learn the recipe, give it away or sell it. The workbench shows where to look.
+- Making something by hand gives you a chance to learn a similar recipe. Your first piece gives you the best chance.
+- When nothing you know matches the goods on your workbench, press Try it. A successful try gives you the piece and its recipe. Otherwise you keep your goods.

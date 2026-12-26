@@ -93,19 +93,22 @@ describe('Systems/Crafting: phase 3 authority contracts', () => {
   });
 
   it('checks live station proximity before inventory mutation and records placement atomically', () => {
-    const craft = reducerSource('craftInventoryRecipe');
+    expect(reducerSource('craftInventoryRecipe')).toContain('craftFromGrid(ctx, makerRegistry(ctx), recipeId, craftAll)');
+    const craft = source.slice(source.indexOf('function craftFromGrid('), source.indexOf('export const craftInventoryRecipe'));
     // Every inventory write (cursor and container cells) goes through writePlayerInventory*, after the station check.
     expect(craft).toContain('writePlayerInventory(ctx, inventory, original, results)');
     expect(craft).not.toContain('inventory_slot');
     expect(craft).not.toContain('player_container_cell.');
-    expect(craft.indexOf("throw new SenderError('station_required')"))
+    expect(craft.indexOf('requireRecipeAllowed(')).toBeGreaterThan(0);
+    expect(craft.indexOf('requireRecipeAllowed('))
       .toBeLessThan(craft.indexOf('writePlayerInventory'));
     const hands = handsAuthoritySource();
     expect(hands.indexOf('insertWorldPlaceable(ctx')).toBeLessThan(hands.lastIndexOf("'placeables_placed'"));
   });
 
   it('derives manual crafts from the authoritative grid with opt-in knowledge checks', () => {
-    const craft = reducerSource('craftInventoryRecipe');
+    expect(reducerSource('craftInventoryRecipe')).toContain('craftFromGrid(ctx, makerRegistry(ctx), recipeId, craftAll)');
+    const craft = source.slice(source.indexOf('function craftFromGrid('), source.indexOf('export const craftInventoryRecipe'));
     expect(craft).toContain('if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId))');
     expect(craft).toContain('requireRecipeAllowed(ctx, registry, requestedRecipe)');
     expect(craft.indexOf('requireRecipeAllowed(')).toBeLessThan(craft.indexOf('runtimeConsumeCraftingRecipe'));

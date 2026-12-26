@@ -52,7 +52,12 @@ describe('approved food/alchemy P0 intake', () => {
       // Drawn anew since the delivery: the exact copy of its own sheet instead of the delivered bytes.
       const redrawn = isOwnDrawing(asset);
       if (redrawn) expect(ownDrawingFaults(asset, decodePng(readFileSync(new URL(asset.sourcePath!, workspaceRoot)))).every(wrong => wrong === 0), entry.asset).toBe(true);
-      else expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
+      else if (entry.asset === 'prop_alchemy_bench') {
+        // A placed bench starts at the centre of its left tile. Only its origin changed.
+        expect(asset.anchor).toEqual([8, 31]);
+        const delivered = bytes.toString().replace('"anchor": [\n    8,', '"anchor": [\n    16,');
+        expect(createHash('sha256').update(delivered).digest('hex')).toBe(entry.sha256);
+      } else expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
       expect(asset.name).toBe(entry.asset);
       expect(asset.approved).toBe(true);
       if (entry.item !== undefined) {
