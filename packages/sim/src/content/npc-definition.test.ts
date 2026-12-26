@@ -81,9 +81,6 @@ describe('NPC/dialogue/quest content definitions', () => {
       .map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
       ['npc:delve_quartermaster', '4294966920'],
-      ['npc:yarrow_barn', '4294966950'], ['npc:yarrow_general_store', '4294966951'],
-      ['npc:yarrow_picker', '4294966952'], ['npc:yarrow_sorter', '4294966953'],
-      ['npc:yarrow_cook', '4294966954'], ['npc:yarrow_porter', '4294966955'],
     ]);
     // The people of the roads, of the town law, and of the houses the families live in: their ids are kept in the world, so they never change.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
@@ -97,6 +94,7 @@ describe('NPC/dialogue/quest content definitions', () => {
       'tower_observatory 4294966664', 'tower_yard 4294966661', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'willow_councillor 4294966870', 'willow_midwife 4294966871', 'willow_rope_maker 4294966872',
       'wreck_salvager 4294966810',
+      'yarrow_barn 4294966950', 'yarrow_cook 4294966954', 'yarrow_general_store 4294966951', 'yarrow_picker 4294966952', 'yarrow_porter 4294966955', 'yarrow_sorter 4294966953',
     ]);
     // The children: the same holds for them.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.child === true).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([

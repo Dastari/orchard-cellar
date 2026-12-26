@@ -32,23 +32,11 @@ describe('authored NPC authority plans', () => {
         profile: { npcId: 7n, dialogueId: 'fisherman_fin', shopId: '' } },
       { id: 4294966920n, kind: 'delve_quartermaster', name: 'Orrin', x: 1408, y: 2944, activity: 'idle',
         profile: { npcId: 4294966920n, dialogueId: 'delve_quartermaster', shopId: 'delve_supplies' } },
-      { id: 4294966950n, kind: 'yarrow_barn', name: 'Esther', x: 4224, y: 5760, activity: 'idle',
-        profile: { npcId: 4294966950n, dialogueId: 'yarrow_barn', shopId: '' } },
-      { id: 4294966951n, kind: 'yarrow_general_store', name: 'Alphonse', x: 3968, y: 5760, activity: 'idle',
-        profile: { npcId: 4294966951n, dialogueId: 'yarrow_general_store', shopId: '' } },
-      { id: 4294966952n, kind: 'yarrow_picker', name: 'Guillaume', x: 4736, y: 6016, activity: 'idle',
-        profile: { npcId: 4294966952n, dialogueId: 'yarrow_picker', shopId: '' } },
-      { id: 4294966953n, kind: 'yarrow_sorter', name: 'Luc', x: 4992, y: 5504, activity: 'idle',
-        profile: { npcId: 4294966953n, dialogueId: 'yarrow_sorter', shopId: '' } },
-      { id: 4294966954n, kind: 'yarrow_cook', name: 'Andre', x: 4480, y: 5760, activity: 'idle',
-        profile: { npcId: 4294966954n, dialogueId: 'yarrow_cook', shopId: '' } },
-      { id: 4294966955n, kind: 'yarrow_porter', name: 'Fridolin', x: 3712, y: 6016, activity: 'idle',
-        profile: { npcId: 4294966955n, dialogueId: 'yarrow_porter', shopId: '' } },
     ]);
   });
 
   it('puts everybody with an outfit where their row says, with their talk', () => {
-    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(42);
+    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(48);
     for (const definition of people) {
       const row = authoredNpcRowPlan(definition, 0n);
       expect(row, definition.id).toMatchObject({ id: BigInt(definition.runtimeId), displayName: definition.displayName, spaceId: definition.home.spaceId });
