@@ -18,7 +18,10 @@
       [
         "item:fiber"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:alchemy_bench",
@@ -51,7 +54,10 @@
         "item": "item:ore_mortar",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:amethyst_dust",
@@ -124,7 +130,10 @@
         "item:paper",
         "item:paper"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:anvil",
@@ -156,7 +165,10 @@
         "item:iron_bar",
         "item:iron_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:apprentice_bookbinders_press",
@@ -183,7 +195,10 @@
         "item:wood",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:archer_gloves",
@@ -212,7 +227,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:arming_sword",
@@ -328,7 +346,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:ash_wand",
@@ -352,7 +373,10 @@
       [
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:axe",
@@ -486,7 +510,10 @@
         "item:string",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:banner",
@@ -550,7 +577,10 @@
         "item:iron_fittings",
         "item:stone_foundation"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_sheds_barns_and_glasshouses"
+    }
   },
   {
     "id": "recipe:barrel",
@@ -664,7 +694,10 @@
         "item": "item:fiber",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:beehive",
@@ -700,7 +733,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:bellows",
@@ -727,7 +763,10 @@
         "item:nails",
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:bench_cut_amethyst",
@@ -993,7 +1032,10 @@
         "item:clay",
         "item:cut_sapphire"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:boat",
@@ -1049,7 +1091,10 @@
         "item:linen_cloth",
         "item:sunflower"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:bobble_hat",
@@ -1082,7 +1127,10 @@
         null,
         "item:yarn"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:bolts",
@@ -1134,7 +1182,10 @@
         null,
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:bottled_storm",
@@ -1190,7 +1241,10 @@
         "item:stick",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:bow_horn",
@@ -1224,7 +1278,10 @@
         "item:ashwood",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:bow_long",
@@ -1257,7 +1314,10 @@
         "item:stick",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:bow_short",
@@ -1290,7 +1350,10 @@
         "item:stick",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:bow_vine",
@@ -1324,7 +1387,10 @@
         "item:cut_emerald",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:bowstring",
@@ -1382,7 +1448,10 @@
         "item:weapon_handle",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_leatherwork"
+    }
   },
   {
     "id": "recipe:brass_candlestick",
@@ -1461,7 +1530,10 @@
         "item:iron_plate",
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:breeches",
@@ -1494,7 +1566,10 @@
         null,
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:brigandine",
@@ -1527,7 +1602,10 @@
         "item:iron_bar",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:brilliant_ruby",
@@ -1580,7 +1658,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:broadsword",
@@ -1886,7 +1967,10 @@
       [
         "item:wheat"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:bucket",
@@ -1918,7 +2002,10 @@
         "item:plank",
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:buckle",
@@ -1977,7 +2064,10 @@
         "item:leather",
         "item:steel_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:bulwark_fists",
@@ -2048,7 +2138,10 @@
         null,
         "item:steel_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:bulwark_legs",
@@ -2086,7 +2179,10 @@
         null,
         "item:steel_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:bulwark_plate",
@@ -2268,7 +2364,10 @@
       [
         "item:beeswax"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:canvas",
@@ -2322,7 +2421,10 @@
         "item:stick",
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:cellar_supper",
@@ -2456,7 +2558,10 @@
         "item:linen_cloth",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:chefs_hat",
@@ -2489,7 +2594,10 @@
         null,
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:chest",
@@ -2786,7 +2894,10 @@
         "item:rope",
         "item:rope"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:clogs",
@@ -2813,7 +2924,10 @@
         "item:leather",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:cloth_hood",
@@ -2841,7 +2955,10 @@
         "item:string",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:club",
@@ -2867,7 +2984,10 @@
       [
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:coat_hook",
@@ -2937,7 +3057,10 @@
         "item:copper_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_silver_and_stone"
+    }
   },
   {
     "id": "recipe:compost",
@@ -2957,7 +3080,10 @@
         "item": "item:fiber",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:compost_from_dregs",
@@ -3006,7 +3132,10 @@
         "item:linen_cloth",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:cooking_fire",
@@ -3069,7 +3198,10 @@
         "item:string",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:coop",
@@ -3099,7 +3231,10 @@
         "item:stone_foundation",
         "item:timber_frame"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_sheds_barns_and_glasshouses"
+    }
   },
   {
     "id": "recipe:copper_axe",
@@ -3167,7 +3302,10 @@
         "item:copper_bar",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:copper_hoe",
@@ -3401,7 +3539,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:cosh",
@@ -3430,7 +3571,10 @@
         "item:ashwood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:cranberry_rice",
@@ -3537,7 +3681,10 @@
         "item:steel_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:crossbow_light",
@@ -3570,7 +3717,10 @@
         "item:iron_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:crown",
@@ -3597,7 +3747,10 @@
         "item:gold_bar",
         "item:gold_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:crucible",
@@ -3629,7 +3782,10 @@
         "item:copper_plate",
         "item:brick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:crusher",
@@ -3661,7 +3817,10 @@
         "item:cut_stone",
         "item:cut_stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:crystal_bed",
@@ -3693,7 +3852,10 @@
         null,
         "item:clay"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:crystal_cuirass",
@@ -3832,7 +3994,10 @@
         null,
         "item:crystal_shard"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:crystal_helm",
@@ -3870,7 +4035,10 @@
         null,
         "item:steel_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:crystal_mantle",
@@ -3904,7 +4072,10 @@
         "item:crystal_shard",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:crystal_sabatons",
@@ -3995,7 +4166,10 @@
         "item:bronze_bar",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:curtains",
@@ -4214,7 +4388,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:dart_plain",
@@ -4461,7 +4638,10 @@
         "item": "item:salt",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:dray_frame",
@@ -4490,7 +4670,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:dune_hauberk",
@@ -4528,7 +4711,10 @@
         "item:bronze_bar",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:dungarees",
@@ -4556,7 +4742,10 @@
         null,
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:dye_vats",
@@ -4583,7 +4772,10 @@
         null,
         "item:barrel"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:ember_phial",
@@ -4727,7 +4919,10 @@
         "item:silver_bar",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:farm_cart_frame",
@@ -4756,7 +4951,10 @@
         null,
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:farm_sign",
@@ -4788,7 +4986,10 @@
         null,
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:farmhand_hut",
@@ -4818,7 +5019,10 @@
         null,
         "item:stone_foundation"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_sheds_barns_and_glasshouses"
+    }
   },
   {
     "id": "recipe:fat_purse",
@@ -4852,7 +5056,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:feast_coat",
@@ -4920,7 +5127,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:feast_shawl",
@@ -4954,7 +5164,10 @@
         "item:yarn",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:feathered_spear",
@@ -5020,7 +5233,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:felt_hat",
@@ -5049,7 +5265,10 @@
         "item:feather",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:fence",
@@ -5165,7 +5384,10 @@
         "item:rope",
         "item:sunflower"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:field_grimoire",
@@ -5216,7 +5438,10 @@
         "item:leather",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:fine_brooch",
@@ -5448,7 +5673,10 @@
         "item:string",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:fire_salt",
@@ -5569,7 +5797,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:flamberge",
@@ -5607,7 +5838,10 @@
         "item:leather",
         "item:gold_filigree"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:flanged_mace",
@@ -5678,7 +5912,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:flat_cap",
@@ -5706,7 +5943,10 @@
         "item:string",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:fleshing_beam",
@@ -5738,7 +5978,10 @@
         null,
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:flour",
@@ -5754,7 +5997,10 @@
         "item": "item:wheat",
         "count": 2
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:flower_garland",
@@ -5782,7 +6028,10 @@
         null,
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:forge_hearth",
@@ -5814,7 +6063,10 @@
         null,
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:fork_pick",
@@ -6000,7 +6252,10 @@
         "item:wool",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:fur_hood",
@@ -6034,7 +6289,10 @@
         "item:wool_cloth",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:fur_mitts",
@@ -6063,7 +6321,10 @@
         null,
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:fur_parka",
@@ -6097,7 +6358,10 @@
         "item:raw_hide",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_leatherwork"
+    }
   },
   {
     "id": "recipe:furnace",
@@ -7251,7 +7515,10 @@
         "item:root_amber",
         "item:root_amber"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:furniture_delve_dune_lamp",
@@ -23780,7 +24047,10 @@
         "item:gold_bar",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:gold_filigree",
@@ -23822,7 +24092,10 @@
         "item:gold_bar",
         "item:gold_filigree"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:gold_hoe",
@@ -23983,7 +24256,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:grave_dust",
@@ -24041,7 +24317,10 @@
         "item:leather",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:greathelm",
@@ -24211,7 +24490,10 @@
         "item:coal",
         "item:fiber"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:gumboots",
@@ -24244,7 +24526,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:halberd",
@@ -24339,7 +24624,10 @@
         "item:plank",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:hatchet",
@@ -24390,7 +24678,10 @@
         "item:wheat",
         "item:wheat"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:hay_rack",
@@ -24422,7 +24713,10 @@
         "item:nails",
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:hearth_angler_pendant",
@@ -26035,7 +26329,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:hitching_rail",
@@ -26062,7 +26359,10 @@
         "item:rope",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:hoe",
@@ -26206,7 +26506,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:hook_pick",
@@ -26434,7 +26737,10 @@
         "item:iron_bar",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:iron_cuirass",
@@ -26499,7 +26805,10 @@
         "item:iron_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:iron_great_sword",
@@ -26712,7 +27021,10 @@
         "item:iron_plate",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:iron_shovel",
@@ -26844,7 +27156,10 @@
         "item:copper_bar",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_silver_and_stone"
+    }
   },
   {
     "id": "recipe:join_barrel",
@@ -26918,7 +27233,10 @@
         "item:plank",
         "item:beam"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:kettle_hat",
@@ -26979,7 +27297,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:knife_belt",
@@ -27051,7 +27372,10 @@
         "item:wool",
         "item:wool"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:knit_mittens",
@@ -27080,7 +27404,10 @@
         null,
         "item:wool"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:kris",
@@ -27152,7 +27479,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:lace_gloves",
@@ -27181,7 +27511,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:ladle",
@@ -27204,7 +27537,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:lamp_charms",
@@ -27293,7 +27629,10 @@
         "item:torch",
         "item:parchment"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:lantern_scroll",
@@ -27355,7 +27694,10 @@
         "item:linen_cloth",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:leaf_blade",
@@ -27427,7 +27769,10 @@
         "item:feather",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:leather_bracers",
@@ -27455,7 +27800,10 @@
         null,
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:leather_cap",
@@ -27483,7 +27831,10 @@
         null,
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:leather_grip",
@@ -27506,7 +27857,10 @@
       [
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:leather_knife",
@@ -27568,7 +27922,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:leather_strip",
@@ -27648,7 +28005,10 @@
         "item:weapon_handle",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:linen_cloth",
@@ -27673,7 +28033,10 @@
         "item:string",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:linen_thread",
@@ -27723,7 +28086,10 @@
         "item:string",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:lock_rake",
@@ -27785,7 +28151,10 @@
         "item:long_shaft",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:long_robe",
@@ -27848,7 +28217,10 @@
         null,
         "item:yarn"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:long_shaft",
@@ -27873,7 +28245,10 @@
         "item:wood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:long_skirt",
@@ -27906,7 +28281,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:long_yew_bow",
@@ -28046,7 +28424,10 @@
         "item:plank",
         "item:copper_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:mail_mittens",
@@ -28106,7 +28487,10 @@
         "item:wood",
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:mailbox_blue",
@@ -28129,7 +28513,10 @@
       [
         "item:mailbox"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:mailbox_green",
@@ -28154,7 +28541,10 @@
         "item:mailbox",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:mailbox_red",
@@ -28177,7 +28567,10 @@
       [
         "item:mailbox"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:mantel_clock",
@@ -28211,7 +28604,10 @@
         "item:bronze_bar",
         "item:silver_filigree"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:masters_cabinet",
@@ -28483,7 +28879,10 @@
         "item:arcane_essence",
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:mend_scroll",
@@ -28639,7 +29038,10 @@
         "item:barrel",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:moon_oil",
@@ -28877,7 +29279,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:oak_buckler",
@@ -28909,7 +29314,10 @@
         "item:plank",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:oak_maul",
@@ -28941,7 +29349,10 @@
         "item:long_shaft",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:oil_flask",
@@ -28995,7 +29406,10 @@
         null,
         "item:beeswax"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:oilskin_coat",
@@ -29029,7 +29443,10 @@
         "item:linen_cloth",
         "item:beeswax"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:old_stone_low_wall",
@@ -29163,7 +29580,10 @@
         "item:iron_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:orb_glass",
@@ -29196,7 +29616,10 @@
         "item:copper_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_silver_and_stone"
+    }
   },
   {
     "id": "recipe:orb_moon",
@@ -29230,7 +29653,10 @@
         "item:gold_filigree",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:orb_storm",
@@ -29294,7 +29720,10 @@
         "item:boat",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:orchard_tea",
@@ -29351,7 +29780,10 @@
         null,
         "item:cut_stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:oval_portrait",
@@ -29385,7 +29817,10 @@
         null,
         "item:gold_filigree"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:overalls",
@@ -29418,7 +29853,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:painted_shield",
@@ -29450,7 +29888,10 @@
         "item:beam",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:pantry_lunch",
@@ -29511,7 +29952,10 @@
       [
         "item:raw_hide"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:parrying_dagger",
@@ -29607,7 +30051,10 @@
         null,
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:pick_roll",
@@ -29863,7 +30310,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:pruning_shears",
@@ -29895,7 +30345,10 @@
         null,
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:pry_bar",
@@ -29963,7 +30416,10 @@
         null,
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:quench_trough",
@@ -29995,7 +30451,10 @@
         "item:plank",
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:quern",
@@ -30022,7 +30481,10 @@
         "item:cut_stone",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:quilted_lining",
@@ -30076,7 +30538,10 @@
         "item:leather",
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:quiver_bolts",
@@ -30110,7 +30575,10 @@
         "item:steel_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:quiver_hunter",
@@ -30143,7 +30611,10 @@
         "item:bronze_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:ragged_mantle",
@@ -30171,7 +30642,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:ram_hammer",
@@ -30209,7 +30683,10 @@
         "item:long_shaft",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:ranger_boots",
@@ -30243,7 +30720,10 @@
         "item:rope",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:ranger_coat",
@@ -30311,7 +30791,10 @@
         null,
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:ranger_leggings",
@@ -30345,7 +30828,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:rapier",
@@ -30417,7 +30903,10 @@
         null,
         "item:bone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:raven_cape",
@@ -30480,7 +30969,10 @@
         null,
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:raven_hood",
@@ -30509,7 +31001,10 @@
         "item:spider_silk",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:raven_robe",
@@ -30608,7 +31103,10 @@
         "item:ashwood",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:red_dye",
@@ -30666,7 +31164,10 @@
         "item:silver_filigree",
         "item:paper"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:reed_pack",
@@ -30700,7 +31201,10 @@
         "item:rope",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:rider_bow",
@@ -30734,7 +31238,10 @@
         "item:ashwood",
         "item:spider_silk"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:riding_boots",
@@ -30768,7 +31275,10 @@
         "item:bronze_bar",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:river_charms",
@@ -30831,7 +31341,10 @@
         "item:stick",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:root_bridge_scroll",
@@ -30889,7 +31402,10 @@
         null,
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:rope_walk_rope",
@@ -31008,7 +31524,10 @@
         "item": "item:rye",
         "count": 2
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:sabatons",
@@ -31142,7 +31661,10 @@
         "item:stone",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:saffron_rice",
@@ -31244,7 +31766,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:sandals",
@@ -31272,7 +31797,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:sapphire_brooch",
@@ -31388,7 +31916,10 @@
         "item:nails",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:sawbench",
@@ -31420,7 +31951,10 @@
         "item:stone",
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:sawmill",
@@ -31452,7 +31986,10 @@
         "item:beam",
         "item:copper_plate"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:scale_gloves",
@@ -31800,7 +32337,10 @@
         "item:parchment",
         "item:parchment"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:serpent_staff",
@@ -31832,7 +32372,10 @@
         "item:gold_filigree",
         "item:gold_filigree"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:shawl_blouse",
@@ -31866,7 +32409,10 @@
         "item:string",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:shed",
@@ -31896,7 +32442,10 @@
         null,
         "item:timber_frame"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_sheds_barns_and_glasshouses"
+    }
   },
   {
     "id": "recipe:sheep_shears",
@@ -31928,7 +32477,10 @@
         null,
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:shelter_charms",
@@ -31997,7 +32549,10 @@
         "item:glass_tube",
         "item:glass_pane"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:short_cape",
@@ -32025,7 +32580,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:short_sword",
@@ -32192,7 +32750,10 @@
         null,
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_mills_presses_and_machines"
+    }
   },
   {
     "id": "recipe:sieve_sand",
@@ -32294,7 +32855,10 @@
       [
         "item:spider_silk"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:silo",
@@ -32324,7 +32888,10 @@
         "item:stone_foundation",
         "item:stone_foundation"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_sheds_barns_and_glasshouses"
+    }
   },
   {
     "id": "recipe:silver_axe",
@@ -32423,7 +32990,10 @@
         "item:silver_bar",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:silver_branch_light",
@@ -32455,7 +33025,10 @@
         "item:silver_bar",
         "item:silver_bar"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:silver_buckler",
@@ -32493,7 +33066,10 @@
         "item:silver_bar",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:silver_cutlery",
@@ -32631,7 +33207,10 @@
         "item:leather_grip",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:silver_mirror",
@@ -32759,7 +33338,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_metal"
+    }
   },
   {
     "id": "recipe:silver_teapot",
@@ -32786,7 +33368,10 @@
         "item:silver_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:sirwal",
@@ -32820,7 +33405,10 @@
         "item:string",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:sleeping_cloth",
@@ -32880,7 +33468,10 @@
         "item:string",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:small_sea_painting",
@@ -32985,7 +33576,10 @@
         "item:leather",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:smoked_glass",
@@ -33017,7 +33611,10 @@
         "item:bronze_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:snow_boots",
@@ -33051,7 +33648,10 @@
         "item:animal_fat",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:snuff_box",
@@ -33132,7 +33732,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:sole_leather",
@@ -33192,7 +33795,10 @@
         null,
         "item:beeswax"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:spade_tulip",
@@ -33262,7 +33868,10 @@
         "item:coal",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:spell_pouch",
@@ -33381,7 +33990,10 @@
         "item:string",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:spyglass",
@@ -33450,7 +34062,10 @@
         "item:ashwood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:staff_crook",
@@ -33480,7 +34095,10 @@
         null,
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:staff_crystal",
@@ -33514,7 +34132,10 @@
         "item:ashwood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:staff_orb",
@@ -33548,7 +34169,10 @@
         "item:wood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:staff_ringed",
@@ -33582,7 +34206,10 @@
         "item:wood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_woodwork"
+    }
   },
   {
     "id": "recipe:staff_star",
@@ -33682,7 +34309,10 @@
         "item:ashwood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_woodwork"
+    }
   },
   {
     "id": "recipe:standing_torch",
@@ -33735,7 +34365,10 @@
         null,
         "item:silk_thread"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:star_hat",
@@ -33769,7 +34402,10 @@
         "item:wool_cloth",
         "item:silk_thread"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:star_mantle",
@@ -33869,7 +34505,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:star_trousers",
@@ -33903,7 +34542,10 @@
         null,
         "item:charged_dust"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_clothes"
+    }
   },
   {
     "id": "recipe:starfall_book",
@@ -33970,7 +34612,10 @@
         null,
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:steel_axe",
@@ -34404,7 +35049,10 @@
         "item:stone",
         "item:stone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:stone_hoe",
@@ -34535,7 +35183,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:storm_glass",
@@ -34783,7 +35434,10 @@
         "item:leather",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:straw_hat",
@@ -34811,7 +35465,10 @@
         "item:linen_cloth",
         "item:wheat"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:string",
@@ -34865,7 +35522,10 @@
         "item:leather",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:summer_dress",
@@ -34899,7 +35559,10 @@
         "item:linen_cloth",
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:summer_shirt",
@@ -34932,7 +35595,10 @@
         "item:linen_cloth",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:summer_shorts",
@@ -34960,7 +35626,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:sun_bonnet",
@@ -34994,7 +35663,10 @@
         "item:linen_cloth",
         "item:string"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:swamp_waders",
@@ -35028,7 +35700,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:sword",
@@ -35054,7 +35729,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:tailors_table",
@@ -35081,7 +35759,10 @@
         null,
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:tall_iron_shield",
@@ -35151,7 +35832,10 @@
         "item:nails",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:tan_liquor",
@@ -35227,7 +35911,10 @@
         "item:plank",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:tension_iron",
@@ -35307,7 +35994,10 @@
         "item:stick",
         "item:wood"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:tomahawk",
@@ -35367,7 +36057,10 @@
         "item:nails",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:topaz_dust",
@@ -35503,7 +36196,10 @@
         "item:plank",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_boats_and_sails"
+    }
   },
   {
     "id": "recipe:travellers_pack",
@@ -35537,7 +36233,10 @@
         "item:chain_links",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:treading_tub",
@@ -35569,7 +36268,10 @@
         "item:iron_bar",
         "item:nails"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:treadle_lathe",
@@ -35596,7 +36298,10 @@
         "item:wood",
         "item:plank"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:tricorn",
@@ -35625,7 +36330,10 @@
         "item:leather",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:trident",
@@ -35691,7 +36399,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:turned_bowl",
@@ -35775,7 +36486,10 @@
         "item": "item:apple_crate",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_the_long_table"
+    }
   },
   {
     "id": "recipe:unpack_brick_crate",
@@ -35791,7 +36505,10 @@
         "item": "item:brick_crate",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:unpack_flour_sack",
@@ -35807,7 +36524,10 @@
         "item": "item:flour_sack",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:unpack_plank_crate",
@@ -35823,7 +36543,10 @@
         "item": "item:plank_crate",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:valerian_tea",
@@ -35845,7 +36568,10 @@
         "item": "item:honeycomb",
         "count": 1
       }
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_the_long_table"
+    }
   },
   {
     "id": "recipe:vegetable_pie",
@@ -35908,7 +36634,10 @@
         "item:nails",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:wader_boots",
@@ -35942,7 +36671,10 @@
         null,
         "item:beeswax"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_leatherwork"
+    }
   },
   {
     "id": "recipe:wand_bone",
@@ -35969,7 +36701,10 @@
       [
         "item:bone"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_silver_and_stone"
+    }
   },
   {
     "id": "recipe:wand_crystal",
@@ -35997,7 +36732,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:wand_ember",
@@ -36031,7 +36769,10 @@
         "item:ashwood",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_jewellery"
+    }
   },
   {
     "id": "recipe:wand_moon",
@@ -36060,7 +36801,10 @@
         "item:silver_bar",
         null
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_jewellery"
+    }
   },
   {
     "id": "recipe:wand_spiral",
@@ -36087,7 +36831,10 @@
       [
         "item:feather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:wand_star",
@@ -36402,7 +37149,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_wood"
+    }
   },
   {
     "id": "recipe:weather_glass",
@@ -36552,7 +37302,10 @@
         "item:weapon_handle",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:winged_mace",
@@ -36590,7 +37343,10 @@
         "item:weapon_handle",
         "item:leather_grip"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_smithing"
+    }
   },
   {
     "id": "recipe:wire_ring",
@@ -36636,7 +37392,10 @@
       [
         "item:fiber"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_silver_and_stone"
+    }
   },
   {
     "id": "recipe:wizard_hat",
@@ -36670,7 +37429,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_good_clothes"
+    }
   },
   {
     "id": "recipe:wolf_pelt",
@@ -36704,7 +37466,10 @@
         "item:string",
         "item:raw_hide"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_fine_leatherwork"
+    }
   },
   {
     "id": "recipe:wooden_sword",
@@ -36730,7 +37495,10 @@
       [
         "item:stick"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_things_for_house_and_yard"
+    }
   },
   {
     "id": "recipe:wool_cloth",
@@ -36755,7 +37523,10 @@
         "item:yarn",
         "item:yarn"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:wool_from_fleece",
@@ -36775,7 +37546,10 @@
       [
         "item:fleece"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:work_boots",
@@ -36803,7 +37577,10 @@
         "item:nails",
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:work_gloves",
@@ -36831,7 +37608,10 @@
         null,
         "item:leather"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_leather"
+    }
   },
   {
     "id": "recipe:workbench",
@@ -36888,7 +37668,10 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:wrist_wraps",
@@ -36911,7 +37694,10 @@
         null,
         "item:linen_cloth"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:yarn",
@@ -36932,7 +37718,10 @@
         "item:wool",
         "item:wool"
       ]
-    ]
+    ],
+    "unlockHint": {
+      "book": "item:trade_book_first_things_in_cloth"
+    }
   },
   {
     "id": "recipe:yellow_dye",
