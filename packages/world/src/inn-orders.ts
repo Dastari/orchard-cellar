@@ -175,6 +175,13 @@ function ferryGuests(s: InnState, tick: number) {
   }).state;
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
+  // The house eats partial batches once, as the ledger crosses closing
+  // time. Leave a full batch and anything cooked after closing alone.
+  const end = s.service?.window.serviceEndTick;
+  if (end !== undefined && s.fish.tick < end && tick >= end && (s.cooked === 1 || s.cooked === 2)) {
+    s.served += s.cooked;
+    s.cooked = 0;
+  }
   for (const ledger of [s.fish, s.farm.ledger]) {
     compact(ledger);
     Object.assign(ledger, applyDelivery(ledger, tick, { town, kind: 'advance', request: 'clock' }).state);

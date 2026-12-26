@@ -149,3 +149,27 @@ it('observes the cook and a guest in the inn and settles the household tab once 
   expect(receipts[0]!.payerId).toBe(guest.household);
   expect(household(paid.economy!, guest.household).bronze).toBe(120 - receipts[0]!.totalBronze);
 });
+
+it.each([46, 200])('serves only partial batches to the house at closing on a %i-minute day', minutes => {
+  const lead = changedPace(0n, 0n, minutes);
+  const open = Number(tickAtCalendar(lead, BigInt(start)));
+  const original = evening(registry, openInn(registry), open, start, lead);
+  const end = original.service!.window.serviceEndTick;
+  const sample = (s: InnState, tick: number) =>
+    advanceEconomy(registry, s, { town: 'willowharbour', revision: s.revision, tick });
+  for (const cooked of [2, 1, 3]) {
+    const before = sample({ ...original, cooked, served: 3 - cooked }, end - 1);
+    expect(before.cooked).toBe(cooked);
+    const after = sample(JSON.parse(JSON.stringify(before)), end);
+    expect(after.cooked).toBe(cooked === 3 ? 3 : 0);
+    expect(after.served).toBe(cooked === 3 ? 0 : 3);
+    expect(after.fish.accounts[0]!.bronze).toBe(before.fish.accounts[0]!.bronze);
+    const next = sample(after, end + AUTHORITY_HZ);
+    expect(next.served).toBe(after.served);
+    if (cooked === 3) {
+      const later = sample({ ...next, fish: { ...next.fish, tick: end + AUTHORITY_HZ }, cooked: 2, served: 1 }, end + 2 * AUTHORITY_HZ);
+      expect(later.cooked).toBe(2);
+    }
+    expect(next.fish.jobs[0]?.id.startsWith('supper/') ?? false).toBe(cooked < 3);
+  }
+});
