@@ -30,6 +30,8 @@ import type { StudioFrameApp } from './app.js';
 import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { freshWord, plainName, without, type ContentSession } from './content-session.js';
 import type { RoomCamera } from './room-picture.js';
+import { drawPrivateRoom, PRIVATE_SHAPES } from './private-rooms.js';
+import { PrivateRooms } from './private-rooms-hand.js';
 import { checkRoomPlanSpace, furnitureHasRecipe, isCheckedFurniture, isGuildOrPublicSpace, reversePortalFor, type RoomCheckResult, type RoomFault } from './rooms-check.js';
 import { fitRoomCamera, RoomStageRenderer } from './rooms-stage.js';
 
@@ -39,6 +41,7 @@ const JOBS = [
   ['furniture', 'Furniture', 'bag'],
   ['lamps', 'Lamps', 'dot'],
   ['doors', 'Doors', 'list'],
+  ['private', 'Private', 'lock'],
   ['check', 'Check', 'warn'],
 ] as const;
 type RoomsJob = typeof JOBS[number][0];
@@ -90,7 +93,7 @@ function makeNewRoomSpace(existing: readonly SpaceContentDefinition[], name: str
 /** Room editor for `room_plan` spaces: renders as the game draws it (day/night), edits outline, patterns, furniture, lamps, doors, dark flag, and checks live rules. */
 export class RoomsScreen implements ContentPage {
   readonly name = 'rooms';
-  readonly about = 'rooms and interiors';
+  readonly about = 'rooms and private places';
   job: RoomsJob = 'rooms';
   panel: 'publish' | 'before' | null = null;
   news: ContentPage['news'] = null;
@@ -128,6 +131,8 @@ export class RoomsScreen implements ContentPage {
   #newName: CanvasTextEditor;
   #checkCache: { space: SpaceContentDefinition; registry: ContentRegistry; guild: boolean; result: RoomCheckResult } | null = null;
 
+  readonly privacy: PrivateRooms = new PrivateRooms(this);
+
   constructor(readonly app: StudioFrameApp) {
     this.goLive = new ContentGoLive(this);
     this.note = new CanvasTextEditor({ maxLength: 120 });
@@ -143,8 +148,15 @@ export class RoomsScreen implements ContentPage {
   toggle(panel: 'publish' | 'before'): void { this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   opens(diff: DefinitionDiff): (() => void) | null {
     const entry = diff.after ?? diff.before;
+    if (entry?.kind === 'private_area') return this.session?.definitions.has(entry.id) ? () => this.showPrivate(entry.id) : null;
     if (entry?.kind !== 'space' || entry.roomPlan === undefined) return null;
     return () => this.show(entry.id);
+  }
+  /** Opens the Private tool on this area: in its room, or on the map. */
+  showPrivate(id: string): void {
+    const area = this.privacy.rows().find(entry => entry.id === id), room = area?.places.find(place => 'space' in place); this.panel = null; if (!area) return;
+    if (room && 'space' in room) { this.show(room.space); this.job = 'private'; this.privacy.choose(id); this.app.go('rooms'); return; }
+    const { map } = this.app; if (!map) return; this.app.go('map'); map.job('regions'); map.privacy.open = true; map.privacy.choose(id);
   }
   unready(): ReturnType<NonNullable<ContentPage['unready']>> { return []; }
 
@@ -189,7 +201,7 @@ export class RoomsScreen implements ContentPage {
   }
 
   /** Merged registry reflecting live draft spaces so checks & previews update immediately. */
-  #registry(): ContentRegistry | null {
+  registry(): ContentRegistry | null {
     const base = this.app.registry;
     if (!base) return null;
     const session = this.session;
@@ -198,12 +210,12 @@ export class RoomsScreen implements ContentPage {
     for (const entry of session.definitions.values()) {
       if (entry.kind === 'space') spaces.set(entry.id, entry);
     }
-    return { ...base, spaces };
+    return this.privacy.lay({ ...base, spaces });
   }
 
   /** Live checks for the currently open room space. */
   check(space: SpaceContentDefinition): RoomCheckResult {
-    const registry = this.#registry();
+    const registry = this.registry();
     if (!registry) return { faults: [], unreachable: [] };
     const guild = this.isGuildOrPublic(space);
     if (this.#checkCache?.space === space && this.#checkCache.registry === registry && this.#checkCache.guild === guild) {
@@ -216,7 +228,7 @@ export class RoomsScreen implements ContentPage {
 
   /** Searchable furniture list with real pictures and recipe status. */
   furnitureCatalog(): readonly { readonly def: ObjectContentDefinition; readonly asset: string; readonly hasRecipe: boolean; readonly wallMounted: boolean }[] {
-    const registry = this.#registry();
+    const registry = this.registry();
     if (!registry) return [];
     const query = this.#search.snapshot().value.toLowerCase().trim();
     const list: { readonly def: ObjectContentDefinition; readonly asset: string; readonly hasRecipe: boolean; readonly wallMounted: boolean }[] = [];
@@ -318,7 +330,8 @@ export class RoomsScreen implements ContentPage {
 
   #cameraFor(space: SpaceContentDefinition, viewport: UiRect): RoomCamera {
     if (this.#camera?.spaceId === space.id) return this.#camera.camera;
-    const cam = fitRoomCamera(space, viewport);
+    // The window on the right may not lie on the room.
+    const free = viewport.width - (RIGHT + 8) * this.app.root.scale, cam = fitRoomCamera(space, free >= 320 ? { ...viewport, width: free } : viewport);
     this.#camera = { spaceId: space.id, camera: cam };
     return cam;
   }
@@ -393,6 +406,7 @@ export class RoomsScreen implements ContentPage {
       return true;
     }
     const [x, y] = this.#screenToRoom(point, space);
+    if (this.job === 'private') { this.privacy.press({ tileX: Math.floor(x / 16), tileY: Math.floor(y / 16) }); return true; }
     if (this.job === 'outline') {
       if (this.erase) {
         const hit = plan.rooms.findIndex(room => roomHolds(room, x, y));
@@ -513,6 +527,7 @@ export class RoomsScreen implements ContentPage {
       this.app.root.invalidate();
       return;
     }
+    if (this.privacy.busy) { const space = this.currentSpace(); if (space) { const [x, y] = this.#screenToRoom(point, space); this.privacy.drag({ tileX: Math.floor(x / 16), tileY: Math.floor(y / 16) }); } this.app.root.invalidate(); return; }
     if (this.#drag) {
       this.#drag = { ...this.#drag, current: point };
       this.app.root.invalidate();
@@ -521,6 +536,7 @@ export class RoomsScreen implements ContentPage {
 
   #onRelease(point: UiPoint): void {
     if (this.#pan) { this.#pan = null; this.app.refresh(); return; }
+    if (this.privacy.busy) { this.privacy.release(); return; }
     const drag = this.#drag;
     this.#drag = null;
     const space = this.currentSpace();
@@ -596,7 +612,7 @@ export class RoomsScreen implements ContentPage {
       render: (context, bounds, now) => {
         this.#bounds = bounds;
         const art = app.art && app.map ? app.map.session.renderer.terrainArt(app.art) : null;
-        const registry = this.#registry();
+        const registry = this.registry();
         if (!art || !registry || !space) return;
         const camera = this.#cameraFor(space, bounds);
         this.#renderer.draw(context, bounds, art, registry, space, camera, {
@@ -610,16 +626,17 @@ export class RoomsScreen implements ContentPage {
             selectedDoor: this.#doorIndex >= 0 ? this.#doorIndex : undefined,
             draftShape: this.#draftShape(space),
             unreachable: check.unreachable,
-            showGuides: this.showGuides,
+            showGuides: this.showGuides && this.job !== 'private',
           },
         });
+        if (this.job === 'private') drawPrivateRoom(context, bounds, camera, registry, space, this.privacy.areas(space), this.privacy.chosen, this.privacy.look(), this.privacy.hand(), this.privacy.caught);
       },
       hand: {
         press: (point, keys) => this.#press(point, keys.button),
         drag: point => this.#onDrag(point),
         release: point => this.#onRelease(point),
-        cancel: () => { this.#pan = null; this.#drag = null; app.refresh(); },
-        hover: () => undefined,
+        cancel: () => { this.#pan = null; this.#drag = null; this.privacy.cancel(); app.refresh(); },
+        hover: point => { if (this.job !== 'private' || !space) return; const at = point ? this.#screenToRoom(point, space) : null; this.privacy.hover = at ? { tileX: Math.floor(at[0] / 16), tileY: Math.floor(at[1] / 16) } : null; app.root.invalidate(); },
         wheel: (_point, deltaY) => {
           if (!space) return;
           const cam = this.#cameraFor(space, this.#bounds);
@@ -681,7 +698,7 @@ export class RoomsScreen implements ContentPage {
           picture: { icon },
           chosen: this.job === id,
           ...(id === 'check' && check.faults.length > 0 ? { mark: { text: String(check.faults.length), tone: 'needs' as const } } : {}),
-          onPress: () => { this.job = id; this.erase = false; app.refresh(); },
+          onPress: () => { this.job = id; this.erase = false; this.privacy.rest(); app.refresh(); },
         })),
       }),
       ui.flex({ width: 'grow', height: 'grow' }, [
@@ -855,6 +872,8 @@ export class RoomsScreen implements ContentPage {
       return ui.window({ id: 'rooms.panel', title: 'Doors', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
     }
 
+    if (this.job === 'private') return this.privacy.window(space, listHeight);
+
     // Check job
     children.push(
       check.faults.length === 0
@@ -891,6 +910,10 @@ export class RoomsScreen implements ContentPage {
         studio.gap(),
         studio.hand({ id: 'rooms.away', label: 'Take away', picture: { icon: 'cross' }, chosen: this.erase, onPress: () => { this.erase = !this.erase; app.refresh(); } }),
       );
+    } else if (this.job === 'private') {
+      const { privacy } = this;
+      parts.push(...PRIVATE_SHAPES.map(({ id, name }) => studio.hand({ id: `rooms.private.${id}`, label: name, picture: { glyph: id }, chosen: privacy.shape === id, onPress: () => { privacy.shape = id; app.refresh(); } })), studio.gap(),
+        ui.flex({ gap: 0 }, [ui.text(privacy.chosen === null ? 'Choose an area, or make a new one.' : privacy.wholeRoom ? 'Press a room.' : 'Paint where strangers should not be.', { role: 'header' }), studio.quiet('"The whole room" takes the room you press next.')]));
     } else if (this.job === 'furniture' || this.job === 'lamps') {
       parts.push(
         studio.hand({ id: 'rooms.away', label: 'Take away', picture: { icon: 'cross' }, chosen: this.erase, onPress: () => { this.erase = !this.erase; app.refresh(); } }),

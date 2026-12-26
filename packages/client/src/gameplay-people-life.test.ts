@@ -36,6 +36,11 @@ describe('what people with an outfit do all day', () => {
       for (const [slot, worn] of Object.entries(at(act).look.worn ?? {})) expect(wardrobe.pieces[worn.piece]?.slot, `${act} ${worn.piece}`).toBe(slot);
     }
   });
+  it('shows somebody who lives in a house at their work, and leaves meals, seats and beds to the house', () => {
+    const housed = { ...person('feed'), rounds: undefined, day: { hours: { from: 9, to: 19 } } } as unknown as NpcContentDefinition;
+    const shown = new Set(Array.from({ length: 24 }, (_, clock) => JSON.stringify(personLife(housed, { ...moment, activity: 'working', clock }, wardrobe)!.frame.motion.cast))); expect(shown.size).toBeGreaterThan(2);
+    for (const activity of ['sleep', 'break', 'walking', 'idle', 'home']) expect(personLife(housed, { ...moment, activity }, wardrobe), activity).toBeNull();
+  });
   it('leaves the villagers their own drawings', () => { expect(personLife({ id: 'npc:bob' } as never, moment, wardrobe)).toBeNull(); });
 });
 
