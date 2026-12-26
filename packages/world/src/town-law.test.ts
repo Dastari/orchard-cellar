@@ -5,6 +5,7 @@ vi.mock('spacetimedb/server', () => {
 import { describe, expect, it, vi } from 'vitest';
 import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, type MapDeck } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
+import { LOOKS_ROUND, wake } from './sleep.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
 import { residentStride } from './residents.js';
@@ -230,6 +231,11 @@ describe('guards', () => {
 });
 
 describe('a guard on the ground', () => {
+  it('stays there and looks round for ten seconds after waking alone in a house', () => {
+    const it = town(); it.person(EAST, SMITHY, 15, 29, 'up'); wake(it.ctx, it.guard() as never, it.now(), LOOKS_ROUND, npc => { it.db.world_npc.held.set(String(npc.id), npc); });
+    const where = { x: it.guard()['x'], y: it.guard()['y'] }, ways = new Set<unknown>(); for (let n = 0; n < 190; n += 1) { it.step(); ways.add(it.guard()['facing']); }
+    expect(it.guard()).toMatchObject(where); expect(ways.size).toBe(4); it.step(200); expect(it.guard()).not.toMatchObject(where);
+  });
   it('is found by another, who rings the bell, shakes them awake and looks round with them', () => {
     const it = town(), stop = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!.round.find(({ space }) => space === undefined)!;
     it.stand({ spaceId: STREET, x: tiles(stop.tileX + 9.5), y: tiles(stop.tileY + .5), low: false });
