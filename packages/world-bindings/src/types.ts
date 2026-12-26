@@ -169,6 +169,13 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const AreaWelcome = __t.object("AreaWelcome", {
+  identity: __t.identity(),
+  everywhere: __t.bool(),
+  areas: __t.array(__t.string()),
+});
+export type AreaWelcome = __Infer<typeof AreaWelcome>;
+
 export const BenchWork = __t.object("BenchWork", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -1757,6 +1764,9 @@ export type OwnPlayerStatistics = __Infer<typeof OwnPlayerStatistics>;
 export const OwnPlayerThought = __t.object("OwnPlayerThought", {});
 export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 
+export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
+export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
+
 export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
 export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 
@@ -1958,6 +1968,20 @@ export const PlayerAppearance = __t.object("PlayerAppearance", {
   beard: __t.string(),
 });
 export type PlayerAppearance = __Infer<typeof PlayerAppearance>;
+
+export const PlayerBlow = __t.object("PlayerBlow", {
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  move: __t.string(),
+  startedTick: __t.u64(),
+  struckTick: __t.u64(),
+  strikes: __t.u8(),
+  readyTick: __t.u64(),
+  parryUntilTick: __t.u64(),
+  riposteUntilTick: __t.u64(),
+  ripostePercent: __t.u16(),
+});
+export type PlayerBlow = __Infer<typeof PlayerBlow>;
 
 export const PlayerCombatState = __t.object("PlayerCombatState", {
   identity: __t.identity(),
@@ -2515,6 +2539,17 @@ export const PlayerWallet = __t.object("PlayerWallet", {
 });
 export type PlayerWallet = __Infer<typeof PlayerWallet>;
 
+export const PrivateAreasView = __t.object("PrivateAreasView", {
+  everywhere: __t.bool(),
+  welcome: __t.array(__t.string()),
+  area: __t.string(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  seenBy: __t.u64(),
+});
+export type PrivateAreasView = __Infer<typeof PrivateAreasView>;
+
 export const PrivateInventory = __t.object("PrivateInventory", {
   identity: __t.identity(),
   fruit: __t.u64(),
@@ -2530,6 +2565,7 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   critical: __t.bool(),
   piercing: __t.bool(),
   piercedNpcId: __t.u64(),
+  pushTenths: __t.u8(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
 
@@ -3322,6 +3358,17 @@ export const TreasureSpot = __t.object("TreasureSpot", {
   readMicros: __t.i64(),
 });
 export type TreasureSpot = __Infer<typeof TreasureSpot>;
+
+export const Trespass = __t.object("Trespass", {
+  identity: __t.identity(),
+  area: __t.string(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  asked: __t.u8(),
+  seenBy: __t.u64(),
+});
+export type Trespass = __Infer<typeof Trespass>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

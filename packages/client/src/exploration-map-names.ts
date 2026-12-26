@@ -8,7 +8,7 @@ export interface ChartName { readonly text: string; readonly x: number; readonly
 export function chartNames(regions: readonly MapRegion[], cells: Uint8Array, width: number): ChartName[] {
   const names: ChartName[] = [];
   for (const region of regions) {
-    if (region.kind === 'island' || region.name === '') continue; let seen = 0, sumX = 0, sumY = 0; const runs: [number, number, number][] = [];
+    if (region.kind === 'island' || region.kind === 'private' || region.name === '') continue; let seen = 0, sumX = 0, sumY = 0; const runs: [number, number, number][] = [];
     for (const row of region.rows) for (let at = 1, y = row[0]!; at < row.length; at += 2) for (let x = row[at]!, from = -1; x <= row[at + 1]! + 1; x += 1) {
       const known = x <= row[at + 1]! && (cells[y * width + x] ?? 0) !== 0;
       if (known) { seen += 1; sumX += x; sumY += y; if (from < 0) from = x; } else if (from >= 0) { runs.push([y, from, x - 1]); from = -1; }

@@ -124,7 +124,7 @@ describe('Willowharbour service interiors',()=>{
     }
     object.id='object:long_oak_table';
     // The law of the town names the inn as well, and is renamed with it.
-    const renamed=(row:(typeof rows)[number])=>row.kind==='town_law'?{...row,json:(typeof row.json==='string'?row.json:JSON.stringify(row.json)).replaceAll('"space:willow_inn"',`"${space.id}"`)}:row;
+    const renamed=(row:(typeof rows)[number])=>row.kind==='town_law'||row.kind==='private_area'?{...row,json:(typeof row.json==='string'?row.json:JSON.stringify(row.json)).replaceAll('"space:willow_inn"',`"${space.id}"`)}:row;
     const built=buildContentRegistry(rows.filter(row=>row.id!==spaceRow.id&&row.id!==objectRow.id).map(renamed).concat([
       {id:space.id,kind:'space',slug:'lantern_house',json:space},
       {id:object.id,kind:'object',slug:'long_oak_table',json:object},

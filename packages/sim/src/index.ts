@@ -319,6 +319,8 @@ export * from './land-rules.js';
 export * from './town-law.js';
 export * from './town-locks.js';
 export * from './content/town-law-definition.js';
+export * from './private-areas.js';
+export * from './content/private-area-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
