@@ -40,7 +40,7 @@ import {
   BENCH_TIMER, bench_work, benchTimerFires, layInVat, piecesOf, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
 } from './bench-work.js';
 import {
-  alchemy_lore, beginAtBench, fillVials, handAtBench, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
+  alchemy_lore, beginAtBench, fillVials, handAtBench, knowsMixtures, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, teachMixtures, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
 } from './alchemy.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -482,6 +482,9 @@ import {
   runtimeCreatureRespawnTicks,
   DELVE_COURSE_SHARE,
   effectsReplacedBy,
+  isTaughtMixture,
+  potionRefusal,
+  restoredVitals,
   modifiersForEffects,
   findHorseDismountPosition,
   findHorseJumpLanding,
@@ -6793,6 +6796,7 @@ const questServices: QuestServices = {
     ctx.db.player_known_recipe.insert({ id, identity, recipeId, learnedAtTick, sourceKind: 'quest' });
     recordPlayerStatistic(ctx, identity, 'recipes_learned', 1n, learnedAtTick);
   },
+  learnMixture: (ctx, identity, mixture) => { teachMixtures(ctx, identity, [mixture]); },
   think: (ctx, identity, { body, tone, durationTicks }, issuedTick) => {
     const thought = { identity, body, tone, issuedTick, expiresTick: issuedTick + BigInt(durationTicks) };
     if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
@@ -7087,6 +7091,14 @@ function applyOrRefreshPlayerEffect(
     (kind) => runtimeEffectDefinition(registry, kind))) ctx.db.player_effect.id.delete(ended.id);
   if (existing === null) ctx.db.player_effect.insert({ ...refreshed, identity });
   else ctx.db.player_effect.id.update({ ...existing, ...refreshed });
+}
+
+/** A potion stays in the bag as long as it would do nothing, and in the Delve, where everybody has what the cards give. */
+function requirePotionWanted(ctx: WorldReducerContext, effectKind: string): void {
+  if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('potion_not_here');
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx), row = previewPlayerStats(ctx, ctx.sender, tick);
+  const refusal = potionRefusal(effectKind, [...ctx.db.player_effect.by_identity.filter(ctx.sender)], tick, (kind) => runtimeEffectDefinition(registry, kind), row, resolvedStatsForRow(ctx, row, ctx.sender, tick));
+  if (refusal !== null) throw new SenderError(refusal);
 }
 
 function isVitalsToolKind(ctx: WorldReducerContext, value: string): boolean {
@@ -13974,11 +13986,12 @@ function worldBehaviourEffectWriter(
       const definition = effectKind === null
         ? null : runtimeEffectDefinition(contentRegistry(ctx), effectKind);
       const stacks = effect.applyEffect.stacks ?? 1;
-      if (definition === null || !Number.isSafeInteger(stacks)
+      if (effectKind === null || definition === null || !Number.isSafeInteger(stacks)
         || stacks < 1 || stacks > definition.maxStacks
         || ctx.db.world_clock.id.find(0) === null) {
         throw new SenderError('behaviour_effect_invalid');
       }
+      if (definition.potion !== undefined) requirePotionWanted(ctx, effectKind);
       return;
     }
     if (kind === 'statistic') {
@@ -14018,7 +14031,9 @@ function worldBehaviourEffectWriter(
         throw new SenderError('not_recipe_book');
       }
       const registry = contentRegistry(ctx);
+      if (effect.learnRecipes.every(isTaughtMixture) && knowsMixtures(ctx.db, ctx.sender, effect.learnRecipes)) throw new SenderError('mixture_known');
       for (const id of effect.learnRecipes) {
+        if (isTaughtMixture(id)) continue;
         const definition = registry.definitions.get(id);
         if (definition === undefined || definition.retired === true
           || (definition.kind !== 'recipe' && definition.kind !== 'process')) {
@@ -14616,6 +14631,10 @@ function worldBehaviourEffectWriter(
       applyOrRefreshPlayerEffect(
         ctx, ctx.sender, effectKind, authorityTick, applied.stacks ?? 1,
       );
+      if (definition.potion?.restores !== undefined) {
+        const row = ensurePlayerStats(ctx, ctx.sender, authorityTick);
+        ctx.db.player_stats.identity.update(restoredVitals(row, definition.potion.restores, resolvedStatsForRow(ctx, row, ctx.sender, authorityTick)));
+      }
     },
     statistic: (authored) => {
       const payload = typeof authored === 'string'
@@ -14637,7 +14656,8 @@ function worldBehaviourEffectWriter(
       const selected = selectedRow();
       const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
       const identityHex = ctx.sender.toHexString();
-      const recipeIds = definitionIds.map((id) => id.slice(id.indexOf(':') + 1));
+      const mixtures = definitionIds.filter(isTaughtMixture), learntMixtures = mixtures.length === 0 ? 0 : teachMixtures(ctx, ctx.sender, mixtures);
+      const recipeIds = definitionIds.filter((id) => !isTaughtMixture(id)).map((id) => id.slice(id.indexOf(':') + 1));
       const newRecipeIds = [...new Set(recipeIds)].filter((recipeId) => (
         ctx.db.player_known_recipe.id.find(`${identityHex}:${recipeId}`) === null
       ));
@@ -14652,7 +14672,7 @@ function worldBehaviourEffectWriter(
         ctx, ctx.sender, 'recipe_books_read', 1n, authorityTick, selected.itemKind,
       );
       recordPlayerStatistic(
-        ctx, ctx.sender, 'recipes_learned', BigInt(newRecipeIds.length), authorityTick,
+        ctx, ctx.sender, 'recipes_learned', BigInt(newRecipeIds.length + learntMixtures), authorityTick,
       );
     },
     pickupAsItem: () => {

@@ -1,9 +1,9 @@
 /**
  * Plays the Alchemy Bench in the disposable world of `willowharbour-village/world.sh`, never anywhere else, with the keys a
  * player has, and says how long the hands were busy.
- *   ALCHEMY_MAP=map.json npx tsx scripts/alchemy-play.ts <state directory> <lore file> [film]
+ *   ALCHEMY_MAP=map.json npx tsx scripts/alchemy-play.ts <state directory> <lore file> [film|drink]
  * The lore is not in this repository. One batch is played without any notes and then one with them;
- * with `film` the pictures of the second go to <state directory>/film.
+ * with `film` the pictures of the second go to <state directory>/film. With `drink` it reads and drinks instead.
  */
 import { mkdirSync, readFileSync, globSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -16,7 +16,7 @@ import { assertSoakTarget } from './chunk-authority-live-rows.js';
 import { OwnerWorld } from './chunk-runtime-browser-acceptance.js';
 
 const [folder, loreFile, filming] = process.argv.slice(2);
-if (folder === undefined || loreFile === undefined) throw new Error('usage: alchemy-play.ts <state directory> <lore file> [film]');
+if (folder === undefined || loreFile === undefined) throw new Error('usage: alchemy-play.ts <state directory> <lore file> [film|drink]');
 const state = resolve(folder), target = JSON.parse(readFileSync(join(state, 'target.json'), 'utf8')) as { host: string; database: string; client: string };
 assertSoakTarget(target);
 const evidenceDir = join(state, 'evidence'), film = join(state, 'film'), shots = join(state, 'shots'); for (const path of [evidenceDir, film, shots]) mkdirSync(path, { recursive: true });
@@ -132,6 +132,42 @@ async function whole(label: string, shoot = false): Promise<void> {
   if (shoot) { await sleep(2500); await roll(false); }
   await page.screenshot({ path: join(shots, `${label}-done.png`) }); const { known } = await own(); say(label, 'knows', Object.keys(known.traits).length, 'gifts;', 'clean:', known.mixtures.some(({ id, clean }) => id === mixture.id && clean));
 }
+type Facts = { readonly health: number; readonly mana: number; readonly cells: Readonly<Record<string, number>>; readonly slots: Readonly<Record<string, number>>; readonly effects: readonly string[] };
+const facts = async () => await page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(), cells = {}, slots = {}; for (const c of s.playerCells.values()) if (c.quantity > 0) { cells[c.itemKind] = (cells[c.itemKind] ?? 0) + c.quantity; if (c.container === 'hotbar') slots[c.itemKind] = c.index; }
+  return { health: s.stats?.healthCenti ?? -1, mana: s.stats?.manaCenti ?? -1, cells, slots, effects: [...s.effects].map(e => e.effectKind) }; })()`) as Facts;
+/** Takes the item into the hand and uses it, as a player does. */
+async function use(itemKind: string): Promise<Facts> {
+  const before = await facts(), slot = before.slots[itemKind]; if (slot === undefined) throw new Error(`${itemKind} is not in the hotbar`);
+  await press(`Digit${slot + 1}`, 900); await press('KeyF', 1800); const after = await facts();
+  say(itemKind, `${before.cells[itemKind]} -> ${after.cells[itemKind] ?? 0}`, `health ${before.health} -> ${after.health}`, `mana ${before.mana} -> ${after.mana}`, after.effects.join(' ')); return after;
+}
+async function teleport(tileX: number, tileY: number): Promise<void> {
+  const clientMutationId = `alchemy-walk-${Date.now()}`, common = { identity: Identity.fromString(me.id), reason: 'alchemy play test', clientMutationId, spaceId: 0, tileX, tileY };
+  await reducers.adminTeleportPlayer({ ...common, dryRun: true, expectedBaseVersion: '', previewFingerprint: undefined }); const seen = await preview(clientMutationId);
+  await reducers.adminTeleportPlayer({ ...common, dryRun: false, expectedBaseVersion: seen.baseVersion, previewFingerprint: seen.fingerprint });
+}
+/** Reads a leaflet, drinks potions that help and potions that would be lost, and looks at the herbalist's bench. */
+async function drink(): Promise<void> {
+  await page.evaluate('window.__orchardOverworld.openWindow(null)'); await sleep(600);
+  for (const [index, itemKind] of ['clear_waters_book', 'health_potion_minor', 'mana_potion_minor', 'long_warming_potion_standard'].entries()) {
+    const clientMutationId = `alchemy-slot-${index}-${Date.now()}`, { version } = JSON.parse(await owner.world.connection.procedures.adminPlayerInventory({ identity: me.id })) as { version: string };
+    const common = { identity: Identity.fromString(me.id), reason: 'alchemy play test', clientMutationId, area: 'hotbar', index, stack: { itemKind, quantity: index === 0 ? 1 : 2, durability: undefined } };
+    await reducers.adminSetSlot({ ...common, dryRun: true, expectedBaseVersion: version, previewFingerprint: undefined }); const seen = await preview(clientMutationId);
+    await reducers.adminSetSlot({ ...common, dryRun: false, expectedBaseVersion: seen.baseVersion, previewFingerprint: seen.fingerprint });
+  }
+  await sleep(1500);
+  const clientMutationId = `alchemy-hurt-${Date.now()}`, { version } = JSON.parse(await owner.world.connection.procedures.adminPlayerSnapshot({ identity: me.id })) as { version: string };
+  const common = { identity: Identity.fromString(me.id), reason: 'alchemy play test', clientMutationId, patch: { healthCenti: 3_000, manaCenti: undefined, vigourCenti: undefined, hungerCenti: undefined } };
+  await reducers.adminSetVitals({ ...common, dryRun: true, expectedBaseVersion: version, previewFingerprint: undefined }); const seen = await preview(clientMutationId);
+  await reducers.adminSetVitals({ ...common, dryRun: false, expectedBaseVersion: seen.baseVersion, previewFingerprint: seen.fingerprint }); await sleep(1500);
+  say('known before:', (await own()).known.mixtures.map(({ id }) => id).join(' ')); await use('clear_waters_book'); say('known after:', (await own()).known.mixtures.map(({ id }) => id).join(' '));
+
+  await use('health_potion_minor'); await page.screenshot({ path: join(shots, 'drunk.png') }); say('at once again, which must keep it:'); await use('health_potion_minor'); await page.screenshot({ path: join(shots, 'too-soon.png') });
+  await sleep(45_000); say('with full mana, which must keep it:'); await use('mana_potion_minor'); await use('long_warming_potion_standard'); await page.screenshot({ path: join(shots, 'warming.png') });
+  for (const [x, y] of [[421, 536], [420, 533], [419, 534], [421, 533]] as const) { const there = await teleport(x, y).then(() => true, () => false); say('to', x, y, there); if (there) break; }
+  await sleep(9000); await page.screenshot({ path: join(shots, 'herbalist.png') });
+}
+if (filming === 'drink') { try { await drink(); say('page errors:', errors.length, errors.slice(0, 5)); } finally { await browser.close(); owner.close(); } process.exit(process.exitCode ?? 0); }
 try { await whole('unknown'); await whole('known', filming === 'film'); say('page errors:', errors.length, errors.slice(0, 5)); }
 finally { await browser.close(); owner.close(); }
 process.exit(process.exitCode ?? 0);

@@ -93,6 +93,11 @@ describe('what comes of it', () => {
     expect(alchemyYield(draught, 1, 1)).toEqual({ itemKind: 'test_middle', quantity: 4 });
     expect(alchemyYield(draught, 0, 3)).toEqual({ itemKind: 'test_small', quantity: 3 });
   });
+  it('makes a long draught with Clear Spirit in place of water', () => {
+    expect(alchemyYield(draught, 1, 0, 'clear_spirit')).toEqual({ itemKind: 'long_test_middle', quantity: 4 }); expect(alchemyRepeat(draught, 2, 'clear_spirit').itemKind).toBe('long_test_middle');
+    const both = { mixtures: [{ ...TEST_LORE.mixtures[0], bases: ['water', 'clear_spirit'] }] }, prices: Readonly<Record<string, number>> = { ...TEST_PRICES, long_test_small: 24, long_test_middle: 48, long_test_large: 71 };
+    expect(alchemyLoreIssues(parseAlchemyLore({ ...TEST_LORE, ...both }), (itemKind) => prices[itemKind], alchemyPortion)).toEqual(['test_draught: long_test_large sells for more than test_large']);
+  });
   it('never repeats the greatest size or the extra vial by itself', () => {
     expect(alchemyRepeat(draught, 2)).toEqual({ itemKind: 'test_middle', quantity: 4 });
     expect(alchemyRepeat(single, 0).quantity).toBe(4);

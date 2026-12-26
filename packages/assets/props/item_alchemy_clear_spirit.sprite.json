@@ -1,0 +1,67 @@
+{
+  "name": "item_alchemy_clear_spirit",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000......",
+        "......0980......",
+        "......0980......",
+        ".....0211b0.....",
+        "......0110......",
+        "....00000000....",
+        "...0211111110...",
+        "...02c44422a0...",
+        "...0240000330...",
+        "...0247776330...",
+        "...0246666330...",
+        "...0240000330...",
+        "...02555555a0...",
+        "....00000000....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "alchemy"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1c0d18",
+    "1": "#2f6f80",
+    "2": "#ffffff",
+    "3": "#5f94b8",
+    "4": "#a9d6e4",
+    "5": "#86bcd4",
+    "6": "#d8c08c",
+    "7": "#f2e4bc",
+    "8": "#a3582f",
+    "9": "#cf8a4b",
+    "a": "#4f9ea6",
+    "b": "#86ccc8",
+    "c": "#e2f6f6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_alchemy_clear_spirit.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_alchemy_clear_spirit.hd2.png"
+}

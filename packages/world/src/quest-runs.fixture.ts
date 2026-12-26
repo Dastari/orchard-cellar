@@ -103,7 +103,7 @@ export class QuestWorld {
     take: (_ctx, _identity, item, count) => this.take(item, count),
     experience: (_ctx, _identity, track, amount) => { this.experience.set(track, (this.experience.get(track) ?? 0n) + amount); },
     growHomestead: (_ctx, _identity, tier) => this.grow(tier),
-    learnSpell: (_ctx, _identity, spell) => { this.learned.push(spell); }, learnRecipe: (_ctx, _identity, recipe) => { this.learned.push(recipe); },
+    learnSpell: (_ctx, _identity, spell) => { this.learned.push(spell); }, learnRecipe: (_ctx, _identity, recipe) => { this.learned.push(recipe); }, learnMixture: (_ctx, _identity, mixture) => { this.learned.push(mixture); },
     staged: (_ctx, _identity, tick) => this.onStage(tick),
     think: (_ctx, _identity, { body, tone, durationTicks }, tick) => {
       const row = { identity: this.me, body, tone, issuedTick: tick, expiresTick: tick + BigInt(durationTicks) }, table = this.db['player_thought']!;

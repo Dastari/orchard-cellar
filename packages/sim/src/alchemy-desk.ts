@@ -1,6 +1,6 @@
 import {
   ALCHEMY_JARS, alchemyStepsOf, drawOff, endGrinding, lightStill, openTap, pourIn, pumpFire, putInPot, shutTap, strokeMortar, takeOffFire, traitKey,
-  type AlchemyGoods, type AlchemyKnown, type AlchemyLore, type AlchemyNotes, type AlchemyRefusal, type AlchemyResult, type AlchemySize, type AlchemyWork,
+  type AlchemyBase, type AlchemyGoods, type AlchemyKnown, type AlchemyLore, type AlchemyNotes, type AlchemyRefusal, type AlchemyResult, type AlchemySize, type AlchemyWork,
 } from './alchemy.js';
 
 /** All that one character has standing at the alchemy bench: what is in hand and the jars that settle. It belongs to the
@@ -9,7 +9,7 @@ export interface AlchemyDesk {
   readonly nextId: number; readonly work: AlchemyWork | null; readonly jars: readonly AlchemyWork[];
   /** The bench makes a mixture as last time, until a tick. */ readonly repeat: AlchemyRepeatWork | null;
 }
-export interface AlchemyRepeatWork { readonly mixtureId: string; readonly size: AlchemySize; readonly startTick: bigint; readonly endsTick: bigint }
+export interface AlchemyRepeatWork { readonly mixtureId: string; readonly size: AlchemySize; /** Absent: water. */ readonly base?: AlchemyBase; readonly startTick: bigint; readonly endsTick: bigint }
 export const EMPTY_ALCHEMY_DESK: AlchemyDesk = Object.freeze({ nextId: 1, work: null, jars: [], repeat: null });
 
 /** What the hands can do. The end of mixing is not here, for it also fills the vials. */
