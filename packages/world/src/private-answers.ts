@@ -50,7 +50,7 @@ export function stepPursuits(ctx: Context, services: TownServices, law: TownLawD
     const state = { ...row, path: [...row.path], via: -1 }, next = row.stage === 'back' ? goesBack(ctx, env, registry, law, npc, state) : goesAfter(ctx, services, law, env, registry, npc, state, player.get(row.identity.toHexString()));
     if (next === null) ctx.db.area_pursuit.npcId.delete(npc.id);
     else {
-      const { via: _via, ...kept } = state;
+      const kept = Object.fromEntries(Object.entries(state).filter(([name]) => name !== 'via')) as Pursuit;
       if (JSON.stringify(kept, plain) !== JSON.stringify(row, plain)) ctx.db.area_pursuit.npcId.update(kept);
     }
     const to = next ?? { ...npc, moving: false, wanderDirection: 'idle' };

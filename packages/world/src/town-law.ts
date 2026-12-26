@@ -651,7 +651,7 @@ function streetsOf(law: TownLawDefinition): readonly (readonly TownGuard['round'
 }
 /** One tick of the way to a place anywhere in the town, through doors if need be. Null: no way now. */
 function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, goal: Site, permille: number, chased?: Site): Npc | null {
-  const { tick } = env, rounds = streetsOf(townLawOf(registry)!), streets = rounds.flat(), inside = npc.spaceId !== TOPSIDE_SPACE_ID;
+  const rounds = streetsOf(townLawOf(registry)!), streets = rounds.flat(), inside = npc.spaceId !== TOPSIDE_SPACE_ID;
   const door = npc.spaceId === goal.spaceId ? undefined : inside ? doors(registry).out.get(npc.spaceId) : doors(registry).into.get(goal.spaceId);
   if (npc.spaceId !== goal.spaceId && door === undefined) return null;
   if (door !== undefined && present(npc, door.from)) {

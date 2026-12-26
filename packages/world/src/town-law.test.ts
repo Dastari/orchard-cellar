@@ -632,6 +632,11 @@ describe('people who see to it themselves', () => {
       const both = red({ belongs: ['npc:willow_smith', 'npc:willow_storekeeper'] }), seen = house(both); seen.stand({ x: tiles(15.5), y: tiles(22.6) }); seen.person(COOK, SMITHY, 12, 27, 'up'); until(seen, () => seen.inside()?.['stage'] === 'struck', 80); expect(seen.db.area_pursuit.held.size).toBe(2);
       const turned = house(both); turned.stand({ x: tiles(15.5), y: tiles(20.6) }); turned.person(COOK, SMITHY, 20, 27, 'down'); until(turned, () => turned.inside()?.['stage'] === 'struck', 80); expect([...turned.db.area_pursuit.held.keys()]).toEqual([String(SMITH)]);
     });
+    it('and whoever only runs past them is not hit: a blow has to be raised first', () => {
+      const it = house(red()); it.stand({ x: tiles(15.5), y: tiles(20.6) }); until(it, () => it.inside()?.['stage'] === 'struck', 80);
+      const pass = (ticks: number) => { const { x, y } = it.guard(SMITH) as unknown as { readonly x: number; readonly y: number }; it.stand({ x: x + tiles(1), y }); it.step(ticks); it.stand({ x: x + tiles(5), y }); it.step(2); };
+      for (let n = 0; n < 4; n += 1) pass(4); expect(it.blows).toEqual([]); pass(12); expect(it.blows).toHaveLength(1);
+    });
     it('and whoever keeps running is not hit from afar', () => {
       const it = house(red()); it.stand({ x: tiles(15.5), y: tiles(10.6) }); until(it, () => it.inside()?.['stage'] === 'struck', 200); expect(it.blows).toEqual([]);
       out(it); it.step(200); expect(it.blows).toEqual([]); expect(it.guard(SMITH)['spaceId']).toBe(SMITHY);
