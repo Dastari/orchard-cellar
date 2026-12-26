@@ -3,6 +3,8 @@ import type { ContentRegistry } from './content/registry.js';
 import type { CellPart } from './map-cell-parts.js';
 import { roomAt, roomShapeDistance } from './room-plan.js';
 import { biomeGround } from './noises.js';
+import { deckAt } from './deck.js';
+import type { CollisionMap } from './state.js';
 import type { StepGround } from './watching.js';
 
 type DeckTile = { readonly enabled: boolean; readonly tileX: number; readonly tileY: number; readonly prefabId: string };
@@ -22,6 +24,12 @@ export function bridgeSurface(objects: readonly DeckTile[] | undefined, x: numbe
     decks.set(objects, index);
   }
   return index.get(x + ',' + y);
+}
+
+// A bridge painted on the ground replaces that ground. A raised deck only does so upstairs.
+export function deckSurface(objects: readonly DeckTile[] | undefined, collision: Pick<CollisionMap, 'decks'> | undefined, x: number, y: number, up: boolean): string | undefined {
+  if (!up && collision?.decks && deckAt(collision, x, y)) return undefined;
+  return bridgeSurface(objects, x, y) ?? (up ? 'stone_bridge' : undefined);
 }
 
 export function indoorSurface(index?: number): string {

@@ -92,11 +92,11 @@ export class PrivateAreas {
     const left = own.dueTick === 0n ? {} : { left: Math.max(0, Math.min(1, (Number(own.dueTick) - view.tick) / this.time!.span)) };
     switch (own.stage) {
       case 'closing': return { kind, place, says: opens === null ? 'Time to go' : 'They are closing. Time to go', seen: false, ...left };
-      case 'asked': return { kind, place, says: `${who ?? 'Somebody'} sees you. Please leave`, seen: true, ...eye(true), ...left };
+      case 'asked': return { kind, place, says: `${who ?? 'Somebody'} asked you to leave`, seen: true, ...eye(true), ...left };
       case 'called': return { kind, place, says: 'A guard is looking for you', seen: true, ...eye(true) };
       case 'thrown': return { kind, place, says: `${who ?? 'Somebody'} is coming to take you out`, seen: true, ...eye(true) };
       case 'struck': return { kind, place, says: 'They are after you. Get out', seen: true, ...eye(true) };
-      default: return { kind, place, says: red ? 'Nobody has seen you yet' : 'Nobody has seen you', seen: false, ...eye(false) };
+      default: return { kind, place, says: 'Unseen for now', seen: false, ...eye(false) };
     }
   }
   /** All lines of the room, or of the land around the player, on the level they are on. */

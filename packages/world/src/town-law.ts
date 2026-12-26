@@ -2,7 +2,7 @@ import { chanceNumber } from './chance.js';
 import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, shelfLock, roomHolds, FIXED_UNITS_PER_PIXEL, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  HOUSE_VISITS, SHELF_VISIT, localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, shelfLock, roomHolds, FIXED_UNITS_PER_PIXEL, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -375,9 +375,9 @@ function outOfDoors(registry: ContentRegistry, at: Site): { readonly to: Site; r
 }
 export const facingOf = (from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }): 'up' | 'down' | 'left' | 'right' =>
   Math.abs(to.x - from.x) > Math.abs(to.y - from.y) ? to.x < from.x ? 'left' : 'right' : to.y < from.y ? 'up' : 'down';
-// The tower sends its visitors straight to the front step. Its stairs are not a route for town guards.
-function towerStep(registry: ContentRegistry): Site | undefined {
-  const hall = spaceOf(registry, 'space:mage_tower_ground');
+// A host can send someone out via the main hall without opening upstairs to patrols.
+function frontStep(registry: ContentRegistry, front: string): Site | undefined {
+  const hall = spaceOf(registry, front);
   return hall === undefined ? undefined : outOfDoors(registry, site(hall, 0, 0))?.to;
 }
 const answeringShelf = (stage?: string) => stage === 'marked' || stage === 'appearing' || stage === 'speaking' || stage === 'waiting';
@@ -398,7 +398,7 @@ function studyShelf(ctx: Context, one: Position, tick: bigint): void {
 function stepShelf(ctx: Context, services: TownServices, registry: ContentRegistry, one: Position, hand: Hand, tick: bigint): boolean {
   const { identity, stage, dueTick } = hand;
   const cellar = registry.spaces.get(TOWER_SHELF.space);
-  if (one.spaceId !== cellar?.spaceId || !cellar.roomPlan?.rooms.some(room => room.id === 'work_room' && roomHolds(room, one.x / FIXED_UNITS_PER_PIXEL, one.y / FIXED_UNITS_PER_PIXEL)) || (ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) <= 0) {
+  if (one.spaceId !== cellar?.spaceId || !cellar.roomPlan?.rooms.some(room => room.id === SHELF_VISIT.room && roomHolds(room, one.x / FIXED_UNITS_PER_PIXEL, one.y / FIXED_UNITS_PER_PIXEL)) || (ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) <= 0) {
     leaveShelf(ctx, identity); return true;
   }
   if (stage === 'picking' || stage === 'easing') return false;
@@ -421,7 +421,7 @@ function stepShelf(ctx: Context, services: TownServices, registry: ContentRegist
     // Nothing holds the controls during combat. Resume only when the usual escort rules allow it.
     next('waiting', 1);
   } else {
-    const wizard = registry.npcs.get(TOWER_SHELF.owner), door = towerStep(registry);
+    const wizard = registry.npcs.get(TOWER_SHELF.owner), door = frontStep(registry, SHELF_VISIT.front);
     leaveShelf(ctx, identity);
     if (wizard && door) escort(ctx, services, one, door, BigInt(wizard.runtimeId));
   }
@@ -607,14 +607,23 @@ function speakTo(ctx: Context, services: TownServices, law: TownLawDefinition, r
   const { tick } = env;
   // Whoever is after somebody has no words for others.
   if (isPursuing(ctx, npc.id)) return;
+  const visit = !guard && stranger.area.answer === 'throw_out' ? HOUSE_VISITS.get(stranger.area.id) : undefined;
+  const { identity } = stranger.one;
+  // Do not spend a warning or start an ordinary pursuit while travel is
+  // unsafe. A later attempt still needs a fresh sighting.
+  const previous = visit && ctx.db.trespass.identity.find(identity);
+  if (visit && previous && previous.asked > 0 && tick >= previous.dueTick) {
+    const door = frontStep(registry, visit.front);
+    if (door && services.mayBeLed(ctx, identity)) {
+      ctx.db.trespass.identity.delete(identity);
+      escort(ctx, services, stranger.one, door, npc.id);
+    }
+    return;
+  }
   const word = seenInside(ctx, law, tick, stranger, npc, guard);
   if (word === null) return;
-  if (word === 'leave' && stranger.area.id === 'private_area:tower_observatory') {
-    const door = towerStep(registry);
-    if (ctx.db.trespass.identity.find(stranger.one.identity)?.asked === 2 && door && services.mayBeLed(ctx, stranger.one.identity)) {
-      ctx.db.trespass.identity.delete(stranger.one.identity);
-      escort(ctx, services, stranger.one, door, npc.id);
-    } else say(ctx, law, npc, 'leave', tick, 'Ahem. The observatory is private.');
+  if (word === 'leave' && visit) {
+    say(ctx, law, npc, 'leave', tick, visit.warning);
     return;
   }
   // Behind a red line nobody says a word.

@@ -1,7 +1,7 @@
 import { rememberLocal } from './place-standing.js';
 import { table, t } from 'spacetimedb/server';
 import {
-  answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, mayBeThere, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
+  HOUSE_VISITS, visitingHosts, answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, mayBeThere, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
   type AreaGuest, type ContentRegistry, type PrivateAreaDefinition, type TownLawDefinition, type Trespass, type TrespassStage, type Welcome,
 } from '@orchard/sim';
 import { calendarAt } from '@orchard/sim/calendar-pace';
@@ -29,7 +29,6 @@ type Identity = Context['sender'];
 type Position = TownTick['players'][number];
 type Row = NonNullable<ReturnType<Context['db']['trespass']['identity']['find']>>;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
-const OBSERVATORY = 'private_area:tower_observatory';
 /** What the world lends to this file. */
 export interface AreaServices {
   readonly offers?: (ctx: Context, identity: Identity, quest: string) => boolean;
@@ -48,13 +47,19 @@ const welcomeOf = (row: ReturnType<Context['db']['area_welcome']['identity']['fi
 function welcomeNow(ctx: Context, services: AreaServices, registry: ContentRegistry, { identity, spaceId }: Position): Welcome {
   const guest = services.guest(ctx, identity);
   // A quest offer comes before the running quest that normally gives leave.
-  const nearTowerDoor = registry.spaces.get('space:mage_tower_observatory')?.spaceId === spaceId
-    || registry.spaces.get('space:mage_tower_second')?.spaceId === spaceId;
-  const host = nearTowerDoor ? registry.npcs.get('npc:tower_observatory') : undefined;
-  const invited = host?.runtimeId !== undefined && (ctx.db.active_dialogue.identity.find(identity)?.npcId === BigInt(host.runtimeId)
-    || host.questGiver.some(id => services.offers?.(ctx, identity, id.slice('quest:'.length))));
+  const hosts = visitingHosts(registry, spaceId);
+  let business = guest.business;
+  if (hosts) {
+    const talking = ctx.db.active_dialogue.identity.find(identity)?.npcId;
+    for (const id of hosts) {
+      const host = registry.npcs.get(id);
+      if (host?.runtimeId === undefined) continue;
+      const npc = BigInt(host.runtimeId);
+      if (talking === npc || host.questGiver.some(quest => services.offers?.(ctx, identity, quest.slice('quest:'.length)))) business = new Set([...business, npc]);
+    }
+  }
   const welcome = welcomeTo(registry, ctx.db.town_sought.identity.find(identity)?.stage === 'sitting' ? { ...guest, everywhere: true }
-    : invited ? { ...guest, business: new Set([...guest.business, BigInt(host.runtimeId!)]) } : guest);
+    : business === guest.business ? guest : { ...guest, business });
   const before = ctx.db.area_welcome.identity.find(identity), sorted = (ids: ReadonlySet<string> | undefined): string[] => [...ids ?? []].sort(),
     row = { identity, everywhere: welcome.everywhere, newcomer: welcome.newcomer === true, areas: sorted(welcome.areas), blocked: sorted(welcome.blocked), gentle: sorted(welcome.gentle) };
   if (before === null) ctx.db.area_welcome.insert(row);
@@ -77,10 +82,11 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     here.add(one.identity.toHexString());
     let row = ctx.db.trespass.identity.find(one.identity);
     const turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
-    const kept = ctx.db.area_welcome.identity.find(one.identity), before = welcomeOf(kept);
+    const kept = ctx.db.area_welcome.identity.find(one.identity);
     if (kept === null || turn % BigInt(AUTHORITY_HZ * 30) === 0n) rememberLocal(ctx, registry, one.identity);
-    if ((private_ || one.spaceId === TOPSIDE_SPACE_ID || one.spaceId === registry.spaces.get('space:mage_tower_second')?.spaceId) && (turn % WELCOME_TICKS === 0n || kept === null)) welcomeNow(ctx, services.areas, registry, one);
+    if ((turn % WELCOME_TICKS === 0n || kept === null) && (private_ || one.spaceId === TOPSIDE_SPACE_ID || visitingHosts(registry, one.spaceId) !== undefined)) welcomeNow(ctx, services.areas, registry, one);
     if (row === null ? !private_ || turn % LOOK_TICKS !== 0n : row.stage === 'left' && tick < row.dueTick && (!private_ || turn % LOOK_TICKS !== 0n)) continue;
+    const before = welcomeOf(kept);
     const spot = { ...feetOf(one), deck: private_ && env.up(one) };
     const closedFor = (welcome: Welcome) => private_ ? closedAreasAt(registry, regions, spot, hour, welcome) : [];
     let closed = closedFor(welcomeOf(ctx.db.area_welcome.identity.find(one.identity)));
@@ -89,6 +95,10 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     const area = closed.find(({ id }) => id === row?.area) ?? closed[0] ?? null, welcome = welcomeOf(ctx.db.area_welcome.identity.find(one.identity));
     // A yellow line that turns red under somebody gives them time to go as well.
     if (row !== null && area !== null && row.stage !== 'closing' && row.stage !== 'struck' && row.stage !== 'left' && answerTo(area, welcome) === 'strike' && answerTo(area, before) !== 'strike') row = null;
+    // A warning belongs to this household. Moving through adjoining rooms
+    // of the same watch still counts as a single visit.
+    if (area && row && row.area !== area.id && row.stage !== 'away'
+      && (area.answer === 'throw_out' || registry.privateAreas.get(row.area as PrivateAreaDefinition['id'])?.answer === 'throw_out')) row = null;
     const spared = area !== null && (areaIsOpen(area, hourBefore) || services.areas.justServed?.(ctx, one.identity, area.id) === true || (kept !== null && (mayBeThere(area, hour, before) || (row === null && answerTo(area, welcome) !== answerTo(area, before)))));
     const next = stepTrespass(rule, factOf(row), { tick, rate: AUTHORITY_HZ, area: area?.id ?? null, spared, seen: false, sought: isSought(ctx, one.identity), answer: 'guard' });
     const pulled = private_ ? stepThread(ctx, registry, tick, one, spot, hour, welcome, spared || row?.stage === 'away') : null;
@@ -97,8 +107,8 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     if (next.row === null) { if (row !== null) ctx.db.trespass.identity.delete(one.identity); continue; }
     if (row === null || row.stage !== next.row.stage || row.area !== next.row.area || row.dueTick !== next.row.dueTick) keep(ctx, rowOf(one.identity, next.row, next.row.stage === 'closing' ? 0n : row?.seenBy ?? 0n));
     if (area === null) continue;
-    // A guest leaving the observatory has the usual time to go, in peace.
-    if (next.says === 'closing' && area.id !== OBSERVATORY) closing(one, area);
+    // Guests finishing a visit get quiet time to leave.
+    if (next.says === 'closing' && !HOUSE_VISITS.has(area.id)) closing(one, area);
     // One word at a time: whoever has just been told to put something back, or is looked for already, is not asked to leave as well.
     const busy = looksFor(ctx, one.identity) || ctx.db.town_hand.identity.find(one.identity)?.stage === 'warned';
     found.push({ one, area, unseen: (next.row.stage === 'unseen' || (next.row.stage === 'asked' && tick >= next.row.dueTick)) && !busy });
@@ -131,8 +141,8 @@ export function ownPrivateAreasRows(ctx: Context) {
   const welcome = ctx.db.area_welcome.identity.find(ctx.sender), row = ctx.db.trespass.identity.find(ctx.sender), found = ctx.db.door_thread.identity.find(ctx.sender);
   if (welcome === null && row === null) return [];
   // What is remembered outside is no business of the player's sign.
-  const leaving = row?.area === OBSERVATORY && row.stage === 'closing';
+  const leaving = row?.stage === 'closing' && HOUSE_VISITS.has(row.area);
   const areas = welcome?.areas ?? [];
   const inside = row === null || leaving || row.stage === 'left' || row.stage === 'away' ? null : row;
-  return [{ everywhere: welcome?.everywhere ?? false, newcomer: welcome?.newcomer ?? false, welcome: leaving ? [...areas, OBSERVATORY] : areas, blocked: welcome?.blocked ?? [], gentle: welcome?.gentle ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside === null || inside.stage === 'unseen' ? 0n : inside.seenBy, thread: found?.seen === true ? found.area : '' }];
+  return [{ everywhere: welcome?.everywhere ?? false, newcomer: welcome?.newcomer ?? false, welcome: leaving ? [...areas, row.area] : areas, blocked: welcome?.blocked ?? [], gentle: welcome?.gentle ?? [], area: inside?.area ?? '', stage: inside?.stage ?? '', sinceTick: inside?.sinceTick ?? 0n, dueTick: inside?.dueTick ?? 0n, seenBy: inside === null || inside.stage === 'unseen' ? 0n : inside.seenBy, thread: found?.seen === true ? found.area : '' }];
 }
