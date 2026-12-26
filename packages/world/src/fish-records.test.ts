@@ -35,7 +35,7 @@ describe('the notebook of an angler', () => {
     const { rows, land } = world(); land(ann, ['raw_fish', 'wood', 'nothing_we_know'], 1); expect(rows.size).toBe(0);
   });
   it('reads the weather of the world, and does not trip over a mode it does not know', () => {
-    const under = (weatherMode?: string) => fishingHour({ db: { world_environment: { id: { find: () => weatherMode === undefined ? null : { weatherMode } } } } } as unknown as WorldReducerContext, 5n);
+    const under = (weatherMode?: string) => fishingHour({ db: { world_environment: { id: { find: () => weatherMode === undefined ? null : { weatherMode } } } } } as unknown as WorldReducerContext, 5n, 46);
     expect(under('rain')).toEqual({ season: 'spring', night: false, rain: true }); expect(under('clear').rain).toBe(false); expect(under('hail')).toEqual(under('auto')); expect(under()).toEqual(under('auto'));
   });
 });
