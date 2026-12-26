@@ -55,7 +55,7 @@ import { HUD_SHORTCUTS, touchControlLayout, TOUCH_ACTION_KEY_CODES } from '@orch
 import type { OverworldUiItemArt, UiRect } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
-import { chaptersInGrimoires, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode } from '@orchard/sim';
+import { biomeGround, chaptersInGrimoires, climbTile, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode, ropeFoot } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
@@ -102,7 +102,7 @@ import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
 import { FightVoices, ownLineFirst, personEnemy, personEnemyLook } from './gameplay-people-fight.js';
 import { plantAt } from '@orchard/sim/hiding-places';
-import { hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks.js';
+import { markedWatchers, ownSign, WatchCalls, WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
@@ -409,6 +409,8 @@ import { nextLightMove, type BlowMove } from '@orchard/sim/blows';
 import { blowAction, shieldGuard, specialVolley, weaponBlows, weaponDraw, weaponKindOf, type SeenMove } from '@orchard/sim/weapon-kinds';
 import { BlowInput, type BlowBook, WEAPON_ART_KEY } from './blow-input.js';
 import { blowSounds, ownHitStop } from './blow-trails.js';
+import { OwnNoise } from './noise-sign.js';
+import { OthersHeard, type OtherPlayer } from './others-heard.js';
 import { agoWords, QuestTracker, type QuestLogReward, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
@@ -532,6 +534,9 @@ let worldGapStartedAt: number | null = null;
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = titleMusic.claim();
 const worldSounds = new GameAudioEvents(event => audio.emit(event), Math.random, () => audio.leaveSpace());
+const ownNoise = new OwnNoise();
+let ownHeard = { reach: 0, loud: false };
+const othersHeard = new OthersHeard((sound, place, space) => worldSounds.at(sound, place, space));
 const bossSounds = new BossSounds((sound, place, space) => worldSounds.at(sound, place, space));
 void audio.unlock().catch(() => undefined);
 
@@ -3914,6 +3919,21 @@ function update(): void {
         : eyes === undefined && roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
           ? { hidden: () => true } : {}),
     });
+    const standsAt = String(climbTile(predicted.position));
+    if (ownPlace !== undefined) ownHeard = ownNoise.observe(ownPlace, {
+      tick, running: lastSprinting, ridesHorse: ride !== null && runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'horse', picksLock: (network.ownTownLock()?.lock ?? '') !== '', raining: weather.raining,
+      ground: biomeGround(activeSpaceDefinition.environment === 'outdoor' ? terrainBiomeAt(terrain, tileX, tileY) : null),
+      casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
+      shoutedTick: [...snapshot.worldSpeech].find(({ kind, speaker, speakerNpcId }) => kind === 'shout' && speakerNpcId === undefined && speaker.toHexString() === snapshot.identityHex)?.createdTick,
+      threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
+    }, performance.now());
+    othersHeard.observe(otherPlayers(snapshot), {
+      space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, registry: snapshot.content.registry,
+      raining: weather.raining, walls: worldCollision.obstacles ?? [],
+      groundAt: (x, y, deck) => groundUnderFoot(snapshot, terrain, x, y, deck).ground,
+      mountOf: id => { const mount = snapshot.npcs.find(npc => npc.rider?.toHexString() === id); return mount === undefined ? null : runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'boat' : 'horse'; },
+      aloft: id => { const jump = snapshot.playerJumps.get(id); return jump !== undefined && tick <= jump.untilTick; },
+    });
   }
   if (observedResourceRevision !== network.resourceRevision) {
     observedResourceRevision = network.resourceRevision;
@@ -5311,6 +5331,10 @@ function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: 
     // Below a deck one walks on the ground, whatever the deck is made of.
     : (up || worldCollision.decks === undefined || deckAt(worldCollision, tileX, tileY) === undefined ? bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? (up ? 'stone_bridge' : undefined) : undefined)
       ?? footSurface(biome, terrain.cellParts?.get(tile)) };
+}
+
+function* otherPlayers(snapshot: OverworldView): Generator<OtherPlayer> {
+  for (const player of snapshot.players) { const id = player.identity.toHexString(); if (id !== snapshot.identityHex) yield { ...player, id }; }
 }
 
 /** Everybody whose feet or hooves touch the ground now: not on a deck, not in the air, not on a wall, not in a boat. Whoever hides under a shroud leaves no trail. */
@@ -8531,14 +8555,14 @@ function renderFrame(alpha = 1): void {
       x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(y - projectionOn(x, y, display === undefined ? npc.deck : display.deck)) - 34) * worldZoom / uiScale });
   }
   const ownRow = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
-  const eye = worldHudHidden || ownRow === undefined ? null : hiddenEye(ownRow, () => carriedInstruments(snapshot).smokedGlass);
+  const eye = worldHudHidden || ownRow === undefined ? null : ownSign(ownRow, ownHeard, () => carriedInstruments(snapshot).smokedGlass);
   const eyeAt = eye === null ? undefined : renderedPlayerAnchors.get(snapshot.identityHex!);
-  if (eye !== null && eyeAt !== undefined && art.itemIcons[eye.icon] !== undefined) feedbackEntries.push({ id: 'watch:own', kind: 'quest', artwork: art.itemIcons[eye.icon]!, label: eye.label,
+  if (eye !== null && eyeAt !== undefined && art.itemIcons[eye.icon] !== undefined) feedbackEntries.push({ id: 'watch:own', kind: 'quest', artwork: art.itemIcons[eye.icon]!, label: eye.label, waves: eye.waves,
     x: anchorOffsetX(eyeAt.x) * worldZoom / uiScale, y: (anchorOffsetY(eyeAt.y) - 36) * worldZoom / uiScale });
   // What lies under the coat, for its owner only, beside the eye.
   const under = worldHudHidden || ownRow?.low !== true ? 0 : network.ownTownLaw()?.carriedGoods.length ?? 0, underAt = under === 0 ? undefined : renderedPlayerAnchors.get(snapshot.identityHex!);
   if (underAt !== undefined && art.itemIcons['stolen_mark'] !== undefined) feedbackEntries.push({ id: 'town:own', kind: 'quest', artwork: art.itemIcons['stolen_mark'], label: `${under} under your coat`,
-    x: (anchorOffsetX(underAt.x) + (eye === null ? 0 : 15)) * worldZoom / uiScale, y: (anchorOffsetY(underAt.y) - 36) * worldZoom / uiScale });
+    x: (anchorOffsetX(underAt.x) + (eye === null ? 0 : 31)) * worldZoom / uiScale, y: (anchorOffsetY(underAt.y) - 36) * worldZoom / uiScale });
   // Those that have words say them; the marks stay for everybody who does not read them.
   const callsOf = (id: bigint) => { const kind = snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind; return [...snapshot.content.registry.enemies.values()].find(({ runtimeKind }) => runtimeKind === kind)?.calls; };
   if (!worldHudHidden) for (const call of watchCalls.observe(watchers, seenMarks, callsOf, feedbackNow)) {

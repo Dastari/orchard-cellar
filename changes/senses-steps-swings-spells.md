@@ -1,0 +1,2 @@
+- You hear other players walk, ride and fight near you. Somebody on the low walk is hardly heard. Rain and walls swallow half.
+- Enemies and shy animals hear more: a spell six tiles away, a horse eight, work with hammer or saw ten.

@@ -1,10 +1,11 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
-  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
-  type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
+  biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type MapLampSource,
+  type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
+import type { StandingNoise } from './noises.js';
 import { inMist } from './spell-guards.js';
 
 /** How well each player is hidden. Private: nobody else learns the number, only one of four steps for the picture. */
@@ -32,6 +33,7 @@ export const npc_doubt = table({ name: 'npc_doubt' }, {
 
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
+type Place = { readonly x: number; readonly y: number };
 type Placeable = NonNullable<ReturnType<Context['db']['world_placeable']['id']['find']>>;
 
 /** What a place looks like this tick. Each part is worked out only when somebody asks for it. */
@@ -50,26 +52,7 @@ export interface WatchedPlace {
 export const roomRadiance = (ambient: RgbColor): number => radiance(ambient);
 
 const PLANTS = [undefined, 'bush', 'tall_grass'] as const;
-const HARD_GROUND: ReadonlySet<string> = new Set(['paving', 'highland', 'ridge', 'coastal_cliff', 'dirt_ridge']);
-const HUSHED_GROUND: ReadonlySet<string> = new Set(['beach', 'desert', 'desert_shore', 'oasis', 'volcanic_ash', 'black_beach']);
-export function stepGround(place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, tileY: number): StepGround {
-  if (place.biomeAt === null) return 'boards';
-  const biome = place.biomeAt(tileX, tileY) ?? '';
-  return HARD_GROUND.has(biome) ? 'hard' : HUSHED_GROUND.has(biome) ? 'hushed' : 'soft';
-}
-
-/** How long a blow or a jump can be heard. The last action stays on the row of a player long after it is over. */
-export const DEED_TICKS = 10n;
-/** What hands and feet are doing, as the loudest noise of the moment. */
-export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | 'actionStartedTick'>, running: boolean, tick: bigint): NoiseKind {
-  const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
-  if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
-  if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
-  if (player.actionKind === 'swing_sword') return 'fight';
-  if (player.actionKind === 'ranged_weapon') return gait === 'run' ? gait : 'arrow';
-  if (player.actionKind === 'jump') return 'jump';
-  return gait;
-}
+export const stepGround = (place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, tileY: number): StepGround => biomeGround(place.biomeAt === null ? null : place.biomeAt(tileX, tileY));
 
 /** How far a watcher notices this one, in permille of its senses. */
 export type NoticeOf = (player: Player) => number;
@@ -77,14 +60,23 @@ export interface Watch {
   /** Works out the cover of the players whose turn it is, a fifth of them each tick. */
   readonly settleCovers: () => void;
   /** One look and one listen of a shy animal. With `behindLow` it goes over counters and tables too, which then hide somebody by that much and no more. `sure` names whom it is sure of. */
-  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
+  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Place } | { readonly mood: 'sure'; readonly towards: Player };
   /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
-  readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Player };
+  readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => { readonly seen?: Player; readonly heard?: Place };
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
+/** What makes a noise and does not stand on the row of the player. Whoever leaves it out hears none of it. */
+export interface LoudDeeds {
+  readonly castsOf?: (identity: Player['identity']) => Iterable<{ readonly release: bigint }>;
+  readonly ridesHorse?: (identity: Player['identity']) => boolean;
+  readonly picksLock?: (identity: Player['identity']) => boolean;
+  /** The list of noises, those that stand in this tick. */
+  readonly noises?: readonly StandingNoise[];
+}
 /** The watching of one tick. `players` are the ones online, after everybody has moved. */
-export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null): Watch {
+export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint, players: readonly Player[], placeOf: (spaceId: number) => WatchedPlace | null,
+  loud: LoudDeeds = {}): Watch {
   const places = new Map<number, { readonly place: WatchedPlace; readonly lines: SightLines; readonly over: () => SightLines | null } | null>();
   const placed = new Map<string, readonly TileLamp[]>();
   const known = new Map<string, Seen>();
@@ -131,13 +123,12 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     if (seen === undefined) {
       const place = at(player.spaceId)?.place, input = ctx.db.player_input.identity.find(player.identity);
       const hidden = ctx.db.player_cover.identity.find(player.identity), rain = place?.raining === true;
-      const steps = noiseReach(noiseOf(player, input?.sprinting === true, tick), {
-        ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)), rain,
-      });
-      known.set(key, seen = {
-        cover: hidden?.cover ?? 0, lit: carriesLight(player),
-        noise: hidden !== null && tick < hidden.rustlesUntil ? Math.max(steps, noiseReach('rustle', { rain })) : steps,
-      });
+      const ground = place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256));
+      const noise = ownReach(player, {
+        running: input?.sprinting === true, ridesHorse: loud.ridesHorse?.(player.identity) === true, casting: casts(loud.castsOf?.(player.identity) ?? [], tick),
+        picksLock: loud.picksLock?.(player.identity) === true, rustles: hidden !== null && tick < hidden.rustlesUntil, ground, raining: rain,
+      }, tick);
+      known.set(key, seen = { cover: hidden?.cover ?? 0, lit: carriesLight(player), noise });
     }
     return seen;
   };
@@ -146,7 +137,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   /** The clearest sight and the first noise, of everybody who is about. */
   const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => {
     const watcher = { x: npc.x, y: npc.y, deck: npc.deck, facing: npc.facing as WatcherFacing };
-    let share: number | null = null, seen: Player | undefined, heard: Player | undefined;
+    let share: number | null = null, seen: Player | undefined, heard: Place | undefined;
     for (const player of among) {
       if (player.spaceId !== npc.spaceId) continue;
       const notice = noticeOf?.(player) ?? 1000, target = seenAs(player);
@@ -162,6 +153,10 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
         () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
     }
+    // A door or a shout counts as made by those it looks out for: whoever is no business of a camp does not wake it.
+    if (heard === undefined) for (const noise of loud.noises ?? []) if (noise.spaceId === npc.spaceId && among.some(({ identity }) => identity.isEqual(noise.maker))
+      && hearsPlaced(noise, npc, { raining: at(npc.spaceId)?.place.raining === true, hearing: () => common.hearingPermille,
+        walled: () => at(npc.spaceId)?.lines.blocked(watcher, noise) === true })) { heard = noise; break; }
     return { share, seen, heard };
   };
   return {

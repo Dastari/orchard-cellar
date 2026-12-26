@@ -1,8 +1,9 @@
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, shroudStep, skyRadiance, TILE_SIZE_FIXED } from '@orchard/sim';
-import { noiseOf, stepGround, watchTick, type WatchedPlace } from './watching.js';
+import { authorityTickAtDayProgress, blowAction, bootstrapContentRegistry, deckLayer, LOOK_EVERY_TICKS, noiseOf, noiseReach, shroudStep, skyRadiance, TILE_SIZE_FIXED, type NoiseKind, type SeenMove } from '@orchard/sim';
+import type { StandingNoise } from './noises.js';
+import { stepGround, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED;
 const registry = bootstrapContentRegistry();
@@ -26,7 +27,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   const position = table<Row>(row => row.identity.toString()), cover = table<Row>(row => row.identity.toString());
   const input = table<Row>(row => row.identity.toString());
   const doubt = table<{ npcId: bigint; seen: boolean; dueTick: bigint }>(row => row.npcId.toString());
-  const lamps: object[] = [];
+  const lamps: object[] = [], spells = new Map<string, { readonly release: bigint }[]>(), riders = new Set<string>(), pickers = new Set<string>(), noises: StandingNoise[] = [];
   const ctx = { db: {
     spell_state: { by_space: { filter: () => [] }, id: { find: () => null } }, player_position: { identity: position.index }, player_input: { identity: input.index },
     player_cover: { identity: cover.index, insert: cover.insert }, npc_doubt: { npcId: doubt.index, insert: doubt.insert },
@@ -36,17 +37,17 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   for (const tile of blocked) grid[tile] = 1;
   const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid, ...(decks === undefined ? {} : { decks }) }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow' };
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
-    const identity = { toString: () => name, toHexString: () => name };
+    const identity: { toString: () => string } = { toString: () => name, toHexString: () => name, isEqual: (other: object) => other.toString() === name } as never;
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
       actionKind: 'none', actionStartedTick: 0n, equippedKind: 'none', equippedLit: false, ...more });
     input.held.set(name, { identity, sprinting: more['running'] === true });
   };
   const tick = (now: bigint, npc?: object) => {
-    const watch = watchTick(ctx, registry, now, [...position.held.values()] as never, () => place);
+    const watch = watchTick(ctx, registry, now, [...position.held.values()] as never, () => place, { castsOf: identity => spells.get(identity.toString()) ?? [], ridesHorse: identity => riders.has(identity.toString()), picksLock: identity => pickers.has(identity.toString()), noises });
     watch.settleCovers();
     return npc === undefined ? null : watch.look({ id: 5n, spaceId: 0, x: tiles(8), y: tiles(8), facing: 'down', ...npc } as never, shy, false);
   };
-  return { add, tick, writes, lamps, position: position.held, cover: cover.held, doubt: doubt.held };
+  return { add, tick, writes, lamps, spells, riders, pickers, noises, position: position.held, cover: cover.held, doubt: doubt.held };
 }
 /** Looks on until the animal is sure, and says how many ticks that took. */
 function ticksUntilSure(world: ReturnType<typeof field>, limit = 400): number | null {
@@ -170,6 +171,72 @@ it('hears what hands and feet do', () => {
   // The swing stays on the row of the player, but nobody hears it half a second later.
   expect(doing('swing_sword', true, true, false, 109n)).toBe('fight');
   expect(doing('swing_sword', true, true, false, 110n)).toBe('low');
+  // Running on after a leap is not quieter than running.
+  expect([doing('jump', true, false), doing('jump', true, false, true)]).toEqual(['jump', 'run']);
+});
+it('hears every blow of a weapon like a fight, and one from the low walk only close by', () => {
+  const doing = (move: SeenMove, struck: boolean, low: boolean, tick = 100n) => noiseOf({ moving: false, low, actionKind: blowAction(move, struck), actionStartedTick: 100n }, false, tick);
+  const moves: readonly SeenMove[] = ['light', 'second', 'heavy', 'special', 'push'];
+  expect(moves.map(move => doing(move, true, false))).toEqual(moves.map(() => 'fight'));
+  expect(moves.map(move => doing(move, true, true))).toEqual(moves.map(() => 'quiet_blow'));
+  // The arm that goes back makes no noise yet, and half a second after the blow it is over.
+  expect([doing('heavy', false, false), doing('light', true, false, 110n)]).toEqual(['still', 'still']);
+});
+it('tells an animal nine tiles away of a fight, and not of a quiet blow', () => {
+  const mood = (low: boolean) => {
+    const world = field({ radiance: 0 }); world.add('a', 8, 17, { low, actionKind: blowAction('light', true), actionStartedTick: 0n });
+    return world.tick(0n, { facing: 'up' })?.mood;
+  };
+  expect([mood(false), mood(true)]).toEqual(['doubt', 'calm']);
+});
+it('hears a spell six tiles away, while it gathers and for a moment after it goes off', () => {
+  const mood = (distance: number, spells: readonly { readonly release: bigint }[], tick = 100n, more: { raining?: boolean } = {}) => {
+    const world = field({ radiance: 0, ...more }); world.add('a', 8, 8 + distance); world.spells.set('a', [...spells]);
+    return world.tick(tick, { facing: 'up' })?.mood;
+  };
+  const gathers = { release: 0n };
+  expect([mood(5.5, []), mood(5.5, [gathers]), mood(9.5, [gathers])]).toEqual(['calm', 'doubt', 'calm']);
+  // A wall of fire burns on for a long time. It is no voice any more.
+  expect([mood(5.5, [{ release: 95n }]), mood(5.5, [{ release: 90n }])]).toEqual(['doubt', 'calm']);
+  expect(mood(5.5, [gathers], 100n, { raining: true })).toBe('calm');
+});
+it('hears a horse eight tiles away at its one pace, and nothing of a rider who stands', () => {
+  const mood = (distance: number, moving: boolean, rides = true) => {
+    const world = field({ radiance: 0 }); world.add('a', 8, 8 + distance, { moving }); if (rides) world.riders.add('a');
+    return world.tick(100n, { facing: 'up' })?.mood;
+  };
+  // This animal hears half as far again as people do.
+  expect([mood(11, true), mood(13, true), mood(11, false), mood(11, true, false)]).toEqual(['doubt', 'calm', 'calm', 'calm']);
+});
+describe('a noise that is no step', () => {
+  /** A shot of a noise at a place, made by `maker`, for an animal that looks the other way. */
+  const doubt = (x: number, y: number, kind: NoiseKind, { raining = false, blocked = [] as readonly number[], maker = 'a', spaceId = 0 } = {}) => {
+    const world = field({ radiance: 0, raining, blocked }); world.add('a', 28, 28); const [a] = [...world.position.values()];
+    world.noises.push({ maker: maker === 'a' ? a!['identity'] : { isEqual: () => false }, spaceId, x: tiles(x), y: tiles(y), reach: noiseReach(kind) } as never);
+    const found = world.tick(100n, { facing: 'up' });
+    return found?.mood === 'doubt' ? { x: found.towards!.x / TILE_SIZE_FIXED, y: found.towards!.y / TILE_SIZE_FIXED } : null;
+  };
+  it('is heard where it was made and not where its maker stands', () => { expect(doubt(8, 13, 'door')).toEqual({ x: 8, y: 13 }); });
+  it('reaches as far as the table says, half as far in the rain or behind a wall', () => {
+    // This animal hears half as far again as people do: a door six tiles.
+    expect([doubt(8, 13.9, 'door'), doubt(8, 14.1, 'door')].map(place => place !== null)).toEqual([true, false]);
+    expect([doubt(8, 10.9, 'door', { raining: true }), doubt(8, 11.1, 'door', { raining: true })].map(place => place !== null)).toEqual([true, false]);
+    const wall = Array.from({ length: 32 }, (_, x) => 10 * 32 + x);
+    expect([doubt(8, 13, 'door', { blocked: wall }), doubt(8, 13, 'shout', { blocked: wall })].map(place => place !== null)).toEqual([false, true]);
+  });
+  it('is nothing to a camp whose business its maker is not, and stays in its room', () => { expect([doubt(8, 10, 'shout', { maker: 'b' }), doubt(8, 10, 'shout', { spaceId: 4 })]).toEqual([null, null]); });
+  it('comes from a pick in a lock for as long as somebody works at it', () => {
+    const mood = (y: number, picks: boolean) => { const world = field({ radiance: 0 }); world.add('a', 8, y); if (picks) world.pickers.add('a'); return world.tick(900n, { facing: 'up' })?.mood; };
+    expect([mood(10.5, true), mood(11.5, true), mood(10.5, false)]).toEqual(['doubt', 'calm', 'calm']);
+  });
+});
+it('hears a hammer and a saw as long as the work lasts, and no needle', () => {
+  const at = (actionKind: string) => noiseOf({ moving: false, low: false, actionKind, actionStartedTick: 0n }, false, 900n);
+  expect(['work_hammer', 'work_saw', 'work_stitch', 'work_stir', 'work_scrape', 'work_turn'].map(at)).toEqual(['work', 'work', 'still', 'still', 'still', 'still']);
+});
+it('leaves no spell so short that a watcher misses it', () => {
+  // A watcher listens every fifth tick; the row of a cast stands while it gathers and at least two ticks after.
+  for (const spell of registry.spells.values()) if (spell.spellKind !== 'blink') expect(spell.castTicks + 2, spell.id).toBeGreaterThanOrEqual(LOOK_EVERY_TICKS);
 });
 it('knows the ground by its biome, and boards indoors', () => {
   expect(stepGround({ biomeAt: null }, 0, 0)).toBe('boards');
@@ -183,6 +250,12 @@ describe('the world', () => {
   it('keeps the exact cover and the doubts private', () => {
     const module = readFileSync(new URL('./watching.ts', import.meta.url), 'utf8');
     for (const name of ['player_cover', 'npc_doubt']) expect(module).toContain(`table({ name: '${name}' }, {`);
+  });
+  it('tells the watchers who speaks a spell and who rides', () => { expect(source).toContain('castsOf: identity => ctx.db.magic_cast.by_owner.filter(identity),\n      ridesHorse: identity => {'); });
+  it('puts doors, shouts, hooks and slipped pins on the list of noises, and gives the watchers what stands there', () => {
+    expect(source).toContain('noises: noisesNow(ctx.db, authorityTick),');
+    expect(source).toContain("picksLock: identity => ['picking', 'easing'].includes(");
+    for (const made of ["for (const side of [position, arrival]) makeNoise(ctx.db, position.identity, side, 'door',", "if (kind === 'shout') makeNoise(ctx.db, ctx.sender, position, 'shout',", "position, thrown ? 'hook' : 'rope',", "?.tries !== tries) makeNoise(ctx.db, ctx.sender, position, 'lock_slip',"]) expect(source).toContain(made);
   });
   it('asks for free hands and feet before anybody walks low', () => {
     expect(source).toMatch(/const mayWalkLow = input !== null && !mounted[\s\S]{0,120}!handsOccupiedFor\(ctx, row\.identity\)/u);
