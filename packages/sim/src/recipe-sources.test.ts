@@ -3,7 +3,6 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimeMerchantOffers, runtimeRecipeBookSource, runtimeRecipeIdsUnlockedByBook } from './content/runtime.js';
 import { drawingItemId } from './drawings.js';
 import { CARRIERS, DELVE_NAMES, drawingNearby, drawingPlaces, LANDMARK_PATTERNS, SKILL_PATTERNS, TROPHIES } from './recipe-sources.js';
-import { QUEST_PATTERNS } from './recipe-thanks.js';
 import { paperPresent, TOWN_PATTERNS } from './recipe-theft.js';
 import { recipeWayHints, recipeWays } from './recipe-ways.js';
 import { RECIPES_WITHOUT_A_WAY } from './recipe-ways.open.js';
@@ -80,11 +79,28 @@ describe('a hint is a real way', () => {
         ? { outOf: 1000, threshold: 50 } : { outOf: 1000, threshold: 5, perRank: 45 } }]);
     }
   });
-  it('points only at existing successful quests and skills', () => {
-    for (const [quest, ids] of Object.entries(QUEST_PATTERNS)) {
-      expect(registry.quests.get('quest:' + quest)?.endings.some(end => end.outcome === 'success'), quest).toBe(true);
-      for (const id of ids) expect(ways.get('recipe:' + id), id).toContain('quest');
+  it('teaches the planned patterns on every successful ending and never on failure', () => {
+    const taught = new Set<string>();
+    let teachers = 0;
+    for (const quest of registry.quests.values()) {
+      const successes = [];
+      for (const ending of quest.endings) {
+        const recipes = (ending.effects ?? []).flatMap(effect => effect.kind === 'learnRecipe' ? [effect.recipe] : []);
+        if (ending.outcome === 'success') successes.push(recipes);
+        else expect(recipes).toEqual([]);
+      }
+      if (!successes.some(ids => ids.length > 0)) continue;
+      teachers++;
+      for (const ids of successes) expect(ids).toEqual(successes[0]);
+      for (const id of successes[0]!) {
+        expect(ways.get(id), id).toContain('quest');
+        taught.add(id);
+      }
     }
+    expect(teachers).toBe(34);
+    expect(taught.size).toBe(143);
+  });
+  it('points at skills that teach the pattern', () => {
     for (const ids of Object.values(SKILL_PATTERNS)) for (const id of ids) {
       const waysHere = ways.get('recipe:' + id)!;
       expect(waysHere, id).toContain('skill');

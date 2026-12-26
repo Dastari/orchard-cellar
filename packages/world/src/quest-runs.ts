@@ -1,6 +1,6 @@
 import { rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
-import { QUEST_PATTERNS, calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
   abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, questLineCounter, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
@@ -250,10 +250,6 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
   if (happened.some((change) => change.kind === 'ended' && change.outcome === 'success')) {
     rememberLocal(ctx, s.registry(ctx), identity, { kind: 'quest', id: `quest:${graph.id}` });
     s.record(ctx, identity, 'quests_completed', 1n, tick, graph.id);
-    for (const recipe of QUEST_PATTERNS[graph.id] ?? []) {
-      const row = s.registry(ctx).recipes.get('recipe:' + recipe);
-      if (row && !row.retired) s.learnRecipe(ctx, identity, row.id, tick);
-    }
   }
 }
 

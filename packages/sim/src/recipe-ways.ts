@@ -1,4 +1,3 @@
-import { QUEST_PATTERNS } from './recipe-thanks.js';
 import { TOWN_PATTERNS } from './recipe-theft.js';
 import { CARRIERS, DELVE_NAMES, drawingPlaces, SKILL_PATTERNS, TROPHIES, trophyEncounters } from './recipe-sources.js';
 import { TRADES, type TradeId } from './content/definitions.js';
@@ -126,9 +125,6 @@ const trophyFor = (registry: Registry, id: string) => Object.entries(TROPHIES).f
   return foe && !foe.retired && trophyEncounters(registry, enemy).length > 0 ? [foe.displayName] : [];
 });
 
-function questTeachers(registry: Registry, id: string) {
-  return live(registry.quests).filter(quest => QUEST_PATTERNS[quest.id.slice(6)]?.includes(id) && quest.endings.some(end => end.outcome === 'success'));
-}
 function townPapers(registry: Registry, id: string) {
   return live(registry.townLaws).flatMap(law => law.goods).filter(good => TOWN_PATTERNS[good.id]?.recipes.includes(id) && registry.spaces.has(good.space) && !registry.spaces.get(good.space)?.retired);
 }
@@ -143,7 +139,7 @@ export function recipeWays(registry: Registry): ReadonlyMap<string, readonly Rec
     const id = recipe.id.slice('recipe:'.length), station = runtimeRecipeDefinition(registry, id)?.station;
     const ways: readonly (readonly [RecipeWay, boolean])[] = [
       ['start', start.has(recipe.id)], ['bench', !recipeAtGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
-      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id) || questTeachers(registry, id).length > 0], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
+      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
       ['place', drawingPlaces(registry).some(spot => spot.recipe === id)], ['trophy', trophyFor(registry, id).length > 0],
       ['theft', townPapers(registry, id).length > 0], ['skill', skillsFor(registry, id).length > 0],
       ['seals', exchanges.some((npc) => hearthLegendaryRecipeOffer(registry, npc.id, id) !== null)], ['delve', recipe.id === delve],

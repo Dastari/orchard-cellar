@@ -1,5 +1,5 @@
 import {
-  QUEST_PATTERNS, CARRIERS, FORMER_BENCH_RECIPES, SKILL_PATTERNS, TROPHIES, trophyEncounters, drawingItemId, drawingLabel,
+  CARRIERS, FORMER_BENCH_RECIPES, SKILL_PATTERNS, TROPHIES, trophyEncounters, drawingItemId, drawingLabel,
   madeItemKinds, rollLoot, tradesBegun, type ContentRegistry, type SkillCheckSeedPart,
 } from '@orchard/sim';
 import { chance } from './chance.js';
@@ -28,7 +28,7 @@ export function firstFind(db: Pick<Personal, 'player_quest_flag'>, identity: Ide
   return true;
 }
 
-export function catchUpPatterns(db: Pick<Context['db'], 'player_known_recipe' | 'player_quest_flag' | 'player_industry' | 'player_skill_node' | 'player_quest'>,
+export function catchUpPatterns(db: Pick<Context['db'], 'player_known_recipe' | 'player_quest_flag' | 'player_industry' | 'player_skill_node' | 'player_quest' | 'player_quest_run'>,
   registry: ContentRegistry, identity: Identity, tick: bigint): number {
   let count = 0;
   // Check once on first sign-in under the new rules, even for a beginner. Later work cannot trigger this again.
@@ -39,8 +39,17 @@ export function catchUpPatterns(db: Pick<Context['db'], 'player_known_recipe' | 
       return recipe?.trade !== undefined && trades.includes(recipe.trade);
     }), tick, 'bench');
   }
-  for (const { questId, state } of db.player_quest.by_identity.filter(identity)) {
-    if (state === 'turned_in') count += teachPatterns(db, registry, identity, QUEST_PATTERNS[questId] ?? [], tick, 'quest');
+  for (const { id, questId, state } of db.player_quest.by_identity.filter(identity)) {
+    if (state !== 'turned_in') continue;
+    const quest = registry.quests.get('quest:' + questId);
+    if (!quest || quest.retired) continue;
+    // Older hand-ins have no recorded ending. Only restore recipes common to every success in that case.
+    const ending = db.player_quest_run.id.find(id)?.ending;
+    const successes = quest.endings.filter(end => end.outcome === 'success' && (ending === undefined || end.id === ending));
+    const patterns = (successes[0]?.effects ?? []).flatMap(effect => effect.kind === 'learnRecipe'
+      && successes.every(end => end.effects?.some(other => other.kind === 'learnRecipe' && other.recipe === effect.recipe))
+      ? [effect.recipe.slice('recipe:'.length)] : []);
+    count += teachPatterns(db, registry, identity, patterns, tick, 'quest');
   }
   for (const { nodeId, rank } of db.player_skill_node.by_identity.filter(identity)) {
     if (rank > 0) count += teachPatterns(db, registry, identity, SKILL_PATTERNS[nodeId] ?? [], tick, 'skill');

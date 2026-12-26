@@ -15,15 +15,18 @@ function world() {
     by_identity: { filter: () => [...rows.values()].filter(row => row.recipeId !== undefined) },
   };
   const made: string[] = [];
+  const handIns: { id: string; questId: string; state: string }[] = [];
+  const endings = new Map<string, string>();
   let trial = false;
   const ctx = { db: {
     player_known_recipe: table, player_quest_flag: table, chance_key: { id: { find: () => ({ a: 5, b: 6, c: 7, d: 8 }) } },
     scene_trial: { identity: { find: () => trial ? {} : null } },
     player_industry: { identity: { find: () => ({ machineKinds: made }) } },
     player_skill_node: { by_identity: { filter: () => [{ nodeId: 'greenhouse_charter', rank: 1 }] } },
-    player_quest: { by_identity: { filter: () => [{ questId: 'fisherman_first_catch', state: 'turned_in' }, { questId: 'a_pair_of_boots', state: 'complete' }] } },
+    player_quest: { by_identity: { filter: () => handIns } },
+    player_quest_run: { id: { find: (id: string) => endings.has(id) ? { ending: endings.get(id) } : null } },
   } } as unknown as WorldReducerContext;
-  return { ctx, rows, made, setTrial: (active: boolean) => { trial = active; } };
+  return { ctx, rows, made, handIns, endings, setTrial: (active: boolean) => { trial = active; } };
 }
 
 describe('a personal find', () => {
@@ -35,18 +38,41 @@ describe('a personal find', () => {
     expect(firstFind(ctx.db, maker, id)).toBe(false);
     expect(firstFind(ctx.db, other, id)).toBe(true);
   });
-  it('keeps the old bench for a maker, never opens it on a second sign-in and respects quest hand-in', () => {
+  it('keeps the old bench for a maker, never opens it on a second sign-in and credits skills', () => {
     const { ctx, rows, made } = world();
     const join = () => catchUpPatterns(ctx.db, registry, maker, 100n);
     made.push('made:arming_sword');
     expect(join()).toBeGreaterThan(4);
     expect(rows.has('maker:cinder_hammer')).toBe(true);
     expect(rows.has('maker:greenhouse')).toBe(true);
-    expect(rows.has('maker:campfire')).toBe(true);
-    expect(rows.has('maker:curled_boots')).toBe(false);
     made.push('made:gold_goblet');
     expect(join()).toBe(0);
     expect(rows.has('maker:gold_goblet')).toBe(false);
+  });
+  it('credits old hand-ins once, respecting the chosen ending when it is known', () => {
+    const { ctx, rows, handIns, endings } = world();
+    const quest = [...registry.quests.values()][0]!;
+    const common = { kind: 'learnRecipe', recipe: 'recipe:campfire' } as const;
+    const choices = { ...quest, endings: [
+      { id: 'a', outcome: 'success', effects: [common, { kind: 'learnRecipe', recipe: 'recipe:curled_boots' }] },
+      { id: 'b', outcome: 'success', effects: [common, { kind: 'learnRecipe', recipe: 'recipe:hide_trousers' }] },
+      { id: 'lost', outcome: 'failure' },
+    ] } as const;
+    const pack = { ...registry, quests: new Map([[quest.id, choices]]) };
+    const join = () => catchUpPatterns(ctx.db, pack, maker, 100n);
+    const row = { id: 'run', questId: quest.id.slice(6), state: 'complete' };
+    handIns.push(row);
+    join();
+    expect(rows.has('maker:campfire')).toBe(false);
+    row.state = 'turned_in';
+    expect(join()).toBe(1);
+    expect(rows.get('maker:campfire')).toMatchObject({ sourceKind: 'quest' });
+    expect(join()).toBe(0);
+    endings.set(row.id, 'a');
+    expect(join()).toBe(1);
+    expect(rows.has('maker:curled_boots')).toBe(true);
+    expect(rows.has('maker:hide_trousers')).toBe(false);
+    expect(join()).toBe(0);
   });
   it('teaches a trophy only for a real victory in an open land, once', () => {
     const { ctx, setTrial } = world();
