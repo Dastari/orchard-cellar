@@ -23,9 +23,9 @@ interface Box { readonly x: number; readonly y: number; readonly w: number; read
 export interface DelveRoom {
   /** The place name (with the effects under it) in the left corner and the map in the right one. */
   readonly ribbonRight: number; readonly ribbonBottom: number; readonly mapLeft: number; readonly mapBottom: number;
-  /** The player's bars over the hotbar: the boons stand beside them, up to `chipsRight`. */
-  readonly bars: Box; readonly chipsRight: number;
-  /** Everything else: hotbar, purse, round buttons, thumb controls. */
+  /** The player's bars over the hotbar. */
+  readonly bars: Box;
+  /** Everything else: the frame of the target, hotbar, purse, round buttons, thumb controls. */
   readonly taken: readonly Box[];
 }
 export interface RunDeeds { readonly enter: (slot: number) => void; readonly face: (c: DelveUi, x: number, y: number, s: number) => void }
@@ -37,15 +37,23 @@ export function runForm(c: Pick<DelveUi, 'width' | 'height'>, room: DelveRoom): 
   const gap = room.mapLeft - room.ribbonRight;
   return gap >= WIDE + 16 && c.height >= 500 ? 'wide' : gap >= 390 && c.height < 500 ? 'long' : 'stacked';
 }
+/** Where the plate of the run begins, and how far the bar of a guardian reaches out on either side of it. */
+const plateLeft = (clear: DelveRoom): number => Math.round((clear.ribbonRight + clear.mapLeft - WIDE) / 2), BOSS_BEYOND = 40;
+/** In a wide window the boons fill the empty corner at the top left, six to a row: over the chat, beside the plate and
+ * the bar of a guardian. Beside the player's bars stands the frame of the target, which they must never cover. */
+export function boonCorner(clear: DelveRoom, count: number): readonly Box[] {
+  const per = Math.max(1, Math.min(6, Math.floor((plateLeft(clear) - BOSS_BEYOND - 8) / 46))), top = clear.ribbonBottom + 8;
+  return Array.from({ length: count }, (_, n) => ({ x: 8 + n % per * 46, y: top + Math.floor(n / per) * 46, w: 40, h: 40 }));
+}
 export function runHud(c: DelveUi, model: DelveRunModel, clear: DelveRoom, deeds: RunDeeds): void {
   const form = runForm(c, clear), { boss } = model, taken: Box[] = [...clear.taken, clear.bars], face = (x: number, y: number, s: number): void => deeds.face(c, x, y, s);
   let top: number;
   if (form === 'wide') {
-    const x = Math.round((clear.ribbonRight + clear.mapLeft - WIDE) / 2); slab(c, x, 8, WIDE, 58); track(c, x + 14, 12, 268, onRope(model.room), { here: true });
+    const x = plateLeft(clear); slab(c, x, 8, WIDE, 58); track(c, x + 14, 12, 268, onRope(model.room), { here: true });
     c.say(x + 16, 44, model.words ?? `Room ${model.room}${model.place === undefined ? '' : `, ${model.place}`}`); if (model.wave && model.words === null) torches(c, x + 178, 40, ...model.wave, true);
     c.fill(x + 298, 16, 1, 42, '#8a5a30'); ember(c, x + 312, 24, 26); c.say(x + 346, 24, String(model.embers), { face: 'title', colour: BRASS }); c.say(x + 346, 44, embersWord(model.embers), { colour: '#e8b88a' });
     taken.push({ x, y: 8, w: WIDE, h: 58 }); top = 74;
-    if (boss) { bossBar(c, Math.round(x + (WIDE - 520) / 2), 82, 520, boss, false, face); taken.push({ x: x - 40, y: 82, w: 520, h: 66 }); }
+    if (boss) { bossBar(c, x - BOSS_BEYOND, 82, WIDE + 2 * BOSS_BEYOND, boss, false, face); taken.push({ x: x - BOSS_BEYOND, y: 82, w: WIDE + 2 * BOSS_BEYOND, h: 66 }); }
   } else if (form === 'long') {
     top = 48;
     if (boss) { const w = Math.min(366, clear.mapLeft - clear.ribbonRight - 16), x = Math.round((clear.ribbonRight + clear.mapLeft - w) / 2); bossBar(c, x, 6, w, boss, true, face); taken.push({ x, y: 6, w, h: 46 }); top = 60; } else {
@@ -59,9 +67,7 @@ export function runHud(c: DelveUi, model: DelveRunModel, clear: DelveRoom, deeds
   }
   // the boons you carry
   if (form === 'wide') {
-    const x = clear.bars.x + clear.bars.w + 20, y = clear.bars.y + 6, per = Math.max(3, Math.floor((clear.chipsRight - x + 6) / 46));
-    model.boons.forEach((boon, n) => emblem(c, x + n % per * 46, y - Math.floor(n / per) * 46, boon.picture, 40, { count: boon.count }));
-    const rows = Math.ceil(model.boons.length / per); if (rows > 0) taken.push({ x, y: y - (rows - 1) * 46, w: Math.min(per, model.boons.length) * 46, h: rows * 46 });
+    const places = boonCorner(clear, model.boons.length); model.boons.forEach((boon, n) => emblem(c, places[n]!.x, places[n]!.y, boon.picture, 40, { count: boon.count })); if (places.length > 0) taken.push({ x: 8, y: places[0]!.y, w: Math.max(...places.map(place => place.x)) + 32, h: places.at(-1)!.y - places[0]!.y + 40 });
   } else if (form === 'long') {
     const y0 = Math.max(44, clear.ribbonBottom + 4); model.boons.forEach((boon, n) => emblem(c, 6 + Math.floor(n / 5) * 36, y0 + n % 5 * 36, boon.picture, 32, { count: boon.count })); if (model.boons.length > 0) taken.push({ x: 6, y: y0, w: model.boons.length > 5 ? 68 : 32, h: Math.min(5, model.boons.length) * 36 });
   } else {
