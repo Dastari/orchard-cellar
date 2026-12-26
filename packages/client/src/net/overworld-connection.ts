@@ -1853,12 +1853,16 @@ export class OverworldConnection {
   ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
   ownNightShop() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownNightShop.iter() ?? []) return row; return undefined; }
   callForShopkeeper(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.callForShopkeeper({ npcId })); }
+  nearDarts() { return this.gameplayReady ? this.connection?.db.nearDarts.iter() ?? [] : []; }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
   /** The chest one strikes at, and its cracks. */
   ownLockCrack() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownLockCrack.iter() ?? []) return row; return undefined; }
   strikeLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.strikeLock({ lock })); }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
+  useQuietTool(npcId: bigint, item: string): Promise<void> { return this.reducer((c) => c.reducers.useQuietTool({ npcId, item })); }
+  dragSleeper(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.dragSleeper({ npcId })); }
+  letGoOfSleeper(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfSleeper({})); }
   easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
   askForTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.askForTownGood({ good })); }
   takeTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.takeTownGood({ good })); }
@@ -2242,6 +2246,7 @@ export class OverworldConnection {
       tables.ownScene,
       tables.ownRoomsSeen,
       tables.ownTownLaw,
+      tables.nearDarts,
       tables.ownTownLock,
       tables.ownLockCrack,
       tables.ownPrivateAreas,

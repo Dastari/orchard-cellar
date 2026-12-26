@@ -1315,6 +1315,23 @@ export const MovementTimer = __t.object("MovementTimer", {
 });
 export type MovementTimer = __Infer<typeof MovementTimer>;
 
+export const NearDart = __t.object("NearDart", {
+  id: __t.u64(),
+  spaceId: __t.u16(),
+  deck: __t.bool(),
+  item: __t.string(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  x: __t.i32(),
+  y: __t.i32(),
+  thrownTick: __t.u64(),
+  landsTick: __t.u64(),
+});
+export type NearDart = __Infer<typeof NearDart>;
+
+export const NearDarts = __t.object("NearDarts", {});
+export type NearDarts = __Infer<typeof NearDarts>;
+
 export const NearLure = __t.object("NearLure", {
   id: __t.u64(),
   own: __t.bool(),
@@ -2791,6 +2808,44 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const QuietDart = __t.object("QuietDart", {
+  id: __t.u64(),
+  spaceId: __t.u16(),
+  deck: __t.bool(),
+  item: __t.string(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  x: __t.i32(),
+  y: __t.i32(),
+  thrownTick: __t.u64(),
+  landsTick: __t.u64(),
+});
+export type QuietDart = __Infer<typeof QuietDart>;
+
+export const QuietRest = __t.object("QuietRest", {
+  identity: __t.identity(),
+  untilTick: __t.u64(),
+});
+export type QuietRest = __Infer<typeof QuietRest>;
+
+export const QuietSource = __t.object("QuietSource", {
+  id: __t.string(),
+  owner: __t.identity(),
+  until: __t.u64(),
+});
+export type QuietSource = __Infer<typeof QuietSource>;
+
+export const QuietWork = __t.object("QuietWork", {
+  identity: __t.identity(),
+  way: __t.string(),
+  item: __t.string(),
+  npcId: __t.u64(),
+  dueTick: __t.u64(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type QuietWork = __Infer<typeof QuietWork>;
+
 export const RailNetwork = __t.object("RailNetwork", {
   spaceId: __t.u16(),
   revision: __t.u32(),
@@ -3333,6 +3388,8 @@ export const TownLock = __t.object("TownLock", {
   tries: __t.u8(),
   seed: __t.u32(),
   sinceTick: __t.u64(),
+  oiled: __t.string(),
+  oiledTick: __t.u64(),
 });
 export type TownLock = __Infer<typeof TownLock>;
 
@@ -3343,6 +3400,8 @@ export const TownLockView = __t.object("TownLockView", {
   tries: __t.u8(),
   seed: __t.u32(),
   sinceTick: __t.u64(),
+  oiled: __t.string(),
+  oiledTick: __t.u64(),
 });
 export type TownLockView = __Infer<typeof TownLockView>;
 

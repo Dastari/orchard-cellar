@@ -44,10 +44,10 @@ export const flightDirection = (amount: number): Direction => ROUND[amount % 8]!
 
 export interface StatusRow { readonly kind: string; readonly amount: number }
 export interface StatusStep { readonly direction: Direction | null; readonly permille: number }
-/** One step of somebody on foot: roots hold it, fear turns it round, and of all that slows only the worst counts. */
+/** One step of somebody on foot: roots hold it, fear turns it round, and of all that slows only the worst counts. Dragging a sleeper slows as well. */
 export function stepWithStatus(statuses: readonly StatusRow[], direction: Direction | null, permille: number): StatusStep {
   if (direction === null || statuses.length === 0) return { direction, permille };
   if (statuses.some(({ kind }) => kind === 'rooted')) return { direction: null, permille };
-  const fear = statuses.find(({ kind }) => kind === 'afraid'), slow = Math.max(0, ...statuses.filter(({ kind }) => kind === 'slowed' || kind === 'chilled').map(({ amount }) => amount));
+  const fear = statuses.find(({ kind }) => kind === 'afraid'), slow = Math.max(0, ...statuses.filter(({ kind }) => kind === 'slowed' || kind === 'chilled' || kind === 'dragging').map(({ amount }) => amount));
   return { direction: fear === undefined ? direction : flightDirection(fear.amount), permille: Math.round(permille * (100 - Math.min(90, slow)) / 100) };
 }

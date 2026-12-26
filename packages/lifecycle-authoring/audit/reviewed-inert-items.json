@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1608,
+    "bootstrapItemCount": 1633,
     "lifecycleRevision": 50,
     "lifecycleBundleSha256": "44d971d12c804b622db1e2a76ef63ddbcb688aba59840fbd3944c370c3309be8",
     "authoredCallbackCount": 355,
-    "inertItemCount": 450,
-    "dataGraphItemCount": 249,
+    "inertItemCount": 471,
+    "dataGraphItemCount": 253,
     "transactionItemCount": 554
   },
   "reattestation": {
@@ -389,11 +389,40 @@
       "classification": "lock-tools-and-keys",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Carried in the backpack, a hook pick and a tension iron let their owner work at a lock. Found keys only lie under a coat. None of them has a direct item action.",
+      "reason": "Carried in the backpack, a lock pick and a tension iron let their owner work at a lock, a key opens its own chest, and oil hushes a lock. Found keys only lie under a coat. None of them has a direct item action.",
       "itemIds": [
+        "item:fork_pick",
         "item:found_keys",
         "item:hook_pick",
-        "item:tension_iron"
+        "item:key_camp",
+        "item:key_giants",
+        "item:key_hill",
+        "item:key_lagoon",
+        "item:key_moor",
+        "item:key_ring",
+        "item:key_ruin",
+        "item:key_wreck",
+        "item:lock_rake",
+        "item:oil_flask",
+        "item:pick_roll",
+        "item:tension_iron",
+        "item:whisper_pick"
+      ]
+    },
+    {
+      "classification": "quiet-tools-and-darts",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A blowpipe, a cosh and a cloth work on somebody who is close enough, through the reducer for quiet tools. Darts go into the pipe, and vials onto darts and cloth. None of them has a direct item action.",
+      "itemIds": [
+        "item:blowpipe",
+        "item:cosh",
+        "item:dart_plain",
+        "item:dart_poison",
+        "item:dart_sleep",
+        "item:sleeping_cloth",
+        "item:vial_poison",
+        "item:vial_sleep"
       ]
     },
     {
