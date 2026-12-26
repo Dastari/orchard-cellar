@@ -28,21 +28,23 @@ describe('working before the first deed', () => {
   it('can reach every opening pattern without buying a station, owning a farm or borrowing another player’s goods', () => {
     const stations = new Set([...pitches, ...stands].flatMap(({ kind }) => registry.objects.get(`object:${kind}`)!.components.identity?.tags ?? []));
     const graph = supplyGraph(registry);
-    const free = new Set(['starter', 'quest-reward', 'quest-grant', 'quest-resource', 'loot', 'encounter', 'fruit', 'seed-roll']);
+    const early = [...registry.recipes.values()].filter(recipe => !recipe.retired && recipe.unlockHint?.book === 'item:marlow_book');
+    const firstBook = new Set<string>(early.map(recipe => recipe.id));
+    const free = new Set(['starter', 'loot', 'encounter', 'fruit', 'seed-roll']);
     const goods = new Set(graph.items.filter(item => item.sources.some(source => free.has(source.kind))).map(item => item.id));
     const done = new Set<string>();
-    // A successful batch supplies later recipes. No workshop, planted farm or purchased equipment counts.
+    // No shop, quest reward or later recipe book. Only wild goods, starter items, the three beds and available tools.
     for (let last = -1; last !== goods.size;) {
       last = goods.size;
       for (const method of graph.methods) {
+        if (method.id.startsWith('recipe:') && !firstBook.has(method.id)) continue;
         if ((method.station && !stations.has(method.station)) || !method.inputs.every(input => goods.has(input.item))
           || (method.fuelOptions && !method.fuelOptions.some(fuel => goods.has(fuel)))) continue;
         done.add(method.id);
         for (const output of method.outputs) goods.add(output.item);
       }
     }
-    const early = [...registry.recipes.values()].filter(recipe => !recipe.retired && recipe.unlockHint?.book === 'item:marlow_book');
-    expect(early.length).toBeGreaterThan(30);
+    expect(early.length).toBeGreaterThanOrEqual(52);
     expect(early.filter(recipe => !done.has(recipe.id)).map(recipe => recipe.id)).toEqual([]);
     // Beyond the first book, no active recipe loses access to its station.
     for (const recipe of registry.recipes.values()) if (!recipe.retired && recipe.stationRequirement) {

@@ -18,7 +18,8 @@ const spaces = { spaces: new Map([[land.id, land]]) };
 describe('the rules of a land', () => {
   const here = { ...registry, spaces: new Map([...registry.spaces, [land.id, land]]) } as typeof registry;
   it('is open ground like the island, where one may camp, dig ore and fell trees, and no room', () => {
-    for (const action of ['place', 'mine', 'fell', 'pick', 'fish', 'hang_rope'] as const) expect(checkSpaceLandAction(here, { spaceId: 7, role: 'visitor', action }), action).toEqual(checkSpaceLandAction(here, { spaceId: 0, role: 'visitor', action }));
+    for (const action of ['mine', 'fell', 'pick', 'fish', 'hang_rope'] as const) expect(checkSpaceLandAction(here, { spaceId: 7, role: 'visitor', action }), action).toEqual(checkSpaceLandAction(here, { spaceId: 0, role: 'visitor', action }));
+    expect(checkSpaceLandAction(here, { spaceId: 0, role: 'visitor', action: 'place' })).toMatchObject({ allowed: false, code: 'island_placement_camp_only' });
     expect(checkSpaceLandAction(here, { spaceId: 7, role: 'visitor', action: 'place' }).allowed).toBe(true);
     expect(checkSpaceLandAction(registry, { spaceId: 7, role: 'visitor', action: 'place' }).allowed).toBe(false);
   });

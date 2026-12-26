@@ -3,36 +3,56 @@ vi.mock('spacetimedb/server', () => {
   const column: object = new Proxy({}, { get: () => () => column });
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
-import { bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, TILE_SIZE_FIXED } from '@orchard/sim';
+import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
+import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, TILE_SIZE_FIXED } from '@orchard/sim';
 import { memoryTable } from './memory-table.fixture.js';
-import { campSoilAllowed, changeCamp, expireLoans, mayWorkHere, questGround, requireLoanAccess, reserveBatch, type CampServices } from './island-camp.js';
+import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, type CampServices } from './island-camp.js';
 
 const person = (name: string) => ({ toHexString: () => name, isEqual: (other: unknown) => other === name || String(other) === name, toString: () => name });
 const owner = person('owner'), friend = person('friend'), visitor = person('visitor');
 const registry = bootstrapContentRegistry();
 function world() {
+  const chunk = { by_chunk: (row: Record<string, unknown>) => [row['spaceId'], row['chunkX'], row['chunkY']] };
   const db = {
-    player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id'),
+    space_portal: memoryTable('kind'), world_chest: memoryTable('id', chunk), world_soil: memoryTable('id', chunk), world_hive: memoryTable('id', chunk),
+    player_rest: memoryTable('identity'), island_camp: memoryTable('id', {}, ['identity']), world_placeable: memoryTable('id', chunk),
     player_party_member: memoryTable('identity'), borrowed_station: memoryTable('placeableId'),
     active_placeable: memoryTable('identity', { by_placeable: row => row['placeableId'] }),
   };
-  const as = (sender = owner, now = 1n) => ({ db, sender, timestamp: { microsSinceUnixEpoch: now } }) as never;
+  const as = (sender = owner, now = 1n) => ({ db, sender, databaseIdentity: owner, timestamp: { microsSinceUnixEpoch: now } }) as never;
   db.island_camp.insert({ id: 1n, identity: owner, tileX: 30, tileY: 40 });
   const kit = CAMP_PIECES.map(([kind], i) => db.world_placeable.insert({ id: campPieceId(1n, i), kind, placedBy: owner }));
   const piece = (name: string) => kit.find(row => row['kind'] === name)! as never;
   const returns: string[] = [];
-  const services = {
+  const biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
+  const services: CampServices = {
+    ground: () => ({ manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never),
+    regions: () => [], words: () => () => undefined,
+    reserved: (_ctx, x, y) => survivalLandmarkRoleReservedAt(activeSurvivalLandmarks(registry, 0), 'wildlife_feed', x, y),
     registry: () => registry, soilId: (space, x, y) => [space, x, y].join('/'),
     returnBed: (_ctx, who, id) => returns.push(who + '/' + id),
     returnGoods(_ctx, who, place, remove) {
       returns.push(who + '/' + place.kind);
       if (remove) db.world_placeable.id.delete(place.id);
     },
-  } satisfies Partial<CampServices> as CampServices;
+  };
   return { db, as, piece, services, returns };
 }
 
 describe('island loans', () => {
+  it('fits the full catalogue outside the real doors and reserved farmyard, and never replaces existing tools', () => {
+    const { db, as, services } = world();
+    for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
+      db.space_portal.insert({ kind: portal.portalKind, fromSpace: 0, fromTileX: portal.fromTileX, fromTileY: portal.fromTileY });
+    }
+    lendTools(as(), services);
+    const before = db.world_placeable.all();
+    for (const [slot, , kind] of PUBLIC_TOOLS) expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind });
+    lendTools(as(), services);
+    expect(db.world_placeable.all()).toEqual(before);
+  });
+
   it('checks party membership again on use, and keeps strangers out of the chest and the beds', () => {
     const { db, as, piece } = world();
     const chest = piece('chest');

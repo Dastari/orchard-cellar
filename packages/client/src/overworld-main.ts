@@ -811,7 +811,7 @@ let campHintSeen = false;
 async function submitChatInput(body: string): Promise<void> {
   const line = body.trim().toLowerCase();
   if (line === '/camp help') {
-    setToast('Borrow tools outside the village workshops, a press at Bob’s farm and a cask at Marlow’s tent.', 'info', 480);
+    setToast(fillNames('Borrow tools outside the village workshops, a press at {first:npc:farmer_bob}’s farm gate and a cask at {first:npc:marlow}’s tent.', latestSnapshot.content.registry.definitions), 'info', 480);
     return;
   }
   if (line === '/camp' || line === '/pack') {
