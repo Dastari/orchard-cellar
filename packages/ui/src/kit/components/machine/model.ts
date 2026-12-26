@@ -38,13 +38,11 @@ export interface UiMachineWorldPicture {
   /** Three in a row, for what is laid in lines: a belt or a shaft. */ readonly run?: 'level' | 'upright';
 }
 export interface UiMachineHero {
-  /** 'hands' is work without a station: a cloth on the grass. */ readonly art: UiMachineHeroArt | 'world' | 'hands'; readonly world?: UiMachineWorldPicture; readonly state: string;
+  readonly art: UiMachineHeroArt | 'world'; readonly world?: UiMachineWorldPicture; readonly state: string;
   readonly room?: 'shop' | 'fire' | 'vault' | 'moon' | 'field'; readonly lit?: boolean;
   /** One picture of the state in place of its own pace: a blow falls when the smith strikes. */ readonly frame?: number;
   /** What hangs over the fire. */ readonly food?: string;
   /** What lies on it, in the middle. */ readonly load?: string;
-  /** What a bench is making: its dark shape fills from below, 0 to 1. */
-  readonly over?: { readonly itemKind: string; readonly part: number };
 }
 export type UiMachineHeroArt = 'furnace' | 'crucible' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine' | 'forging';
 export type UiMachineCardPart =

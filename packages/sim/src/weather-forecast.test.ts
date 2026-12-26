@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, clockMinutesAtDayProgress } from './time.js';
 import { forecastForTomorrow } from './weather-forecast.js';
-import { WEATHER_MODES, WIND_DIRECTION_MODES, weatherModeAtTick, weatherVisualState, windVectorForMode, type WeatherMode } from './weather.js';
+import { shortSeasonRainDays, WEATHER_MODES, WIND_DIRECTION_MODES, weatherModeAtTick, weatherVisualState, windVectorForMode, type WeatherMode } from './weather.js';
 
 const DAY = BigInt(AUTHORITY_TICKS_PER_DAY);
 
@@ -46,4 +46,16 @@ it('gives the hours of rain and follows a change at once', () => {
   const day = Array.from({ length: 28 }, (_, index) => BigInt(index)).find(index => forecastForTomorrow('auto_varied', index * DAY, 'auto').sky === 'rain')!;
   expect(forecastForTomorrow('auto_varied', day * DAY, 'auto').rain).toEqual([9, 17]);
   expect(forecastForTomorrow('clear', day * DAY, 'auto').sky).toBe('dry');
+});
+
+it('tells on a day of 200 minutes of showers tomorrow and of the wind from now on', () => {
+  const day = BigInt(AUTHORITY_TICKS_PER_DAY), eve = BigInt(shortSeasonRainDays(0, 0)[0]!) * day - day / 2n, now = eve < 0n ? eve + day * 12n : eve;
+  const forecast = forecastForTomorrow('auto_short', now, 'auto', 200);
+  if (eve >= 0n) expect(forecast).toMatchObject({ sky: 'rain', rain: [9, 17], showers: true });
+  expect(forecast.windsFromNow).toBe(true);
+  // A quarter of an hour later the second wind blows.
+  const later = forecastForTomorrow('auto_short', now + day * 46n / 600n, 'auto', 200);
+  expect(later.winds.slice(0, 2)).toEqual(forecast.winds.slice(1));
+  expect(forecastForTomorrow('auto_short', now, 'n', 200).winds).toEqual([0, 0, 0]);
+  expect(forecastForTomorrow('auto_short', now, 'auto')).not.toHaveProperty('windsFromNow');
 });

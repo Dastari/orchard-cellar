@@ -10,10 +10,10 @@ import { readPng, writePng } from './png.mjs';
 const ART = process.env.VILLAGE_ART ?? '/home/toby/projects/orchard-art-revamp/art/hd/out';
 const root = new URL('../../packages/assets/', import.meta.url).pathname, only = process.argv.slice(2);
 for (const dir of ['props/village', 'tiles/village', 'detail/village']) mkdirSync(root + dir, { recursive: true });
-/** Machines and other drawn pieces used as scenery: [source, new id, { group: [layers of source groups] }, footprint, fps]. No state other than "at work" is taken over. */
+/** Machines and other drawn pieces used as scenery: [source, new id, { group: [layers of source groups] }, footprint, fps]. No state other than "at work" is taken over, but for the sawmill, which rests while nobody works there. */
 const M = 'supply/new/';
 const TAKE = [
-  [M + 'waterwheel', 'waterwheel', { run: ['run_east'] }, [2, 1]], [M + 'sawmill', 'sawmill', { run: ['run'] }, [3, 2]], [M + 'cargo_crane', 'cargo_crane', { run: ['run_east'] }, [2, 2]],
+  [M + 'waterwheel', 'waterwheel', { run: ['run_east'] }, [2, 1]], [M + 'sawmill', 'sawmill', { run: ['run'], idle: ['idle'] }, [3, 2]], [M + 'cargo_crane', 'cargo_crane', { run: ['run_east'] }, [2, 2]],
   [M + 'net_winch', 'net_winch', { run: ['run_east'] }, [2, 2]], [M + 'trip_hammer', 'trip_hammer', { run: ['run'] }, [3, 2]], [M + 'steam_engine', 'steam_engine', { run: ['run_east'] }, [1, 1]],
   [M + 'boiler', 'boiler', { run: ['run_east'] }, [1, 1]], [M + 'power_press', 'fruit_press', { run: ['run'] }, [2, 2]], [M + 'millstone', 'millstone', { run: ['run'] }, [2, 2]],
   [M + 'fermenting_vat', 'vats', { run: ['run'] }, [2, 2]], [M + 'alarm_bell', 'bell', { idle: ['idle'] }, [2, 1]],

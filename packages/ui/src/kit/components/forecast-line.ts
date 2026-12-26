@@ -8,7 +8,9 @@ export interface UiForecast {
   readonly sky: 'dry' | 'clouds' | 'rain';
   readonly rain: readonly [from: number, until: number] | null;
   readonly wind: number;
-  /** The three wind turns of tomorrow (06:00, 14:00, 22:00). */
+  readonly showers?: boolean;
+  /** `winds` are the one of now and the next two; else those of tomorrow (06:00, 14:00, 22:00). */
+  readonly windsFromNow?: boolean;
   readonly winds?: readonly [morning: number, afternoon: number, night: number];
 }
 const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], WIND_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -27,7 +29,8 @@ export const forecastLabel = (forecast: UiForecast): string => {
   const windText = turns.length === 1
     ? `wind to the ${WIND_WORDS[turns[0]!]}`
     : `wind to the ${WIND_WORDS[turns[0]!]}, then ${WIND_WORDS[turns[1]!]}, then ${WIND_WORDS[turns[2]!]}`;
-  return `Tomorrow: ${SKY[sky].toLowerCase()}${rain ? ` from ${rain[0]} to ${rain[1]}` : sky === 'rain' ? ' all day' : ''}, ${windText}`;
+  const tomorrow = `Tomorrow: ${forecast.showers ? 'showers' : SKY[sky].toLowerCase()}${rain ? ` from ${rain[0]} to ${rain[1]}` : sky === 'rain' ? ' all day' : ''}`;
+  return forecast.windsFromNow ? `${windText[0]!.toUpperCase()}${windText.slice(1)}. ${tomorrow}` : `${tomorrow}, ${windText}`;
 };
 
 /** Seven by seven pixels each, by the sky and by the way the wind blows: s sun, c cloud, d drop. */
@@ -58,15 +61,14 @@ export function forecastParts(forecast: UiForecast, room: number, wide: (words: 
   const line = (lead: boolean, hours: boolean, allWinds: boolean) => {
     const parts: ForecastPart[] = [], cream = UI_HUD_INK.cream; let x = 0;
     const put = (part: Omit<ForecastPart, 'at'>, width: number, gap: number) => { parts.push({ ...part, at: x }); x += width + gap; };
+    const wind = (after: number) => { const shown = allWinds ? turns : [turns[0]!];
+      shown.forEach((w, index) => { const way = WINDS[w]!; put({ sign: ARROWS[w]! }, 7, 2); put({ words: way, ink: cream }, wide(way), index < shown.length - 1 ? 4 : after); }); };
+    // What blows now stands before the word that speaks of tomorrow.
+    if (forecast.windsFromNow) wind(6);
     if (lead) put({ words: 'Tomorrow', ink: UI_HUD_INK.gold }, wide('Tomorrow'), 5);
     const word = hours && rain ? `${SKY[sky]} ${rain[0]}-${rain[1]}` : SKY[sky];
-    put({ sign: SIGNS[sky] }, 7, 3); put({ words: word, ink: cream }, wide(word), 6);
-    const shown = allWinds ? turns : [turns[0]!];
-    shown.forEach((w, index) => {
-      const way = WINDS[w]!;
-      put({ sign: ARROWS[w]! }, 7, 2);
-      put({ words: way, ink: cream }, wide(way), index < shown.length - 1 ? 4 : 0);
-    });
+    put({ sign: SIGNS[sky] }, 7, 3); put({ words: word, ink: cream }, wide(word), forecast.windsFromNow ? 0 : 6);
+    if (!forecast.windsFromNow) wind(0);
     return { width: x, parts };
   };
   return [line(true, true, true), line(false, true, true), line(false, false, true)].find(({ width }) => width <= room) ?? line(false, false, false);

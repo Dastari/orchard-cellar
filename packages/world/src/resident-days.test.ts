@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, dayProgressAtClockTime, hearthInteriorCollision, roomPlanCollisionForSpace, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
 import { villageHousing } from '@orchard/sim/living/harbour';
 import { requireHomes, settlePeople } from './content/people-places.js';
-import { isAwaited, lateEvening, newRoutine, residentRoster, residentStep } from './residents.js';
+import { calledUp, isAwaited, lateEvening, newRoutine, residentRoster, residentStep } from './residents.js';
 import { present, site } from './resident-route.js';
 import { rentalFerry } from './resident-housing.js';
 
@@ -40,6 +40,25 @@ describe('hours of a person\'s own', () => {
   });
 });
 
+describe('the work at the village saw (BUG-263)', () => {
+  const saw = planOf(registry, 'npc:furnisher_father'), post = site(0, 148, 393);
+  /** What the world writes of them after a few seconds at one hour, from where they stood. The saw and its shaft run by this word alone. */
+  const spend = (hour: number, from: ReturnType<typeof site>, hooks: Parameters<typeof residentStep>[10] = {}, paused = false) => {
+    let npc: Parameters<typeof residentStep>[1] = standing(saw.id, from); const state = newRoutine(saw.id), words = new Set<string>(); let away = 0;
+    for (let tick = 0; tick < 400; tick += 1) { npc = { ...npc, ...residentStep(saw, npc, state, at(hour) + tick, at(hour) + tick, paused, lookup, collision, () => true, 1, hooks) }; if (npc.wanderDirection === 'working' && !present(npc, post)) away += 1; if (tick >= 40) words.add(npc.wanderDirection); }
+    return { npc, words, away };
+  };
+  it('is done at the saw from nine to five, by the clock of the game', () => {
+    expect(saw).toMatchObject({ post, facing: 'left', start: at(9), end: at(17) });
+    for (const hour of [10, 12, 16]) { const { npc, words } = spend(hour, post); expect([...words], `${hour}:00`).toEqual(['working']); expect(present(npc, post)).toBe(true); expect(npc.facing).toBe('left'); }
+  });
+  it('is left before the shift, after it and at night, and nobody works from anywhere else', () => {
+    for (const hour of [6, 18, 23, 3]) expect(spend(hour, post).words.has('working'), `${hour}:00`).toBe(false);
+    expect(spend(23, saw.home!.position).words).toEqual(new Set(['sleep'])); expect(spend(12, saw.home!.position).away).toBe(0);
+  });
+  it('stops while somebody talks to them', () => { expect(spend(12, post, {}, true).words).toEqual(new Set(['idle'])); });
+});
+
 describe('a bed of a person\'s own', () => {
   it('lets somebody new live and work in the world, and keeps their purse out of the village', () => {
     const plan = planOf(withPeople({ ...tobit, home: { ...tobit.home, tileX: tobit.home.tileX + 1 }, day: { bed: free } }), 'npc:tobit_inkle');
@@ -47,7 +66,7 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
     // The sixteen of the village, five in the bakery and the school, five in the two cottages, three in the houses on the square, by the river and on the rope walk.
-    expect(residentRoster(registry)).toHaveLength(29);
+    expect(residentRoster(registry)).toHaveLength(30);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {
@@ -128,7 +147,7 @@ describe('those who live where they work, on the main island', () => {
 describe('the people of the first quests', () => {
   const FIRST = ['npc:marlow', 'npc:farmer_bob', 'npc:fisherman_fin', 'npc:willow_harbour_guide', 'npc:willow_carpenter'], yes = () => true, no = () => false;
   it('stay up until one while somebody new has not met them, and nobody else does', () => {
-    expect(roster.filter(({ late }) => late).map(({ definition }) => definition).sort()).toEqual([...FIRST].sort());
+    expect(roster.filter(({ late }) => late?.playedTicks !== undefined).map(({ definition }) => definition).sort()).toEqual([...FIRST].sort());
     for (const id of FIRST) {
       const plan = planOf(registry, id);
       expect(lateEvening(plan, plan.end, yes)).toMatchObject({ start: plan.start, end: at(1), bedtime: at(1) });
@@ -159,6 +178,43 @@ describe('the people of the first quests', () => {
     // Two evenings of three hours: they are there for more than half of the time, and eat and rest in between.
     expect({ late, asleep, worked }, JSON.stringify({ late, asleep, worked })).toEqual({ late: expect.toSatisfy((hours: number) => hours > 3), asleep: expect.toSatisfy((hours: number) => hours > 5), worked: expect.toSatisfy((hours: number) => hours > 8) });
     expect(met).toBe(0);
+  }, 60_000);
+});
+
+describe('shops at night', () => {
+  const day = AUTHORITY_TICKS_PER_DAY, hour = day / 24, yes = () => true;
+  it.each(['npc:willow_smith', 'npc:willow_carpenter', 'npc:willow_furnisher', 'npc:willow_archivist', 'npc:willow_storekeeper', 'npc:bakery_seller', 'npc:willow_innkeeper'])('%s gets up when called, serves at the counter and lies down again', (id) => {
+    const base = planOf(registry, id), state = newRoutine(base.id), calls = at(3), leaves = calls + 2_400;
+    let npc = standing(base.id, base.home!.position), there = 0, slept = 0, again = 0;
+    // Tired to the bone, and still up when somebody knocks.
+    state.person.levels.energy = 60;
+    for (let time = at(2); time < leaves + 1_200; time += 1) {
+      npc = { ...npc, ...residentStep(calledUp(base, time, () => time >= calls && time < leaves), npc, state, time, time, false, lookup, collision, () => true) };
+      if (time < calls && npc.wanderDirection === 'sleep') slept += 1;
+      if (there === 0 && time >= calls && npc.wanderDirection === 'working') there = time - calls;
+      if (time >= leaves && npc.wanderDirection === 'sleep') again += 1;
+    }
+    expect(slept).toBeGreaterThan(hour * .9);
+    // Half a minute at most from the bed to the counter.
+    expect(there, id).toBeGreaterThan(0); expect(there, id).toBeLessThan(600); expect(again, id).toBeGreaterThan(300);
+  });
+  it('come to the counter whatever the hour, and only when somebody calls', () => {
+    const smith = planOf(registry, 'npc:willow_smith');
+    expect(calledUp(smith, at(12), yes)).toMatchObject({ start: smith.start, end: smith.end, called: true }); expect(calledUp(smith, at(3), () => false)).toBe(smith); expect(calledUp(smith, at(3), undefined)).toBe(smith);
+    expect(calledUp(smith, at(6), yes)).toMatchObject({ start: at(6), called: true });
+  });
+  it('keep the general store open until one every evening, without wearing the storekeeper out', () => {
+    const base = planOf(registry, 'npc:willow_storekeeper'), state = newRoutine(base.id), late = [0, 0, 0, 0], asleep = [0, 0, 0, 0], worked = [0, 0, 0, 0];
+    let npc = standing(base.id, base.post);
+    for (let tick = base.start; tick < day * 4; tick += 1) {
+      const time = tick % day, on = Math.floor(tick / day);
+      npc = { ...npc, ...residentStep(lateEvening(base, time, undefined), npc, state, time, tick, false, lookup, collision, () => true) };
+      if (npc.wanderDirection === 'working') { if (time >= base.end && time < at(1)) late[on]! += 1 / hour; else if (time < base.end) worked[on]! += 1 / hour; }
+      if (npc.wanderDirection === 'sleep') asleep[on]! += 1 / hour;
+    }
+    const all = JSON.stringify({ late, asleep, worked });
+    // After a hard day they lie down before one. Then a word at the counter brings them back, at the price of the day.
+    for (const on of [0, 1, 2, 3]) { expect(late[on], all).toBeGreaterThan(1.5); expect(asleep[on], all).toBeGreaterThan(4.5); expect(worked[on], all).toBeGreaterThan(7); }
   }, 60_000);
 });
 

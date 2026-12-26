@@ -1,4 +1,4 @@
-import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry, RecipeDefinition } from '@orchard/sim';
+import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry, ItemStack, RecipeDefinition } from '@orchard/sim';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import {
   EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
@@ -21,13 +21,19 @@ import {
 } from '../kit/components/bookbinding.js';
 import { uiFlex } from '../kit/components/layout.js';
 import { UI_BLOWS, uiForge, type UiForgeElement, type UiForgeModel } from '../kit/components/forge.js';
-import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type UiTradeBenchPiece } from '../kit/components/trade-bench.js';
+import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type UiTradeBenchOptions, type UiTradeBenchPiece } from '../kit/components/trade-bench.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { sentenceCase } from '../wording.js';
 import { AlchemyBench, type AlchemyCommands, type AlchemyFacts } from './alchemy-bench.js';
 import { spanText, uiBenchWork, uiVat, workSecondsOf, type BenchViewParts, type BenchWorkFacts, type UiBenchWorkElement, type UiVatElement } from './bench-work.js';
-import { inventoryMenuZoom } from './inventory-menus.js';
+import type { UiPoint, UiRect } from '../geometry.js';
+import { containsPoint } from '../geometry.js';
+import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
+import { UiInventoryFilter } from '../kit/components/inventory-panel.js';
+import { uiMachineBackpack } from '../kit/components/machine/backpack.js';
+import type { UiInventorySlotRef } from '../kit/runtime/inventory.js';
+import { editorKey, inventoryMenuZoom, MenuSlotController, slotModeButtons, type InventoryMenuAuthority } from './inventory-menus.js';
 
 /** What the open bench is and what the player brings to it. */
 export interface TradeBenchFacts {
@@ -67,22 +73,18 @@ function groupOf(tags: readonly string[], slot: string | undefined): string {
 }
 const GROUPS = ['Weapons', 'Worn', 'Tools', 'Dishes', 'Parts'];
 
-/** Everything that can be made at a station, worked out with the rules the server uses. */
-export function tradeBenchPieces({ registry, station, carried, made, known, ranks, hearth }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
+/** What a bench says about each recipe, worked out with the rules the server uses: every bench of the game asks here. */
+export function benchPieceDescriber(registry: ContentRegistry, made: ReadonlySet<string>, ranks: Readonly<Record<string, number>>, carried: CarriedContainers): (recipe: RecipeDefinition) => UiTradeBenchPiece & { readonly quality: string } {
   const { firstPieceFactor, benchBatchMaximum } = tradeBalance(registry);
   const books = new Map<string, TradeBookSummary>();
-  const bookOf = (trade: NonNullable<ReturnType<typeof benchRecipes>[number]['trade']>) => {
+  const bookOf = (trade: NonNullable<RecipeDefinition['trade']>) => {
     let summary = books.get(trade);
     if (summary === undefined) { summary = tradeBookSummary(registry, trade, made); books.set(trade, summary); }
     return summary;
   };
-  return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
-    const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made, firstPieceFactor);
-    const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
-    const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
-      ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
-      : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined
-        : recipe.tradeRanks !== undefined && recipe.trade !== undefined ? `Needs ${recipe.tradeRanks} ranks in ${TRADE_NAMES[recipe.trade]}` : 'You need a skill for this';
+  const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' '));
+  return (recipe) => {
+    const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made, firstPieceFactor), level = item?.equip?.itemLevel;
     const seconds = workSecondsOf(registry, recipe.id, ranks);
     // What the finest goods in the bag would give, by the world's own rule.
     const best = takesStars(registry, recipe.output.itemKind) ? makePiece(carried, recipe, itemContainerContentResolver(registry), registry, ranks) : null;
@@ -103,7 +105,19 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
       experience: result.experience, firstBonus: result.firstBonus,
       ...(result.firstBonus > 0 ? { firstPieceFactor } : {}),
       ...(record !== undefined && record.total > 0 ? { tradeBook: { name: record.name, made: record.made, total: record.total } } : {}),
-      ...(locked === undefined ? {} : { locked }),
+    };
+  };
+}
+
+/** Everything that can be made at a station. */
+export function tradeBenchPieces({ registry, station, carried, made, known, ranks, hearth }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
+  const describe = benchPieceDescriber(registry, made, ranks, carried), { firstPieceFactor } = tradeBalance(registry);
+  return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
+    const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
+      ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
+      : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined
+        : recipe.tradeRanks !== undefined && recipe.trade !== undefined ? `Needs ${recipe.tradeRanks} ranks in ${TRADE_NAMES[recipe.trade]}` : 'You need a skill for this';
+    return { ...describe(recipe), ...(locked === undefined ? {} : { locked }),
       ...(recipe.blows === undefined ? {} : { forge: { near: hearth === true, experience: pieceResult({ ...recipe, experience: hotWorkExperience(recipe.experience ?? 0, 1) }, 1, made, firstPieceFactor).experience } }),
     };
   }).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
@@ -134,6 +148,11 @@ export interface TradeBenchCommands {
   readonly collectBinding?: (placeableId: bigint) => void;
   readonly cancelBinding?: (placeableId: bigint) => void;
 }
+/** The player's own backpack beside the bench, with the same slots and rules as in every other window. */
+export interface TradeBenchBag {
+  readonly slots: Pick<InventoryMenuAuthority, 'gestures' | 'displayedCursor' | 'hover' | 'sort' | 'label' | 'slotStatus' | 'contentRegistry'>;
+  /** How many places the backpack opens. */ readonly capacity: () => number; readonly selectedHotbar: () => number;
+}
 /** `tick` is the newest tick of the world the client knows. */
 export interface TradeBenchScreen { readonly width: number; readonly height: number; readonly touch: boolean; readonly tick?: bigint }
 
@@ -147,7 +166,7 @@ class WorldTick {
 /** A double click on "Put away" or "Quench" must not reach the buttons of the list that comes back under the pointer. */
 const SETTLE_MS = 500;
 const NO_ALCHEMY: AlchemyCommands = { begin: () => {}, hand: () => {}, fill: () => {}, take: () => {}, putAway: () => {} };
-const LETTERS = ['i', 'c', 'p', 'k', 'o', 'l'];
+const LETTERS = ['i', 'c', 'p', 'k', 'o', 'l'], BAG_KEYS = /^[q0-9]$/u;
 
 /** The window of every trade bench in the game. The client registers its root once and gives it the open bench. While a
  * piece is forged hot, the anvil itself takes the place of the list. */
@@ -173,7 +192,24 @@ export class TradeBenchWindow {
   /** What was looked at last at each kind of bench. */
   private readonly selected = new Map<string, string>();
   constructor(art: UiKitArt, private readonly commands: TradeBenchCommands,
-    private readonly artwork?: Readonly<Record<string, LoadedAsset>>, private readonly now: () => number = () => performance.now()) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
+    private readonly artwork?: Readonly<Record<string, LoadedAsset>>, private readonly now: () => number = () => performance.now(), private readonly bag?: TradeBenchBag) {
+    this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' });
+    this.controller = bag ? new MenuSlotController(bag.slots.gestures, { displayedCursor: () => bag.slots.displayedCursor(), contains: point => this.contains(point), host: point => this.scaled(point, this.root.zoom) }) : null;
+  }
+  /** Every slot of the backpack; it owns no goods. */ private readonly controller: MenuSlotController | null;
+  private readonly bagFilter = new UiInventoryFilter();
+  private bagPlaces = 0; private touch = false;
+  private scaled(point: UiPoint, by: number): UiPoint { return by === 1 ? point : { x: point.x * by, y: point.y * by }; }
+  private contains(point: UiPoint): boolean { const at = this.scaled(point, 1 / this.root.zoom); return this.bench?.children.some(child => child.children.length > 0 && containsPoint(child.rect, at)) === true; }
+  /** The slot of the backpack under a point of the screen. */
+  slotAt(point: UiPoint): { readonly ref: UiInventorySlotRef; readonly rect: UiRect } | null {
+    if (this.bench === null || this.controller === null) return null; const by = this.root.zoom; this.root.arrange();
+    for (const node of this.root.input.hits(this.scaled(point, 1 / by))) {
+      const ref = node.props['binding'] as UiInventorySlotRef | undefined, { rect } = node;
+      if (ref) return { ref, rect: { x: rect.x * by, y: rect.y * by, width: rect.width * by, height: rect.height * by } };
+    }
+    return null;
+  }
   get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null || this.working !== null || this.vat !== null || this.alchemy !== null; }
   update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
     if (screen.tick !== undefined) this.clock.sync(screen.tick, this.now());
@@ -191,6 +227,9 @@ export class TradeBenchWindow {
       if ((this.forge !== null || this.working !== null) && facts !== null) this.listed = this.now();
       this.clear();
     }
+    // A larger or smaller bag, or fingers instead of a mouse, is another window.
+    if (this.bench !== null && this.bag !== undefined && (this.bag.capacity() !== this.bagPlaces || this.touch !== screen.touch)) this.clear();
+    this.touch = screen.touch;
     const zoom = inventoryMenuZoom(screen.touch, screen.width, screen.height, true);
     this.root.setZoom(zoom); this.root.resize(screen.width, screen.height);
     if (facts === null) return;
@@ -243,7 +282,7 @@ export class TradeBenchWindow {
         this.mount(this.bookbinding);
       } else this.bookbinding.updateBookbinding(bindModel);
     } else if (this.bench === null) {
-      this.bench = uiTradeBench({ model: this.model(facts, bindingAvailable), artwork: this.artwork, iconAnimation,
+      this.bench = uiTradeBench({ model: this.model(facts, bindingAvailable), artwork: this.artwork, iconAnimation, ...this.backpack(iconAnimation),
         onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.begin(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); },
         onOpenBinding: () => { this.bindingMode = true; this.update(this.facts, screen); }, onClose: this.commands.close });
       this.mount(this.bench);
@@ -253,7 +292,20 @@ export class TradeBenchWindow {
     this.forge?.arrangeForge(width, height, screen.touch);
     this.alchemy?.view.arrangeAlchemy(width, height, screen.touch);
     this.bookbinding?.arrangeBookbinding(width, height, screen.touch);
+    this.controller?.refresh();
     this.root.arrange();
+  }
+  private backpack(iconAnimation: (item: ItemStack) => string): Pick<UiTradeBenchOptions, 'bag' | 'bagCapacity' | 'bagActions'> {
+    const { bag, controller } = this; if (bag === undefined || controller === null) return {};
+    const { slots, capacity, selectedHotbar } = bag, common = { controller, artwork: this.artwork, iconAnimation, contentRegistry: () => slots.contentRegistry?.() };
+    this.bagPlaces = capacity(); controller.invalidateRules();
+    const status = (container: string) => (index: number) => slots.slotStatus?.({ container, index }) ?? null;
+    const actions = this.touch ? uiFlex({ direction: 'row', gap: 4, shrink: 0 }, slotModeButtons(controller, ['Stack', 'Split', 'Move'])) : undefined;
+    const used = () => { let count = 0; for (let index = 0; index < this.bagPlaces; index++) if (controller.model.stack({ container: 'backpack', index })) count++; return count; };
+    return { bagCapacity: capacity, ...(actions ? { bagActions: actions } : {}), bag: ({ rows, columns, touch, onClose }) => uiMachineBackpack({ id: 'trade-bench.backpack', rows, columns, touch, ...(actions ? { actions } : {}), ...(onClose ? { onClose } : {}),
+      usable: item => this.bench?.benchUses(item.itemKind) ?? true, hint: () => touch ? '' : 'Shift-click: bag or belt.', used: () => ({ count: used(), capacity: this.bagPlaces }),
+      backpack: { ...common, id: 'trade-bench.backpack.slots', container: 'backpack', count: this.bagPlaces, cellStatus: status('backpack'), filterModel: this.bagFilter, itemLabel: item => slots.label(item), onSort: () => slots.sort('backpack'), sortEnabled: () => slots.gestures.source.cursor() === null },
+      belt: { ...common, container: 'hotbar', count: HOTBAR_SLOT_COUNT, selected: selectedHotbar, cellStatus: status('hotbar') } }) };
   }
   /** What takes its time begins at the bench; the rest is made at once. */
   private begin(id: string, pieces: number): void {
@@ -263,19 +315,23 @@ export class TradeBenchWindow {
   private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
   private clear(): void {
     if (!this.active) return;
-    this.root.input.cancelPointers(); this.root.focus.set(null);
+    this.root.input.cancelPointers(); this.root.focus.set(null); this.controller?.cancel(); this.controller?.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
     this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
   /** The window of work in hand stands low, so the bench and the hands stay in sight. */
   private mount(view: UiElement, justify: 'center' | 'end' = 'center'): void {
     this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
-      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
+      pointerMode: 'capture', onPointerObserved: (event) => this.bag?.slots.hover(this.scaled(event.point, this.root.zoom)),
+      onPointer: (event) => { if (this.bench !== null) this.controller?.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))); return true; }, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
       onKeyCapture: (event) => {
+        // Whoever types in a search types letters, and no window opens.
+        const typed = editorKey(this.root, event); if (typed !== null) return typed;
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
         const key = event.key.toLowerCase();
         if (LETTERS.includes(key)) { if (!event.repeat) this.commands.key(`Key${key.toUpperCase()}`); return true; }
         if (this.alchemy !== null) { if (event.repeat) return event.key === ' '; return this.alchemy.mind.key(event.key); }
+        if (this.bench !== null && this.bag !== undefined && BAG_KEYS.test(key)) return event.repeat === true || this.commands.key(key === 'q' ? 'KeyQ' : `Digit${key}`);
         return this.forge !== null && this.forgeKeys(event.key, event.repeat === true);
       },
       onKey: (event) => { if (event.key !== 'Escape') return false; if (!event.repeat) this.commands.close(); return true; } }));
@@ -434,5 +490,5 @@ export class TradeBenchWindow {
     return true;
   }
   draw(context: CanvasRenderingContext2D): void { if (!this.active) return; this.step(); this.root.drawInContext(context); }
-  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; }
+  dispose(): void { this.controller?.dispose(); this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; }
 }

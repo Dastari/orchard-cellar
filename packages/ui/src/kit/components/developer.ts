@@ -96,7 +96,7 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
     everybody.setProps({label:sure===null?`Make a day ${wanted} minutes for everybody`:`Press again: ${wanted} minutes for everybody`,tone:sure===null?'primary':'danger'});
     everybodyNote.setProps({text:`For everybody a day lasts ${world} minutes.${!may?'':wrong?` It can be ${DAY_MINUTES_LIMITS.least} to ${DAY_MINUTES_LIMITS.most}.`
       :`${alike==='hour'?` Good to know: with ${wanted}, whoever plays at the same time each evening always sees the same hour of the day.`
-      :alike==='seasons'?` Good to know: with ${wanted}, whoever plays at the same time each evening meets the same few moments of the year again after some days.`:''} Not tuned yet for another length: rain, and shops at night.`}${sure===null?'':' The date and the sun go on from where they are.'}`});
+      :alike==='seasons'?` Good to know: with ${wanted}, whoever plays at the same time each evening meets the same few moments of the year again after some days.`:''}`}${sure===null?'':' The date and the sun go on from where they are.'}`});
     protocol.setStyle({ visible: model.renderProtocolLabel !== undefined }); protocol.setProps({ label: model.renderProtocolLabel ?? '' });
     lighting.setProps({value:model.dynamicLighting ?? model.lightingEffectsDisabled!==true},false);ore.setProps({value:model.cellarOrePreview===true},false);
   };

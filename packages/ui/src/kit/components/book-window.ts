@@ -5,7 +5,7 @@ import { paintUiSkin } from './art.js';
 import { uiFrame } from './frame.js';
 import { uiFlex } from './layout.js';
 import { paintPointsMark } from './book/paint.js';
-import { paintUiBookTab, uiBookTabClose } from './recipe-book.js';
+import { paintUiBookTab, uiBookTabClose } from './book-tab.js';
 
 export type UiBookMark = (context: CanvasRenderingContext2D, bounds: UiRect) => boolean;
 /** A leaf's content. `single`: a phone held upright has one page instead of two leaves; the second leaf's content stands below the first. */

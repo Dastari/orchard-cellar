@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "f9fd6e96",
-  "definitionCount": 5516,
+  "contentHash": "e992d329",
+  "definitionCount": 5529,
   "kindCounts": {
     "item": 1578,
     "recipe": 1143,
@@ -12,8 +12,8 @@
     "object": 1517,
     "frame": 12,
     "loot": 77,
-    "npc": 63,
-    "dialogue": 56,
+    "npc": 64,
+    "dialogue": 57,
     "quest": 35,
     "balance": 116,
     "progression": 1,
@@ -42,6 +42,6 @@
     "guild": 1,
     "weapon_kind": 22,
     "town_law": 1,
-    "private_area": 32
+    "private_area": 43
   }
 }
