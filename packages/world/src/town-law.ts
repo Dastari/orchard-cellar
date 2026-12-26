@@ -628,6 +628,7 @@ function streetsOf(law: TownLawDefinition): readonly (readonly TownGuard['round'
   if (known === undefined) streetsKnown.set(law, known = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)));
   return known;
 }
+const placeKey = ({ spaceId, x, y, deck }: Site): string => `${spaceId}/${x}/${y}${deck === true ? '/up' : ''}`;
 /** One tick of the way to a place anywhere in the town, through doors if need be. Null: no way now. */
 function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, goal: Site, permille: number, chased?: Site): Npc | null {
   const { tick } = env, rounds = streetsOf(townLawOf(registry)!), streets = rounds.flat(), inside = npc.spaceId !== TOPSIDE_SPACE_ID;
@@ -643,10 +644,11 @@ function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc,
   if (!inside) {
     // Far ways go along the rounds of all guards, which are known to be open. One of them alone does not reach every door.
     if (state.via >= 0 && state.via < streets.length && arrived(npc, placeOf(registry, streets[state.via]!)!, map)) state.via = -1;
-    if (state.via < 0) state.via = roundLeg(rounds, { ...tileOf(npc), deck: aboveStreets(npc, map) }, { ...tileOf(to), deck: aboveStreets(to, map) }) ?? -1;
+    // The last stretch is walked to its end, though it may lead round a corner that is farther away.
+    if (state.via < 0 && (state.path.length === 0 || state.goal !== placeKey(to))) state.via = roundLeg(rounds, { ...tileOf(npc), deck: aboveStreets(npc, map) }, { ...tileOf(to), deck: aboveStreets(to, map) }) ?? -1;
     if (state.via >= 0 && state.via < streets.length) to = placeOf(registry, streets[state.via]!)!;
   }
-  const key = `${to.spaceId}/${to.x}/${to.y}${to.deck === true ? '/up' : ''}`;
+  const key = placeKey(to);
   // Somebody who runs has a new place all the time. A new way every third of a second is enough.
   if (state.path.length === 0 || (state.goal !== key && (chased === undefined || tick % 6n === 0n))) {
     if (tick < state.retryTick) return null;

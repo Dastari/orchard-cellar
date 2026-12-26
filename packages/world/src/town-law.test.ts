@@ -205,6 +205,14 @@ describe('guards', () => {
       const it = there(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false }); const been = new Set<string>(); for (let n = 0; n < 60; n += 1) { it.step(20); been.add(tile(it).join()); }
       expect([...been].some(at => at.startsWith('142,358') && at.endsWith('true')), [...been].join(' ')).toBe(true); expect(tile(it)[2]).toBe(false);
     });
+    it('the way back from the stair is walked to its end, though it leads round a corner that is farther away', () => {
+      // As in the castle: from the foot of the stair the way to the court goes round its far side.
+      const it = there(); it.stand({ spaceId: STREET, x: tiles(170.5), y: tiles(380.5), low: false });
+      for (let y = 353; y <= 400; y += 1) it.shut(155, y);
+      const back = plan.round.findIndex(({ tileX, tileY }, at) => at > foot && tileX === 158 && tileY === 359) + 1; it.db.town_guard.held.set(String(WEST), { ...it.db.town_guard.held.get(String(WEST))!, leg: back });
+      const been = new Set<string>(); let seconds = 0; while (it.db.town_guard.held.get(String(WEST))!['leg'] === back && seconds < 40) { it.step(20); seconds += 1; been.add(tile(it).join()); }
+      expect(seconds, [...been].join(' ')).toBeLessThan(25); expect([...been].filter(at => at.endsWith('true'))).toEqual([]);
+    });
     it('a bridge that begins at its banks is a piece of the street: they stop on it and go on, and do not look for the wall', () => {
       const bridge: MapDeck = { id: 'river', tileX: 137, tileY: 379, height: 0, rows: ['......', '......'], ends: [379, 380].flatMap(tileY => [{ tileX: 137, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 142, tileY, side: 'e' as const, way: 'level' as const }]) };
       const it = town({ decks: [wall, bridge], regions }), on = plan.round.findIndex(({ tileX, tileY }) => tileX === 140 && tileY === 380); expect(plan.round[on + 1]).toMatchObject({ tileX: 129, tileY: 380 });
