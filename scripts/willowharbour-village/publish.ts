@@ -87,7 +87,7 @@ import { WOOD_LODGE_PIECES } from '../main-island/wood-lodge.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 import { COUNTRY_HOUSE_ASSETS } from '../main-island/country-house.js';
 import { HILL_PIECES } from '../main-island/tower-hill.js';
-import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
+import { LANES, RELEASE_STEPS, type ReleaseStep } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { HOMES_PIECES } from './homes-two.js';
 import { HOUSES_PIECES } from './homes-three.js';
@@ -108,7 +108,7 @@ interface Place { readonly minX: number; readonly minY: number; readonly maxX: n
 interface ChangeFacts { readonly place: Place; readonly also?: readonly Place[]; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
 const piecesOf = (place: string) => async () => new Set(heroNews(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
-export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
+export const CHANGES: Readonly<Record<Change | ReleaseStep, ChangeFacts>> = {
   village: { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/apply.ts', '--make-room'], mutation: 'willowharbour', pieces: async () => {
     const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
     return new Set(island.prefabs.flatMap(prefab => prefab.placements.map(({ assetName }) => assetName)));
@@ -129,6 +129,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-greenhouse-deck': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridge-decks.ts', '--bridge', 'greenhouse'], mutation: 'willow-greenhouse-deck', pieces: async () => new Set() },
   'village-tide-house': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/tide-house.ts'], mutation: 'village-tide-house', pieces: async () => new Set(TIDE_PIECES) },
   'willow-field-deck': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridge-decks.ts', '--bridge', 'field'], mutation: 'willow-field-deck', pieces: async () => new Set() },
+  'hidden-forest-paths': { place: MAIN_PLACE, make: ['scripts/release-map/forest-path.ts'], mutation: 'hidden-forest-paths', pieces: async () => new Set() },
   'cinder-anvil': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/release-map/cinder-anvil.ts'], mutation: 'cinder-anvil', pieces: async () => new Set() },
   'village-mill-water': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/mill-water.ts'], mutation: 'village-mill-water', pieces: async () => new Set() },
   'old-drains': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/old-drains.ts'], mutation: 'old-drains', pieces: async () => new Set(OLD_DRAINS_PIECES) },
@@ -169,8 +170,8 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
     pieces: async () => new Set((await Promise.all(RELEASE_STEPS.map(step => CHANGES[step].pieces()))).flatMap(pieces => [...pieces])) },
 };
 
-const isChange = (word: string): word is Change => Object.hasOwn(CHANGES, word);
-export interface Options { readonly change: Change; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
+const isChange = (word: string): word is keyof typeof CHANGES => Object.hasOwn(CHANGES, word);
+export interface Options { readonly change: keyof typeof CHANGES; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
   readonly mode: 'publish' | 'dry-run' | 'undo'; readonly revision: number | undefined; readonly content: string | undefined; readonly tries: number }
 export function parseOptions(argv: readonly string[]): Options {
   const values = new Map<string, string>(), plain: string[] = [], known = ['--host', '--database', '--token-file', '--token-label', '--revision', '--content', '--tries', '--change'];

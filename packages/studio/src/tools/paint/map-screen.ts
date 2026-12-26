@@ -1,3 +1,4 @@
+import { forestTiles } from './forest-path.js';
 import { deckLayer, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource, type UiStudioStageName } from '@orchard/ui/studio';
 import { deckView } from '@orchard/engine/deck-view';
@@ -45,6 +46,7 @@ const DRAWN_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Ar
 
 /** The map editor: the jobs on the left, what the job works with at the foot, and the map in all the rest. */
 export class MapScreen {
+  #asPlayers = false;
   panel: MapPanel = null; grid = false; /** Shows where people can walk, and whether all of it is drawn. */ walking = false; walkReady = false; curtain: number | null = null; selected: string | null = null; thingKind: ThingKind | 'often' = 'often'; row = false;
   /** Private areas, the second list of the Regions tool. */ readonly privacy: PrivateLand = new PrivateLand(this);
   readonly regions: RegionHand; readonly bridges: BridgeHand; readonly decks: DeckHand; readonly houses: HouseHand; readonly goLive: MapGoLive; /** The second yes to throwing everything away, and to bringing back a map. */ sureToThrow = false; sureToBring: string | null = null;
@@ -207,6 +209,10 @@ export class MapScreen {
     if (this.walking && terrain && this.curtain === null && !session.stroke) this.walkReady = this.#walk.draw(context, bounds, camera, this.#walkSource(terrain));
     const view: PaintView = { viewport: bounds, camera, terrain }, pulse = .5 + .5 * Math.sin(now / 260);
     if (this.curtain !== null) { const other = this.#otherNames(); if (other) this.regions.draw(context, view, document, true); this.#renderLive(context, bounds); if (other) { const at = this.curtain * bounds.width; clipPaintSide(context, { ...bounds, width: at }, () => this.regions.draw(context, { ...view, terrain: this.#liveSide?.renderer.inspectionTerrain(this.#liveSide.model.terrainIdentity()) ?? terrain }, other, true)); drawPaintCurtain(context, bounds, bounds.x + at); } return; }
+    if (session.job === 'path' && session.set?.id.startsWith('forest-')) {
+      if (this.#asPlayers) return;
+      drawPaintTiles(context, view, forestTiles(document), 'good');
+    }
     if (session.job === 'regions') this.#landHand.draw(context, view);
     const stroke = session.stroke;
     if (stroke) {
@@ -341,7 +347,8 @@ export class MapScreen {
       // On a small screen the brush and its size come first: what does not fit beside them is one press away.
       const sets = paintSetsOf(job), fit = Math.max(3, Math.floor((room - 250) / 50)), often = [session.set?.id, ...session.recent], kept = sets.length <= fit ? sets : [...sets].sort((a, b) => (often.indexOf(a.id) + 1 || 99) - (often.indexOf(b.id) + 1 || 99)).slice(0, fit - 1);
       parts.push(...sets.filter(set => kept.includes(set)).map(set => this.#setChoice(set.id)), ...(kept.length < sets.length ? [studio.choice({ id: 'map.sets.all', label: `All ${sets.length}`, picture: { icon: 'list' }, chosen: this.panel === 'sets', onPress: () => this.togglePanel('sets') })] : []));
-      if (room > 760) { const recent = session.recent.filter(id => paintSet(id).job !== job).slice(0, room > 1200 ? 6 : 3); if (recent.length > 0) parts.push(studio.gap(), ...recent.map(id => { const set = paintSet(id); return studio.choice({ id: `map.recent.${id}`, label: set.name, picture: () => app.pictures.terrain(set.sample), onPress: () => session.chooseSet(id) }); })); }
+      if (session.set?.id.startsWith('forest-')) parts.push(ui.button({ id: 'map.forest.preview', label: (this.#asPlayers ? '✓ ' : '') + 'As players see it', onPress: () => { this.#asPlayers = !this.#asPlayers; app.refresh(); } }));
+      else if (room > 760) { const recent = session.recent.filter(id => paintSet(id).job !== job).slice(0, room > 1200 ? 6 : 3); if (recent.length > 0) parts.push(studio.gap(), ...recent.map(id => { const set = paintSet(id); return studio.choice({ id: `map.recent.${id}`, label: set.name, picture: () => app.pictures.terrain(set.sample), onPress: () => session.chooseSet(id) }); })); }
       parts.push(studio.gap(), this.#size(String(session.size), () => session.changeSize(-1), () => session.changeSize(1)), ...this.#hands(PAINT_SHAPES, session.shape, id => { session.shape = id as typeof session.shape; app.refresh(); }));
     } else if (job === 'stairs') parts.push(studio.choice({ id: 'map.stairs.steps', label: 'Steps', picture: () => app.pictures.terrain(STEPS_SAMPLE), chosen: true }), studio.gap(),
       this.#size(String(session.stairWidth), () => { session.stairWidth = Math.max(2, session.stairWidth - 1) as 2; app.refresh(); }, () => { session.stairWidth = Math.min(4, session.stairWidth + 1) as 4; app.refresh(); }), studio.gap(), this.#say('Point at a cliff and press.', 'Steps climb one height and need a straight cliff.', 240));
