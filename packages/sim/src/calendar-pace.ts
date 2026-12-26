@@ -30,7 +30,10 @@ const up = (value: bigint, by: bigint) => -down(-value, by);
 const real = (pace: CalendarPace) => BigInt(pace.dayMinutes) * REAL_TICKS_PER_MINUTE;
 const along = (pace: CalendarPace, tick: bigint) => pace.calendarTick + down((tick - pace.atTick) * DAY, real(pace));
 
-const inForce = (paces: readonly CalendarPace[], tick: bigint) => paces.findLast(({ atTick }) => atTick <= tick) ?? paces[0]!;
+function inForce(paces: readonly CalendarPace[], tick: bigint): CalendarPace {
+  for (let at = paces.length - 1; at > 0; at -= 1) if (paces[at]!.atTick <= tick) return paces[at]!;
+  return paces[0]!;
+}
 export function calendarAt(lead: CalendarLead, tick: bigint): bigint {
   return typeof lead === 'bigint' ? tick + lead : along(inForce(lead, tick), tick);
 }
