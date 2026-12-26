@@ -1013,6 +1013,24 @@
     }
   },
   {
+    "id": "item:bed_straw",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed Straw",
+    "icon": {
+      "asset": "prop_bed_straw"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "item.farming.straw"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:beehive",
     "kind": "item",
     "schemaVersion": 1,
@@ -29760,6 +29778,7 @@
           {
             "learnRecipes": [
               "recipe:barrel",
+              "recipe:bed_straw",
               "recipe:fermentation_cask",
               "recipe:fruit_press",
               "recipe:orchard_tea",

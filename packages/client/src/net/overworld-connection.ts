@@ -1815,6 +1815,7 @@ export class OverworldConnection {
   }
   interactHorse(horseId: bigint): Promise<void> { return this.interactEntity('npc', horseId, 'use'); }
   jumpHorse(): Promise<void> { return this.reducer((c) => c.reducers.jumpHorse({})); }
+  coverBed(tileX: number, tileY: number): Promise<void> { return this.reducer((c) => c.reducers.coverBed({ tileX, tileY })); }
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
@@ -1846,6 +1847,7 @@ export class OverworldConnection {
   /** The ropes on the walls near here. */
   climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
+  ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
   ownTownLock() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLock.iter() ?? []) return row; return undefined; }
   beginTownLock(lock: string): Promise<void> { return this.reducer((c) => c.reducers.beginTownLock({ lock })); }
   setTownPin(heldMs: number): Promise<void> { return this.reducer((c) => c.reducers.setTownPin({ heldMs })); }
@@ -2233,6 +2235,7 @@ export class OverworldConnection {
       tables.ownRoomsSeen,
       tables.ownTownLaw,
       tables.ownTownLock,
+      tables.ownPrivateAreas,
       tables.ownSeaKnown,
       tables.shipOutfit,
       tables.seaDrift,

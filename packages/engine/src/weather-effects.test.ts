@@ -3,9 +3,8 @@ import { bootstrapContentRegistry, type WeatherVisualState } from '@orchard/sim'
 import { describe, expect, it } from 'vitest';
 import { isLoadingArt, setLazyArtLoaderForTests } from './lazy-art.js';
 import { withLazyGameplayArt } from './overworld-art.js';
-import { RainWeather } from './particles.js';
-import { setWorldAssetPresentation } from './world-asset-presentation.js';
-import { WeatherEffects, CLOUD_VISUAL_SCALES, CloudDriftIntegrator, cloudVariantIndex, cloudVisualScale, leafPicture, treeSwayOffset, weatherCellNoise, weatherLoopPhase, windDirectionLabel, windLeafEmission, windLeafOpacity } from './weather-effects.js';
+import { RainFall } from './rain-fall.js';
+import { WeatherEffects, CloudDriftIntegrator, leafPicture, treeSwayOffset, weatherCellNoise, weatherLoopPhase, windDirectionLabel, windLeafEmission, windLeafOpacity } from './weather-effects.js';
 
 describe('deterministic weather effects', () => {
   it('keeps world-cell placement stable and distinct', () => {
@@ -13,16 +12,6 @@ describe('deterministic weather effects', () => {
     expect(weatherCellNoise(12, -4, 7)).not.toBe(weatherCellNoise(13, -4, 7));
     expect(weatherCellNoise(12, -4, 7)).toBeGreaterThanOrEqual(0);
     expect(weatherCellNoise(12, -4, 7)).toBeLessThan(1);
-  });
-
-  it('gives clouds several deterministic larger sizes and authored shapes', () => {
-    expect([0, 0.3, 0.6, 0.9].map(cloudVisualScale)).toEqual(CLOUD_VISUAL_SCALES);
-    const scales = new Set(Array.from({ length: 100 }, (_, cellX) => (
-      cloudVisualScale(weatherCellNoise(cellX, 7, 0x53495a45))
-    )));
-    expect(scales).toEqual(new Set(CLOUD_VISUAL_SCALES));
-    const variants = new Set(Array.from({ length: 100 }, (_, cellX) => cloudVariantIndex(cellX, 7, 4)));
-    expect(variants).toEqual(new Set([0, 1, 2, 3]));
   });
 
   it('changes cloud direction without reapplying it to total server uptime', () => {
@@ -120,7 +109,7 @@ describe('deterministic weather effects', () => {
   });
 });
 
-/** BUG-231: rain, gusts, leaves and cloud shadows were drawn with the empty stand-ins they were given at the start. */
+/** BUG-231: the splash, gusts and leaves were drawn with the empty stand-ins they were given at the start. */
 describe('weather pictures that load later', () => {
   const frame = { x: 0, y: 0, width: 8, height: 8, durationTicks: 1 };
   const picture = (name: string): LoadedAsset => ({ name, image: { name }, anchor: [0, 0], atlasRevision: 1,
@@ -134,43 +123,58 @@ describe('weather pictures that load later', () => {
     setLazyArtLoaderForTests(name => new Promise(done => { arrived.set(name, () => { done(picture(name)); }); }));
     try {
       const art = withLazyGameplayArt({} as never, bootstrapContentRegistry());
-      const rain = new RainWeather(art), effects = new WeatherEffects(art);
+      const rain = new RainFall(art), effects = new WeatherEffects(art);
       const drawn = (): Set<string> => {
         const names = new Set<string>();
         const context = { globalAlpha: 1, fillStyle: '', save() {}, restore() {}, translate() {}, scale() {}, fillRect() { names.add('plain'); },
           drawImage(image: { name?: string }) { names.add(image.name ?? 'empty'); } } as unknown as CanvasRenderingContext2D;
         for (let tick = 0; tick < 120; tick += 1) {
-          rain.update(true, 320, 180);
-          rain.drawDepthRange(context, 0, 0, 2, 2);
-          effects.drawCloudShadows(context, weather, tick, 0, 0, 2, 320, 180);
+          if (tick % 10 === 0) rain.spawnWorldSplash(40, 56);
+          rain.update();
+          rain.drawDepthRange(context, 0, 0, 2);
           effects.drawWind(context, weather, tick, 0, 0, 2, 320, 180, trees);
         }
         return names;
       };
-      expect(isLoadingArt(art.rainStreak)).toBe(true);
+      expect(isLoadingArt(art.rainSplash)).toBe(true);
       expect(drawn()).toEqual(new Set());
       for (const arrive of arrived.values()) arrive();
       await new Promise(done => { setTimeout(done, 0); });
-      expect([...drawn()].sort()).toEqual(['effect_cf_cloud_shadow', 'effect_cf_leaf_birch', 'effect_cf_leaf_oak', 'effect_cf_leaf_spruce',
-        'effect_cf_rain_splash', 'effect_cf_rain_streak', 'effect_cf_wind_gust']);
+      expect([...drawn()].sort()).toEqual(['effect_cf_leaf_birch', 'effect_cf_leaf_oak', 'effect_cf_leaf_spruce',
+        'effect_cf_rain_splash', 'effect_cf_wind_gust']);
     } finally { setLazyArtLoaderForTests(null); }
   });
+});
 
-  it('draws cloud shadows as painted, as strong as the sun shines and never at night', () => {
-    // The dynamic light leaves painted shadows out of every picture, and this one is nothing else.
-    const cloud = picture('cloud'), context = { globalAlpha: 1, seen: [] as [string, number][],
-      drawImage(image: { name: string }) { this.seen.push([image.name, this.globalAlpha]); } };
-    setWorldAssetPresentation(context as unknown as CanvasRenderingContext2D, { revision: 1, source: () => ({ name: 'without its shadow' }) as unknown as CanvasImageSource }, 'omit-baked-shadow');
-    const strength = (sunlight: number): number => {
-      context.seen.length = 0;
-      const effects = new WeatherEffects({ cloudShadow: cloud, windGust: cloud, oakLeaf: cloud, birchLeaf: cloud, spruceLeaf: cloud });
-      const draws = effects.drawCloudShadows(context as unknown as CanvasRenderingContext2D, weather, 0, 0, 0, 2, 320, 180, sunlight);
-      expect(context.seen.map(([name]) => name)).toEqual(Array.from({ length: draws }, () => 'cloud'));
-      return Math.max(0, ...context.seen.map(([, alpha]) => alpha));
-    };
-    expect(strength(0)).toBe(0);
-    expect(strength(1)).toBeGreaterThan(0.5);
-    expect(strength(0.4)).toBeCloseTo(strength(1) * 0.4);
-    expect(context.globalAlpha).toBe(1);
+describe('the shadows of clouds', () => {
+  const cloudy: WeatherVisualState = { raining: false, cloudShadow: .78, wind: .2, windDirectionX: 1, windDirectionY: 0 }, picture = {} as CanvasImageSource;
+  const sky = (cloud: (kind: number) => CanvasImageSource | null = () => picture) => {
+    const effects = new WeatherEffects({} as never, cloud), context = { globalAlpha: 1, seen: [] as { alpha: number; x: number }[], drawImage(_image: unknown, ...at: number[]) { this.seen.push({ alpha: this.globalAlpha, x: at[4]! }); } };
+    const draw = (weather: WeatherVisualState, tick: number, sunlight = 1) => { context.seen.length = 0; effects.drawCloudShadows(context as unknown as CanvasRenderingContext2D, weather, tick, 0, 0, 2, 1600, 1200, sunlight); expect(context.globalAlpha).toBe(1); return [...context.seen]; };
+    return { draw, darkest: (weather: WeatherVisualState, tick: number, sunlight = 1) => Math.max(0, ...draw(weather, tick, sunlight).map(({ alpha }) => alpha)) };
+  };
+
+  it('are as strong as the sun shines and never there at night', () => {
+    expect(sky().darkest(cloudy, 0, 0)).toBe(0);
+    const day = sky().darkest(cloudy, 0);
+    expect(day).toBeGreaterThan(.35); expect(day).toBeLessThanOrEqual(.44);
+    expect(sky().darkest(cloudy, 0, .4)).toBeCloseTo(day * .5);
   });
+  it('go slowly when it begins to rain, and come back slowly', () => {
+    const { darkest } = sky(), day = darkest(cloudy, 0), rain = { ...cloudy, raining: true };
+    const going = Array.from({ length: 12 }, (_, n) => darkest(rain, 10 + n * 10));
+    expect(going[0]).toBeGreaterThan(day * .8); expect(going.at(-1)).toBe(0);
+    expect(going.every((one, n) => n === 0 || one <= going[n - 1]!)).toBe(true);
+    expect(darkest(cloudy, 130)).toBeLessThan(day * .2);
+    expect(sky().darkest(rain, 0)).toBe(0);
+  });
+  it('never come out of nothing when the sky closes', () => {
+    const { draw } = sky(); let before = new Map<number, number>();
+    for (let n = 0; n <= 100; n += 1) {
+      const now = new Map(draw({ ...cloudy, wind: 0, windDirectionX: 0, cloudShadow: .1 + n * .007 }, 0).map(({ x, alpha }) => [x, alpha]));
+      if (n > 0) for (const [x, alpha] of now) if (!before.has(x)) expect(alpha).toBeLessThan(.06);
+      before = now;
+    }
+  });
+  it('wait for their picture', () => { expect(sky(() => null).draw(cloudy, 0)).toEqual([]); });
 });

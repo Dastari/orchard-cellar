@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1577,
+    "bootstrapItemCount": 1578,
     "lifecycleRevision": 50,
     "lifecycleBundleSha256": "44d971d12c804b622db1e2a76ef63ddbcb688aba59840fbd3944c370c3309be8",
     "authoredCallbackCount": 355,
-    "inertItemCount": 451,
+    "inertItemCount": 452,
     "dataGraphItemCount": 217,
     "transactionItemCount": 554
   },
@@ -726,6 +726,15 @@
         "item:health_potion_minor",
         "item:health_potion_standard",
         "item:health_potion_greater"
+      ]
+    },
+    {
+      "classification": "bed_cover",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Bed straw goes over the bed of a growing crop; the action for that bed owns it.",
+      "itemIds": [
+        "item:bed_straw"
       ]
     }
   ]
