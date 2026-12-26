@@ -292,6 +292,7 @@ import {
   DEBUG_SPACE_ID,
   MARLOW_TENT_SPACE_ID,
   TOPSIDE_SPACE_ID,
+  TOWN_ALARM,
   FIRST_HOMESTEAD_SPACE_ID,
   HOMESTEAD_ENTRY_TILE,
   HOMESTEAD_EXIT_TILE,
@@ -768,7 +769,7 @@ import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village
 import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
-import { calendarAt, leadBefore, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { calendarAt, dayMinutesOf, leadBefore, steadyCalendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { calendar_pace, calendarLead, calendarNow, chooseDayMinutes, turnCalendar } from './calendar-paces.js';
 import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
@@ -6056,7 +6057,7 @@ function cropCalendarTick(ctx: WorldReducerContext): bigint {
   return calendarNow(ctx.db);
 }
 /** Kind words and favours count again after a real quarter of an hour, however long the day is. */
-const favourTick = (ctx: WorldReducerContext): bigint => (ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) + leadBefore(calendarLead(ctx.db));
+const favourTick = (ctx: WorldReducerContext): bigint => steadyCalendarAt(calendarLead(ctx.db), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 
 function worldSoilId(spaceId: number, tileX: number, tileY: number): string {
   return spaceId === TOPSIDE_SPACE_ID ? `${tileX}:${tileY}` : `${spaceId}:${tileX}:${tileY}`;
@@ -10915,13 +10916,15 @@ export const visibleWorldSpeech = spacetimedb.view(
     if (caller === null) return [];
     // Clock-free for the same reason as own_effects: the client hides expired
     // bubbles and the one-hertz sweep deletes them.
-    return [...ctx.db.world_speech.by_space.filter(caller.spaceId)].filter((speech) => {
+    const spoken = [...ctx.db.world_speech.by_space.filter(caller.spaceId)].filter((speech) => {
       const rangeTiles = speech.kind === 'shout' ? 80 : 18;
       const range = rangeTiles * TILE_SIZE_FIXED;
       const dx = speech.x - caller.x;
       const dy = speech.y - caller.y;
       return dx * dx + dy * dy <= range * range;
     });
+    // The alarm of the town bell. It names no place, and each screen knows whether one hears it there.
+    return [...spoken, ...ctx.db.world_speech.by_space.filter(TOWN_ALARM.spaceId)];
   },
 );
 
@@ -26652,13 +26655,15 @@ function requireFarmYard(ctx: WorldReducerContext) {
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
   settleFarmAnimalDays(ctx, position.spaceId);
-  return { position, authorityTick, registry: contentRegistry(ctx), calendarTick: cropCalendarTick(ctx), held: held === null || held.quantity < 1 ? null : held };
+  return { position, authorityTick, registry: contentRegistry(ctx), animalTick: farmAnimalTick(ctx), held: held === null || held.quantity < 1 ? null : held };
 }
+/** Farm animals live by days of 46 real minutes: an egg, milk and a hand on the neck come round as often on a longer day. */
+const farmAnimalTick = favourTick;
 /** The days that went by on a farm since its animals were last seen to, and their places among the walkers of the world. */
 function settleFarmAnimalDays(ctx: WorldReducerContext, spaceId: number): void {
   const onFarm = farmAnimalsIn(ctx, spaceId);
   if (onFarm.length === 0) return;
-  const settled = settledFarm(contentRegistry(ctx), onFarm, farmPlaceables(ctx, spaceId), cropCalendarTick(ctx));
+  const settled = settledFarm(contentRegistry(ctx), onFarm, farmPlaceables(ctx, spaceId), farmAnimalTick(ctx), calendarLead(ctx.db));
   for (const row of settled.animals) ctx.db.farm_animal.npcId.update({ ...row });
   for (const row of settled.racks) ctx.db.world_placeable.id.update(row);
 }
@@ -26722,7 +26727,7 @@ export const giveFarmhandWork = spacetimedb.reducer(
 export const payFarmhand = spacetimedb.reducer(
   { hutId: t.u64() },
   (ctx, { hutId }) => {
-    const { row, rules, authorityTick } = requireFarmhand(ctx, hutId), purse = pursePaid(rules, row.purse), wage = BigInt(farmhandDayWage(rules));
+    const { row, rules, authorityTick } = requireFarmhand(ctx, hutId), purse = pursePaid(rules, row.purse, dayMinutesOf(calendarLead(ctx.db))), wage = BigInt(farmhandDayWage(rules));
     const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
     if (purse === null) throw new SenderError('farmhand_paid_ahead');
     if (wallet === null || wallet.balanceBronze < wage) throw new SenderError('insufficient_bronze');
@@ -26748,13 +26753,13 @@ function dismissFarmhand(ctx: WorldReducerContext, hutId: bigint, position: Play
 export const houseFarmAnimal = spacetimedb.reducer(
   { placeableId: t.u64() },
   (ctx, { placeableId }) => {
-    const { position, authorityTick, registry, calendarTick, held } = requireFarmYard(ctx);
+    const { position, authorityTick, registry, animalTick, held } = requireFarmYard(ctx);
     const creature = held === null ? null : livestockOfYoung(registry, held.itemKind);
     if (held === null || creature === null) throw new SenderError('select_young_animal');
     const home = animalHomes(registry, farmPlaceables(ctx, position.spaceId)).find(({ id }) => id === placeableId);
     if (home === undefined) throw new SenderError('target_not_ready');
     const housed = houseAnimal(registry, creature.species, home, farmAnimalsIn(ctx, position.spaceId), position.spaceId,
-      nextFarmAnimalId(ctx.db.farm_animal.iter()), calendarTick, Number(authorityTick % 997n));
+      nextFarmAnimalId(ctx.db.farm_animal.iter()), animalTick, Number(authorityTick % 997n));
     if ('refusal' in housed) throw new SenderError(housed.refusal);
     reachFarmTarget(ctx, position, home.door.x, home.door.y);
     writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
@@ -26783,7 +26788,7 @@ const farmerOf = (ctx: WorldReducerContext) => ({
 export const careForFarmAnimal = spacetimedb.reducer(
   { npcId: t.u64() },
   (ctx, { npcId }) => {
-    const { position, authorityTick, registry, calendarTick, held } = requireFarmYard(ctx), day = calendarDay(calendarTick);
+    const { position, authorityTick, registry, animalTick, held } = requireFarmYard(ctx), day = calendarDay(animalTick);
     const animal = ctx.db.farm_animal.npcId.find(npcId), npc = ctx.db.world_npc.id.find(npcId);
     const livestock = animal === null ? null : livestockOf(registry, animal.species);
     if (animal === null || npc === null || livestock === null || animal.spaceId !== position.spaceId || npc.wanderDirection === 'inside_barn') throw new SenderError('target_not_ready');
@@ -26811,10 +26816,10 @@ export const careForFarmAnimal = spacetimedb.reducer(
 export const gatherEggs = spacetimedb.reducer(
   { nestId: t.u64() },
   (ctx, { nestId }) => {
-    const { position, authorityTick, registry, calendarTick } = requireFarmYard(ctx), nest = ctx.db.world_placeable.id.find(nestId);
+    const { position, authorityTick, registry, animalTick } = requireFarmYard(ctx), nest = ctx.db.world_placeable.id.find(nestId);
     if (nest === null || nest.spaceId !== position.spaceId || nest.carriedBy !== undefined) throw new SenderError('target_not_ready');
-    const hens = hensOfNest(registry, farmAnimalsIn(ctx, position.spaceId), farmPlaceables(ctx, position.spaceId), nestId), farmer = farmerOf(ctx), day = calendarDay(calendarTick);
-    if (eggsInNest(registry, hens, calendarTick) === 0) throw new SenderError('nest_empty');
+    const hens = hensOfNest(registry, farmAnimalsIn(ctx, position.spaceId), farmPlaceables(ctx, position.spaceId), nestId), farmer = farmerOf(ctx), day = calendarDay(animalTick);
+    if (eggsInNest(registry, hens, animalTick) === 0) throw new SenderError('nest_empty');
     reachFarmTarget(ctx, position, nest.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, nest.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
     const goods = hens.flatMap((hen) => {
       const laid = animalGoods(registry, livestockOf(registry, hen.species)!, hen, day, farmer);
@@ -32003,6 +32008,7 @@ export const stepWorld = spacetimedb.reducer(
       {
         memberAllowed: railMember,
         homesteadCollision: homesteadGroundMap,
+        dayMinutes: dayMinutesOf(lead),
       },
     );
     const climates = new Map<number, ResidentLocation>();
@@ -32073,6 +32079,7 @@ export const stepWorld = spacetimedb.reducer(
           serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore() ?? null,
         homesteadCollision: homesteadGroundMap,
         topsideCollision: () => residentMaps.get(TOPSIDE_SPACE_ID) ?? null,
+        dayMinutes: dayMinutesOf(lead),
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
@@ -32221,7 +32228,7 @@ export const stepWorld = spacetimedb.reducer(
       const hired = farmhands.get(npc.id);
       if (hired !== undefined) {
         // One hand may have changed the field of another in this very tick, never its row.
-        if (workFarmhand(farmhandServices, ctx, hired, npc, { authorityTick, calendarTick, collision: () => movement('ground', actor) })) recordTickRowTouch(updateCounters, 'npcUpdates');
+        if (workFarmhand(farmhandServices, ctx, hired, npc, { authorityTick, calendarTick, wageTick: steadyCalendarAt(lead, authorityTick), collision: () => movement('ground', actor) })) recordTickRowTouch(updateCounters, 'npcUpdates');
         continue;
       }
       if (farmAnimalIds.has(npc.id)) {

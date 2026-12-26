@@ -3,6 +3,7 @@ import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { runtimeItemDefinition } from '@orchard/sim/content/runtime';
 import { farmhandDayWage, farmhandRules, INSIDE_HUT, newFarmhand, nextFarmhandJob, paidDays, pursePaid, type FarmhandState } from '@orchard/sim/farmhands';
 import { barnDoor } from '@orchard/sim/livestock';
+import { aboutRealTime, DAY_MINUTES } from '@orchard/sim/calendar-pace';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
 import { actorPose, facesLeft, wardrobeArt, type ActorMotion, type WardrobeLook } from '@orchard/ui/wardrobe';
 import type { WorldInteraction } from './world-interactions.js';
@@ -73,7 +74,7 @@ export function farmhandWords(registry: ContentRegistry, hand: FarmhandState): s
 }
 
 export interface FarmhandView {
-  readonly registry: ContentRegistry; readonly spaceId: number; readonly player: { readonly x: number; readonly y: number };
+  readonly registry: ContentRegistry; /** How long a day lasts in real minutes; 46 where nobody says. */ readonly dayMinutes?: number; readonly spaceId: number; readonly player: { readonly x: number; readonly y: number };
   readonly hands: readonly Farmhand[]; readonly placeables: Iterable<Hut>;
   readonly walkerOf: (npcId: bigint) => { readonly x: number; readonly y: number; readonly spaceId: number; readonly wanderDirection: string } | undefined;
 }
@@ -100,10 +101,12 @@ export function farmhandInteractions(view: FarmhandView, actions: FarmhandAction
     // The world measures from the door, so what is offered beside it has to be in reach of the door as well.
     if (!near(door.x, door.y)) continue;
     if (hand === undefined) { offer(`hut:${row.id}`, door.x, door.y, 'Knock at the hut', () => actions.say(`Nobody lives here. A farm has work for ${rules.mostHands} hands.`)); continue; }
-    const next = nextFarmhandJob(hand.job), wage = farmhandDayWage(rules), days = paidDays(rules, hand.purse), full = pursePaid(rules, hand.purse) === null;
+    const next = nextFarmhandJob(hand.job), wage = farmhandDayWage(rules), dayMinutes = view.dayMinutes ?? DAY_MINUTES, full = pursePaid(rules, hand.purse, dayMinutes) === null;
+    // On a day of 46 minutes the box is counted in days. A longer day costs more than one press: then it says how long the work goes on.
+    const long = dayMinutes > DAY_MINUTES, lasts = (purse: number) => long ? aboutRealTime(purse / rules.wagePerHour * DAY_MINUTES / 24) : `${paidDays(rules, purse)} days`;
     offer(`hut-work:${row.id}`, door.x + BESIDE, door.y, `New work: ${WORK[next]!}`, () => actions.work(row.id, next, next === 'rest' ? 'The farmhand rests' : `The farmhand will ${WORK[next]!}`));
-    offer(`hut-pay:${row.id}`, door.x - BESIDE, door.y, full ? 'Look into the pay box' : `Pay a day's wage: ${wage} bronze`, full ? () => actions.say(`The wage is paid for ${days} days.`)
-      : () => actions.pay(row.id, `The wage is paid for ${Math.round((days + 1) * 10) / 10} days`));
+    offer(`hut-pay:${row.id}`, door.x - BESIDE, door.y, full ? 'Look into the pay box' : long ? `Pay for ${lasts(wage)} of work: ${wage} bronze` : `Pay a day's wage: ${wage} bronze`, full ? () => actions.say(`The wage is paid for ${lasts(hand.purse)}${long ? ' of work' : ''}.`)
+      : () => actions.pay(row.id, `The wage is paid for ${lasts(hand.purse + wage)}${long ? ' of work' : ''}`));
   }
   for (const hand of view.hands) {
     const npc = view.walkerOf(hand.npcId);

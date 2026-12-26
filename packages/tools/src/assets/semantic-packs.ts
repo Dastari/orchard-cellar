@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
 
+/** A bridge is painted for the land it stands in; nobody sees two of them at once. */
+const BRIDGE_LANDS: ReadonlySet<string> = new Set(['cinder', 'desert', 'farm', 'fell', 'old', 'quay', 'tower', 'village']);
+/** What the north has by the dozen. */
+const NORTH_KINDS: ReadonlySet<string> = new Set(['boulder', 'rapids', 'sight', 'tor', 'tree', 'wayside']);
+
 /** Stable families, independent of catalog order/count and global release revision. */
 function semanticFamily(asset: { readonly category: string; readonly name: string }): string {
   const { category, name } = asset;
@@ -37,6 +42,16 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
     // A great foe is some eighty megabytes of drawings: each family of its moves comes by itself, what all share too.
     const boss = /^boss_([a-z]+_[a-z]+|effects|portraits)_([a-z]+)/.exec(name); // `breath` and `breath3` travel together
     if (boss !== null) return `props-boss-${boss[1]}-${boss[2]}`;
+    // Pictures of today are named without `cf`: the word after `prop_` is their family. Taken for one family, 1,650 of them made a
+    // single pack of twenty pages, and a map with one of them fetched all twenty.
+    const own = /^prop_(?!cf_)([a-z]+)(?:_([a-z]+))?(?:_([a-z]+))?/.exec(name);
+    if (own !== null) {
+      const [, first, second, third] = own;
+      if (first === 'bridge' && third !== undefined && BRIDGE_LANDS.has(third)) return `props-bridge-${third}`;
+      if (first === 'old' && second !== undefined) return `props-old-${second}`;
+      if (first === 'north' && second !== undefined && NORTH_KINDS.has(second)) return `props-north-${second}`;
+      return `props-${first}`;
+    }
     // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
     if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;

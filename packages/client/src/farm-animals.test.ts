@@ -12,7 +12,7 @@ const placed = (id: bigint, definitionId: string, stateJson = '{}') => ({ id, ki
 function look(change: Partial<FarmYardView>) {
   const done: string[] = [], act = (name: string) => (id: bigint, success: string) => { done.push(`${name} ${id}: ${success}`); };
   const at = { x: Math.floor(5.5 * TILE_SIZE_FIXED), y: Math.floor(5.5 * TILE_SIZE_FIXED) };
-  const offers = farmYardInteractions({ registry, calendarTick: day(9), spaceId: 10, player: at, animals: [], walkerOf: () => ({ ...at, spaceId: 10, wanderDirection: 'graze' }), placeables: [], held: null, ...change },
+  const offers = farmYardInteractions({ registry, animalTick: day(9), spaceId: 10, player: at, animals: [], walkerOf: () => ({ ...at, spaceId: 10, wanderDirection: 'graze' }), placeables: [], held: null, ...change },
     { house: act('house'), care: act('care'), eggs: act('eggs'), fill: act('fill'), say: (message) => { done.push(message); } });
   for (const offer of offers) offer.activate();
   return { prompts: offers.map(({ prompt }) => prompt), done };
@@ -37,7 +37,7 @@ describe('E in the yard', () => {
   it('shears with shears, else strokes, else says what is missing', () => {
     expect(look({ animals: [animal('sheep')], held: { itemKind: 'sheep_shears', quantity: 1 } })).toEqual({ prompts: ['[E] Shear the sheep'], done: ['care 5: The sheep gave fleece'] });
     expect(look({ animals: [animal('sheep')] }).prompts).toEqual(['[E] Stroke the sheep']); expect(look({ animals: [animal('sheep', { strokedDay: 9 })] })).toMatchObject({ prompts: ['[E] The sheep is ready'], done: [expect.stringContaining('sheep shears')] });
-    expect(look({ animals: [animal('cow', { strokedDay: 9, givenDay: 9 })] }).prompts).toEqual([]); expect(look({ animals: [animal('cow')], calendarTick: day(1) }).prompts).toEqual(['[E] Stroke the calf']);
+    expect(look({ animals: [animal('cow', { strokedDay: 9, givenDay: 9 })] }).prompts).toEqual([]); expect(look({ animals: [animal('cow')], animalTick: day(1) }).prompts).toEqual(['[E] Stroke the calf']);
   });
   it('offers nothing for an animal that is in, or on another farm', () => {
     const at = { x: Math.floor(5.5 * TILE_SIZE_FIXED), y: Math.floor(5.5 * TILE_SIZE_FIXED) };
@@ -52,7 +52,7 @@ describe('E in the yard', () => {
     const { door, near } = (() => { const [home] = [placed(1n, barn)]; return { door: home!, near: registry.objects.get(barn)!.components.placement!.footprint! }; })();
     const player = { x: Math.floor((door.tileX + near[0]!.length / 2) * TILE_SIZE_FIXED), y: Math.floor((door.tileY + near.length + .5) * TILE_SIZE_FIXED) };
     const with_ = (itemKind: string, animals: readonly FarmAnimal[] = []) => look({ player, placeables: [door], held: { itemKind, quantity: 1 }, animals, walkerOf: () => undefined });
-    expect(with_('lamb')).toEqual({ prompts: ['[E] Bring the lamb home'], done: ['house 1: The lamb has a home. It is grown in 3 days.'] }); expect(with_('chick').done).toEqual(['A chick lives in a coop.']);
+    expect(with_('lamb')).toEqual({ prompts: ['[E] Bring the lamb home'], done: ['house 1: The lamb has a home. It is grown in about 2.5 hours.'] }); expect(with_('chick').done).toEqual(['A chick lives in a coop.']);
     expect(with_('lamb', Array.from({ length: 6 }, (_, i) => animal('cow', { npcId: BigInt(i) }))).done).toEqual(['The barn is full.']); expect(with_('axe').prompts).toEqual([]);
   });
   it('tells the mood in words', () => {

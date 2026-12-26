@@ -10,7 +10,8 @@ async function ready(stage: Stage, name: string, screen: Parameters<Stage['join'
   for (const [slot, row] of BAR.entries()) if (row) await who.lever('hotbar', row[0], row[1], slot);
   for (const [slot, [item, count]] of ([['moon_powder', 24], ['wood', 99], ['stone', 64], ['coal', 40], ['iron_ore', 17], ['apple', 8], ['egg', 12], ['calm_scroll', 3], ['iron_hoe', 1], ['watch', 1]] as const).entries()) await who.lever('bag', item, count, slot + 1);
   for (const [spell, slot] of SPELLS) await who.lever('spell', spell, 1, slot);
-  for (let nth = 0; ; nth += 1) try { await who.to(x, y); break; } catch (error) { if (nth > 8 || !String(error).includes('stale')) throw error; }
+  // An animal or an earlier traveller may stand there: then a few steps to the right.
+  for (let nth = 0, side = 0; ; nth += 1) try { await who.to(x + side, y); break; } catch (error) { if (nth > 12 || !/stale|blocked/.test(String(error))) throw error; if (String(error).includes('blocked')) side += 1; }
   await who.light(hours); await who.settled(); await stage.sleep(1200); return who;
 }
 /** Presses the key of a spell or a scroll and points at the ground beside the player. */

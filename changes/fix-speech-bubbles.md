@@ -1,0 +1,1 @@
+- Speech bubbles are tidy again: the lower edge runs straight into the tail, the box fits the words, and the lines are even and no longer touch. A call from beyond the edge of the screen has its light from above like all the others.
