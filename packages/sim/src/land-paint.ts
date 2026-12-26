@@ -72,7 +72,7 @@ export function applyLandPaint<T extends Cell>(cell: T, { land, biome, surface, 
   const own = paints || old === land;
   if (water && fresh(cell) && wanted.water !== undefined) set('kind_of_water', wanted.water !== 'own' ? wanted.water : own ? undefined : usual[land]?.water);
   if (cliff && wanted.rock !== undefined) set('rock', wanted.rock !== 'own' ? wanted.rock : own ? undefined : usual[land]?.rock);
-  if (wanted.wood !== undefined) { const wood = family(cell.parts, 'forest'), name = wanted.wood === 'own' ? usual[land]?.wood : wanted.wood; if (wood !== undefined && wood !== 'under' && name !== undefined) set('forest', name); }
+  if (wanted.wood !== undefined) { const wood = family(cell.parts, 'forest'), name = wanted.wood === 'own' ? usual[land]?.wood : wanted.wood; if (wood !== undefined && wood !== 'under' && wood !== 'covered' && name !== undefined) set('forest', name); }
   if (wanted.path !== undefined) {
     const style = usual[land]?.paths ?? land, paving = pavingFamilyOf(cell.parts), kind = paving === null ? undefined : PATH_OF_PAVING[paving.id];
     const lay = (from: CellPartSlot, like: string) => { next.delete(from); set(`path:${wanted.path === 'own' ? like : wanted.path!}`, style); };

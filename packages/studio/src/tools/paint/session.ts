@@ -1,3 +1,4 @@
+import { forestWarnings } from './forest-path.js';
 import {
   applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
   type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
@@ -91,6 +92,7 @@ export class MapPaintSession {
   chooseJob(job: MapJob): void { this.cancel(); this.job = job; this.news = null; if (!isPaintJob(job)) this.shape = 'brush'; this.invalidate(); }
   chooseSet(id: string): void {
     const set = PAINT_SETS.find(entry => entry.id === id); if (!set) return;
+    if (id.startsWith('forest-')) this.size = 2;
     this.job = set.job; this.#chosen[set.job] = id; const at = this.recent.indexOf(id); if (at >= 0) this.recent.splice(at, 1); this.recent.unshift(id); this.recent.length = Math.min(this.recent.length, 6);
     if (this.shape === 'pick') this.shape = 'brush'; this.invalidate();
   }
@@ -159,7 +161,7 @@ export class MapPaintSession {
     const inTheWay = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'A map cannot move it. Paint around it, or take this back.')),
       ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.'))];
     this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells), ...(inTheWay.length > 0 ? { standing: inTheWay } : {}) });
-    this.places = [...inTheWay, ...this.#placesOf(fresh)];
+    this.places = [...inTheWay, ...this.#placesOf(fresh), ...(stroke.paint.kind === 'forest' ? forestWarnings(document, true) : [])];
     this.chosenPlace = this.places.length > 0 ? 0 : -1;
     const held = stroke.held().length, wild = this.#wildWords(moved.length, cleared);
     this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` } : wild ? { state: 'ready', title: wild, words: 'Undo brings them back too.' } : null;
@@ -233,7 +235,8 @@ export class MapPaintSession {
   }
   pick(tile: MapPoint): void {
     const { document } = this, cell = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
-    const found = family ? PAINT_SETS.find(set => { const lay = set.lay(0); return lay.kind === 'path' && lay.family === family.id; })?.id : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.id;
+    const wood = cell.parts?.find(p => p.slot === 'forest')?.family;
+    const found = wood === 'covered' || wood === 'under' ? 'forest-' + wood : family ? PAINT_SETS.find(set => { const lay = set.lay(0); return lay.kind === 'path' && lay.family === family.id; })?.id : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.id;
     if (found) { this.chooseSet(found); this.news = { state: 'ready', title: `Picked ${paintSet(found).name}` }; } else this.news = { state: 'needs', title: 'Nothing to pick here', words: 'This ground is not on the shelf yet.' };
     this.shape = 'brush'; this.invalidate();
   }
@@ -302,7 +305,7 @@ export class MapPaintSession {
   runCheck(): void {
     const groups = surveyMapDocument(this.document);
     this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fault }; });
-    this.survey = [...this.survey, ...this.#deckPlaces(this.document, false)];
+    this.survey = [...this.survey, ...this.#deckPlaces(this.document, false), ...forestWarnings(this.document, false)];
     this.invalidate();
   }
   /** Decks nobody gets onto, or with land in them. */
