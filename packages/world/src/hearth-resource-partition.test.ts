@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'respawnMiningResources');
@@ -24,14 +25,14 @@ function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = isla
   const deleteClaim = vi.fn();
   const candidates = vi.fn(() => [{ id: 200, tileX: 400, tileY: 400 }]);
   const ctx = { db: {
-    world_seed: { id: { find: () => null } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => null } },
     world_resource: { by_chunk: { filter: () => [row, authoredActive] }, by_depleted: { filter: () => row.depleted ? [row] : [] },
       id: { update: (next: typeof row) => { updates.push(next); row = next; } } },
     player_position: { iter: () => [] }, world_soil: { by_chunk: { filter: () => [] } },
     world_placeable: { by_chunk: { filter: () => [] } }, world_chest: { by_chunk: { filter: () => [] } },
     world_resource_mining_claim: { resourceId: { delete: deleteClaim } },
   } };
-  const dependencies = { ...sim, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
+  const dependencies = { ...sim, chance, chanceNumber, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
     contentRegistry: () => sim.bootstrapContentRegistry(),
     oreGroundOpen, miningClassForResource: () => 'pure', surfaceOreRespawnCandidates: candidates,
     islandFarmPlots: () => plots, FARM_PLOT: 5,

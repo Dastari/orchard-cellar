@@ -14,7 +14,7 @@ const water: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(8
 /** The day of the calendar begins at six. */
 const hourTick = (hour: number) => BigInt((hour + 18) % 24) * BigInt(AUTHORITY_TICKS_PER_DAY) / 24n, NIGHT = hourTick(23), NOON = hourTick(12);
 function sail(at: readonly [number, number] = lair.at, calendar = NIGHT, map = water) {
-  const hunts = memoryTable('npcId', {}, ['boatId']), npcs = memoryTable('id'), drift = memoryTable('id'), db = { sea_hunt: hunts, world_npc: npcs, sea_drift: drift } as unknown as Db;
+  const hunts = memoryTable('npcId', {}, ['boatId']), npcs = memoryTable('id'), drift = memoryTable('id'), db = { chance_key: { id: { find: () => null } }, sea_hunt: hunts, world_npc: npcs, sea_drift: drift } as unknown as Db;
   const hit = vi.fn(() => true), mend = vi.fn(); let x = at[0] * TILE_SIZE_FIXED, tick = 0n;
   /** So many ticks at anchor, or eastward with a way of a quarter tile a tick. */
   const go = (ticks: number, way = 64) => { for (let one = 0; one < ticks; one += 1) { const from = { spaceId: 0, x, y: at[1] * TILE_SIZE_FIXED }; x += way; tick += 1n; stepSeaHunt(db, registry, boat, sloop, { ...from, x, heading: 16_384, speed: way * 256 / 3 }, from, map, calendar, tick, { hit, mend }); } };

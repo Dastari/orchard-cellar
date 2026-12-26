@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { withRest } from './rested.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
 
@@ -34,7 +35,7 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
       y: 20 * sim.TILE_SIZE_FIXED, facing: 'down', actionStartedTick: 0n }), update: () => {} } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
-    world_seed: { id: { find: () => ({ seed: 42 }) } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
     player_container_cell: { id: { find: () => ({ itemKind: 'iron_pickaxe', durability: 750 }) } },
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => { resource = row; } } },
     world_resource_mining_claim: { resourceId: { find: () => ({ claimedBy: sender, claimUntilTick: 700n }), update: () => {}, delete: () => {} } },
@@ -44,7 +45,7 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
     player_rest: { identity: { find: () => rest, update: (row: typeof rest) => { rest = row; } } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry, openGround: (_ctx: unknown, spaceId: number) => spaceId === sim.TOPSIDE_SPACE_ID,
+  const deps = { ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry, openGround: (_ctx: unknown, spaceId: number) => spaceId === sim.TOPSIDE_SPACE_ID,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, isVitalsToolKind: () => true,

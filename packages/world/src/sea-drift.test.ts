@@ -13,7 +13,7 @@ const water: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(8
 const at = (x: number, y: number) => ({ x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED });
 function sail() {
   const drift = memoryTable('id', { by_space: row => row['spaceId'] });
-  const db = { ...holdTables(), ship_outfit: memoryTable('boatId'), sea_drift: Object.assign(drift, { count: () => BigInt(drift.all().length) }), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
+  const db = { ...holdTables(), chance_key: { id: { find: () => null } }, ship_outfit: memoryTable('boatId'), sea_drift: Object.assign(drift, { count: () => BigInt(drift.all().length) }), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
   ensureShipHold(db, boat.id, boat.kind, owner);
   const step = (place: ReturnType<typeof at>, tick: bigint, speed = 100, from = place, map = water) => sailPastDrift(db, registry, boat, 24, { ...place, heading: 0, speed }, { spaceId: 0, ...from }, map, { weather: 'clear', calendarTick: 0n, tick });
   const put = (kind: string, place = at(400, 600), left = 1) => db.sea_drift.insert({ id: 0n, spaceId: 0, chunkX: 0, chunkY: 0, ...place, kind, left, sinksAtTick: 10_000n, diveTick: 0n });
