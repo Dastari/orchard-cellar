@@ -125,6 +125,7 @@
     "own_market_till": {"columns":["owner","taken_bronze"],"perCaller":true},
     "own_membership": {"columns":["identity","role","approved_at","approved_by","revoked_at","blocked"],"perCaller":true},
     "own_nearby_spell_pages": {"columns":["trail_slug","spot_id","road","kind","tile_x","tile_y","reach_tiles"],"perCaller":true},
+    "own_night_shop": {"columns":["npc_id","stage","due_tick"],"perCaller":true},
     "own_open_chest_slots": {"columns":["id","chest_id","slot","item_kind","quantity","durability","lit"],"perCaller":true},
     "own_open_placeable_container_cells": {"columns":["id","placeable_id","index","item_kind","quantity","durability","lit","contents","label"],"perCaller":true},
     "own_open_placeable_slots": {"columns":["id","placeable_id","slot","item_kind","quantity","durability","lit"],"perCaller":true},
