@@ -1,0 +1,1 @@
+- Make one thing in a trade, and your recipe book shows its other ordinary recipes: 92 more for leather, tailoring, woodwork, smithing and jewels, clothes and boots and tools among them. Finer goods stay to be found.

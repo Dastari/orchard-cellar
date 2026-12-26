@@ -1,4 +1,4 @@
-import { createEmptyMapDocument, mapRegionAt, mapRegionRows, mapRegionTileCount, migrateMapDocumentV2, normalizeMapDocumentV3, validateMapRegions, type MapDocumentV3, type MapRegion } from '@orchard/sim';
+import { createEmptyMapDocument, mapPrivateRegionAt, mapRegionAt, mapRegionRows, mapRegionTileCount, migrateMapDocumentV2, normalizeMapDocumentV3, validateMapRegions, type MapDocumentV3, type MapRegion } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { eraseRegions, mergeRegions, paintRegion, regionFill, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, regionTree, removeRegion } from './regions-edit.js';
 
@@ -25,6 +25,18 @@ describe('painting the names of the land', () => {
     const cells: Record<string, MapDocumentV3['cells'][string]> = {}; for (let y = 0; y < SIZE; y += 1) { cells[`12,${y}`] = { biome: 'freshwater', surface: 'water' }; for (let x = 0; x < SIZE; x += 1) if (y > 15) cells[`${x},${y}`] = { ...cells[`${x},${y}`], elevation: 1 }; }
     const document = map([{ id: 'west', name: 'West', kind: 'region', rows: rows(0, 0, 3, 23) }], cells), found = regionFill(document, { tileX: 6, tileY: 5 }, 'region')!;
     expect(found).toEqual(tiles(4, 0, 11, 15)); expect(regionFill(document, { tileX: 12, tileY: 5 }, 'region')).toEqual(tiles(12, 0, 12, 15));
+  });
+});
+describe('private areas', () => {
+  const with2 = [...REGIONS, { id: 'yard', name: 'Yard', kind: 'private' as const, rows: [] }, { id: 'wall', name: 'Wall', kind: 'private' as const, deck: true as const, rows: [] }, { id: 'store', name: 'Store', kind: 'private' as const, rows: rows(8, 4, 9, 4) }];
+  it('lie over regions and places and take nothing from them, on the ground and on a deck at the same spot', () => {
+    let next = good(paintRegion(map(with2), 'yard', tiles(6, 4, 8, 6))); next = good(paintRegion(map(next), 'wall', tiles(6, 4, 8, 6)));
+    expect([at(next, 6, 5), mapPrivateRegionAt(next, 6, 5)?.id, mapPrivateRegionAt(next, 6, 5, true)?.id]).toEqual(['camp', 'yard', 'wall']); expect([mapPrivateRegionAt(next, 8, 4)?.id, mapPrivateRegionAt(next, 9, 4)?.id]).toEqual(['yard', 'store']);
+    const bare = good(eraseRegions(map(next), 'raised', tiles(0, 0, 23, 23))); expect([mapPrivateRegionAt(bare, 6, 5, true), mapPrivateRegionAt(bare, 6, 5)?.id, at(bare, 6, 5)]).toEqual([null, 'yard', 'camp']);
+  });
+  it('join only on the same level, and stand at the end of the list', () => {
+    const document = map(with2); expect(mergeRegions(document, 'yard', 'wall')).toBe(regionsOf(document)); expect(mapRegionTileCount(good(mergeRegions(document, 'yard', 'store')).find(({ id }) => id === 'yard')!)).toBe(2);
+    expect(regionTree(with2).slice(-3).map(({ region }) => region.id)).toEqual(['store', 'wall', 'yard']); expect(regionParent(REGIONS, REGIONS[2], 'private')).toBeUndefined();
   });
 });
 describe('the list of names', () => {

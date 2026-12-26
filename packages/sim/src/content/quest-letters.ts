@@ -1,4 +1,5 @@
 import { serializeContentDefinitionForTransport } from './definitions.js';
+import { tellQuestHours, untellQuestHours } from './quest-hours.js';
 import { readQuestMark } from './quest-mark.js';
 import { questOwnIssues } from './quest-own.js';
 import type { QuestSceneWritten } from './quest-scene.js';
@@ -84,7 +85,7 @@ export function openQuestText(text: string, words: QuestWords): string | undefin
   return mark === null ? text : words(mark.seal)?.[mark.index];
 }
 /** Puts back every word that is known. A mark that nobody knows stays a mark. */
-export const openQuest = (quest: QuestContentDefinition, words: QuestWords): QuestContentDefinition => withWords(quest, (text) => openQuestText(text, words) ?? text);
+export const openQuest = (quest: QuestContentDefinition, words: QuestWords): QuestContentDefinition => untellQuestHours(withWords(quest, (text) => openQuestText(text, words) ?? text));
 
 function fingerprint(quest: string, words: readonly string[]): string {
   const text = JSON.stringify([quest, words]);
@@ -105,7 +106,7 @@ export function sealQuest(quest: QuestContentDefinition): { readonly quest: Ques
   if (words.some((text) => readQuestMark(text) !== null)) throw new Error('quest_words_unknown');
   const seal = fingerprint(quest.id, words);
   let index = 0;
-  return { quest: withWords(quest, () => `✉${seal}.${index++}`), letters: { seal, quest: quest.id, words } };
+  return { quest: withWords(tellQuestHours(quest), () => `✉${seal}.${index++}`), letters: { seal, quest: quest.id, words } };
 }
 
 /** One quest as content rows carry it. */

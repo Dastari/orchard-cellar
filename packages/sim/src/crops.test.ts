@@ -8,7 +8,10 @@ import {
   cropDefinition,
   cropDefinitionForSeed,
   cropStoredKindForSeed,
+  cropGrowingTimeBetween,
   cropGrowthAt,
+  strawRefusal,
+  winterCover,
   cropPlantingRefusal,
   moonIsUpAt,
   ticksUntilMoonlit,
@@ -21,6 +24,7 @@ import {
   wateredGrowthBetween,
   type CropKind,
 } from './crops.js';
+import { changedPace } from './calendar-pace.js';
 import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootstrap-registry.js';
 import { buildContentRegistry } from './content/registry.js';
 import { runtimeCropDefinition, runtimeCropDefinitionForSeed } from './content/runtime.js';
@@ -228,6 +232,30 @@ describe('season-gated crop growth', () => {
 
     expect(outdoor).toMatchObject({ growthTicks: 0n, inSeason: false });
     expect(greenhouse).toMatchObject({ growthTicks: 200n, inSeason: true });
+  });
+
+  it('grows at half speed in winter under straw, and at full speed again in spring', () => {
+    const year = seasonTicks * 4n;
+    expect(cropSeasonalGrowthBetween(winterStarts + 100n, winterStarts + 300n, 'straw')).toBe(100n);
+    expect(cropSeasonalGrowthBetween(winterStarts - 100n, winterStarts + 100n, 'straw')).toBe(150n);
+    expect(cropSeasonalGrowthBetween(year - 100n, year + 100n, 'straw')).toBe(150n);
+    // A day of 200 minutes: half of the real time counts too.
+    const paces = changedPace(winterStarts, 0n, 200);
+    expect(Number(cropGrowingTimeBetween(paces, 0n, 24_000n, 'straw'))).toBeCloseTo(12_000, -2);
+    const wheat = cropDefinition('wheat')!, from = winterStarts + 100n;
+    const under = (strawAtTick: bigint) => cropGrowthAt(wheat, 0n, from, 0n, from + 200n, false, true, 0n, winterCover(false, { strawAtTick }));
+    expect(under(0n)).toMatchObject({ growthTicks: 0n, inSeason: false, slowed: false });
+    expect(under(from)).toMatchObject({ growthTicks: 100n, inSeason: true, slowed: true });
+    expect(cropGrowthAt(wheat, 0n, 100n, 0n, 300n, false, true, 0n, 'straw')).toMatchObject({ growthTicks: 200n, slowed: false });
+  });
+
+  it('refuses straw where it would be wasted', () => {
+    const wheat = cropDefinition('wheat')!;
+    expect(strawRefusal(wheat, { strawAtTick: 0n }, false, false)).toBeNull();
+    expect(strawRefusal(wheat, { strawAtTick: 5n }, false, false)).toBe('bed_already_covered');
+    expect(strawRefusal(wheat, {}, false, true)).toBe('crop_already_mature');
+    expect(strawRefusal(wheat, {}, true, false)).toBe('crop_needs_no_straw');
+    expect(strawRefusal(cropDefinition('leek')!, {}, false, false)).toBe('crop_needs_no_straw');
   });
 
   it('keeps Bob\'s fast quest strawberries active outdoors during winter', () => {
