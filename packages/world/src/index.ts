@@ -79,6 +79,7 @@ import {
   type GrimoireServices,
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
+import { recipeAtGrid } from '@orchard/sim/recipe-ways';
 import { recipeBookShows } from './known-recipes.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questBusiness, questFacts, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
@@ -22355,22 +22356,23 @@ function senderRests(ctx: WorldReducerContext): boolean {
   return isResting(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, restAfterFightSeconds(contentRegistry(ctx)));
 }
 
-/** What the sender has within reach of a bench: the hot bar, the backpack and the filled pouches. `keep` stores what is
- * left of it, all at once. */
+/** What the sender has within reach of a bench: the hot bar, the backpack, the filled pouches and what is laid out in the
+ * nine places. `keep` stores what is left of it, all at once. */
 function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedContainers; readonly keep: (left: CarriedContainers) => void } {
-  const registry = contentRegistry(ctx), inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack, equipment } = inventory.containers;
+  const registry = contentRegistry(ctx), inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack, equipment, crafting } = inventory.containers;
   const pouches = cellsInReach(ctx, ctx.sender).filter(hasContents).flatMap(({ container, index }) => {
     const pouch = withSenderErrors(() => loadPouch(ctx.db, pouchAddress(container, index), inventory.containers, registry));
     return pouch === null ? [] : [pouch];
   });
   return {
-    carried: { hotbar, backpack, pouches: pouches.map(({ container }) => container) },
+    // Goods from the nine places go last, and what is made never goes into them.
+    carried: { hotbar, backpack, pouches: [...pouches.map(({ container }) => container), ...(crafting ? [crafting] : [])] },
     keep: (left) => {
       const after = withSenderErrors(() => settlePouches(ctx.db, pouches, {
         hotbar: left.hotbar, backpack: left.backpack, equipment,
         ...Object.fromEntries((left.pouches ?? []).map(container => [container.id, container])),
       }, ctx.sender, runtimeStoredStackCodec(registry), () => senderRests(ctx)));
-      writePlayerInventory(ctx, inventory, { hotbar, backpack, equipment }, after);
+      writePlayerInventory(ctx, inventory, { hotbar, backpack, equipment, ...(crafting ? { crafting } : {}) }, after);
       updateEquippedForIdentity(ctx, ctx.sender);
     },
   };
@@ -22385,7 +22387,7 @@ function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe
   refreshSenderQuestsFromInventory(ctx);
 }
 
-/** A trade bench makes a recipe straight from what the player carries; there is no grid to fill. */
+/** Every bench, and the hands alone, makes a recipe straight from what the player carries; no pattern has to be laid. */
 export const makeAtStation = spacetimedb.reducer(
   { recipeId: t.string(), count: t.u16() },
   (ctx, { recipeId, count }) => {
@@ -22393,8 +22395,9 @@ export const makeAtStation = spacetimedb.reducer(
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const registry = contentRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
     if (recipe === null) throw new SenderError('recipe_not_found');
-    if (recipe.station === undefined) throw new SenderError('station_required');
     if (recipe.workSeconds !== undefined || recipe.waitSeconds !== undefined) throw new SenderError('bench_work_takes_time');
+    // Without the pattern one must know the recipe; laying the goods out by hand stays open to everybody.
+    if (recipeAtGrid(recipe.station) && !recipeBookShows(ctx.db, ctx.sender, registry, recipeId)) throw new SenderError('recipe_knowledge_required');
     requireRecipeAllowed(ctx, registry, recipe);
     makeFromBag(ctx, registry, recipe, count);
   },
@@ -22513,10 +22516,10 @@ export const craftInventoryRecipe = spacetimedb.reducer(
       craftedAtLeastOnce = true;
       if (!craftAll) break;
     }
-    if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
     if (!craftedAtLeastOnce) {
       throw new SenderError('recipe_output_blocked');
     }
+    if (!craftAll) writePlayerInventoryCursor(ctx, ctx.sender, cursor);
     writePlayerInventory(ctx, inventory, original, results);
     updateEquippedForIdentity(ctx, ctx.sender);
     if (craftedItemKind !== null) {

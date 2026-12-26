@@ -7,6 +7,7 @@ import type { UiKitArt } from './kit/components/art.js';
 import { UI_TEXT_METRICS } from './kit/tokens.js';
 import { uiSlot, uiSlotIconRect } from './kit/components/inventory.js';
 import { UiRoot } from './kit/runtime/root.js';
+import { paintLookSlotOver } from './kit/components/slot-look.js';
 
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); });
@@ -30,6 +31,22 @@ function fixture(setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) =
   const point = (id: string) => { const element = node(id); screen.root.focus.set(element); screen.root.arrange(); return { x: element.clip.x + element.clip.width / 2, y: element.clip.y + element.clip.height / 2 }; };
   return { screen, node, press, point, drawDoll, drawItem, navigate, openSkills, close, setAppearance };
 }
+type Registry = ReturnType<typeof bootstrapContentRegistry>;
+/** The registry with one item more or changed; without a maximum the item never wears. */
+function registryWith(id: string, max: number | undefined): Registry {
+  const bootstrap = bootstrapContentRegistry(), source = bootstrap.items.get('item:iron_axe')!, items = new Map(bootstrap.items);
+  items.set(id, { ...source, id, durability: max === undefined ? undefined : { ...source.durability!, max } } as typeof source);
+  return { ...bootstrap, items };
+}
+const pixels = (context: ReturnType<ReturnType<typeof createCanvas>['getContext']>, width: number, height: number) => Buffer.from(context.getImageData(0, 0, width, height).data);
+/** The wear bar as the one slot painter draws it, laid once over a picture of the same thing without wear. A bar that is
+ * missing or stands elsewhere gives another picture; one painted twice in the same place shows in `strokes` only. */
+const withBar = (context: unknown, rect: { x: number; y: number; width: number; height: number }, wear: number, count: number | null = null) =>
+  paintLookSlotOver(context as CanvasRenderingContext2D, rect, { quality: 'common', hasItem: true, wear, count });
+/** Counts how often something is painted on a picture. */
+const strokes = (context: ReturnType<ReturnType<typeof createCanvas>['getContext']>) => {
+  const spies = [vi.spyOn(context, 'drawImage'), vi.spyOn(context, 'fillRect')]; return () => spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+};
 const hair = (kind: string) => `look.hairKind.${kind}`, nextHair = hair('quiff'), black = 'look.hairColour.black';
 describe('production retained character adapter', () => {
   it('keeps full frame bounds inside compact and wide viewports', () => {
@@ -132,45 +149,50 @@ describe('production retained character adapter', () => {
   });
   it('preserves the default slot durability renderer when content is not overridden', () => {
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
-    const root = new UiRoot({ art, scale: 1 });
-    const slot = uiSlot({ stack: { itemKind: 'axe', quantity: 1 } }); root.mount(slot); root.resize(28,31); root.arrange();
-    const context = createCanvas(28,31).getContext('2d'); const fill = vi.spyOn(context,'fillRect');
-    // The wear track: 5px in from the sides, 8px above the foot (owner position B), 3px tall.
-    try { root.drawInContext(context as unknown as CanvasRenderingContext2D); expect(fill).toHaveBeenCalledWith(slot.rect.x+5,slot.rect.y+slot.rect.height-8,slot.rect.width-10,3); }
-    finally { root.dispose(); }
+    const slotOf = (registry?: Registry) => {
+      const root = new UiRoot({ art, scale: 1 }), slot = uiSlot({ stack: { itemKind: 'axe', quantity: 1 }, ...(registry ? { contentRegistry: () => registry } : {}) });
+      root.mount(slot); root.resize(28, 31); root.arrange();
+      const context = createCanvas(28, 31).getContext('2d');
+      try { root.drawInContext(context as unknown as CanvasRenderingContext2D); return { context, rect: { ...slot.rect } }; } finally { root.dispose(); }
+    };
+    // An unused axe has a full bar: exactly what the slot of an axe that never wears is short of.
+    const drawn = pixels(slotOf().context, 28, 31), bare = slotOf(registryWith('item:axe', undefined));
+    expect(pixels(bare.context, 28, 31).equals(drawn)).toBe(false);
+    withBar(bare.context, bare.rect, 1); expect(pixels(bare.context, 28, 31).equals(drawn)).toBe(true);
   });
   it('paints worn equipment content once through the authoritative renderer', () => {
-    const f = fixture(undefined, 640, 400, 'character');
-    f.screen.update({ ...model(), equipment: [{ slot: 0, itemKind: 'axe', quantity: 3, durability: 17, lit: false }] });
-    f.screen.root.focus.set(null); f.screen.root.arrange();
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
-    const context = createCanvas(640, 400).getContext('2d');
-    const fill = vi.spyOn(context, 'fillRect');
-    f.screen.draw(context as unknown as CanvasRenderingContext2D);
-    const bounds = f.node('character.equipment.slot.0').rect;
-    // The custom renderer draws only the icon, into the slot's icon well; the slot draws the one wear track.
-    const tracks = fill.mock.calls.filter(([x,y,,height]) => x === bounds.x + 5 && y === bounds.y + bounds.height - 8 && height === 3);
-    expect(tracks).toHaveLength(1);
-    expect(f.drawItem).toHaveBeenCalledExactlyOnceWith(expect.anything(), uiSlotIconRect(bounds), expect.objectContaining({ itemKind: 'axe', quantity: 3, durability: 17, lit: false }));
+    const paint = (quantity: number, registry?: Registry) => {
+      const drawItem = vi.fn(), screen = new CharacterScreen(art, { setAppearance: vi.fn() }, vi.fn(), drawItem, {}, registry && (() => registry)); screens.push(screen);
+      screen.open('character'); screen.update({ ...model(), equipment: [{ slot: 0, itemKind: 'axe', quantity, durability: 17, lit: false }] });
+      screen.setBounds(progressionWindowRect(640, 400), 640, 400); screen.root.focus.set(null); screen.root.arrange();
+      const context = createCanvas(640, 400).getContext('2d'), painted = strokes(context); screen.draw(context as unknown as CanvasRenderingContext2D);
+      return { context, drawItem, strokes: painted(), bounds: screen.root.entries().find(entry => entry.element.id === 'character.equipment.slot.0')!.element.rect };
+    };
+    const worn = paint(3), { context, drawItem, bounds } = worn, bare = paint(1, registryWith('item:axe', undefined));
+    // The custom renderer draws only the icon, into the slot's icon well; the slot draws the one wear bar and the count.
+    expect(pixels(bare.context, 640, 400).equals(pixels(context, 640, 400))).toBe(false);
+    // Bar and count are one finished picture, painted once.
+    expect(worn.strokes).toBe(bare.strokes + 1);
+    withBar(bare.context, bounds, 17 / bootstrapContentRegistry().items.get('item:axe')!.durability!.max, 3);
+    expect(pixels(bare.context, 640, 400).equals(pixels(context, 640, 400))).toBe(true);
+    expect(drawItem).toHaveBeenCalledExactlyOnceWith(expect.anything(), uiSlotIconRect(bounds), expect.objectContaining({ itemKind: 'axe', quantity: 3, durability: 17, lit: false }));
   });
   it('reads equipment wear from the live registry for items only published or Studio content defines', () => {
-    const bootstrap = bootstrapContentRegistry(), source = bootstrap.items.get('item:iron_axe')!;
-    const live = { ...bootstrap, items: new Map(bootstrap.items) };
-    live.items.set('item:studio_blade', { ...source, id: 'item:studio_blade', durability: { ...source.durability!, max: 100 } });
-    expect(bootstrap.items.has('item:studio_blade')).toBe(false);
+    expect(bootstrapContentRegistry().items.has('item:studio_blade')).toBe(false);
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
-    const tracks = (registry?: typeof live) => {
+    const paint = (registry?: Registry) => {
       const screen = new CharacterScreen(art, { setAppearance: vi.fn() }, vi.fn(), vi.fn(), {}, registry && (() => registry)); screens.push(screen);
-      screen.update({ ...model(), equipment: [{ slot: 0, itemKind: 'studio_blade', quantity: 1, durability: 25, lit: true }] });
+      screen.open('character'); screen.update({ ...model(), equipment: [{ slot: 0, itemKind: 'studio_blade', quantity: 1, durability: 25, lit: true }] });
       screen.setBounds(progressionWindowRect(640, 400), 640, 400); screen.root.arrange();
-      const context = createCanvas(640, 400).getContext('2d'), fill = vi.spyOn(context, 'fillRect');
-      screen.draw(context as unknown as CanvasRenderingContext2D);
-      const bounds = screen.root.entries().find(entry => entry.element.id === 'character.equipment.slot.0')!.element.rect;
-      return fill.mock.calls.filter(([x, y, , height]) => x === bounds.x + 5 && y === bounds.y + bounds.height - 8 && height === 3).length;
+      const context = createCanvas(640, 400).getContext('2d'); screen.draw(context as unknown as CanvasRenderingContext2D);
+      return { context, bounds: screen.root.entries().find(entry => entry.element.id === 'character.equipment.slot.0')!.element.rect };
     };
     // The bootstrap fallback knows nothing of the Studio-only blade; the live registry gives it a wear bar.
-    expect(tracks()).toBe(0);
-    expect(tracks(live)).toBe(1);
+    const unknown = paint(), live = pixels(paint(registryWith('item:studio_blade', 100)).context, 640, 400);
+    expect(pixels(unknown.context, 640, 400).equals(pixels(paint(registryWith('item:studio_blade', undefined)).context, 640, 400))).toBe(true);
+    expect(pixels(unknown.context, 640, 400).equals(live)).toBe(false);
+    withBar(unknown.context, unknown.bounds, .25); expect(pixels(unknown.context, 640, 400).equals(live)).toBe(true);
   });
   it('cancels stale player gestures and clears pending preview across disconnect/reconnect', async () => {
     let reject!: (error: Error) => void;

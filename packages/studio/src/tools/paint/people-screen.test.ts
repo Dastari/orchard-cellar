@@ -40,8 +40,8 @@ describe('the page for people', () => {
     it.choose('people.kind', 'Home'); expect(it.person().outfit).toBeUndefined(); expect(it.session.changes).toHaveLength(0);
   });
   it('gives other hours and another bed, and the village\'s ones back', () => {
-    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person().day).toBeUndefined();
-    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person().day).toBeUndefined(); expect(session.changes).toHaveLength(0);
+    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); const usual = person(); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person()).toEqual(usual);
+    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person()).toEqual(usual); expect(session.changes).toHaveLength(0);
     screen.show('npc:marlow', 'day'); expect(show().find(({ id }) => id === 'people.from')!.disabled).toBe(true);
   });
   it('moves somebody a step, but not into a wall or onto somebody else', () => {

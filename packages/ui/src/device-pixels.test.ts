@@ -12,6 +12,7 @@ import { UI_CHARACTER_PORTRAIT_ASSETS } from './kit/components/character-portrai
 import { DESIGN_SHEETS } from './kit/lab/design-sheets.js';
 import { UI_LAB_ITEM_KINDS } from './kit/lab/inventory-mock.js';
 import { UI_LAB_MACHINE_ITEMS, UI_LAB_MACHINE_LOOKS } from './kit/lab/machine-samples.js';
+import { uiLabWorkbenchItems } from './kit/lab/workbench-samples.js';
 import type { UiLabMocks } from './kit/lab/registry.js';
 import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -50,7 +51,7 @@ beforeAll(async () => {
   const actor = uiTestAsset('npc_cf_desert_person_01', 'characters'); assets.set(actor.name, actor);
   for (const name of UI_CHARACTER_PORTRAIT_ASSETS) assets.set(name, uiTestAsset(name, 'characters'));
   for (const name of UI_LAB_MACHINE_LOOKS) assets.set(name, uiTestAsset(name, 'props'));
-  for (const kind of [...UI_LAB_ITEM_KINDS, ...UI_LAB_MACHINE_ITEMS]) { const icon = itemDefinition(kind)?.iconKey; if (icon && !assets.has(icon)) assets.set(icon, uiTestAsset(icon, /^(?:item|prop)_/u.test(icon) ? 'props' : 'ui')); }
+  for (const kind of [...UI_LAB_ITEM_KINDS, ...UI_LAB_MACHINE_ITEMS, ...uiLabWorkbenchItems()]) { const icon = itemDefinition(kind)?.iconKey; if (icon && !assets.has(icon)) assets.set(icon, uiTestAsset(icon, /^(?:item|prop)_/u.test(icon) ? 'props' : 'ui')); }
   looks = LOUD.map(colour => {
     const made = new Map<LoadedAsset, LoadedAsset>(), loud = (asset: LoadedAsset) => { let known = made.get(asset); if (!known) made.set(asset, known = onLoudSheet(asset, colour)); return known; };
     const skin = Object.fromEntries(Object.entries(art.skin).map(([family, entries]) => [family, Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, { ...value, asset: loud(value.asset) }]))])) as unknown as UiKitArt['skin'];
@@ -75,7 +76,7 @@ describe('the interface on whole screen pixels', () => {
     }
   });
 
-  const windows = ['merchant-buy', 'merchant-sell', 'inventory', 'chest', 'trade', 'game-crafting-open', 'book-character', 'settings-audio', 'dialogue', 'hud', 'live-furnace', 'bars-menus'];
+  const windows = ['merchant-buy', 'merchant-sell', 'inventory', 'chest', 'trade', 'game-crafting-ready', 'book-character', 'settings-audio', 'dialogue', 'hud', 'live-furnace', 'bars-menus'];
   it.each(windows)('the window %s takes no pixel from outside a picture', async id => {
     const sheet = DESIGN_SHEETS.find(entry => entry.id === id)!;
     const show = (look: (typeof looks)[number], scale: number, dpr: number) => {
