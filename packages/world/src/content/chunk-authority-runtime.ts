@@ -1,5 +1,5 @@
 import {
-  CombatRegionPolicy, resolvedMapBiomeAt, worldChunkMapRegions, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
+  CombatRegionPolicy, footSurface, surfaceGround, type StepGround, type CellPart, resolvedMapBiomeAt, worldChunkMapRegions, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapBiomeId, type MapRegion,
   type MapDocumentV3,
 } from '@orchard/sim';
@@ -63,6 +63,7 @@ export interface LiveIslandStaticView {
   /** Names of the land, for `mapRegionAt`; empty on a map without any. */
   readonly regions: readonly MapRegion[];
   /** Undefined outside the map or in a missing chunk. */
+  paintedGround?(tileX: number, tileY: number): StepGround | undefined;
   biomeAt(tileX: number, tileY: number): MapBiomeId | undefined;
 }
 
@@ -250,13 +251,29 @@ export interface AssembleChunkRuntimeOptions {
   readonly decoded?: Map<string, DecodedChunk>;
 }
 /** What an island needs of a chunk, in memory of its own, and how long the bytes were that it came from. */
-export interface DecodedChunk { readonly chunk: WorldChunk; readonly byteLength: number }
+export interface DecodedChunk { readonly chunk: WorldChunk; readonly byteLength: number; readonly steps?: Uint8Array }
 /** What the static view needs beside the collision. */
 const ISLAND_PARTS: AuthorityCollisionOptions = {
   extraChannels: { biomes: { type: 'u8', fill: NO_BIOME } },
   extraRecordKinds: ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'],
 };
-export const decodedChunk = (chunk: WorldChunk, byteLength: number): DecodedChunk => ({ chunk: collisionExcerpt(chunk, ISLAND_PARTS), byteLength });
+// One byte per painted tile in the decoded cache. A ground family cannot cover water or paving.
+const materials: readonly StepGround[] = ['soft', 'boards', 'hard', 'hushed', 'carpet'];
+const BASE_ONLY = 128;
+function paintedSteps(chunk: WorldChunk): Uint8Array | undefined {
+  if (!chunk.cellParts) return undefined;
+  const steps = new Uint8Array(WORLD_CHUNK_SIZE ** 2);
+  for (const [local, value] of Object.entries(chunk.cellParts)) {
+    const parts = value as unknown as readonly CellPart[];
+    if (!parts.every(part => typeof part?.slot === 'string' && (part.family === undefined || typeof part.family === 'string'))) continue;
+    const surface = footSurface('', parts);
+    if (surface) steps[Number(local)] = 1 + materials.indexOf(surfaceGround(surface)) + (footSurface('paving', parts) === 'paving' ? BASE_ONLY : 0);
+  }
+  return steps;
+}
+export function decodedChunk(chunk: WorldChunk, byteLength: number, steps = paintedSteps(chunk)): DecodedChunk {
+  return { chunk: collisionExcerpt(chunk, ISLAND_PARTS), byteLength, ...(steps && { steps }) };
+}
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -292,6 +309,7 @@ export function assembleChunkLiveIslandRuntime(
     }
   }
   let decodedChunks = 0, decodedBytes = 0;
+  const steps = new Array<Uint8Array | undefined>(rows * columns);
   const kept = new Map<string, DecodedChunk>();
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
     const head = headGrid[cy * columns + cx];
@@ -312,7 +330,9 @@ export function assembleChunkLiveIslandRuntime(
     // Validates every channel shape before writing any cell of this chunk.
     const bad = builder.add(chunk, cx, cy);
     if (bad !== undefined) { issues.push({ kind: 'blob_invalid', cx, cy, detail: `channel ${bad}` }); continue; }
-    if (options.decoded !== undefined) kept.set(head.contentHash, known ?? decodedChunk(chunk, head.byteLength));
+    const painted = known ? known.steps : paintedSteps(chunk);
+    steps[cy * columns + cx] = painted;
+    if (options.decoded !== undefined) kept.set(head.contentHash, known ?? decodedChunk(chunk, head.byteLength, painted));
     decodedChunks += 1;
     decodedBytes += head.byteLength;
   }
@@ -333,6 +353,14 @@ export function assembleChunkLiveIslandRuntime(
     combatRegions: meta.combatRegions,
     generatedSuppressions: meta.generatedSuppressions,
     regions: worldChunkMapRegions(manifest),
+    paintedGround(tileX, tileY) {
+      const biome = this.biomeAt(tileX, tileY);
+      if (biome === undefined) return undefined;
+      const chunk = steps[Math.floor(tileY / WORLD_CHUNK_SIZE) * columns + Math.floor(tileX / WORLD_CHUNK_SIZE)];
+      const code = chunk?.[(tileY % WORLD_CHUNK_SIZE) * WORLD_CHUNK_SIZE + tileX % WORLD_CHUNK_SIZE];
+      if (!code || (code >= BASE_ONLY && /water|paving/u.test(biome))) return undefined;
+      return materials[(code % BASE_ONLY) - 1];
+    },
     biomeAt(tileX, tileY) {
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY) || tileX < 0 || tileY < 0 || tileX >= width || tileY >= height) return undefined;
       const value = biomes[tileY * width + tileX]!;
@@ -401,6 +429,12 @@ export function documentStaticView(document: MapDocumentV3): LiveIslandStaticVie
     combatRegions: document.combatRegions ?? [],
     generatedSuppressions: document.generatedSuppressions,
     regions: document.regions ?? [],
+    paintedGround(tileX, tileY) {
+      const biome = this.biomeAt(tileX, tileY);
+      if (biome === undefined) return undefined;
+      const surface = footSurface(biome, document.cells[tileX + ',' + tileY]?.parts);
+      return surface === biome ? undefined : surfaceGround(surface);
+    },
     biomeAt: (tileX, tileY) => tileX < 0 || tileY < 0 || tileX >= document.width || tileY >= document.height
       ? undefined : resolvedMapBiomeAt(document, tileX, tileY),
   };

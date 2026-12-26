@@ -135,6 +135,7 @@ import { launchDart, nearDartRow, nearDartRows, quiet_dart, quiet_source } from 
 import { beginDrag, beginQuiet, dragsSomebody, endQuiet, quiet_rest, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
 import { landLures, nearLureRow, nearLureRows, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
+import { floorOf, surfaceGround } from '@orchard/sim';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -32231,6 +32232,8 @@ export const stepWorld = spacetimedb.reducer(
         collision, map: open ?? null, tall: () => roomSightCollision(contentRegistry(ctx), spaceId),
         radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
         raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit, carried: () => guardLamps(ctx, contentRegistry(ctx), spaceId, calendarTick),
+        paintedGround: (x, y) => space.audioBed === 'cave' || space.rogueRoom !== undefined ? 'hard'
+          : space.environment === 'indoor' ? surfaceGround(floorOf(contentRegistry(ctx), spaceId, x, y)) : open?.paintedGround?.(x, y),
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
       };
     }, {
