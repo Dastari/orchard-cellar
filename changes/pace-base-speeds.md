@@ -1,6 +1,0 @@
-- Everybody gets about a little more slowly, so that the islands are larger to live in: walking and running by an eighth, horses by 15 %, sailing ships by a quarter. Rowing boats keep their new pace. Running costs less Vigour a second, so the same way costs the same.
-- Carts behind a horse or pulled by hand, and every kind of ship with its parts, keep their ratio. The Sea Serpent warns for longer.
-- Enemies, their warnings, animals that follow you and townspeople keep step with the new pace: a fight is as hard as before.
-- Speed can be learnt: Hunter's Stride (walk and run faster) and Soft Step (walk low faster) in the Combat tree, Horsemanship (faster horses) in the Journeyman tree. Learnt to the end, a walk and a horse are as quick as they were for everybody before.
-- Skills, food, drink and gear together make nobody more than 30 % faster.
-- For developers: the base speeds and the limit are content rows (`balance:travel_*`), so others can be tried in a running world.

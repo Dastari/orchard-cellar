@@ -58,5 +58,5 @@ export function personStopAt(definition: NpcContentDefinition, id: bigint, tick:
   if (definition.rounds === undefined || definition.retired === true) return null;
   const child = definition.child === true ? childRound(definition, hour, breadDay) : undefined, round = child ?? roundAt(definition.rounds, definition.home, hour), turn = (tick + id * 137n) / BigInt(round.stayTicks);
   const stop = round.stops[Number(turn % BigInt(round.stops.length))]!;
-  return { stop, act: stop.act ?? round.act, spaceId: child?.home === true ? childHome(definition, round.act === 'sleep') : child === undefined ? definition.home.spaceId : 0 };
+  return { stop, act: stop.act ?? round.act, spaceId: child?.home === true ? childHome(definition, round.act === 'sleep') : child === undefined ? round.spaceId ?? definition.home.spaceId : 0 };
 }

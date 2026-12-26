@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_star_mantle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000........000.",
+        ".0110......0220.",
+        ".03310....02440.",
+        ".01356777765420.",
+        ".01686622669620.",
+        "..a988621699ba..",
+        ".ac988621699b8a.",
+        ".ac988544699b8a.",
+        ".ac988644599b8a.",
+        ".a9888544599dba.",
+        "ac9888544599db8a",
+        "ac9888541599db8a",
+        "ac9888544599db8a",
+        "a11ee54444522eea",
+        "aa1e7e7777272eaa",
+        "..aa.a....a.aa.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#f99c1c",
+    "3": "#7b8094",
+    "4": "#33344e",
+    "5": "#0f0e1e",
+    "6": "#5a1a1c",
+    "7": "#090814",
+    "8": "#a068cc",
+    "9": "#4a2678",
+    "a": "#1c0c34",
+    "b": "#2a1448",
+    "c": "#f2dcfd",
+    "d": "#7341a4",
+    "e": "#ffcb3a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_mantle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_mantle.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

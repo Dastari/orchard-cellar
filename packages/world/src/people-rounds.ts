@@ -6,7 +6,8 @@ import { advance, route, same, site, type Point, type Site } from './resident-ro
 
 /**
  * People who live outdoors walk their rounds (`rounds` of `npc:`). Which stop is theirs follows from the clock alone, so
- * nothing is saved for it: whoever nobody watches is simply there when somebody comes. Children walk rounds too, and go home into a house.
+ * nothing is saved for it: whoever nobody watches is simply there when somebody comes. Children walk rounds too, and go home into a house;
+ * so does everybody whose round names one (`spaceId`).
  */
 export interface WalkingPerson extends Site { readonly id: bigint; readonly facing: string; readonly moving: boolean; readonly wanderDirection: string }
 export interface RoundsMoment {

@@ -20,7 +20,7 @@ describe('immutable pack loader', () => {
     const { loadGeneratedAsset } = await import('./assets.js');
     expect((await loadGeneratedAsset('oak')).name).toBe('oak');
     expect(fetch.mock.calls).toHaveLength(1);
-    expect(fetch).toHaveBeenCalledWith('/generated/atlas.meta.json');
+    expect(fetch).toHaveBeenCalledWith('/generated/atlas.meta.json', { signal: expect.any(AbortSignal) as unknown });
   });
 
   it('turns pack delivery on for the game build (VITE_ATLAS_PACK_DELIVERY), with a query override either way (S6)', async () => {
@@ -33,7 +33,7 @@ describe('immutable pack loader', () => {
       expect(atlasPackDeliveryEnabled()).toBe(true);
       expect(atlasPackIdForAsset('oak')).toBeUndefined();
       expect((await loadGeneratedAsset('oak')).name).toBe('oak');
-      expect(fetch).toHaveBeenCalledWith('/generated/atlas.packs.json');
+      expect(fetch).toHaveBeenCalledWith('/generated/atlas.packs.json', { signal: expect.any(AbortSignal) as unknown });
       expect(atlasPackIdForAsset('oak')).toBe('trees-oak');
       vi.stubGlobal('location', { search: '?atlasPacks=0' });
       expect(atlasPackDeliveryEnabled()).toBe(false);
@@ -69,12 +69,13 @@ describe('immutable pack loader', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url.endsWith('atlas.packs.json')) return new Response(JSON.stringify(index));
       attempts++;
-      return new Response(JSON.stringify(attempts === 1 ? { ...pack, packId: 'npc-bob' } : pack));
+      return new Response(JSON.stringify(attempts <= 2 ? { ...pack, packId: 'npc-bob' } : pack));
     }));
     const { loadAtlasPacks } = await import('./assets.js');
     await expect(loadAtlasPacks(['trees-oak'])).rejects.toThrow('Invalid atlas pack');
+    expect(attempts).toBe(2); // it asks once more by itself
     await expect(loadAtlasPacks(['trees-oak'])).resolves.toBeUndefined();
-    expect(attempts).toBe(2);
+    expect(attempts).toBe(3);
     await expect(loadAtlasPacks(['unknown'])).rejects.toThrow('Unknown atlas pack');
   });
   it('keeps complete catalog loading an explicit authoring operation', async () => {

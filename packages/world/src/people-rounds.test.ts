@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { personStopAt, type NpcContentDefinition } from '@orchard/sim';
-import { seenBy, stepRounds, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
+import { bootstrapContentRegistry, personStopAt, roomPlanCollisionForSpace, type NpcContentDefinition } from '@orchard/sim';
+import { houseDoors, seenBy, stepRounds, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
 import { site } from './resident-route.js';
 
 const STRIDE = 42;
@@ -47,5 +47,35 @@ describe('the rounds of people who live outdoors', () => {
   it('counts only players of the same place who are near', () => {
     const { x, y } = at(3, 3), sees = seenBy([{ x, y, spaceId: 0 }]);
     expect(sees(at(9, 6))).toBe(true); expect(sees(at(23, 3))).toBe(false); expect(seenBy([{ x, y, spaceId: 2 }])(at(3, 3))).toBe(false);
+  });
+
+  describe('somebody whose round names a house', () => {
+    const registry = bootstrapContentRegistry(), lodger = registry.npcs.get('npc:quay_night_buyer')!, doors = houseDoors(registry), room = lodger.rounds!.find(({ act }) => act === 'sleep')!.spaceId!;
+    const rooms = roomPlanCollisionForSpace(registry, room)!, quay = field(640, 640), bed = lodger.rounds!.find(({ act }) => act === 'sleep')!.stops[0]!, post = lodger.rounds!.find(({ act }) => act !== 'sleep')!.stops[0]!;
+    const mapOf = (spaceId: number) => spaceId === 0 ? quay : rooms, start = (spaceId: number, tileX: number, tileY: number): WalkingPerson => ({ ...site(spaceId, tileX, tileY), id: BigInt(lodger.runtimeId), facing: 'down', moving: false, wanderDirection: 'stand' });
+    const walk = (from: WalkingPerson, hour: number, watched: RoundsMoment['watched'], ticks = 1200n) => { let person = from; const seen: string[] = [];
+      for (let tick = 0n; tick < ticks; tick++) { const next = stepRounds(lodger, person, { tick, hour, map: mapOf(person.spaceId), stride: STRIDE, watched, doors }); if (next === null) continue;
+        if (next.spaceId === person.spaceId) expect(Math.abs(next.x - person.x) + Math.abs(next.y - person.y), `a step at ${tick}`).toBeLessThanOrEqual(STRIDE); else seen.push(`${person.spaceId}>${next.spaceId}`);
+        person = { ...person, ...next }; }
+      return { person, seen }; };
+    it('walks from the bed through the door to the quay at 22, and back to bed at 5', () => {
+      const out = walk(start(room, bed.tileX, bed.tileY), 22, () => true);
+      expect(out.seen).toEqual([`${room}>0`]); expect(out.person).toMatchObject({ ...site(0, post.tileX, post.tileY), moving: false, wanderDirection: 'stand' });
+      const home = walk(out.person, 5, () => true);
+      expect(home.seen).toEqual([`0>${room}`]); expect(home.person).toMatchObject({ ...site(room, bed.tileX, bed.tileY), moving: false, wanderDirection: 'sleep' });
+    });
+    it('gets through also when somebody stands in the narrow door: people are no walls for each other', () => {
+      // Whoever stands in the step door is seen by the walk and sees it, and is not on the map of what is solid.
+      const guest = { spaceId: room, ...(({ x, y }) => ({ x, y }))(site(room, 22, 24)) }, sees = seenBy([guest]);
+      expect(sees(start(room, bed.tileX, bed.tileY))).toBe(true);
+      expect(walk(start(room, bed.tileX, bed.tileY), 22, sees).person).toMatchObject(site(0, post.tileX, post.tileY));
+      expect(walk(start(0, post.tileX, post.tileY), 5, sees).person).toMatchObject(site(room, bed.tileX, bed.tileY));
+    });
+    it('is there at once when nobody looks, and comes out of the door when somebody waits on the quay', () => {
+      const asleep = start(room, bed.tileX, bed.tileY), unseen = { tick: 0n, watched: () => false, doors };
+      expect(unwatchedPlace(lodger, asleep, { ...unseen, hour: 22 })).toMatchObject({ ...site(0, post.tileX, post.tileY), wanderDirection: 'stand' });
+      expect(unwatchedPlace(lodger, start(0, post.tileX, post.tileY), { ...unseen, hour: 5 })).toMatchObject({ ...site(room, bed.tileX, bed.tileY), wanderDirection: 'sleep' });
+      expect(unwatchedPlace(lodger, asleep, { ...unseen, hour: 22, watched: ({ spaceId }) => spaceId === 0 })).toMatchObject(doors(room)!.exit.to);
+    });
   });
 });

@@ -1,2 +1,0 @@
-- Five new staves and wands from level 26 to 50: ember wand, brazier staff, moon wand, storm staff and star staff. Each shows a sign of its own at its tip while you gather a spell.
-- Orbs: carry one in your other hand beside a wand. There are four, from the glass orb at level 8 to the moon orb at level 42. All of it is made at the workbench.
