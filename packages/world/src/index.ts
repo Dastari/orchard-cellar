@@ -335,6 +335,8 @@ import {
   craftingStationWithinReach,
   cropStoredKindForSeed,
   cropGrowthAt,
+  strawRefusal,
+  winterCover,
   cropPlantingRefusal,
   moonIsUpAt,
   emptySoilDecayAtTick,
@@ -3091,6 +3093,8 @@ const world_crop = table(
     growthUpdatedAtTick: t.u64(),
     spaceId: t.u16().default(0),
     composted: t.bool().default(false),
+    /** When straw was laid over the bed; 0 for a bare one. It lies until the crop is gone. */
+    strawAtTick: t.u64().default(0n),
   },
 );
 
@@ -5958,7 +5962,7 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     const definition = definitions.get(key);
     if (definition == null || ground === undefined) return [];
     const { stage } = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, ground.wateredAtTick, authorityTick, ground.watered,
-      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, greenhouse);
+      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, winterCover(greenhouse, crop));
     return [{ tileX: crop.tileX, tileY: crop.tileY, cropKind: crop.cropKind, stage }];
   });
   const works = ctx.db.workshop.spaceId.find(spaceId), rails = ctx.db.rail_network.spaceId.find(spaceId);
@@ -6027,7 +6031,7 @@ function waterCropsInTheRain(
         registry, placeable, crop.tileX, crop.tileY,
       )),
       calendarOffset,
-      protectedSeasons,
+      winterCover(protectedSeasons, crop),
     );
     ctx.db.world_crop.id.update({
       ...crop,
@@ -10483,7 +10487,7 @@ function* adminAreaIndexRows(tx: AdminProcedureTx, source: number, spaceId: numb
     const range = after === null ? new Range<string>() : new Range({ tag: 'excluded', value: after });
     for (const row of tx.db.world_crop.by_admin_area.filter([spaceId, chunkX, chunkY, range])) {
       yield { key: row.id.toString(), entity: { entityId: row.id.toString(), kind: 'crop', definitionId: row.cropKind,
-        spaceId: String(row.spaceId), tileX: row.tileX, tileY: row.tileY, state: { ownerIdentity: row.owner.toHexString(), growthTicks: row.growthTicks.toString(), plantedAtTick: row.plantedAtTick.toString(), composted: row.composted } } };
+        spaceId: String(row.spaceId), tileX: row.tileX, tileY: row.tileY, state: { ownerIdentity: row.owner.toHexString(), growthTicks: row.growthTicks.toString(), plantedAtTick: row.plantedAtTick.toString(), composted: row.composted, strawAtTick: row.strawAtTick.toString() } } };
     }
   }
 }
@@ -14412,6 +14416,7 @@ function worldBehaviourEffectWriter(
         plantedAtTick: clock.authorityTick,
         growthTicks: 0n,
         composted: false,
+        strawAtTick: 0n,
         growthUpdatedAtTick: clock.authorityTick,
         spaceId: planned.spaceId,
       });
@@ -24405,6 +24410,7 @@ function ensureLegacyFarmMigration(ctx: WorldReducerContext): void {
       plantedAtTick: crop.plantedAtTick,
       growthTicks,
       composted: false,
+      strawAtTick: 0n,
       growthUpdatedAtTick: authorityTick,
       spaceId: crop.spaceId,
     });
@@ -26582,6 +26588,33 @@ export const tendFruitTree = spacetimedb.reducer(
     writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
     updateEquippedForIdentity(ctx, ctx.sender);
     recordPlayerStatistic(ctx, ctx.sender, 'compost_applied', 1n, authorityTick);
+  },
+);
+
+/** Straw over the bed of a crop that grows in the open: in winter it goes on at half speed. It lies until the crop is gone. */
+export const coverBed = spacetimedb.reducer(
+  { tileX: t.i16(), tileY: t.i16() },
+  (ctx, { tileX, tileY }) => {
+    const { position, authorityTick } = requireFarmHands(ctx);
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'water')) throw new SenderError('homestead_owner_required');
+    const id = worldSoilId(position.spaceId, tileX, tileY), soil = ctx.db.world_soil.id.find(id), crop = ctx.db.world_crop.id.find(id);
+    if (soil === null || crop === null) throw new SenderError('crop_not_found');
+    if (homesteadForSpace(ctx, position.spaceId) === null && !sameAccount(crop.owner, ctx.sender)) throw new SenderError('owner_only_straw');
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (held === null || held.quantity < 1 || !runtimeItemHasTag(contentRegistry(ctx), held.itemKind, 'item.farming.straw')) throw new SenderError('select_straw');
+    const definition = cropDefinitionForHomestead(ctx, position.spaceId, crop.cropKind);
+    if (definition === null) throw new SenderError('unknown_crop_kind');
+    const greenhouse = cropGreenhouseProtected(ctx, position.spaceId);
+    const growth = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, authorityTick, soil.watered,
+      cropAutomaticallyWatered(ctx, position.spaceId, tileX, tileY), cropCalendarOffset(ctx), winterCover(greenhouse, crop));
+    const refusal = strawRefusal(definition, crop, greenhouse, growth.mature);
+    if (refusal !== null) throw new SenderError(refusal);
+    reachFarmTarget(ctx, position, tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+    // What grew before the straw came is settled first: the straw changes nothing behind it.
+    ctx.db.world_crop.id.update({ ...crop, strawAtTick: authorityTick, growthTicks: growth.growthTicks, growthUpdatedAtTick: authorityTick });
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
   },
 );
 
@@ -30382,7 +30415,7 @@ function applyFarmToolUse(
           soil.watered,
           cropAutomaticallyWatered(ctx, position.spaceId, cropRow.tileX, cropRow.tileY),
           cropCalendarOffset(ctx),
-          cropGreenhouseProtected(ctx, position.spaceId),
+          winterCover(cropGreenhouseProtected(ctx, position.spaceId), cropRow),
         );
         ctx.db.world_crop.id.update({
           ...cropRow,
@@ -30508,7 +30541,7 @@ function compostCropPlan(
   const growth = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick,
     soil.wateredAtTick, clock.authorityTick, soil.watered,
     cropAutomaticallyWatered(ctx, position.spaceId, tileX, tileY), cropCalendarOffset(ctx),
-    cropGreenhouseProtected(ctx, position.spaceId));
+    winterCover(cropGreenhouseProtected(ctx, position.spaceId), crop));
   if (growth.mature) throw new SenderError('crop_already_mature');
   const advanced = growth.growthTicks + definition.growthTicks / 4n;
   return { ...crop, composted: true, growthUpdatedAtTick: clock.authorityTick,
@@ -30550,7 +30583,7 @@ export const harvestCropTile = spacetimedb.reducer(
       soil.watered,
       cropAutomaticallyWatered(ctx, position.spaceId, existing.tileX, existing.tileY),
       cropCalendarOffset(ctx),
-      cropGreenhouseProtected(ctx, position.spaceId),
+      winterCover(cropGreenhouseProtected(ctx, position.spaceId), existing),
     );
     if (!growth.mature) throw new SenderError('crop_still_growing');
     const selectiveSeedsRank = homesteadUpgradeRank(ctx, position.spaceId, 'seed');
@@ -30571,7 +30604,7 @@ export const harvestCropTile = spacetimedb.reducer(
     const harvestQuantity = reward.quantity + Number(moonlit);
     const { stars } = cropStars(contentRegistry(ctx), {
       definition, plantedAtTick: existing.plantedAtTick, growthTicks: existing.growthTicks, growthUpdatedAtTick: existing.growthUpdatedAtTick,
-      composted: existing.composted, watered: soil.watered, wateredAtTick: soil.wateredAtTick,
+      composted: existing.composted, strawAtTick: existing.strawAtTick, watered: soil.watered, wateredAtTick: soil.wateredAtTick,
       automaticallyWatered: cropAutomaticallyWatered(ctx, position.spaceId, existing.tileX, existing.tileY),
       calendarOffsetTicks: cropCalendarOffset(ctx), greenhouse: cropGreenhouseProtected(ctx, position.spaceId),
       land: landKindAt(ctx, position.spaceId, tileX, tileY), farmingLevel: magicServices.skillLevel(ctx, ctx.sender, 'farming'),
