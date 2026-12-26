@@ -1,6 +1,7 @@
+import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
+  TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
@@ -79,7 +80,7 @@ export interface TownServices {
   /** The same for the law itself, which waits until it may lead somebody away. */ readonly mayBeLed: (ctx: Context, identity: Identity) => boolean;
   readonly busyHands: (ctx: Context, identity: Identity) => boolean;
   readonly teleport: (ctx: Context, position: Position, spaceId: number, x: number, y: number) => void;
-  readonly give: (ctx: Context, itemKind: string) => boolean;
+  readonly give: (ctx: Context, itemKind: string, label?: string) => boolean;
   readonly has: (ctx: Context, itemKind: string) => boolean;
   readonly spend: (ctx: Context, itemKind: string) => void;
   /** Lays what a chest holds at the feet of the one who opened it, for them alone. */ readonly find: (ctx: Context, identity: Identity, lootId: `loot:${string}`) => void;
@@ -166,7 +167,7 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   return { registry, law, good, position };
 }
 /** What lies behind a lock cannot be reached for. */
-const goodBefore = (ctx: Context, services: TownServices, id: string) => handsBefore(ctx, services, law => { const good = townGood(law, id); return good?.inside === undefined ? good : null; });
+const goodBefore = (ctx: Context, services: TownServices, id: string) => handsBefore(ctx, services, law => { const good = townGood(law, id); return good?.inside === undefined && paperPresent(id, realDay(nowOf(ctx))) ? good : null; });
 export function keepHand(ctx: Context, row: Hand): void { if (ctx.db.town_hand.identity.find(row.identity) === null) ctx.db.town_hand.insert(row); else ctx.db.town_hand.identity.update(row); }
 
 /** The first press only looks. It says whose the thing is, and nothing has happened yet. */
@@ -271,8 +272,21 @@ export function sellGood(ctx: Context, services: TownServices, id: string): void
 export function clearGood(ctx: Context, services: TownServices, id: string): void {
   const { law, row, worth } = atBuyer(ctx, services, id), name = nameToday(nameOf(ctx, ctx.sender), nowOf(ctx));
   if (name.clearedToday >= law.buyer.clearedADay) throw new SenderError('town_cleared_today');
-  pay(ctx, ctx.sender, clearingCosts(law, worth));
-  if (!services.give(ctx, row.item.replace(/^item:/u, ''))) throw new SenderError('inventory_full');
+  const pool = TOWN_PATTERNS[id];
+  let label: string | undefined;
+  if (pool) {
+    const registry = services.registry(ctx), hex = ctx.sender.toHexString();
+    const available = pool.recipes.filter(recipe => {
+      const row = registry.recipes.get('recipe:' + recipe);
+      return row && !row.retired;
+    });
+    const fresh = available.filter(recipe => ctx.db.player_known_recipe.id.find(hex + ':' + recipe) === null);
+    const choices = fresh.length ? fresh : available;
+    if (!choices.length) throw new SenderError('town_no_such_thing');
+    label = 'recipe:' + choices[chanceNumber(ctx.db, ['town.paper', hex, id, row.day]) % choices.length];
+  }
+  pay(ctx, ctx.sender, clearingCosts(law, worth, id));
+  if (!services.give(ctx, row.item.replace(/^item:/u, ''), label)) throw new SenderError('inventory_full');
   ctx.db.town_taken.id.update({ ...row, carried: false });
   keepName(ctx, ctx.sender, { ...name, clearedToday: name.clearedToday + 1 });
 }
@@ -605,6 +619,7 @@ function finishTaking(ctx: Context, services: TownServices, law: TownLawDefiniti
   const good: TownGood = townGood(law, hand.good)!;
   ctx.db.town_hand.identity.delete(hand.identity);
   forgetOldDays(ctx, hand.identity);
+  if (!paperPresent(good.id, realDay(nowOf(ctx)))) return;
   putUnderCoat(ctx, hand.identity, good.id, good.item);
   // Whoever lets go before has taken nothing.
   knowCrime(ctx, services, hand.identity, `took_${good.size}`, hand.seenBy, good.id);

@@ -1,3 +1,4 @@
+import { paperPresent } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -40,7 +41,7 @@ describe('taking', () => {
   });
   it('is drawn on its table until this player has it, and never in another room', () => {
     const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
-    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
+    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined && paperPresent(one.id, DAY)).length); expect(ties()).toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties().filter(tie => tie.startsWith('town_good:'))).toEqual([]);
   });

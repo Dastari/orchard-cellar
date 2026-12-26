@@ -1,5 +1,5 @@
 import { statelessRoll, type SkillCheckSeedPart } from './checks.js';
-import type { RecipeContentDefinition } from './content/definitions.js';
+import type { RecipeContentDefinition, TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 
 /** Whoever makes something by hand may see how a similar thing is made (wiki: Decisions/Craft-D7). What a bench does by
@@ -31,15 +31,24 @@ export function leadsTo(registry: ContentRegistry, recipeId: string): readonly s
     && [0, 1].includes(stepOf(registry, other) - step) ? [slug(other.id)] : []).sort();
 }
 
+// The first rank doubles both chances. More ranks do not multiply the bonus again.
+export const DISCOVERY_SKILLS: Readonly<Record<TradeId, string>> = {
+  leather: 'leather_patterns', tailoring: 'tailor_silkcraft', woodwork: 'wood_joinery',
+  jewels: 'jewel_goldsmith', smithing: 'smith_tempering',
+};
+
 export interface DiscoveryTry {
+  readonly ranks?: Readonly<Record<string, number>>;
   readonly recipeId: string;
   /** Whether it was the first piece of its kind this character made. */ readonly first: boolean;
   readonly known: (recipeId: string) => boolean;
   readonly seedParts: readonly SkillCheckSeedPart[];
 }
 /** One press of a hand is one try, however many pieces it made. */
-export function discover(registry: ContentRegistry, { recipeId, first, known, seedParts }: DiscoveryTry): string | null {
-  const chance = discoveryChance(registry)[first ? 'first' : 'later'];
+export function discover(registry: ContentRegistry, { recipeId, first, known, seedParts, ranks }: DiscoveryTry): string | null {
+  const trade = registry.recipes.get('recipe:' + recipeId)?.trade;
+  const trained = trade !== undefined && (ranks?.[DISCOVERY_SKILLS[trade]] ?? 0) > 0;
+  const chance = discoveryChance(registry)[first ? 'first' : 'later'] * (trained ? 2 : 1);
   if (chance === 0 || statelessRoll([...seedParts, 'discovery.chance'], 1000) >= chance) return null;
   const open = leadsTo(registry, recipeId).filter((id) => !known(id));
   return open.length === 0 ? null : open[statelessRoll([...seedParts, 'discovery.which'], open.length)]!;

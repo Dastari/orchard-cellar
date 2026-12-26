@@ -1,3 +1,6 @@
+import { QUEST_PATTERNS } from './recipe-thanks.js';
+import { TOWN_PATTERNS } from './recipe-theft.js';
+import { CARRIERS, DELVE_NAMES, drawingPlaces, SKILL_PATTERNS, TROPHIES, trophyEncounters } from './recipe-sources.js';
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import { runtimeRecipeBookSource, runtimeRecipeDefinition } from './content/runtime.js';
@@ -14,7 +17,7 @@ export type RecipeWay =
   /** A book or a plan one can get teaches it. */ | 'book'
   /** A sheet found in a chest or in the sea teaches it. */ | 'drawing'
   /** Whoever makes a similar thing by hand may see how it is made. */ | 'discovery'
-  | 'quest' | 'orders' | 'seals' | 'delve';
+  | 'theft' | 'place' | 'trophy' | 'skill' | 'quest' | 'orders' | 'seals' | 'delve';
 
 type Registry = ContentRegistry;
 /** Whether a recipe is laid out in the nine places: by hand or at the workbench. */
@@ -83,15 +86,33 @@ function teachingBooks(registry: Registry, gifts: ReadonlySet<string>): Readonly
     effects.flatMap((effect): readonly string[] => 'learnRecipes' in effect ? effect.learnRecipes : []))));
 }
 
+const drawingTables = new WeakMap<Registry, ReadonlyMap<string, readonly string[]>>();
 /** The recipes that drawings teach, each with the loot tables, camps and foes that hold one. */
 function drawnIn(registry: Registry): ReadonlyMap<string, readonly string[]> {
+  const cached = drawingTables.get(registry);
+  if (cached) return cached;
   const found = new Map<string, string[]>(), add = (recipe: string, id: string): void => { found.set(recipe, [...found.get(recipe) ?? [], id]); };
   for (const { id, groups } of live(registry.loots)) for (const { target } of groups.flatMap(({ entries }) => entries)) {
     if ('item' in target && target.recipe !== undefined) add(target.recipe, id);
   }
   for (const { id, drops } of [...live(registry.encounters).map(({ id, reward }) => ({ id, drops: reward.drops })), ...live(registry.enemies)])
     for (const { recipe } of drops ?? []) if (recipe !== undefined) add(recipe, id);
+  drawingTables.set(registry, found);
   return found;
+}
+
+const skillsFor = (registry: Registry, id: string) => registry.compiled.skillNodes.filter(node => SKILL_PATTERNS[node.id]?.includes(id));
+const trophyFor = (registry: Registry, id: string) => Object.entries(TROPHIES).flatMap(([enemy, recipe]) => {
+  if (recipe !== id) return [];
+  const foe = registry.enemies.get('enemy:' + enemy);
+  return foe && !foe.retired && trophyEncounters(registry, enemy).length > 0 ? [foe.displayName] : [];
+});
+
+function questTeachers(registry: Registry, id: string) {
+  return live(registry.quests).filter(quest => QUEST_PATTERNS[quest.id.slice(6)]?.includes(id) && quest.endings.some(end => end.outcome === 'success'));
+}
+function townPapers(registry: Registry, id: string) {
+  return live(registry.townLaws).flatMap(law => law.goods).filter(good => TOWN_PATTERNS[good.id]?.recipes.includes(id) && registry.spaces.has(good.space) && !registry.spaces.get(good.space)?.retired);
 }
 
 /** Every way to learn each recipe. An empty list is a recipe nobody can find. For tests and tables, not for play. */
@@ -104,7 +125,9 @@ export function recipeWays(registry: Registry): ReadonlyMap<string, readonly Rec
     const id = recipe.id.slice('recipe:'.length), station = runtimeRecipeDefinition(registry, id)?.station;
     const ways: readonly (readonly [RecipeWay, boolean])[] = [
       ['start', start.has(recipe.id)], ['bench', !recipeAtGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
-      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
+      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id) || questTeachers(registry, id).length > 0], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
+      ['place', drawingPlaces(registry).some(spot => spot.recipe === id)], ['trophy', trophyFor(registry, id).length > 0],
+      ['theft', townPapers(registry, id).length > 0], ['skill', skillsFor(registry, id).length > 0],
       ['seals', exchanges.some((npc) => hearthLegendaryRecipeOffer(registry, npc.id, id) !== null)], ['delve', recipe.id === delve],
     ];
     return [recipe.id, ways.flatMap(([way, open]) => open ? [way] : [])];
@@ -131,12 +154,24 @@ const WHERE: Readonly<Partial<Record<RecipeWay, string>>> = {
 function drawingHints(registry: Registry, recipeId: string): readonly string[] {
   const tables = drawnIn(registry).get(`recipe:${recipeId}`) ?? [], chests = [...registry.townLaws.values()].flatMap(({ locked }) => locked.filter(({ loot }) => loot !== undefined && tables.includes(loot)).map(({ name }) => name));
   const carriers = [...new Set(tables.flatMap((id) => registry.encounters.get(id)?.members.map(({ enemy }) => enemy).filter((enemy) => registry.enemies.get(enemy)?.rank === 'elite') ?? id).flatMap((id) => registry.enemies.get(id)?.displayName ?? []))];
-  return [...(chests.length > 0 ? [`A drawing of it may lie in the ${chests.join(' or the ')}.`] : []), ...(tables.some((id) => id.startsWith('loot:sea_')) ? ['A drawing of it may drift in the open sea.'] : []), ...(carriers.length > 0 ? [`${carriers.join(' or ')} may carry a drawing of it.`] : [])];
+  const pools = tables.flatMap(table => {
+    const theme = DELVE_NAMES[table.slice('loot:drawing_delve_'.length)];
+    if (table.startsWith('loot:drawing_delve_') && theme) return [`Search the chests or beat the guardian in ${theme} of a Delve.`];
+    const foes = CARRIERS[table.slice('loot:drawing_'.length)];
+    const carrier = foes?.map(id => registry.enemies.get('enemy:' + id)).find(foe => foe && !foe.retired);
+    return carrier ? [`${carrier.displayName} may carry a drawing of it.`] : [];
+  });
+  return [...pools, ...(chests.length > 0 ? [`A drawing of it may lie in the ${chests.join(' or the ')}.`] : []), ...(tables.some((id) => id.startsWith('loot:sea_')) ? ['A drawing of it may drift in the open sea.'] : []), ...(carriers.length > 0 ? [`${carriers.join(' or ')} may carry a drawing of it.`] : [])];
 }
 /** Where somebody can learn a recipe, one short line for each way. */
 export function recipeWayHints(registry: Registry, recipeId: string): readonly string[] {
   let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
   return (ways.get(`recipe:${recipeId}`) ?? []).flatMap((way) => {
+    if (way === 'theft') return townPapers(registry, recipeId).map(good => `A drawing sometimes lies in ${registry.spaces.get(good.space)!.name}.`);
+    if (way === 'place') return drawingPlaces(registry).filter(spot => spot.recipe === recipeId).map(({ name, when }) =>
+      `Look near ${name}${when === 'night' ? ' at night' : when === 'after rain' ? ' the day after rain' : ''}.`);
+    if (way === 'skill') return skillsFor(registry, recipeId).map(node => `Learn ${node.name}.`);
+    if (way === 'trophy') return trophyFor(registry, recipeId).map(name => `Defeat ${name}.`);
     if (way === 'drawing') return drawingHints(registry, recipeId);
     if (way !== 'book') return WHERE[way] ?? [];
     const book = runtimeRecipeBookSource(registry, recipeId);

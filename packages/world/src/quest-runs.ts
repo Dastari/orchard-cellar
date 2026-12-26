@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { QUEST_PATTERNS, calendarAtAuthorityTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
   abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, questLineCounter, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
@@ -246,7 +246,13 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
   s.staged(ctx, identity, tick);
   for (const event of told) s.raise(ctx, event);
   if (happened.some(({ kind }) => kind === 'started')) s.record(ctx, identity, 'quests_accepted', 1n, tick, graph.id);
-  if (happened.some((change) => change.kind === 'ended' && change.outcome === 'success')) s.record(ctx, identity, 'quests_completed', 1n, tick, graph.id);
+  if (happened.some((change) => change.kind === 'ended' && change.outcome === 'success')) {
+    s.record(ctx, identity, 'quests_completed', 1n, tick, graph.id);
+    for (const recipe of QUEST_PATTERNS[graph.id] ?? []) {
+      const row = s.registry(ctx).recipes.get('recipe:' + recipe);
+      if (row && !row.retired) s.learnRecipe(ctx, identity, row.id, tick);
+    }
+  }
 }
 
 /** The quests of a character that are running, with the live drawing of each. `wanted` spares reading those that cannot matter. */

@@ -43,7 +43,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
       } }])) };
   };
   const db = {
-    chance_key: table('id'),
+    chance_key: table('id'), player_known_recipe: table('id'),
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
     active_dialogue: table('identity'), town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_heard: table('npcId'), door_thread: table('identity'), world_noise: table('id', 'maker'), town_deed: table('id'), known_crime: table('id', 'identity'),
@@ -594,6 +594,19 @@ describe('the one who buys at night', () => {
   it('buys nothing from somebody a guard holds', () => {
     const it = there(MIDNIGHT); it.db.town_sought.held.set('me', { identity: it.ctx['sender'], stage: 'held', sinceTick: 0n, dueTick: 99_999n, spaceId: STREET, x: 0, y: 0, seenTick: 0n, besideTick: 0n, guard: 1n });
     expect(() => sellGood(it.ctx, it.services, GOBLET)).toThrow('town_held'); expect(() => clearGood(it.ctx, it.services, GOBLET)).toThrow('town_held');
+  });
+  it('only lets a paper be taken on its day and clears it with the recipe intact', () => {
+    const it = town({ calendarTick: MIDNIGHT }), id = 'paper_forge_rare', give = vi.fn(() => true);
+    it.stand({ spaceId: SMITHY, x: tiles(322 / 16), y: tiles(238 / 16) });
+    expect(() => askForGood(it.ctx, it.services, id)).toThrow('town_no_such_thing');
+    it.minutes(1440); it.step();
+    askForGood(it.ctx, it.services, id); it.step(10);
+    takeGood(it.ctx, it.services, id); it.step(80);
+    it.person(BUYER, STREET, quay.tileX, quay.tileY, 'down');
+    it.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5), low: false });
+    clearGood(it.ctx, { ...it.services, give }, id);
+    expect(give).toHaveBeenCalledWith(it.ctx, 'drawing_rare', expect.stringMatching(/^recipe:/u));
+    expect(100_000n - it.purseNow()).toBeGreaterThan(BigInt(honestWorth(registry, 'item:drawing_rare')));
   });
   it('makes one thing a day honest, which then lies in the bag', () => {
     const it = there(MIDNIGHT); clearGood(it.ctx, it.services, GOBLET);

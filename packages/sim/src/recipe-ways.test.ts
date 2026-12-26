@@ -16,7 +16,7 @@ describe('ways to learn a recipe', () => {
     expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual([]);
     // A recipe that got a way leaves the list.
     expect(RECIPES_WITHOUT_A_WAY.filter((id) => !none.includes(id))).toEqual([]);
-    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(51);
+    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(8);
   });
 
   it('never names a book that does not teach the recipe', () => {
@@ -29,7 +29,7 @@ describe('ways to learn a recipe', () => {
     const shops = new Map([...registry.shops].map(([id, shop]) => [id, { ...shop, offers: shop.offers.filter(({ item }) => item !== 'item:tent_plans') }]));
     const [tent] = runtimeRecipeIdsUnlockedByBook(registry, 'tent_plans');
     expect(ways.get(`recipe:${tent}`)).toContain('book');
-    expect(recipeWays({ ...registry, shops }).get(`recipe:${tent}`)).toEqual([]);
+    expect(recipeWays({ ...registry, shops }).get(`recipe:${tent}`)).not.toContain('book');
   });
 
   it('knows the recipes that are earned: orders, seals and the Delve', () => {
@@ -97,8 +97,8 @@ describe('what the workbench may show as something still to find', () => {
     const [tent] = runtimeRecipeIdsUnlockedByBook(registry, 'tent_plans');
     expect(recipeWayHints(registry, tent!)[0]).toMatch(/^Read .+, sold by .+\.$/);
     // A drawing: which chest may hold it, and the sea.
-    expect(recipeWayHints(registry, 'travellers_pack')).toEqual(['A drawing of it may lie in the Old Camp Chest.', 'Whoever makes similar things by hand may work it out.']);
-    expect(recipeWayHints(registry, 'wader_boots')).toEqual(['A drawing of it may drift in the open sea.', 'Whoever makes similar things by hand may work it out.']);
+    expect(recipeWayHints(registry, 'travellers_pack')).toEqual(expect.arrayContaining(['A drawing of it may lie in the Old Camp Chest.', 'Whoever makes similar things by hand may work it out.']));
+    expect(recipeWayHints(registry, 'wader_boots')).toEqual(expect.arrayContaining(['A drawing of it may drift in the open sea.', 'Whoever makes similar things by hand may work it out.']));
     expect(recipeWayHints(registry, 'no_such_recipe')).toEqual([]);
   });
 });
