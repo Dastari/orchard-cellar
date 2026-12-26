@@ -1,4 +1,4 @@
-import { findBoatDismountPosition, positionCollides, shipClearOf, TILE_SIZE_FIXED, type CollisionMap, type MapDocumentV3CellOverride } from '@orchard/sim';
+import { findBoatDismountPosition, positionCollides, shipClearOf, tileAnchor, TILE_SIZE_FIXED, type CollisionMap, type MapDocumentV3CellOverride } from '@orchard/sim';
 import type { NorthPiece } from '@orchard/sim/north-set';
 
 // The harbour lies west of the river mouth. The two lanes lead to open water.
@@ -62,7 +62,7 @@ export function checkQuay(ground: CollisionMap, water: CollisionMap): void {
   const centre = (x: number, y: number) => ({ x: (x + .5) * tile, y: (y + .5) * tile });
   for (const [dx, dy] of [...streetBends, ...doorstepX.map(x => [x, -2] as const)]) {
     const x = QUAY.tileX + dx, y = QUAY.tileY + dy;
-    if (positionCollides(centre(x, y), ground)) throw new Error(`Blocked quay path at ${x},${y}`);
+    if (positionCollides(tileAnchor(x, y), ground)) throw new Error(`Blocked quay path at ${x},${y}`);
   }
   for (const [x, y] of Object.values(QUAY_PEOPLE)) {
     if (positionCollides(centre(x, y), ground)) throw new Error(`Blocked resident at ${x},${y}`);
