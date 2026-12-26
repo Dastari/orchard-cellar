@@ -3663,6 +3663,7 @@ export const WorldCrop = __t.object("WorldCrop", {
   growthUpdatedAtTick: __t.u64(),
   spaceId: __t.u16(),
   composted: __t.bool(),
+  strawAtTick: __t.u64(),
 });
 export type WorldCrop = __Infer<typeof WorldCrop>;
 

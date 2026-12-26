@@ -3,7 +3,7 @@ import { isUniqueQuestItemKind, itemDefinition } from './item-containers.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { placeAreas, placeContains } from './content/place-definition.js';
-import type { QuestContentDefinition } from './content/quest-definition.js';
+import type { QuestContentDefinition, QuestGoalHours } from './content/quest-definition.js';
 import type { QuestShownLook } from './content/quest-shown.js';
 import type { ContentRegistry } from './content/registry.js';
 import { questGraphFromContent } from './quest-engine/content.js';
@@ -18,7 +18,7 @@ export interface QuestItemRequirement {
   readonly count: number;
 }
 
-export type QuestObjectiveDefinition =
+export type QuestObjectiveDefinition = (
   | {readonly id:string;readonly kind:'equipment';readonly label:string;readonly category:'weapon'|'body'}
   | {readonly id:string;readonly kind:'furnishing';readonly label:string;readonly category:HearthFurnishingCategory}
   | {
@@ -96,7 +96,11 @@ export type QuestObjectiveDefinition =
       readonly y: number;
       readonly radiusFixed: number;
       readonly outline?: readonly { readonly x: number; readonly y: number }[];
-    };
+    }
+) & {
+  /** Something waits there in these hours only. The compass keeps silent for the rest of the day. */
+  readonly hours?: QuestGoalHours;
+};
 
 /** One press of the key beside a thing. */
 export interface QuestWorkStep {

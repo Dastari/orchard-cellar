@@ -51,7 +51,7 @@ describe('the gate of the Delve', () => {
 it('keeps the plate, the signs and the boons off the effects, the map and the bars', () => {
   const at = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
   const places = { map: at(510, 4, 126, 112), effects: null, bars: at(172, 293, 68, 25), target: null, rest: [at(171, 325, 297, 27)] };
-  expect(delveClearRoom(places, 640, 360, [at(1, 2, 3, 4)])).toEqual({ ribbonRight: 130, ribbonBottom: 0, mapLeft: 510, mapBottom: 116, bars: { x: 172, y: 293, w: 68, h: 25 }, chipsRight: 632, taken: [{ x: 171, y: 325, w: 297, h: 27 }, { x: 1, y: 2, w: 3, h: 4 }] });
-  expect(delveClearRoom({ ...places, effects: at(4, 4, 80, 20), target: at(400, 290, 68, 25) }, 640, 360, [])).toMatchObject({ ribbonBottom: 24, chipsRight: 394 });
+  expect(delveClearRoom(places, 640, 360, [at(1, 2, 3, 4)])).toEqual({ ribbonRight: 130, ribbonBottom: 0, mapLeft: 510, mapBottom: 116, bars: { x: 172, y: 293, w: 68, h: 25 }, taken: [{ x: 171, y: 325, w: 297, h: 27 }, { x: 1, y: 2, w: 3, h: 4 }] });
+  expect(delveClearRoom({ ...places, effects: at(4, 4, 80, 20), target: at(400, 290, 68, 25) }, 640, 360, [])).toMatchObject({ ribbonBottom: 24, taken: expect.arrayContaining([{ x: 400, y: 290, w: 68, h: 25 }]) });
   expect(delveClearRoom(null, 640, 360, [])).toMatchObject({ ribbonRight: 0, mapLeft: 640 });
 });

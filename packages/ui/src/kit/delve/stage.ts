@@ -224,7 +224,7 @@ export class DelveStage {
     const run = model === null || shown !== null ? null : delveRunModel(model, this.unit);
     this.run.show(run === null || model === null ? null : { name: 'run', draw: c => {
       const k = this.unit, { clear } = model;
-      runHud(c, run, { ribbonRight: clear.ribbonRight * k, ribbonBottom: clear.ribbonBottom * k, mapLeft: clear.mapLeft * k, mapBottom: clear.mapBottom * k, bars: larger(clear.bars, k), chipsRight: clear.chipsRight * k, taken: clear.taken.map(box => larger(box, k)) }, { enter: this.options.enterDoor, face: this.options.face });
+      runHud(c, run, { ribbonRight: clear.ribbonRight * k, ribbonBottom: clear.ribbonBottom * k, mapLeft: clear.mapLeft * k, mapBottom: clear.mapBottom * k, bars: larger(clear.bars, k), taken: clear.taken.map(box => larger(box, k)) }, { enter: this.options.enterDoor, face: this.options.face });
     } });
   }
   private talkScreen(model: DelveStageModel): DelveScreen | null {

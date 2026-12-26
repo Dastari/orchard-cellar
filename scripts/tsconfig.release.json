@@ -25,6 +25,7 @@
     "placeable-interaction-acceptance.ts",
     "placeable-interaction-acceptance-policy.ts",
     "auth-world-smoke.ts",
+    "client-receives.ts",
     "content-head-release.ts",
     "quest-letters-world.ts",
     "quest-upgrade-check.ts",

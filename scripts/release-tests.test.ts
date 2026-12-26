@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciState, dirtyPaths, installedDifferences, mainRun, type WorkflowJob, type WorkflowRun } from './release-tests.js';
+import { allowanceReset, allowanceWait, ciState, dirtyPaths, installedDifferences, mainRun, type WorkflowJob, type WorkflowRun } from './release-tests.js';
 
 const sha = 'a'.repeat(40);
 const run = (changes: Partial<WorkflowRun> = {}): WorkflowRun => ({
@@ -25,6 +25,26 @@ describe('release tests', () => {
     expect(ciState([job({ head_sha: 'b'.repeat(40) })], sha)).toBe('pending');
     for (const conclusion of ['failure', 'cancelled', 'skipped', 'neutral', null]) expect(ciState([job({ conclusion })], sha)).toBe('failed');
     expect(ciState([job(), job()], sha)).toBe('failed');
+  });
+
+  it('waits only for a used-up allowance, until the reset GitHub names', () => {
+    const answer = (status: string, headers: readonly string[], body = '{"message":"no"}'): string => [`HTTP/2.0 ${status}`, ...headers, '', body].join('\r\n');
+    const used = ['X-Ratelimit-Limit: 5000', 'X-Ratelimit-Remaining: 0', 'X-Ratelimit-Reset: 1798243383'];
+    expect(allowanceReset(answer('403 Forbidden', used))).toBe(1_798_243_383_000);
+    expect(allowanceReset(answer('429 Too Many Requests', used).replaceAll('\r', ''))).toBe(1_798_243_383_000);
+    for (const other of [
+      '', answer('401 Unauthorized', used), answer('404 Not Found', used), answer('500 Internal Server Error', used), answer('200 OK', used),
+      answer('403 Forbidden', ['X-Ratelimit-Remaining: 12', 'X-Ratelimit-Reset: 1798243383']), answer('403 Forbidden', ['X-Ratelimit-Remaining: 0']),
+      answer('403 Forbidden', ['Retry-After: 60'], used.join('\r\n')),
+    ]) expect(allowanceReset(other), other).toBeUndefined();
+  });
+
+  it('never waits past the deadline, and never asks again within a minute', () => {
+    const now = 1_000_000_000, minute = 60_000;
+    expect(allowanceWait(now + 10 * minute, now, now + 90 * minute)).toBe(10 * minute + 5_000);
+    expect(allowanceWait(now - 5 * minute, now, now + 90 * minute)).toBe(minute);
+    expect(allowanceWait(now + 10 * minute, now, now + 10 * minute)).toBeUndefined();
+    expect(allowanceWait(now - minute, now, now + minute - 1)).toBeUndefined();
   });
 
   it('names every installed package that is not the locked one', () => {

@@ -1,8 +1,9 @@
 import {
-  cropGrowthAt, ripeSince, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
+  cropGrowthAt, ripeSince, winterCover, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
+import { DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import { readIce, writeIce } from '@orchard/sim/spell-ice';
 import { sameAccount } from './account-characters.js';
@@ -131,7 +132,7 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
     mask |= 1 << i;
     if (!apply) return mask;
     const grown = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
-      false, s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, player.spaceId));
+      false, s.cropCalendarOffset(ctx), winterCover(s.cropGreenhouseProtected(ctx, player.spaceId), crop));
     ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks,
       growthUpdatedAtTick: ripeSince(crop, definition.growthTicks, tick) });
     ctx.db.world_soil.id.update({ ...soil, watered: true, wateredAtTick: tick });
@@ -244,7 +245,7 @@ function growing(moment: SpellMoment, apply: boolean): Refusal | readonly string
     const definition = s.cropDefinitionForHomestead(ctx, cast.spaceId, crop.cropKind);
     if (!definition) continue;
     const now = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
-      s.cropAutomaticallyWatered(ctx, cast.spaceId, tileX, tileY), s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, cast.spaceId));
+      s.cropAutomaticallyWatered(ctx, cast.spaceId, tileX, tileY), s.cropCalendarOffset(ctx), winterCover(s.cropGreenhouseProtected(ctx, cast.spaceId), crop));
     if (now.mature) continue;
     if (!now.watered) { why = 'The soil is dry. Water it first'; continue; }
     if (!onceToday(`grow:${id}`, apply)) { why = 'Not yet — it grew by magic recently'; continue; }
@@ -312,7 +313,7 @@ const moon: SpellBehaviour = {
   refuse(moment) {
     if (!moment.s.moonIsUp(moment.ctx)) return 'The moon is not up. Cast it by night';
     if (field(moment).length === 0) return 'No crops of yours grow here';
-    return moment.onceASeason('harvest_moon', false) ? null : 'Your Harvest Moon shines once a season';
+    return moment.onceASeason('harvest_moon', false) ? null : `Your Harvest Moon shines once a ${dayMinutesOf(moment.s.cropCalendarOffset(moment.ctx)) > DAY_MINUTES ? 'night' : 'season'}`;
   },
   release: moment => ({ flightTicks: 1, stayTicks: 160, cells: Math.min(65535, field(moment).length) }),
   tick(moment) {

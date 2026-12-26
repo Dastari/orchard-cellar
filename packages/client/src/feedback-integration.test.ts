@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { residentRemark, residentRemarkVisible } from './gameplay-residents.js';
-import type { TimingProjection } from '@orchard/sim';
+import { TOWN_ALARM, winterCover, type TimingProjection } from '@orchard/sim';
 import { edgeSpeechAnchor, speechBubbleHeadOffset, speechBubbleIsRecent, timingLabels, withoutTimeLeft } from '@orchard/ui';
 import { soilWhisper } from './content/soil-whisper.js';
 const source=readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8');
@@ -29,11 +29,13 @@ describe('actual feedback authority projections',()=>{
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
    edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
    aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false,hushes:()=>false},seenAt,network:{isGoneForMe:()=>false},
-   watchers:[],personEnemy:()=>null,fightVoices:{observe:()=>[]}};
+   TOWN_ALARM,watchers:[],personEnemy:()=>null,fightVoices:{observe:()=>[]}};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
    expect(result.map(x=>x.text)).toEqual(['public','edge shout','latest private','private thought']);
+   // The alarm of the town bell is a line on the screen, never a bubble.
+   expect((execute(body,{...deps,snapshot:{...snapshot,worldSpeech:[...snapshot.worldSpeech,{...message(10,'near',TOWN_ALARM.speech,TOWN_ALARM.words),spaceId:TOWN_ALARM.spaceId}]}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','edge shout','latest private','private thought']);
    // While a scene plays, nobody else is heard. The chat window keeps what they say.
    expect((execute(body,{...deps,sceneStage:{playing:true,hushes:(own:boolean)=>!own}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','private thought']);
    expect(result.map(x=>x.kind)).toEqual(['say','shout','tell','thought']);
@@ -121,7 +123,7 @@ it.each([[false,true],[true,true],[true,false]])('preserves crop projection and 
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
  activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,timeTold:told(timeKnown),timeKnown,soilWhisper,
  cropDefinitionForSnapshot:()=>definition,cropAutomaticallyWateredForSnapshot:()=>false,cropCalendarOffsetForSnapshot:()=>50n,
- cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
+ cropGreenhouseProtectedForSnapshot:()=>true,winterCover,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
  expect(projectTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number};

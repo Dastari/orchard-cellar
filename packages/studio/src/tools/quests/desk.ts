@@ -214,7 +214,7 @@ export const FURNITURE = ['seat', 'table', 'lamp', 'rug'] as const;
 type Go = Extract<QuestGoalContent, { kind: 'location' }>; type Spot = Extract<Go, { spaceId: number }>;
 const goTo = ({ id, name, spaceId, tileX, tileY }: NamedPlace): Go => { const goal = { id: 'go', kind: 'location', label: `Go to ${name}` } as const; return id ? { ...goal, place: id } : { ...goal, spaceId, x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2, radiusFixed: 6 * TILE }; };
 /** What holds for a goal wherever it leads. */
-const marks = ({ optional, hidden, sticky }: QuestGoalContent) => ({ ...(optional === undefined ? {} : { optional }), ...(hidden === undefined ? {} : { hidden }), ...(sticky === undefined ? {} : { sticky }) });
+const marks = ({ optional, hidden, sticky, hours }: QuestGoalContent) => ({ ...(optional === undefined ? {} : { optional }), ...(hidden === undefined ? {} : { hidden }), ...(sticky === undefined ? {} : { sticky }), ...(hours === undefined ? {} : { hours }) });
 
 /** The blocks on the shelf: only what the game can play today. Each asks for what it still has to know. */
 export interface QuestBlock { readonly id: string; readonly name: string; readonly words: string; readonly art: string; readonly icon: Said['icon']; readonly make: (desk: QuestDesk, add: (goal: QuestGoalContent) => void) => void }

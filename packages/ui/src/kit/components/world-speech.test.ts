@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { createCanvas } from '@napi-rs/canvas';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { UiRoot } from '../runtime/root.js';
+import { uiTestArt, useUiTestDetailArt } from '../lab/testing/art.js';
+import type { UiKitArt } from './index.js';
 import { uiWorldSpeech, uiWorldSpeechTone } from './world-speech.js';
 
 describe('world speech', () => {
@@ -32,5 +35,40 @@ describe('world speech', () => {
     expect(bubble.rect.y + bubble.glide!.y + bubble.rect.height).toBeCloseTo(121.5, 9);
     expect(Number.isInteger(bubble.rect.x) && Number.isInteger(bubble.rect.y)).toBe(true);
     expect(bubble.children[0]!.glide).toBeNull(); root.dispose();
+  });
+});
+
+describe('the drawing of a speech bubble', () => {
+  const SCALE = 2, kinds = ['say', 'shout', 'tell', 'guild', 'thought', 'reserved', 'other'] as const;
+  let art: UiKitArt;
+  beforeAll(async () => { art = await uiTestArt(); await useUiTestDetailArt(); });
+  /** Draws until the detail art is there, and gives the colours of a column of the bubble from top to bottom. */
+  async function drawn(kind: typeof kinds[number], direction: 'up' | 'down' | 'left' | 'right') {
+    const canvas = createCanvas(200 * SCALE, 80 * SCALE), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+    const root = new UiRoot({ scale: 1, art }); root.resize(200, 80);
+    // A bubble is an odd number of pixels wide and high, so on these half pixels it does not glide.
+    const at = { up: [100.5, 10], down: [100.5, 60], left: [10, 40.5], right: [190, 40.5] }[direction];
+    const { rect } = root.mount(uiWorldSpeech({ messages: [{ id: 'a', x: at[0]!, y: at[1]!, kind, direction, text: 'The ferry leaves soon.' }] })) && (root.arrange(), root.entries().find(entry => entry.element.kind === 'speech-bubble')!.element);
+    for (let pass = 0; pass < 3; pass += 1) {
+      context.setTransform(SCALE, 0, 0, SCALE, 0, 0); context.clearRect(0, 0, 200, 80);
+      root.invalidate(); root.draw(context, 0, false, { scale: SCALE, x: 0, y: 0 }); await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    root.dispose();
+    return { rect, column: (x: number, from: number, to: number) => {
+      const { data } = context.getImageData(x, from, 1, to - from);
+      return Array.from({ length: to - from }, (_, y) => [...data.slice(y * 4, y * 4 + 4)].join());
+    } };
+  }
+  it.each(kinds)('runs the lower edge of a %s bubble straight up to its tail on both sides', async kind => {
+    const { rect, column } = await drawn(kind, 'down'), left = rect.x * SCALE, right = (rect.x + rect.width) * SCALE, bottom = (rect.y + rect.height) * SCALE;
+    const edge = (x: number) => column(x, bottom - 10 * SCALE, bottom), plain = edge(left + 4 * SCALE), middle = (left + right) / 2;
+    for (let x = left + 4 * SCALE; x < right - 4 * SCALE; x += 1) if (Math.abs(x + .5 - middle) > 5.5 * SCALE) expect(edge(x), `column ${x - left}`).toEqual(plain);
+    for (let step = 0; step < 5 * SCALE; step += 1) expect(edge(middle - 1 - step), `beside the tip, ${step}`).toEqual(edge(middle + step));
+  });
+  it.each(['up', 'left', 'right'] as const)('keeps the thick edge below and opens the frame where the tail points %s', async direction => {
+    const { rect, column } = await drawn('say', direction), below = await drawn('say', 'down');
+    const bottom = (rect.y + rect.height) * SCALE, x = (rect.x + (direction === 'left' ? 9 : 4)) * SCALE;
+    expect(column(x, bottom - 5 * SCALE, bottom)).toEqual(below.column((below.rect.x + 4) * SCALE, (below.rect.y + below.rect.height - 10) * SCALE, (below.rect.y + below.rect.height - 5) * SCALE));
+    if (direction === 'up') expect(new Set(column((rect.x + rect.width / 2) * SCALE, rect.y * SCALE + 4, (rect.y + 10) * SCALE)).size).toBe(1);
   });
 });
