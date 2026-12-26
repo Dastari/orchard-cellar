@@ -943,8 +943,8 @@
         "name": "Old Camp Chest",
         "lock": "iron",
         "space": "space:island",
-        "x": 1400,
-        "y": 6350,
+        "x": 1368,
+        "y": 6382,
         "loot": "loot:wild_chest_iron"
       },
       {
