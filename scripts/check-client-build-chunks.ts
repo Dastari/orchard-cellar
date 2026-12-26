@@ -113,6 +113,10 @@ for (const file of bigChunks.slice(0, 5)) {
   if (!new RegExp(`<link rel="modulepreload"[^>]*href="/assets/${file.replaceAll('.', '\\.')}"`).test(page)) throw new Error(`The page does not preload ${file}`);
 }
 
+// The camp fetches the rest of the world's code while the player chooses, and the page names it.
+const ahead = /<meta name="world-code" content="([^"]*)"/.exec(page)?.[1]?.split(' ') ?? [];
+for (const file of [overworldChunk, ...bigChunks.slice(5)]) if (!ahead.includes(`/assets/${file}`)) throw new Error(`The page does not name ${file} for the camp to fetch`);
+
 // The camp is the first picture anybody sees. It draws without the game's content: one import of a sim barrel would make it wait for megabytes.
 visited.clear();
 visitStatic(entry);
