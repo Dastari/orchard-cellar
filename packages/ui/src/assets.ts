@@ -3,9 +3,8 @@ import { assertAtlasSchema, atlasPageKey, type AtlasPageDescriptor } from './atl
 export { atlasPageKey, parseCompactAssetRegistry } from './atlas-page-format.js';
 import { parseBakedShadow, type BuiltBakedShadow } from './baked-shadow.js';
 import type { AtlasFrame, AtlasMetadata } from './sprite.js';
-import { assetRequestQueue } from './asset-request-queue.js';
 import { announceArt } from './art-density.js';
-import { askAgain } from './art-image.js';
+import { askAgain, loadArtFile } from './art-image.js';
 import { loadAtlasPage } from './atlas-page-loader.js';
 import { attachAtlasDetail } from './atlas-detail.js';
 import { releaseFile } from './release-file.js';
@@ -92,8 +91,7 @@ async function loadPackManifest(index: BuiltAtlasManifest, packId: string): Prom
   if (!filename || !/^pack-[a-f0-9]{64}\.json$/.test(filename)) throw new Error(`Unknown atlas pack: ${packId}`);
   let pending = packPromises.get(filename);
   if (!pending) {
-    pending = assetRequestQueue.run(async () => {
-      const response = await fetch(`/generated/${filename}`);
+    pending = loadArtFile(`/generated/${filename}`, async response => {
       if (!response.ok) throw new Error(`Unable to load atlas pack ${packId}: ${response.status}`);
       const pack = await response.json() as BuiltAtlasPackManifest;
       if (pack.schemaVersion !== 1 || pack.packId !== packId || !pack.assets || !pack.pages || !pack.atlases || !pack.omitAtlases) {
@@ -210,8 +208,7 @@ export function atlasIndexUrl(filename: string): string {
 }
 
 async function loadPackIndex(): Promise<BuiltAtlasManifest> {
-  packIndexPromise ??= assetRequestQueue.run(async () => {
-    const response = await fetch(atlasIndexUrl('atlas.packs.json'));
+  packIndexPromise ??= loadArtFile(atlasIndexUrl('atlas.packs.json'), async response => {
     if (!response.ok) throw new Error(`Unable to load atlas pack index: ${response.status}`);
     const index = await response.json() as BuiltAtlasManifest;
     if (index.schemaVersion !== 5 || !index.assetPacks || !index.packs) throw new Error('Invalid atlas pack index');
@@ -228,8 +225,7 @@ const warnedMissingAssets = new Set<string>();
 async function loadManifest(): Promise<BuiltAtlasManifest> {
   manifestUsesPacks ??= packDeliveryEnabled();
   if (manifestUsesPacks) return await loadPackIndex();
-  manifestPromise ??= assetRequestQueue.run(async () => {
-    const response = await fetch(atlasIndexUrl('atlas.meta.json'));
+  manifestPromise ??= loadArtFile(atlasIndexUrl('atlas.meta.json'), async response => {
     if (!response.ok) throw new Error(`Unable to load generated atlas metadata: ${response.status}`);
     const manifest = await response.json() as BuiltAtlasManifest;
     assertAtlasSchema('index', manifest.schemaVersion);
@@ -247,8 +243,7 @@ async function loadManifest(): Promise<BuiltAtlasManifest> {
 }
 
 async function loadMarkerManifest(revision: string): Promise<AtlasMarkerManifest> {
-  markerManifestPromise ??= assetRequestQueue.run(async () => {
-      const response = await fetch(`/generated/atlas.markers.json?rev=${encodeURIComponent(revision)}`);
+  markerManifestPromise ??= loadArtFile(`/generated/atlas.markers.json?rev=${encodeURIComponent(revision)}`, async response => {
       if (!response.ok) throw new Error(`Unable to load generated atlas markers: ${response.status}`);
       const manifest = await response.json() as AtlasMarkerManifest;
       assertAtlasSchema('markers', manifest.schemaVersion);
@@ -298,10 +293,7 @@ async function loadCategoryManifest(
   const key = `${revision}:${category}`;
   const existing = categoryManifestPromises.get(key);
   if (existing !== undefined) return await existing;
-  const promise = assetRequestQueue.run(async () => {
-    const response = await fetch(
-      `/generated/atlas_${encodeURIComponent(category)}.meta.json?rev=${encodeURIComponent(revision)}`,
-    );
+  const promise = loadArtFile(`/generated/atlas_${encodeURIComponent(category)}.meta.json?rev=${encodeURIComponent(revision)}`, async response => {
     if (!response.ok) throw new Error(`Unable to load ${category} atlas metadata: ${response.status}`);
     return parseAtlasCategoryManifest(await response.json(), category, revision);
   });
