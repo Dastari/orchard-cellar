@@ -11,7 +11,7 @@ import {DEFAULT_PLAYER_APPEARANCE} from '@orchard/engine/overworld-art';
 import { drawPlayerDefenseCue } from '@orchard/engine/combat-telegraph';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { humanoidShadowContactY, horseShadowBody } from '@orchard/engine/overworld-art';
-import type { Direction } from '@orchard/sim';
+import { ashguardBedAt, type Direction } from '@orchard/sim';
 import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
 import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
@@ -124,6 +124,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const seated=seatedFurnitureForPlayer(player,snapshot.placeables,snapshot.content.registry);
     const bench=seated===null?outdoorSeatOfPlayer(player,snapshot.placeables,snapshot.content.registry):null;
     const offline = worldPlayerIsOffline(local, snapshot.profiles.get(id)?.online);
+    const bed = player.actionKind === 'sitting' && !offline ? ashguardBedAt(snapshot.content.registry, player) : undefined;
     const display = local ? null : remoteDisplay.get(id) ?? null;
     const previousDisplay = local || display === null ? null : previousRemoteDisplay.get(id) ?? display;
     const renderedRemote = display === null || previousDisplay === null
@@ -215,8 +216,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : Math.hypot(xFixed - renderedLocal.x, yFixed - renderedLocal.y) / TILE_SIZE_FIXED);
     if ((shroud === 0 || whole) && !floorHides(input.decks, input.localOnDeck === true, high, x, footY)) nameplates.push({
       id: `player:${id}`,
-      x,
-      y: y - playerProjection,
+      x: bed ? bed.x / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 6 : 8) : x,
+      y: (bed ? bed.y / FIXED_UNITS_PER_PIXEL - 20 : y) - playerProjection,
       name: profileName(snapshot.profiles, id),
       ...(offline ? { offline: true } : {}),
       ...(local ? { own: true } : {}),
@@ -395,6 +396,22 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           if (pulls) drawShafts(context, 'behind', { x, y, facing: look }, true, place);
           // What is struck away from us goes behind the back of the striker.
           if (blow !== null && facing.startsWith('up')) drawBlowTrail(context, blow, facing, x, y, cameraX, cameraY, scale);
+          if (bed) {
+            // The wardrobe's sleeping pose faces right. These beds have their pillows to the north.
+            const centre = bed.x / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 6 : 8);
+            const pillow = bed.y / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 41 : 42);
+            context.save();
+            context.translate(Math.round((centre - 18 - cameraX) * scale), Math.round((pillow - cameraY) * scale));
+            // As with a resident's sleep_down frame, only the head shows above the quilt.
+            context.beginPath();
+            context.rect(0, -16 * scale, 36 * scale, 21 * scale);
+            context.clip();
+            context.rotate(Math.PI / 2);
+            drawOverworldAvatar(context, art, 0, 0, 'down', false, 0, 0, 0, scale, null, null,
+              appearance, 'empty', horseAnimationFrame, false, 'normal', null, { sleeping: true });
+            context.restore();
+            return;
+          }
           const anchors = drawOverworldAvatar(
             context, art, x, y, look, moving, animation.locomotionFrame,
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,

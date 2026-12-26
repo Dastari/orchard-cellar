@@ -86,7 +86,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     updateWorldNpc:(_ctx:unknown,row:Row)=>db.world_npc.id.update(row),console:{warn:()=>{}},
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
     resolveDefendedPlayerHit:(_ctx:unknown,_identity:unknown,_tick:unknown,_origin:unknown,damageCenti:number)=>({damageCenti,vigourCenti:0}),
-    enemyPace:()=>100,enemyHeld:()=>false,isAsleep:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
+    challengedBy:()=>undefined,enemyPace:()=>100,enemyHeld:()=>false,isAsleep:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},...combatStatus,
     recordWhenKnown:(_ctx:unknown,_who:unknown,kind:string)=>counted.push(kind),protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),

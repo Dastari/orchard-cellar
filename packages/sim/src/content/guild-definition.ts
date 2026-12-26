@@ -60,7 +60,16 @@ export interface GuildReentryRule {
   readonly recoveryStandingMultiplier?: number;
 }
 
+export interface ContractBoard {
+  readonly npc: `npc:${string}`;
+  readonly standing: number;
+  readonly grades: readonly { readonly id: string; readonly level: number }[];
+  readonly bands: readonly { readonly after: number; readonly divisor: number; readonly label: string }[];
+}
+
 export interface GuildContentDefinition {
+  readonly desk?: `npc:${string}`;
+  readonly board?: ContractBoard;
   readonly id: GuildDefinitionId;
   readonly kind: 'guild';
   readonly schemaVersion: 1;
@@ -193,12 +202,36 @@ function parseReentry(value: unknown, path: string): GuildReentryRule {
   });
 }
 
+function person(value: unknown, path: string): `npc:${string}` {
+  return typeof value === 'string' && value.startsWith('npc:') ? `npc:${slug(value.slice(4), path)}` : fail(path, 'expected npc: slug');
+}
+
+function parseBoard(value: unknown): ContractBoard {
+  const source = record(value, '$.board', ['npc', 'standing', 'grades', 'bands']);
+  if (!Array.isArray(source.grades) || !source.grades.length || !Array.isArray(source.bands) || !source.bands.length) {
+    return fail('$.board', 'expected grades and pay bands');
+  }
+  const grades = source.grades.map((raw, i) => {
+    const path = `$.board.grades[${i}]`, row = record(raw, path, ['id', 'level']);
+    return { id: slug(row.id, path + '.id'), level: whole(row.level, path + '.level', 0, GUILD_MAX_LEVEL) };
+  });
+  if (new Set(grades.map(g => g.id)).size !== grades.length) fail('$.board.grades', 'duplicate grade');
+  const bands = source.bands.map((raw, i) => {
+    const path = `$.board.bands[${i}]`, row = record(raw, path, ['after', 'divisor', 'label']);
+    return { after: whole(row.after, path + '.after', 0, 10000), divisor: whole(row.divisor, path + '.divisor', 1, 10000), label: text(row.label, path + '.label', 24) };
+  });
+  if (bands.some((b, i) => i === 0 ? b.after !== 0 || b.divisor !== 1 : b.after <= bands[i - 1]!.after || b.divisor < bands[i - 1]!.divisor)) {
+    fail('$.board.bands', 'begin at full pay and reduce it after increasing numbers of jobs');
+  }
+  return { npc: person(source.npc, '$.board.npc'), standing: whole(source.standing, '$.board.standing', 0, GUILD_MAX_STANDING), grades, bands };
+}
+
 export function parseGuildFields(
   source: Record<string, unknown>,
 ): Omit<GuildContentDefinition, 'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
   record(source, '$', [
     'id', 'kind', 'schemaVersion', 'retired', 'replacement',
-    'displayName', 'attributes', 'skillTrack', 'ranks', 'reentry', 'listedToNonMembers',
+    'displayName', 'attributes', 'skillTrack', 'ranks', 'reentry', 'listedToNonMembers', 'desk', 'board',
   ]);
   const skillTrack = GUILD_SKILL_TRACKS.find((candidate) => candidate === source['skillTrack'])
     ?? fail('$.skillTrack', `expected one of ${GUILD_SKILL_TRACKS.join(', ')}`);
@@ -216,6 +249,8 @@ export function parseGuildFields(
     skillTrack,
     ranks,
     reentry: parseReentry(source['reentry'], '$.reentry'),
+    ...(source.desk === undefined ? {} : { desk: person(source.desk, '$.desk') }),
+    ...(source.board === undefined ? {} : { board: parseBoard(source.board) }),
     ...(listedToNonMembers === undefined ? {} : { listedToNonMembers }),
   };
 }

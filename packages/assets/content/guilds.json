@@ -57,6 +57,101 @@
     "listedToNonMembers": true
   },
   {
+    "id": "guild:fighters",
+    "kind": "guild",
+    "schemaVersion": 1,
+    "displayName": "Ashguard",
+    "attributes": [
+      "str"
+    ],
+    "skillTrack": "combat",
+    "ranks": [
+      {
+        "id": "recruit",
+        "name": "Recruit",
+        "requiredLevel": 1,
+        "requiredStanding": 0
+      },
+      {
+        "id": "guard",
+        "name": "Guard",
+        "requiredLevel": 8,
+        "requiredStanding": 100,
+        "trialQuest": "quest:ashguard_trial"
+      },
+      {
+        "id": "veteran",
+        "name": "Veteran",
+        "requiredLevel": 18,
+        "requiredStanding": 400,
+        "closed": true
+      },
+      {
+        "id": "captain",
+        "name": "Captain",
+        "requiredLevel": 28,
+        "requiredStanding": 900,
+        "closed": true
+      },
+      {
+        "id": "champion",
+        "name": "Champion",
+        "requiredLevel": 40,
+        "requiredStanding": 1600,
+        "closed": true
+      }
+    ],
+    "reentry": {
+      "priceKind": "bouts",
+      "amountsByRank": [
+        0,
+        3,
+        5,
+        7,
+        0
+      ],
+      "resetsRankOnReentry": true,
+      "recoveryStandingMultiplier": 3
+    },
+    "desk": "npc:ashguard_judocus",
+    "board": {
+      "npc": "npc:ashguard_garci",
+      "standing": 10,
+      "grades": [
+        {
+          "id": "white",
+          "level": 0
+        },
+        {
+          "id": "yellow",
+          "level": 12
+        }
+      ],
+      "bands": [
+        {
+          "after": 0,
+          "divisor": 1,
+          "label": "Full pay"
+        },
+        {
+          "after": 2,
+          "divisor": 2,
+          "label": "Half pay"
+        },
+        {
+          "after": 4,
+          "divisor": 4,
+          "label": "Quarter pay"
+        },
+        {
+          "after": 6,
+          "divisor": 10,
+          "label": "Tenth pay"
+        }
+      ]
+    }
+  },
+  {
     "id": "guild:mages",
     "kind": "guild",
     "schemaVersion": 1,
@@ -110,6 +205,7 @@
         0,
         0
       ]
-    }
+    },
+    "desk": "npc:tower_gate"
   }
 ]

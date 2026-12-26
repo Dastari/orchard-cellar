@@ -86,9 +86,9 @@ function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: 
     missing('quest', questId);
     if (world.has?.('quest', questId) !== false && world.questEnding?.(questId, endingId) === false) add({ code: 'missing_reference', ...where, message: `asks for the ending ${endingId} of ${questId}, which it does not have` });
   } else if ('guild' in condition) {
-    const { id, rankAtLeast } = condition.guild;
+    const { id, rankAtLeast, rankWhenLeft } = condition.guild;
     missing('guild', id);
-    if (rankAtLeast !== undefined && world.guildRank?.(id, rankAtLeast) === false) add({ code: 'missing_reference', ...where, message: `asks for the rank ${rankAtLeast}, which ${id} does not have` });
+    for (const rank of [rankAtLeast, rankWhenLeft]) if (rank !== undefined && world.guildRank?.(id, rank) === false) add({ code: 'missing_reference', ...where, message: `asks for the rank ${rank}, which ${id} does not have` });
   } else if ('standing' in condition) checkHolder(condition.standing.with, world, add, where);
   else if ('knowsSpell' in condition) missing('spell', condition.knowsSpell);
   else if ('knowsRecipe' in condition) missing('recipe', condition.knowsRecipe);
