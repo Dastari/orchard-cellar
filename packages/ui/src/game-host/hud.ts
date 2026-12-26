@@ -11,7 +11,6 @@ import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark
 import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { forecastLabel } from '../kit/components/forecast-line.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
-import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
 import { UI_STATUS_EFFECTS_EDGE, UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
 import { uiTooltip } from '../kit/components/tooltip.js';

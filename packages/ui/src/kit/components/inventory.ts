@@ -168,9 +168,9 @@ export function paintUiItemPicture(context: CanvasRenderingContext2D, slotArt: U
 /** Slots that would refuse the held stack fade to this while it is carried (owner decision 2026-09-27, render 02 B). */
 export const UI_SLOT_REFUSER_ALPHA = .45;
 /** Its frame fades less, so that the grid keeps its shape. */
-const UI_SLOT_REFUSER_FACE = .82;
+export const UI_SLOT_REFUSER_FACE = .82;
 /** The refused-drop flash's first frame: a red wash over the glass (render 02). */
-const UI_SLOT_REFUSED_WASH = 'rgba(180, 56, 56, 0.45)';
+export const UI_SLOT_REFUSED_WASH = 'rgba(180, 56, 56, 0.45)';
 /** The refused-drop flash (render 02, about 300ms): frame 1 is the red wash with the red ring and its cross, frame 2 the
  * ring and the cross alone. */
 function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, r: UiRect, frame: 1 | 2): void {
@@ -194,7 +194,7 @@ export function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt
     quality: uiInventorySlotTone(item?.itemKind), mark: body.mark ?? null, grey: disabled, locked, readOnly: body.readOnly === true, spell: body.face === 'spell', hasItem: Boolean(item), calm: light && !item,
     ...(body.hotkey ? { key: body.hotkey } : {}), count: item && !ghost ? body.uses ?? (item.quantity > 1 ? item.quantity : null) : null, stars: item && !ghost ? labelStars(item.label) : 0,
     wear: item && !ghost && body.fill == null ? uiDurabilityFraction(item.itemKind, item.durability, uiSlotArtRegistry(slotArt)) : null, fill: body.fill ?? null,
-    rest: disabled ? null : body.cooldown ?? null, lack: item && !body.disabled ? body.lack ?? null : null,
+    rest: !disabled && body.cooldown && body.cooldown.fraction > 0 ? body.cooldown : null, lack: item && !body.disabled ? body.lack ?? null : null,
   };
   const before = context.globalAlpha;
   if (body.refuser) context.globalAlpha = before * UI_SLOT_REFUSER_FACE;

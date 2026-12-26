@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ItemStack, SlotRestriction } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { frameRestrictions } from '@orchard/sim/content/frame-runtime';
@@ -8,17 +8,15 @@ import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, itemDefinition, itemPolicyResolver, s
 import { UiRoot } from '../runtime/root.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
+import { scrollUiElement } from '../layout/scroll.js';
 import type { LoadedAsset } from '../../assets.js';
-import { drawOutlinedPixelText } from '../../pixel-ui.js';
-import { drawUiSkinAsset } from '../../skin.js';
 import { uiDurabilityFraction } from '../../item-durability.js';
-import { selectAtlasFrame } from '../../sprite.js';
 import { uiInventorySlotTone } from '../../design-system/inventory.js';
-import { paintUiSkin, type UiKitArt } from './art.js';
-import { paintUiSelector } from './window.js';
+import { lookPictures } from './look-pen.js';
+import { LOOK_CALM_SILHOUETTE, LOOK_SILHOUETTE, LOOK_SPILL, paintLookSlotFace, paintLookSlotOver, slotCountText, slotRestText, type LookSlot } from './slot-look.js';
 import { UiInventoryController, type UiInventoryModel } from '../runtime/inventory.js';
 import { uiTestArt, uiTestAsset } from '../lab/testing/art.js';
-import { UI_SLOT_INKS, uiAdoptSlot, uiItemFrame, uiSetSlotState, uiSlot, uiSlotIconRect, uiSlotView, uiInventoryGrid, type UiSlotOptions, type UiSlotState } from './inventory.js';
+import { uiAdoptSlot, uiItemFrame, uiRest, uiSetSlotState, uiSlot, uiSlotIconRect, uiSlotView, uiInventoryGrid, type UiSlotOptions, type UiSlotState } from './inventory.js';
 import { uiSlotArt, uiSlotArtPolicy } from './slot-art.js';
 import { uiSlotAcceptsItem, uiSlotRestrictionFromRules, uiSlotRulesFromRestriction, type UiSlotRules } from './slot-rules.js';
 
@@ -99,8 +97,9 @@ describe('slot component art and unpainted state', () => {
   });
 });
 
-// The approved looks (owner decisions 2026-09-27, wiki Roadmap/Item Slot Component renders 01 and 03). Each oracle
-// is the approval render's own prototype painter, with the icon well and count at today's position B.
+// The approved look (owner decision 2026-12-26, wiki Roadmap/Slots and Bar New Look, option B). Each oracle paints the
+// state that the sheet shows with the slot painter itself, so these tests hold which state a slot asks for; the pictures
+// of the sheet are pinned by the screenshots of the kit.
 describe('approved slot states', () => {
   const r = { x: 0, y: 0, width: 28, height: 31 };
   const tea: ItemStack = { itemKind: 'orchard_tea', quantity: 3 };
@@ -113,56 +112,48 @@ describe('approved slot states', () => {
     const pixels = canvas.toBuffer('image/png'); root.dispose(); return pixels;
   };
   const slotPixels = (options: UiSlotOptions) => paintRoot(uiSlot(options));
-  const oracle = (paint: (context: CanvasRenderingContext2D, kit: UiKitArt) => void) => paintRoot(new UiElement({ kind: 'oracle', style: { width: uiFixed(28), height: uiFixed(31) },
-    paint(_element, { context, art: kit }) { if (kit) paint(context, kit); } }));
+  const oracle = (paint: (context: CanvasRenderingContext2D) => void) => paintRoot(new UiElement({ kind: 'oracle', style: { width: uiFixed(28), height: uiFixed(31) },
+    paint(_element, { context }) { paint(context); } }));
   const icon = (context: CanvasRenderingContext2D, asset: LoadedAsset, alpha: number) => {
     const source = uiItemFrame(asset)!, well = uiSlotIconRect(r), fit = Math.min(well.width / source.width, well.height / source.height);
     const width = Math.max(1, Math.round(source.width * fit)), height = Math.max(1, Math.round(source.height * fit));
     context.save(); context.imageSmoothingEnabled = false; context.globalAlpha *= alpha;
     context.drawImage(asset.image, source.x, source.y, source.width, source.height, well.x + Math.round((well.width - width) / 2), well.y + Math.round((well.height - height) / 2), width, height); context.restore();
   };
-  const blocked = (context: CanvasRenderingContext2D, kit: UiKitArt, x: number, y: number, size: number) => {
-    const entry = kit.skin.icon['icon_catalog.catalog.0']!, frame = selectAtlasFrame(entry.asset.metadata, 'catalog', 208)!;
-    context.drawImage(entry.asset.image, frame.x, frame.y, frame.width, frame.height, x, y, size, size);
-  };
-  const grey = (context: CanvasRenderingContext2D, kit: UiKitArt) => paintUiSkin(context, kit.skin.slot, 'slot.disabled.0', r);
-  const count = (context: CanvasRenderingContext2D, kit: UiKitArt, text: string) => drawOutlinedPixelText(context, kit.pixel, text, 23, 16, { align: 'right', ...UI_SLOT_INKS });
-  // The wear bar at 50%, dimmed with the item on a disabled or locked slot (#219 review: never hidden).
-  const halfWear = (context: CanvasRenderingContext2D, kit: UiKitArt, fraction: number) => {
-    context.save(); context.globalAlpha *= .5; context.fillStyle = '#3f2832'; context.fillRect(5, 23, 18, 3);
-    const width = Math.round(18 * fraction), fill = kit.skin.feedback[fraction > .5 ? 'bar_fill_green.base.0' : fraction > .2 ? 'bar_fill_gold.base.0' : 'bar_fill_red.base.0']!;
-    if (width > 0) drawUiSkinAsset(context, fill.asset, { x: 5, y: 23, width, height: 3 }); context.restore();
+  const look = (context: CanvasRenderingContext2D, view: Partial<LookSlot>, item?: LoadedAsset, alpha = 1) => {
+    const slot: LookSlot = { quality: 'common', hasItem: item !== undefined, ...view };
+    paintLookSlotFace(context, r, slot); if (item) icon(context, item, alpha); paintLookSlotOver(context, r, slot);
   };
 
-  it('paints disabled as the pack\'s grey face with the item at 50% and its count (01 B)', async () => {
-    const empty = await oracle(grey);
+  it('paints disabled in iron with the item at 50% and its count', async () => {
+    const empty = await oracle(context => look(context, { grey: true }));
     expect(await slotPixels({ state: { enabled: false } })).toEqual(empty);
-    const withItem = await oracle((context, kit) => { grey(context, kit); icon(context, art.iron_ore, .5); count(context, kit, '5'); });
+    const withItem = await oracle(context => look(context, { grey: true, count: 5 }, art.iron_ore, .5));
     expect(await slotPixels({ artwork: art, stack: { itemKind: 'iron_ore', quantity: 5 }, state: { enabled: false } })).toEqual(withItem);
     // Every way a slot is disabled paints the one approved face: the legacy option, the cell flag and setDisabled.
     expect(await slotPixels({ artwork: art, stack: { itemKind: 'iron_ore', quantity: 5 }, disabled: true })).toEqual(withItem);
     const external = uiSlot({ artwork: art, stack: { itemKind: 'iron_ore', quantity: 5 } }); external.setDisabled(true);
     expect(await paintRoot(external)).toEqual(withItem);
-    // The grey face replaces the item's quality face, and a disabled tool's wear bar dims to 50% with it.
+    // Iron replaces the item's quality, and a disabled tool still shows its wear.
     const worn = uiDurabilityFraction('pickaxe', 10)!;
     expect(worn).toBeGreaterThan(0); expect(worn).toBeLessThan(.2);
     expect(await slotPixels({ artwork: art, stack: { itemKind: 'pickaxe', quantity: 1, durability: 10 }, state: { enabled: false } }))
-      .toEqual(await oracle((context, kit) => { grey(context, kit); icon(context, art.pickaxe, .5); halfWear(context, kit, worn); }));
+      .toEqual(await oracle(context => look(context, { grey: true, wear: worn }, art.pickaxe, .5)));
   });
 
-  it('paints locked as the grey face plus the red blocked mark, in the corner over an item (01 C)', async () => {
-    expect(await slotPixels({ state: { locked: { reason: 'Needs Smithing 3' } } })).toEqual(await oracle((context, kit) => { grey(context, kit); blocked(context, kit, 6, 7, 16); }));
+  it('paints locked in iron with a lock, in the corner over an item', async () => {
+    expect(await slotPixels({ state: { locked: { reason: 'Needs Smithing 3' } } })).toEqual(await oracle(context => look(context, { grey: true, locked: true })));
     expect(await slotPixels({ artwork: art, stack: { itemKind: 'pickaxe', quantity: 1 }, state: { locked: { reason: 'Needs Mining 2' } } }))
-      .toEqual(await oracle((context, kit) => { grey(context, kit); icon(context, art.pickaxe, .5); halfWear(context, kit, uiDurabilityFraction('pickaxe', undefined)!); blocked(context, kit, 1, 1, 12); }));
+      .toEqual(await oracle(context => look(context, { grey: true, locked: true, wear: uiDurabilityFraction('pickaxe', undefined)! }, art.pickaxe, .5)));
     // A locked slot hides any placeholder under its mark.
     expect(await slotPixels({ placeholder: 'main_hand', state: { locked: { reason: 'Needs a level' } } })).toEqual(await slotPixels({ state: { locked: { reason: 'Needs a level' } } }));
-    // Under the pointer it shows the red corners (S4: a locked slot is hovered although it takes no input).
+    // Under the pointer it shows the red ring and the cross (S4: a locked slot is hovered although it takes no input).
     const onPress = vi.fn(), locked = uiSlot({ state: { locked: { reason: 'Needs a pack' } }, onPress });
     const root = new UiRoot({ art: await uiTestArt(), scale: 1 }); root.resize(28, 31); root.mount(locked); root.arrange();
     root.pointer({ type: 'move', point: { x: 14, y: 15 }, pointerId: 1, button: -1 });
     expect(root.input.hovered).toBe(locked);
     const canvas = createCanvas(28, 31); root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D, 0);
-    expect(canvas.toBuffer('image/png')).toEqual(await oracle((context, kit) => { grey(context, kit); blocked(context, kit, 6, 7, 16); paintUiSelector(context, kit.skin.selector, 'deny', r); }));
+    expect(canvas.toBuffer('image/png')).toEqual(await oracle(context => look(context, { grey: true, locked: true, mark: 'refuse' })));
     root.pointer({ type: 'down', point: { x: 14, y: 15 }, pointerId: 1, button: 0 }); root.pointer({ type: 'up', point: { x: 14, y: 15 }, pointerId: 1, button: 0 });
     expect(onPress).not.toHaveBeenCalled();
     // Unlocked, it is hovered and pressed as usual; a merely disabled slot is not hovered (no approved hover look).
@@ -174,14 +165,14 @@ describe('approved slot states', () => {
   });
 
   it('paints an item placeholder as a flat silhouette of that item\'s art, only while the slot is empty (03 A)', async () => {
-    const silhouette = (asset: LoadedAsset) => oracle((context, kit) => {
-      paintUiSkin(context, kit.skin.slot, 'slot.idle.0', r);
+    const silhouette = (asset: LoadedAsset) => oracle(context => {
+      look(context, {});
       const source = uiItemFrame(asset)!, well = uiSlotIconRect(r), fit = Math.min(well.width / source.width, well.height / source.height);
       const width = Math.max(1, Math.round(source.width * fit)), height = Math.max(1, Math.round(source.height * fit));
       const tmp = createCanvas(width, height), t = tmp.getContext('2d');
       t.imageSmoothingEnabled = false; t.drawImage(asset.image as never, source.x, source.y, source.width, source.height, 0, 0, width, height);
-      t.globalCompositeOperation = 'source-in'; t.fillStyle = '#8d6e55'; t.fillRect(0, 0, width, height);
-      context.save(); context.globalAlpha *= .55; context.drawImage(tmp as never, well.x + Math.round((well.width - width) / 2), well.y + Math.round((well.height - height) / 2)); context.restore();
+      t.globalCompositeOperation = 'source-in'; t.fillStyle = LOOK_SILHOUETTE.ink; t.fillRect(0, 0, width, height);
+      context.save(); context.globalAlpha *= LOOK_SILHOUETTE.alpha; context.drawImage(tmp as never, well.x + Math.round((well.width - width) / 2), well.y + Math.round((well.height - height) / 2)); context.restore();
     });
     expect(await slotPixels({ artwork: art, placeholder: { item: 'iron_ore' } })).toEqual(await silhouette(art.iron_ore));
     expect(await slotPixels({ art: uiSlotArt({ artwork: art }), placeholder: { item: 'wood' } })).toEqual(await silhouette(art.wood));
@@ -190,13 +181,13 @@ describe('approved slot states', () => {
     expect(await slotPixels({ placeholder: { item: 'iron_ore' } })).toEqual(await slotPixels({}));
   });
 
-  it('paints the cooldown as a shade over the icon well that drains from the top (03 A)', async () => {
-    const shade = (fraction: number) => oracle((context, kit) => {
-      paintUiSkin(context, kit.skin.slot, `slot.${uiInventorySlotTone('orchard_tea') === 'common' ? 'idle' : uiInventorySlotTone('orchard_tea')}.0`, r);
-      icon(context, art.orchard_tea, 1); count(context, kit, '3');
-      if (fraction > 0) { const well = uiSlotIconRect(r), height = Math.round(well.height * fraction); context.fillStyle = 'rgba(31, 20, 26, 0.62)'; context.fillRect(3, well.y + well.height - height, 22, height); }
-    });
+  it('paints a rest as a line that sinks through the glass with the time left, and nothing once it is over', async () => {
+    const resting = (rest: LookSlot['rest']) => oracle(context => look(context, { quality: uiInventorySlotTone('orchard_tea'), count: 3, rest }, art.orchard_tea));
+    const shade = (fraction: number) => resting(fraction > 0 ? { fraction } : null);
     for (const fraction of [.75, .3]) expect(await slotPixels({ artwork: art, stack: tea, cooldown: () => ({ fraction }) }), String(fraction)).toEqual(await shade(fraction));
+    // The count stays in its corner beside the number of the seconds.
+    const eight = await slotPixels({ artwork: art, stack: tea, cooldown: () => ({ fraction: .75, seconds: 7.2 }) });
+    expect(eight).toEqual(await resting({ fraction: .75, seconds: 8 })); expect(eight).not.toEqual(await shade(.75));
     const ready = await slotPixels({ artwork: art, stack: tea });
     expect(ready).toEqual(await shade(0));
     for (const cooldown of [null, { fraction: 0 }, { fraction: -1 }]) expect(await slotPixels({ artwork: art, stack: tea, cooldown: () => cooldown })).toEqual(ready);
@@ -205,7 +196,7 @@ describe('approved slot states', () => {
     expect(await slotPixels({ cooldown: () => ({ fraction: .5 }) })).toEqual(await slotPixels({}));
   });
 
-  it('keeps the 60% dimming, not the grey face, for a busy slot that asks for it', async () => {
+  it('keeps the 60% dimming, not the iron, for a busy slot that asks for it', async () => {
     const stack: ItemStack = { itemKind: 'iron_ore', quantity: 5 };
     const busy = uiSlot({ artwork: art, stack, disabledLook: 'dim' }); busy.setDisabled(true);
     const enabled = uiSlot({ artwork: art, stack });
@@ -218,12 +209,88 @@ describe('approved slot states', () => {
     expect(await slotPixels({ artwork: art, stack, disabledLook: 'dim', state: { locked: { reason: 'Locked' } } })).toEqual(await slotPixels({ artwork: art, stack, state: { locked: { reason: 'Locked' } } }));
   });
 
-  it('scales the grey face, blocked mark and silhouette with larger slots', async () => {
+  it('scales the iron, the lock and the silhouette with larger slots', async () => {
     const md = { width: 56, height: 62 };
     const big = (options: UiSlotOptions) => paintRoot(uiSlot({ ...options, layout: { width: uiFixed(56), height: uiFixed(62) } }), md);
     const locked = await big({ state: { locked: { reason: 'Locked' } } });
     expect(locked).not.toEqual(await big({ state: { enabled: false } }));
     expect(await big({ artwork: art, placeholder: { item: 'iron_ore' } })).not.toEqual(await big({}));
+  });
+});
+
+describe('the words and the clock of a slot', () => {
+  it('writes counts in full up to 999 and short from there', () => {
+    expect([2, 99, 999, 1000, 1240, 9999, 10_000, 123_456, 2_000_000].map(slotCountText)).toEqual(['2', '99', '999', '1k', '1.2k', '9.9k', '10k', '123k', '2M']);
+  });
+  it('rounds the time left up, so that 1 is the last second, and writes minutes from the second one on', () => {
+    expect([.05, 1, 1.05, 7.2, 60, 60.05, 1200].map(slotRestText)).toEqual(['1', '1', '2', '8', '60', '2m', '20m']);
+  });
+  it('reads a rest from the clock of the world, without a number for a short pause', () => {
+    expect(uiRest(100n, 100n, 40)).toBeNull(); expect(uiRest(120n, 100n, 40)).toBeNull();
+    expect(uiRest(100n, 110n, 40)).toEqual({ fraction: .25, seconds: .5 });
+    expect(uiRest(100n, 103n, 5)).toEqual({ fraction: .6 });
+    // A rest longer than its own number of ticks (someone slowed it) starts full.
+    expect(uiRest(100n, 180n, 40)).toEqual({ fraction: 1, seconds: 4 });
+  });
+});
+
+describe('light and dark ground', () => {
+  const scene = async (dark: boolean, options: UiSlotOptions) => {
+    const slot = uiSlot(options), pane = new UiElement({ kind: 'pane', props: { ground: dark ? 'smoked' : 'paper' }, style: { width: uiFixed(28), height: uiFixed(31) }, children: [slot] });
+    const root = new UiRoot({ art: await uiTestArt(), scale: 1 }); root.resize(28, 31); root.mount(pane);
+    const canvas = createCanvas(28, 31); root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D, 0);
+    const pixels = canvas.toBuffer('image/png'); root.dispose(); return pixels;
+  };
+  it('calms only the empty slots of a light window', async () => {
+    expect(await scene(false, {})).not.toEqual(await scene(true, {}));
+    const stack = { itemKind: 'wood', quantity: 7 }, artwork = { wood: uiTestAsset('item_cf_wood', 'props') };
+    expect(await scene(false, { stack, artwork })).toEqual(await scene(true, { stack, artwork }));
+    expect(await scene(false, { state: { enabled: false } })).toEqual(await scene(true, { state: { enabled: false } }));
+    expect(LOOK_CALM_SILHOUETTE).not.toEqual(LOOK_SILHOUETTE);
+  });
+});
+
+describe('a slot kept as a finished picture', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const artwork = { wood: uiTestAsset('item_cf_wood', 'props'), pickaxe: uiTestAsset(itemDefinition('pickaxe')!.iconKey!, 'ui') };
+  const states: Readonly<Record<string, UiSlotOptions>> = {
+    empty: {}, stack: { stack: { itemKind: 'wood', quantity: 240 }, artwork, hotkey: '3' }, selected: { stack: { itemKind: 'wood', quantity: 7 }, artwork, selected: true, hotkey: '10' },
+    worn: { stack: { itemKind: 'pickaxe', quantity: 1, durability: 10 }, artwork }, locked: { state: { locked: { reason: 'Locked' } } },
+    resting: { stack: { itemKind: 'wood', quantity: 7 }, artwork, cooldown: () => ({ fraction: .6, seconds: 8 }) }, waiting: { stack: { itemKind: 'wood', quantity: 7 }, artwork, status: () => ({ lack: 'mana' }) },
+  };
+  it.each([1, 2, 3, 4, 6] as const)('is the same to the pixel at interface size %i as drawing it fresh', async scale => {
+    const art = await uiTestArt();
+    const paint = async (options: UiSlotOptions, twice: boolean) => {
+      const root = new UiRoot({ art, scale }); root.resize(40 * scale, 44 * scale); root.mount(new UiElement({ style: { width: uiFixed(40), height: uiFixed(44), padding: 6 }, children: [uiSlot(options)] }));
+      const canvas = createCanvas(40 * scale, 44 * scale), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+      if (twice) { root.draw(context, 0); context.clearRect(0, 0, 40 * scale, 44 * scale); }
+      root.draw(context, 0); const data = Buffer.from(context.getImageData(0, 0, 40 * scale, 44 * scale).data); root.dispose(); return data;
+    };
+    // Without a canvas to keep them on, the pictures are drawn straight onto the screen.
+    vi.stubGlobal('OffscreenCanvas', class { getContext() { return null; } });
+    const fresh: Record<string, Buffer> = {}; for (const [name, options] of Object.entries(states)) fresh[name] = await paint(options, false);
+    vi.stubGlobal('OffscreenCanvas', class { constructor(width: number, height: number) { return createCanvas(width, height) as never; } });
+    const before = lookPictures().pictures;
+    for (const [name, options] of Object.entries(states)) expect((await paint(options, true)).equals(fresh[name]!), name).toBe(true);
+    expect(lookPictures().pictures).toBeGreaterThan(before);
+  });
+});
+
+describe('the seal of the key above a slot', () => {
+  const alphaAbove = async (offset: number) => {
+    const list = new UiElement({ kind: 'list', style: { position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(10) }, width: uiFixed(36), height: uiFixed(31), overflow: 'scroll-y', display: 'flex', direction: 'column' },
+      children: [uiSlot({ hotkey: '1', selected: true }), uiSlot({ hotkey: '2', selected: true }), uiSlot({ hotkey: '3', selected: true })] });
+    const root = new UiRoot({ art: await uiTestArt(), scale: 1 }); root.resize(44, 60); root.mount(new UiElement({ style: { width: uiFixed(44), height: uiFixed(60) }, children: [list] })); root.arrange();
+    scrollUiElement(list, 0, offset); root.arrange(); expect(list.scroll.y).toBe(offset);
+    const canvas = createCanvas(44, 60), context = canvas.getContext('2d'); root.draw(context as unknown as CanvasRenderingContext2D, 0);
+    const seen = (y: number) => context.getImageData(0, y, 44, 1).data.some((value, index) => index % 4 === 3 && value > 0);
+    const rows = Array.from({ length: 60 }, (_, y) => y).filter(seen); root.dispose(); return { first: rows[0]!, last: rows.at(-1)! };
+  };
+  it('stands above the first slot of a list, and nothing slips out of a list that is scrolled', async () => {
+    const still = await alphaAbove(0), scrolled = await alphaAbove(12);
+    expect(still.first).toBeLessThan(10); expect(still.first).toBeGreaterThanOrEqual(10 - LOOK_SPILL.seal);
+    expect(scrolled.first).toBe(10);
+    expect(scrolled.last).toBe(10 + 31 - 1);
   });
 });
 

@@ -10,7 +10,7 @@ import { uiIntersectRect } from '../layout/box.js';
 import { arrangeUiElement, type UiArrangeStats } from '../layout/arrange.js';
 import type { UiLayer, UiScale } from '../tokens.js';
 import { UiAnimations, type UiAnimation } from './animation.js';
-import { UiElement, type UiElementKey, type UiElementWheel, type UiElementHooks } from './element.js';
+import { UiElement, type UiElementKey, type UiElementWheel, type UiElementHooks, type UiPaintSpill } from './element.js';
 import { UiFocus } from './focus.js';
 import { UiInput, type UiRootPointer } from './input.js';
 import { uiPaintEntries, type UiPaintEntry } from './layers.js';

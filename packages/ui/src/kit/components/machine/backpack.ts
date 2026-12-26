@@ -7,7 +7,7 @@ import { uiFlex } from '../layout.js';
 import { uiInventoryPanel, uiPlayerHotbar, type UiInventoryControls } from '../inventory-panel.js';
 import type { UiInventoryGridOptions } from '../inventory.js';
 import { uiHeading } from '../parts.js';
-import { paintUiSelector, uiWindow, type UiWindowElement } from '../window.js';
+import { uiWindow, type UiWindowElement } from '../window.js';
 import { UI_SLOT_DUSK } from '../slot-art.js';
 import { text } from './paint.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';

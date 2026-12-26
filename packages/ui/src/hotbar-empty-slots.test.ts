@@ -2,12 +2,9 @@ import { expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { OverworldUi, overworldItemArtwork, overworldUiLayout, type OverworldUiItemArt } from './overworld-ui.js';
 
-vi.mock('./design-system/inventory.js', async importOriginal => ({
-  ...await importOriginal<typeof import('./design-system/inventory.js')>(),
-  drawUiInventorySlotBacking: vi.fn(),
-}));
-vi.mock('./pixel-ui.js', async importOriginal => ({
-  ...await importOriginal<typeof import('./pixel-ui.js')>(), drawPixelText: vi.fn(),
+const { face, over } = vi.hoisted(() => ({ face: vi.fn(), over: vi.fn() }));
+vi.mock('./kit/components/slot-look.js', async importOriginal => ({
+  ...await importOriginal<typeof import('./kit/components/slot-look.js')>(), paintLookSlotFace: face, paintLookSlotOver: over,
 }));
 
 const missing = { id: 'missing' };
@@ -21,7 +18,6 @@ it('never resolves the empty sentinel to missing-item artwork', () => {
 
 it('draws only occupied hotbar rows, retaining fallback art for unknown real items', () => {
   const drawItemArtwork = vi.fn();
-  const drawDurabilityBar = vi.fn();
   const receiver = {
     model: {
       inventory: [
@@ -33,12 +29,12 @@ it('draws only occupied hotbar rows, retaining fallback art for unknown real ite
       selectedSlot: -1, contentRegistry: bootstrapContentRegistry(),
     },
     layout: overworldUiLayout(800, 600), hoveredSlot: -1,
-    skin: {}, fonts: {}, itemArt: art, drawItemArtwork, drawDurabilityBar,
+    skin: {}, fonts: {}, itemArt: art, drawItemArtwork,
   };
-  const prototype = OverworldUi.prototype as unknown as {
-    drawHotbar: (context: CanvasRenderingContext2D) => void;
-  };
-  prototype.drawHotbar.call(receiver, {} as CanvasRenderingContext2D);
+  const prototype = OverworldUi.prototype as unknown as { drawHotbar(context: CanvasRenderingContext2D): void; drawBarSlot(): void };
+  prototype.drawHotbar.call({ ...receiver, drawBarSlot: prototype.drawBarSlot }, {} as CanvasRenderingContext2D);
   expect(drawItemArtwork.mock.calls.map(call => call[2])).toEqual(['apple', 'unknown-item']);
-  expect(drawDurabilityBar.mock.calls.map(call => call[2])).toEqual(['apple', 'unknown-item']);
+  // Every slot goes through the one slot painter, with its key; only two of them hold something.
+  expect(face.mock.calls.length).toBe(over.mock.calls.length);
+  expect(face.mock.calls.flatMap(([, , slot], index) => slot.hasItem ? [`${index}:${slot.key}`] : [])).toEqual(['2:3', '3:4']);
 });

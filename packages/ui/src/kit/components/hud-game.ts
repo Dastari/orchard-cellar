@@ -2,7 +2,6 @@ import { drawArt } from '../../art-density.js';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import { selectAtlasFrame } from '../../sprite.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
@@ -12,6 +11,8 @@ import { uiViewport, type UiViewportOptions } from './viewport.js';
 import { uiGlyphButton } from './window.js';
 import { uiButton, type UiButtonFacePaint } from './button.js';
 import { UI_QUEST_INK } from './quest-tracker.js';
+import { paintLookPlate } from './look-buttons.js';
+import { paintLookSlotFace, paintLookSlotOver } from './slot-look.js';
 
 /** HUD text sits directly on the world: pixel glyphs with a dark plum outline, never a panel. */
 export const UI_HUD_INK = Object.freeze({ outline: '#3f2832', gold: '#ffe36e', cream: '#fff0cf', tan: '#e7c9a0', done: '#8fdc6a' });
