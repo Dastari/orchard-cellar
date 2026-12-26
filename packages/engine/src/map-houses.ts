@@ -9,6 +9,7 @@ import { outsideWorldCircle } from './camera.js';
 import { createFrameLightOccluder, type LightSpriteOccluder } from './light-occlusion.js';
 import type { MapObjectRecords, MapObjectRenderOptions } from './map-object-presentation.js';
 import type { ActorCover } from './player-cover.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 
 /** A sheet by its name, or null while it is on its way. */
@@ -47,8 +48,9 @@ export function enqueueMapHouses(records: MapObjectRecords, options: MapObjectRe
       ...(viewport !== undefined && projectionAt === undefined ? { visibleAtProjection: (projection: number) => !misses(projection) } : {}),
       draw: () => {
         const source = worldAssetFrameSource(context, asset, frame, undefined, true)!;
-        context.drawImage(source.image, source.x, source.y, frame.width, frame.height,
-          Math.round((worldX - cameraX) * scale) + (left - worldX) * scale, Math.round((worldFootY - cameraY) * scale) + (top - worldFootY) * scale, frame.width * scale, frame.height * scale);
+        const x = Math.round((worldX - cameraX) * scale) + (left - worldX) * scale, y = Math.round((worldFootY - cameraY) * scale) + (top - worldFootY) * scale;
+        context.drawImage(source.image, source.x, source.y, frame.width, frame.height, x, y, frame.width * scale, frame.height * scale);
+        wetSkinsOf(context)?.draw(context, asset, frame, x, y, scale, piece.tileX * 911 + piece.tileY * 13 + piece.up);
       },
     });
     count += 1;

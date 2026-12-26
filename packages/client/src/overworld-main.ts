@@ -215,7 +215,7 @@ import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot, HUNTERS_STRIDE_PERCENT, footPermille, horsePermille, mountedPermille, pacedShip, pathfinderPermille, travelPace } from '@orchard/sim';
+import { levelBalance, stepWithStatus, zoneAt, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlocked, collisionTileIsBlockedAtPlane, AUTHORITY_TICKS_PER_DAY, shiftAuthorityDay, simTickOfDayAtAuthorityTick, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot, HUNTERS_STRIDE_PERCENT, footPermille, horsePermille, mountedPermille, pacedShip, pathfinderPermille, travelPace } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -302,7 +302,7 @@ import { shineLightFields } from '@orchard/engine/light-field';
 import { lightingModelFromStoredValue, TileLightmap, type LightingModel } from '@orchard/engine/lighting';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { renderMetrics, renderDiagnostics, renderMetricsSnapshot } from './gameplay-render-diagnostics.js';
-import { RainWeather } from '@orchard/engine/particles';
+import { Landing, RainFall, type LandingSpot } from '@orchard/engine/rain-fall';
 
 import { TERRAIN_ARRAY_MAP_OBJECT_SAMPLER } from '@orchard/engine/terrain-array-map-object-sampler';
 import { clearMapObjectShadowCaches as clearLiveMapShadowCaches } from '@orchard/engine/map-object-presentation';
@@ -312,6 +312,11 @@ import { mapObjectLightFrameKey, mapObjectLightOccluders } from '@orchard/engine
 import { clearedStandScreenTiles } from '@orchard/engine/raised-terrain-depth';
 import type { RenderBenchmarkScenarioId } from '@orchard/engine/render-benchmark-scenarios';
 import { WeatherEffects, windDirectionLabel } from '@orchard/engine/weather-effects';
+import { setWetSkins, WetSkins } from '@orchard/engine/wet-skins';
+import { ringHasRoom, splashesAt, WetLand, wetTileAt, type WetPlace } from '@orchard/engine/wet-land';
+import { WetTile } from '@orchard/engine/weather-paint';
+import { rainLookAt, ShownRain } from '@orchard/sim/rain-look';
+import { WorkerWeatherPainter } from './weather-painter.js';
 import { drawPixelPanel, drawPixelText, measurePixelText } from '@orchard/ui';
 import {
   MAX_WORLD_ZOOM,
@@ -488,7 +493,9 @@ function releaseDynamicLighting(): void {
   lightOcclusion = undefined; baseLightOcclusion = undefined; lightOcclusionKey = ''; lightTerrainPrewarmedKey = ''; authoredLightFrameKey = ''; celestialPass.clearStatic();
   worldStaticProjection.releaseLighting(); resetSpriteLightMasks(); clearLiveMapShadowCaches();
 }
-const rain = new RainWeather(art);
+const rain = new RainFall(art), shownRain = new ShownRain(), weatherPainter = new WorkerWeatherPainter(), wetLand = new WetLand(weatherPainter), wetSkins = new WetSkins(weatherPainter, rain);
+/** How much daylight there is, 0 to 1, from the frame before: the wet darkens nothing at night. */
+let rainDaylight = 0;
 let cachedClearStand: {
   readonly terrain: TerrainArray;
   readonly version: number;
@@ -508,7 +515,7 @@ function clearStandTilesFor(
   cachedClearStand = { terrain, version: terrain.version, occupied, cleared };
   return cleared;
 }
-const weatherEffects = new WeatherEffects(art);
+const weatherEffects = new WeatherEffects(art, weatherPainter.cloudPicture);
 const stopLongTaskObserver = import.meta.env.DEV ? renderMetrics.observeLongTasks() : null;
 if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
   import.meta.hot.dispose(stopLongTaskObserver);
@@ -1228,6 +1235,28 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   hang: () => showPickup(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', 'rope_cast'),
   climb: id => showResult(network.climbClimbingRope(id), null),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
+/** Where the rain cannot reach the ground, and where no puddle may lie. */
+let wetPlaceKnown: { readonly terrain: TerrainArray; readonly collision: CollisionMap; readonly place: WetPlace } | null = null;
+function wetPlaceNow(terrain: TerrainArray): WetPlace {
+  if (wetPlaceKnown?.terrain === terrain && wetPlaceKnown.collision === worldCollision) return wetPlaceKnown.place;
+  const collision = worldCollision, decks = deckView(terrain, collision.decks), stairs = new Set((collision.terrainTransitions ?? []).flatMap(way => [`${way.lowerTileX},${way.lowerTileY}`, `${way.upperTileX},${way.upperTileY}`]));
+  const place: WetPlace = {
+    covered: (x, y) => { const deck = decks?.layer.tiles.get(deckTileKey(x, y))?.deck; return deck !== undefined && !decks!.low.has(deck); },
+    closed: (x, y) => collisionTileIsBlocked(collision, x, y) || stairs.has(`${x},${y}`) || decks?.layer.tiles.has(deckTileKey(x, y)) === true,
+  };
+  wetPlaceKnown = { terrain, collision, place };
+  return place;
+}
+const NO_LANDING: LandingSpot = { kind: Landing.None, lift: 0 };
+/** Where a drop comes down that falls on this place of the map: on a deck, a bridge, the ground or water. */
+function rainLandsAt(terrain: TerrainArray, place: WetPlace, liftAt: (x: number, y: number) => number, deckLiftAt: ((x: number, y: number) => number) | undefined, x: number, y: number): LandingSpot {
+  const tileX = Math.floor(x / 16), tileY = Math.floor(y / 16);
+  if (deckLiftAt !== undefined && worldCollision.decks?.tiles.has(deckTileKey(tileX, tileY)) === true) return { kind: Landing.Ground, lift: deckLiftAt(x, y) };
+  if (place.covered(tileX, tileY) || !splashesAt(terrain, tileX, tileY)) return NO_LANDING;
+  const lift = liftAt(x, y);
+  if (wetTileAt(terrain, tileX, tileY) !== WetTile.Water || bridgeSurface(topsideMapRecords(latestSnapshot)?.objects, tileX, tileY) !== undefined) return { kind: Landing.Ground, lift };
+  return ringHasRoom(terrain, x, y) ? { kind: Landing.Water, lift } : NO_LANDING;
+}
 /** Where the player stands, with the level. */
 const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
 const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
@@ -3856,12 +3885,7 @@ function update(): void {
   const weather = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather
     ? activeWeather
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
-  rain.update(
-    weather.raining,
-    renderer.cssWidth,
-    renderer.cssHeight,
-    worldZoom,
-  );
+  rain.update();
   const inCombat = updateMusicContext(snapshot, weather.raining);
   const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
   const way = snapshot.identityHex === null ? undefined : snapshot.playerJumps.get(snapshot.identityHex);
@@ -7111,11 +7135,10 @@ function renderFrame(alpha = 1): void {
   boxesHere(); objectPresentations.altered = mailboxes.altered(mailWaits(snapshot.letters, snapshot.parcels, BigInt(Date.now()) * 1_000n), ownPicture.altered);
   let weatherStageMs = 0;
   const weatherFollowStartedAt = performance.now();
-  rain.followViewport(
-    cameraX + viewportWidth / 2,
-    cameraY + viewportHeight / 2,
-    worldZoom,
-  );
+  // The rain goes on by the clock of the world also while the player is under a roof.
+  const rainLook = shownRain.follow(rainLookAt(worldWeatherMode(), renderWeatherTick), Number(renderWeatherTick) / AUTHORITY_TICKS_PER_DAY * 24);
+  const rainsHere = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather, wetShown = rainsHere && dynamicLighting ? rainLook : null;
+  wetSkins.begin(wetShown, rainDaylight, renderStarted); setWetSkins(context, wetSkins.active ? wetSkins : null);
   weatherStageMs += performance.now() - weatherFollowStartedAt;
 
   const painterBuildStartedAt = performance.now();
@@ -7422,6 +7445,15 @@ function renderFrame(alpha = 1): void {
       cameraX, cameraY, viewportWidth, viewportHeight, terrainProjectionMargin, `${collisionKey}:${authoredLightFrameKey}`, debugEntitiesHidden);
     setGroundLightSource(context, (source, x, y, level) => celestialPass.renderer!.groundSource(source, x, y, level));
   }
+  const wetStartedAt = performance.now();
+  rainDaylight = Math.max(0, Math.min(1, ((frameAmbient.r * .3 + frameAmbient.g * .59 + frameAmbient.b * .11) / 255 - .2) / .3));
+  const wetPlace = wetPlaceNow(terrain);
+  wetLand.begin(wetShown === null ? null : { wet: wetShown.wet, pools: wetShown.pools, day: rainDaylight, nowMs: renderStarted, light: seasonalDynamic ? frameAmbient : null }, wetPlace);
+  groundCache.wet = wetLand;
+  rain.begin(!rainsHere || rainLook.amount <= 0 ? null : { look: rainLook, nowMs: renderStarted, cameraX, cameraY, scale, width: frame.layout.width, height: frame.layout.height,
+    highest: painter.highest, landingAt: (x, y) => rainLandsAt(terrain, wetPlace, painter.projectionAt, upper?.projectionAt, x, y), light: seasonalDynamic ? frameAmbient : null,
+    puddles: wetLand.puddles(Math.floor(cameraX / 256), Math.floor(cameraY / 256), Math.floor((cameraX + viewportWidth) / 256), Math.floor((cameraY + viewportHeight + painter.highest) / 256)) });
+  weatherStageMs += performance.now() - wetStartedAt;
   drawGround();
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
@@ -7457,13 +7489,13 @@ function renderFrame(alpha = 1): void {
     cameraY,
     scale,
     (minimumDepth, maximumDepth) => {
+      if (!rain.due(maximumDepth)) return 0;
       const weatherStartedAt = performance.now();
       const draws = rain.drawDepthRange(
         context,
         cameraX,
         cameraY,
         scale,
-        worldZoom,
         minimumDepth,
         maximumDepth,
         rainLight,
@@ -7502,6 +7534,7 @@ function renderFrame(alpha = 1): void {
     context, snapshot, cameraX, cameraY, scale, frame.layout.width, frame.layout.height,
   );
   const windWeatherStartedAt = performance.now();
+  renderItems += rain.drawFalling(context);
   const drawWind = (): void => { renderItems += weatherEffects.drawWind(
     context,
     renderWeather,

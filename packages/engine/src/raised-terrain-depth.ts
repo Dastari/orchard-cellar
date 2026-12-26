@@ -5,6 +5,9 @@ import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import { wallPictureAt, wallPicturesFit, type PaintedWallSquare, type WallStrip } from './wall-pictures.js';
+import { WetTile } from './weather-paint.js';
+import { wetTileAt } from './wet-land.js';
+import { wetSkinsOf } from './wet-skins.js';
 import {
   HEARTH_ISLANDS,
   SURVIVAL_CHUNK_TILES,
@@ -696,12 +699,15 @@ function drawEntryStratum(
 }
 
 /** One strip of a painted wall, with the light that lies on it now. */
-function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
+function drawWallStrip(context: CanvasRenderingContext2D, terrain: TerrainArray, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
   const { left, top, width, height, frames } = strip, moment = frames === 1 ? 0 : loopingAnimationFrame(performance.now(), square.picture.fps ?? WATERFALL_FPS, frames);
   const source = groundSpriteSource(context, receiverFrameSource(context, { image: square.sheet(context, strip.image), x: strip.sourceX + moment * width, y: strip.sourceY, width, height }),
     left, top + level * TILE_SIZE_PIXELS);
   const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
   context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
+  // Rain darkens the rock and the turf on its rim; falling water is as wet as it can be.
+  if (strip.layer !== 'fall') wetSkinsOf(context)?.wall(context, square.sheet(context, strip.image), () => wetTileAt(terrain, Math.floor(left / TILE_SIZE_PIXELS), Math.floor(top / TILE_SIZE_PIXELS) + level) !== WetTile.Soft,
+    { x: strip.sourceX, y: strip.sourceY, width, height }, destination);
   // The light of the hour lies on the rock only, not on the fire in it.
   const glow = square.glow(context, strip.image);
   if (glow !== null) context.drawImage(glow, strip.sourceX + moment * width, strip.sourceY, width, height, destination.x, destination.y, destination.width, destination.height);
@@ -1140,7 +1146,7 @@ export function enqueueRaisedTerrainDepth(
             receiver,
             cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, { left: stripLeft, top: stripTop, right: stripRight, bottom: stripBottom }),
             () => lightReceiver((stripLeft + stripRight) / 2, lightY, litLevel, lying ? 'flat' : 'south',
-              () => drawWallStrip(context, painted.square, strip, litLevel, cameraX, cameraY, scale)),
+              () => drawWallStrip(context, terrain, painted.square, strip, litLevel, cameraX, cameraY, scale)),
           ),
         });
         submitted += 1;
