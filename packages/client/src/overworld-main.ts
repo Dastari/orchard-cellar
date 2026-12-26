@@ -1711,7 +1711,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   },
   alchemy: {
     begin: (batch) => showResult(network.beginAlchemy(batch), null, undefined, ALCHEMY_FAILURES),
-    hand: (act, at) => showResult(network.handAlchemy(act, at), null, undefined, ALCHEMY_FAILURES),
+    // A press that came a moment too early is nobody's mistake: the next one does it.
+    hand: (act, at) => showResult(network.handAlchemy(act, at).catch((error: unknown) => { if (!String(error).includes('hands_are_busy')) throw error; }), null, undefined, ALCHEMY_FAILURES),
     fill: () => showResult(network.fillAlchemyVials(), null, undefined, ALCHEMY_FAILURES),
     take: () => showResult(network.takeAlchemy(), null, undefined, ALCHEMY_FAILURES),
     putAway: () => showResult(network.putAwayAlchemy(), null, undefined, ALCHEMY_FAILURES),

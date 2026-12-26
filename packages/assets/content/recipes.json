@@ -24,6 +24,8 @@
     "id": "recipe:alchemy_bench",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
     "output": {
       "item": "item:alchemy_bench",
       "count": 1

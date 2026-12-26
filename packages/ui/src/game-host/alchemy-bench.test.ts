@@ -79,7 +79,7 @@ describe('the work in hand', () => {
     const { mind } = bench(facts(own({ work: work({ step: 'mix', poured: 480 }) }))); mind.act('fill'); expect(mind.model().working).not.toBeNull();
     mind.update(facts()); expect(mind.model().choosing!.status.text).toMatch(/^In your bag: \d /u);
     const other = work({ step: 'mix', poured: 480 }), failed = bench(facts(own({ work: { ...other, goods: [{ ...other.goods[0], itemKind: 'bone' }, other.goods[1]] } }))).mind; failed.act('fill');
-    failed.update(facts()); expect(failed.model().choosing!.status.text).toBe('Only Dregs this time');
+    failed.update(facts()); expect(failed.model().choosing!.status.text).toBe('Only Dregs. Four make Compost');
   });
   it('fills only when something is poured', () => {
     const { mind, commands } = bench(facts(own({ work: work({ step: 'mix', poured: 0 }) }))); expect(mind.model().working!.aside).toMatchObject({ id: 'fill', disabled: true });

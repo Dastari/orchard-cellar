@@ -220,7 +220,7 @@ export class AlchemyBench {
   act(id: string): void {
     if (id === 'fill') {
       const work = this.facts?.alchemy?.desk.work, { output, name } = this.model().working ?? { output: null, name: '' };
-      if (work) this.filled = output === null ? `Only ${this.nameOf(ALCHEMY_DREGS)} this time` : `In your bag: ${output.quantity} ${name}`;
+      if (work) this.filled = output === null ? `Only ${this.nameOf(ALCHEMY_DREGS)}. Four make Compost` : `In your bag: ${output.quantity} ${name}`;
       this.commands.fill(); return;
     }
     if (id !== 'stroke' && id !== 'pump' && id !== 'pour') { this.commands.hand(id, 0); return; }

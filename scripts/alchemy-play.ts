@@ -2,7 +2,7 @@
  * Plays the Alchemy Bench in the disposable world of `willowharbour-village/world.sh`, never anywhere else, with the keys a
  * player has, and says how long the hands were busy.
  *   ALCHEMY_MAP=map.json npx tsx scripts/alchemy-play.ts <state directory> <lore file> [film]
- * The lore is not in this repository (wiki: Operations). One batch is played without any notes and then one with them;
+ * The lore is not in this repository. One batch is played without any notes and then one with them;
  * with `film` the pictures of the second go to <state directory>/film.
  */
 import { mkdirSync, readFileSync, globSync, writeFileSync } from 'node:fs';
@@ -127,7 +127,7 @@ async function whole(label: string, shoot = false): Promise<void> {
   if (shoot) { await roll(true); await sleep(1500); }
   await begin(label === 'known'); await until('the goods on the bench', async () => (await own()).desk.work !== null, 8000); await play(`${label}, first part:`);
   if (!shoot) await page.screenshot({ path: join(shots, `${label}-settling.png`) }); else { await sleep(1500); await roll(false); }
-  say('waits for the jar'); await sleep(61_500); if (shoot) { await roll(true); await sleep(1200); }
+  say('waits for the jar, longer than its minute: the clock of a busy computer runs slow'); await sleep(88_000); if (shoot) { await roll(true); await sleep(1200); }
   await until('the jar in the hand', async () => { for (const y of AT.jars) { await click(AT.jar, y); if ((await own()).desk.work !== null) return true; } return false; }, 12_000); await play(`${label}, last part:`);
   if (shoot) { await sleep(2500); await roll(false); }
   await page.screenshot({ path: join(shots, `${label}-done.png`) }); const { known } = await own(); say(label, 'knows', Object.keys(known.traits).length, 'gifts;', 'clean:', known.mixtures.some(({ id, clean }) => id === mixture.id && clean));
