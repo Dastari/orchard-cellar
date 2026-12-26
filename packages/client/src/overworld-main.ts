@@ -107,6 +107,7 @@ import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
+import { PrivateAreas, type AreaView } from './private-areas.js';
 import { KitWindowHost, lockKeys } from './town-window.js';
 import { GameLockWindow, GameTownWindow, type GameLockModel, type GameTownModel } from '@orchard/ui/game';
 import { clockMinutesAtDayProgress, paidPrice } from '@orchard/sim';
@@ -315,10 +316,10 @@ import {
   drawSortedWorldDepthQueue,
   worldPassLayout,
 } from '@orchard/engine/renderer';
-import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
-import { deckView } from '@orchard/engine/deck-view';
+import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAt, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
+import { deckLyingMapY, deckView } from '@orchard/engine/deck-view';
 import { deckTileKey } from '@orchard/sim/map-decks';
-import { arrivesUp, biomeWalked, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
+import { arrivesUp, belowDecks, biomeWalked, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
 import { levelOf } from './painter-level.js';
 import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
 import { LocalProjectileTracker } from './local-projectile-flight.js';
@@ -1228,7 +1229,7 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
 const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
 const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
 const townResult = (promise: Promise<void>): void => showResult(promise, null, undefined, TOWN_FAILURES);
-const townLaw = new TownLawClient({ calls: { own: () => network.ownTownLaw(), ask: good => townResult(network.askForTownGood(good)), take: good => townResult(network.takeTownGood(good)), letGo: () => townResult(network.letGoOfTownGood()),
+const townLaw = new TownLawClient({ signed: () => network.ownPrivateAreas()?.stage === 'called', calls: { own: () => network.ownTownLaw(), ask: good => townResult(network.askForTownGood(good)), take: good => townResult(network.takeTownGood(good)), letGo: () => townResult(network.letGoOfTownGood()),
   lock: () => network.ownTownLock(), begin: lock => townResult(network.beginTownLock(lock)), pin: heldMs => townResult(network.setTownPin(heldMs)), ease: () => townResult(network.easeTownLock()),
   putBack: good => showResult(network.putTownGoodBack(good), 'Back in its place', undefined, TOWN_FAILURES), settle: way => townResult(network.settleWithTownGuard(way)),
   sell: good => showResult(network.sellTownGood(good), 'Sold', undefined, TOWN_FAILURES), clear: good => showResult(network.clearTownGood(good), 'Now it is honestly yours', undefined, TOWN_FAILURES) },
@@ -1236,6 +1237,15 @@ const townLaw = new TownLawClient({ calls: { own: () => network.ownTownLaw(), as
   suspend: () => { keys.clear(); lowWalk.keep(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); clearPointerPresentation(); },
   window: new KitWindowHost(document.body, (model: GameTownModel, onAction: (row: string, action: string) => void, kit, onClose) => new GameTownWindow({ model, ...(kit === undefined ? {} : { art: kit }), picture: item => art?.itemIcons[item], onAction, onClose }), () => canvas.focus()),
   lockWindow: new KitWindowHost<GameLockModel, { readonly held: (ms: number) => void; readonly ease: () => void }, GameLockWindow>(document.body, (model, act, kit, onClose) => new GameLockWindow({ model, ...(kit === undefined ? {} : { art: kit }), onHeld: act.held, onEase: act.ease, onClose }), () => canvas.focus(), lockKeys) });
+const privateAreas = new PrivateAreas({ own: () => network.ownPrivateAreas(), eye: seen => art?.itemIcons[seen ? 'watch_eye_0' : 'watch_eye_3'], person: id => latestSnapshot.npcs.get(id)?.displayName });
+/** The level the player is on, and the land as they meet it: whoever is in a boat goes below every deck. */
+function ownFloor(): Pick<AreaView, 'up' | 'ground'> {
+  const own = ownStanding(); return own?.afloat === true ? { up: false, ground: belowDecks(worldCollision) } : { up: own !== null && standsUp(own, own.deck, worldCollision), ground: worldCollision };
+}
+function areaView(snapshot: OverworldView): AreaView {
+  const { registry, spaceId, hour, tick } = townView(snapshot);
+  return { registry, spaceId, hour, tick, regions: landRegions, position: predicted?.position ?? null, ...ownFloor() };
+}
 function townView(snapshot: OverworldView): TownView {
   return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
@@ -7355,6 +7365,13 @@ function renderFrame(alpha = 1): void {
   }
   climbingRopes.enqueue({ context, terrain: painterInput.decks?.terrain ?? terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth, parapet: (x, y) => worldCollision.decks?.tiles.get(deckTileKey(x, y))?.floor === false,
     visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible) });
+  if (!interfaceHidden && !sceneStage.hidesHud) privateAreas.enqueue(areaView(snapshot), snapshot.portals, { context, cameraX, cameraY, scale, inSight, lift: projectionOn, enqueue: (kind, x, y, item, up) => {
+    fightSigns.push(item.draw);
+    // It is lifted already, and the painter lifts whatever stands on the ground.
+    if (kind === 'wall') { const back = projectionOn(x, y, up) * scale; levelOf(painter, up).enqueueWorldDepth(x, y, { ...item, footY: y, draw: () => { context.save(); context.translate(0, back); item.draw(); context.restore(); } }); return; }
+    const { decks } = painterInput, floor = up ? decks?.terrain ?? terrain : terrain;
+    worldDepthItems.push({ ...item, footY: (terrain.worldHeight ?? terrain.height) * 16 + 16, mapY: (up && decks !== undefined ? deckLyingMapY(decks, terrain, x, y) : undefined) ?? terrainLyingMapY(terrain, x, y), elevationLayer: terrainElevationAt(floor, Math.floor(x / 16), Math.floor((y - .001) / 16)), depthPhase: 'surface' });
+  } });
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
   townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
     enqueue: (x, y, item) => { if (inSight(x, y) && worldPointVisible(x, y, painter.visible)) painter.enqueueWorldDepth(x, y, item); } });
@@ -7891,6 +7908,9 @@ function renderFrame(alpha = 1): void {
     : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
+  // Why one should not go in, under the prompt of the door or alone at the line on the floor.
+  const promptNote = sceneStage.hidesHud || far !== null || homesteadBuildMode || debugEntitiesHidden || npcInteractionUi.active || sitting !== null ? null
+    : interaction?.payload?.kind === 'portal' ? privateAreas.door(areaView(snapshot), interaction.payload.portal) : privateAreas.line(areaView(snapshot));
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
     ? null : processorTiming(snapshot, snapshot.activePlaceable, authorityTick);
@@ -8041,6 +8061,7 @@ function renderFrame(alpha = 1): void {
     dangerPlace: dangerAt === null ? undefined : dangerPlaceAt(resourceTargetPolicy, dangerAt),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
+    privateSign: privateAreas.sign(areaView(snapshot)), ...(questTracker.isActive && overworldUi.questTrackerVisible ? { questsAt: questTracker.currentBounds } : {}),
     // Outdoors only the land has a name (`landName`); without one the flag stays away.
     zoneName: hasPublishedGround(activeSpaceDefinition)
       ? ''
@@ -8138,7 +8159,7 @@ function renderFrame(alpha = 1): void {
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
-    prompt,
+    prompt, promptNote,
     // BUG-043: the whole message; the HUD toast wraps it by words (two lines, then '...').
     toast: toastTicks > 0 ? toast : null,
     toastKind,
@@ -10813,7 +10834,7 @@ Object.assign(window, {
       casts: [...network.travelCasts()].map(cast => ({ owner: cast.owner.toHexString(), kind: cast.kind, start: Number(cast.start), ends: Number(cast.ends), ready: cast.ready })),
       passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })),
       doors: [...network.travelPortals()].map(row => ({ entrance: row.entrance, stone: row.stone, guests: row.guests, opened: Number(row.opened), closes: Number(row.closes) })) }),
-    townStatus: () => ({ law: network.ownTownLaw() ?? null, lock: network.ownTownLock() ?? null }),
+    townStatus: () => ({ law: network.ownTownLaw() ?? null, lock: network.ownTownLock() ?? null, area: network.ownPrivateAreas() ?? null }),
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),
     setWorldZoom: (zoom: number) => {
       worldZoom = Math.max(renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16), Math.min(MAX_WORLD_ZOOM, zoom));

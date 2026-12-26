@@ -7,6 +7,7 @@ import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
 import { UI_ARRIVAL_WHOLE_HEIGHT, uiArrival, type UiArrivalModel, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { uiPrivateSign, uiPrivateSignSize, type UiPrivateSignModel } from '../kit/components/private-sign.js';
 import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark, type UiRoundMapModel, type UiRoundMapSize } from '../kit/components/round-map.js';
 import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { forecastLabel } from '../kit/components/forecast-line.js';
@@ -42,6 +43,10 @@ export interface GameHudModel {
   readonly mapMarks?: readonly UiRoundMapMark[];
   /** The land somebody has just walked into; its name shows for a few seconds. */
   readonly arrival?: UiArrivalModel;
+  /** While one is where one should not be. */
+  readonly privateSign?: UiPrivateSignModel;
+  /** Where the followed quests lie now, for what has to keep clear of them. */
+  readonly questsAt?: UiRect;
   readonly minimapTrackingEnabled: boolean;
   readonly trackedQuestCount?: number;
   readonly touchControls?: { readonly enabled: boolean; readonly preferences: TouchControlPreferences };
@@ -173,6 +178,7 @@ export class GameHud {
   private width = 0; private height = 0;
   private mapCollapsed = false; /** Thumb buttons set high on a low screen, or the followed quests of a small phone leave no room for the open map. */ private mapCrowded = false; private compactMapExpanded = false; private mapZoom: number = MAP_ZOOM.usual;
   private readonly arrival: UiElement;
+  private readonly privateSign: UiElement; private privateSignSmall = false;
   private readonly map: UiRoundMapElement;
   private readonly hotbar: UiElement;
   private readonly upperBar: UiElement;
@@ -233,6 +239,7 @@ export class GameHud {
       onZoom: step => { this.mapZoom = Math.max(MAP_ZOOM.least, Math.min(MAP_ZOOM.most, this.mapZoom + step)); this.sync(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
     scoped(this.map); mount('zoneMinimap', this.map);
     this.arrival = uiArrival({ arrival: () => this.model?.arrival ?? null }); mount('zoneMinimap', this.arrival);
+    this.privateSign = uiPrivateSign({ sign: () => this.model?.privateSign ?? null, small: () => this.privateSignSmall }); mount('zoneMinimap', this.privateSign);
     const bar = (upper: boolean): UiElement => { const of = () => this.barOf(upper); return scoped(uiHotbar({ id: upper ? 'game.hud.spell-bar' : 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
       // The numbers stand on the bar the keys work on.
       hotkeys: () => !this.bothBars || of() === this.model?.spellBars?.shown, face: () => of() > 0 ? 'spell' : 'item',
@@ -605,11 +612,29 @@ export class GameHud {
     this.map.fit(width - 4, 4, this.mapSize);
     // Below the effects, over the head of the player; on a phone between the pages and the thumbs.
     const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? 4 + UI_STATUS_EFFECTS_HEIGHT + 4 : 0);
-    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_WHOLE_HEIGHT });
     this.layoutCompact();
+    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_WHOLE_HEIGHT }); this.privateSign.setStyle({ visible: model.privateSign !== undefined });
     for (const root of Object.values(this.roots)) root.arrange();
+    // Only now it is known where everything else stands.
+    if (model.privateSign) { place(this.arrival, { x: 0, y: Math.max(arrivalY, this.placePrivateSign(model.privateSign) + 4), width, height: UI_ARRIVAL_WHOLE_HEIGHT }); this.roots.zoneMinimap.arrange(); }
     for (const root of bodyFocusedRoots) if (!root.focus.current) root.focus.set(root.entries().find(({ element }) =>
       element.focusable && element.visible && !element.disabled && element.isDescendantOf(this.compactViews[this.compactPage]))?.element ?? null, 'keyboard');
+  }
+  /** The sign stands at the top, in the middle, and moves aside or down for whatever stands there already; on the smallest screens it loses its words.
+   * It returns where it ends. */
+  private placePrivateSign(sign: UiPrivateSignModel): number {
+    const { model, width, height } = this, { map, effects } = this.places, compact = this.compactTouchLayout, region = (model?.trackedQuestCount ?? 0) > 0 ? model!.questsAt ?? this.questTrackerRegion : undefined;
+    const taken = [map, ...(effects ? [effects] : []), ...(region ? [region] : []), ...this.thumbs, ...(compact ? [this.compactCenter] : [])].map(({ x, y, width: w, height: h }) => ({ x: x - 4, y: y - 4, width: w + 8, height: h + 8 }));
+    const over = (r: UiRect): boolean => taken.some(t => t.x < r.x + r.width && r.x < t.x + t.width && t.y < r.y + r.height && r.y < t.y + t.height);
+    // Clear of the player's head as well.
+    const lowest = Math.max(30, Math.floor(height / 2) - 44), tops = [4, ...taken.map(t => t.y + t.height)].filter(y => y >= 4).sort((a, b) => a - b);
+    for (const small of [false, true]) for (const y of tops) {
+      const size = uiPrivateSignSize(sign, small), middle = Math.round((width - size.width) / 2); if (y + size.height > lowest) continue;
+      const lefts = [middle, ...taken.flatMap(t => [t.x - size.width, t.x + t.width])].filter(x => x >= 4 && x + size.width <= width - 4).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+      const x = lefts.find(left => !over({ x: left, y, ...size })); if (x === undefined) continue;
+      this.privateSignSmall = small; place(this.privateSign, { x, y, ...size }); return y + size.height;
+    }
+    const size = uiPrivateSignSize(sign, true); this.privateSignSmall = true; place(this.privateSign, { x: Math.round((width - size.width) / 2), y: 4, ...size }); return 4 + size.height;
   }
   private layoutCompact(): void {
     const compact = this.compactTouchLayout;
