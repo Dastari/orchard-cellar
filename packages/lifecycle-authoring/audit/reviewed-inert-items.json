@@ -418,9 +418,7 @@
         "item:dart_plain",
         "item:dart_poison",
         "item:dart_sleep",
-        "item:sleeping_cloth",
-        "item:vial_poison",
-        "item:vial_sleep"
+        "item:sleeping_cloth"
       ]
     },
     {
@@ -782,6 +780,8 @@
         "item:plant_feed",
         "item:vial_antidote",
         "item:vial_numbing",
+        "item:vial_poison",
+        "item:vial_sleep",
         "item:wine_yeast"
       ]
     },

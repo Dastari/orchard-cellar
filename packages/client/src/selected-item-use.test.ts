@@ -52,6 +52,16 @@ describe('selected item use lifecycle', () => {
     expect(selectedItemUsePrompt(items.get('item:preserved_apple')!)).toBeNull();
   });
 
+  it('points the flask at the right target and tells friends how to share an antidote', () => {
+    const { items } = bootstrapContentRegistry();
+    const prompt = (kind: string) => selectedItemUsePrompt(items.get(`item:${kind}`), 'g');
+    expect(prompt('vial_antidote')).toBe('[G] Drink antidote  [Shift+G] Give to a friend');
+    for (const flask of ['vial_poison', 'vial_sleep', 'vial_numbing']) expect(prompt(flask)).toContain('first blade');
+    expect(prompt('plant_feed')).toContain('planting bed');
+    expect(prompt('animal_tonic')).toContain('animal');
+    expect(prompt('wine_yeast')).toContain('cask');
+  });
+
   it('lets a tool speak of the tile or thing in front of it, and food of itself', () => {
     const { items } = bootstrapContentRegistry();
     for (const id of ['item:hoe', 'item:watering_can', 'item:pickaxe'] as const) expect(selectedItemSpeaksOfItsTarget(items.get(id)), id).toBe(true);
