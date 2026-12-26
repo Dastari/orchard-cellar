@@ -329,6 +329,27 @@ describe('player workshop enterprise simulation', () => {
     expect(rewind.state.spentBronze).toBe(12);
   });
 
+  it('pays a round of work after the other in the shift of a longer day, as much in real time as before, and once a day as it was', () => {
+    const site = makeSite(), rowan = makeCandidate({ commuteTicks: 100 }), start = atHour(18, 30), end = atHour(20, 30);
+    const daysOf = (dayMinutes: number | undefined, days: number) => {
+      const works = makeWorkshopWithHandMill('player-a', 10000, 4);
+      const fresh = createEnterprise('player-a', 10000, { tick: 0 });
+      let state = applyEnterpriseCommand(fresh, { requestId: 'f', revision: fresh.revision, op: 'fund', amountBronze: 400 }, { actor: 'player-a', tick: 1, walletBronze: 400, machines, works }).state;
+      state = applyEnterpriseCommand(state, { requestId: 'h', revision: state.revision, op: 'offer_shift', residentId: rowan.residentId, machineId: 1, shiftStartTick: start, shiftEndTick: end, wageBronze: 12, targetWorkUnits: 8, workCadenceTicks: 10 },
+        { actor: 'player-a', tick: 2, walletBronze: 0, machines, works, candidates: [rowan] }).state;
+      const paid: number[] = [], opened = new Set<number>(), length = (dayMinutes ?? 46) / 46;
+      for (let day = 0; day < days; day += 1) for (let calendarTick = start - 200; calendarTick < end + 200; calendarTick += 20 / length) {
+        const calendar = Math.floor(day * AUTHORITY_TICKS_PER_DAY + calendarTick), tick = Math.round((day * AUTHORITY_TICKS_PER_DAY + calendarTick) * length);
+        // The mill is filled again for each step: this is about pay, not wood.
+        const step = stepEnterprise(state, works, site, { tick, calendarTick: calendar, ...(dayMinutes === undefined ? {} : { dayMinutes }), presence: { [rowan.residentId]: { residentId: rowan.residentId, atWorkstation: true } } });
+        state = step.state; paid.push(...step.settlements.map(({ paidBronze }) => paidBronze)); if (state.contracts[0]!.roundTick !== undefined) opened.add(state.contracts[0]!.roundTick);
+      }
+      return { paid, rounds: opened.size, state };
+    };
+    expect(daysOf(undefined, 2)).toMatchObject({ paid: [12, 12], rounds: 0 }); expect(daysOf(46, 2)).toEqual(daysOf(undefined, 2));
+    const long = daysOf(200, 2); expect(long.paid).toEqual(Array(10).fill(12)); expect(long.rounds).toBe(10); expect(long.state.operatingBronze).toBe(400 - 120);
+  });
+
   it('blocks honestly on out_of_stock and output_full without fabricating goods or unearned pay', () => {
     const site = makeSite();
     let works = makeWorkshopWithHandMill('player-a', 10000, 0, 0); // NO wood supplied!

@@ -1,1 +1,3 @@
-- Private places now have lines of two kinds. A yellow dashed line with a palm means you are not allowed there. A red line with thorns and crossed blades means you will be attacked there. Each player sees their own lines: whoever is allowed in sees none.
+- A yellow dashed line with a palm shows where a private place begins. Each player sees their own lines: whoever is allowed in sees none.
+- While you are inside a private place, the name under the round map says "Private" as well.
+- Nobody does anything as long as nobody sees you.

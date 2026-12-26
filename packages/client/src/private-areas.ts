@@ -62,6 +62,8 @@ export class PrivateAreas {
     const area = closedDoor(registry, toSpace, hour, this.welcome()); if (area === null) return null;
     const kind = this.kind(area); return { kind, words: kind === 'attacked' ? ATTACKED : areaNotice(area, this.opens(area, hour)) };
   }
+  /** Somebody has seen one where one should not be. Until that is over nobody has a friendly word to spare. */
+  noticed(): boolean { return ['asked', 'called', 'thrown', 'struck'].includes(this.host.own()?.stage ?? ''); }
   /** The area in which one is already, as this screen sees it. */
   private inside(view: AreaView): PrivateAreaDefinition | undefined {
     if (view.position === null || !hasPrivateAreas(view.registry, view.spaceId)) return undefined;

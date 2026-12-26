@@ -23,11 +23,11 @@ const AGAIN_MS = 4_000, SEEN = 'orchard.delve-ending:';
 const box = ({ x, y, width, height }: Rect): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } => ({ x, y, w: width, h: height });
 /** What the plate, the signs and the boons keep clear of, in units of the interface. */
 export function delveClearRoom(places: DelveHudPlaces | null, width: number, height: number, controls: readonly Rect[]): DelveStageModel['clear'] {
-  if (places === null) return { ribbonRight: 0, ribbonBottom: 0, mapLeft: width, mapBottom: 0, bars: { x: 4, y: height - 60, w: 72, h: 29 }, chipsRight: width, taken: controls.map(box) };
+  if (places === null) return { ribbonRight: 0, ribbonBottom: 0, mapLeft: width, mapBottom: 0, bars: { x: 4, y: height - 60, w: 72, h: 29 }, taken: controls.map(box) };
   const { map, effects, bars, target, rest } = places, side = width - map.x;
   // Nothing stands in the top left corner but the effects of a phone. As much room is kept there as the map takes, so the plate lies in the middle.
   return { ribbonRight: Math.max(side, effects === null ? 0 : effects.x + Math.min(effects.width, 60)), ribbonBottom: effects === null ? 0 : effects.y + effects.height,
-    mapLeft: map.x, mapBottom: map.y + map.height, bars: box(bars), chipsRight: target === null ? width - 8 : target.x - 6, taken: [...rest, ...(target === null ? [] : [target]), ...controls].map(box) };
+    mapLeft: map.x, mapBottom: map.y + map.height, bars: box(bars), taken: [...rest, ...(target === null ? [] : [target]), ...controls].map(box) };
 }
 
 /** Holds the place of the Delve's screens in the game and fetches them when they are wanted. The start of the game

@@ -186,7 +186,7 @@ describe('RoomsScreen content draft workflow', () => {
 
     // Renders its full Studio layout across every job without throwing.
     let shown: ReturnType<RoomsScreen['page']> | null = null;
-    for (const job of ['rooms', 'outline', 'furniture', 'lamps', 'doors', 'check'] as const) {
+    for (const job of ['rooms', 'outline', 'furniture', 'lamps', 'doors', 'private', 'check'] as const) {
       screen.job = job;
       if (shown) { root.unmount(shown); shown.dispose(); }
       shown = screen.page();

@@ -1789,7 +1789,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -2216,6 +2216,10 @@
           {
             "id": "g1",
             "label": "Stand by the lamp at {first:npc:willow_resident_orchard}'s orchard after nine in the evening",
+            "hours": {
+              "from": 21,
+              "to": 5
+            },
             "kind": "location",
             "spaceId": 0,
             "x": 28032,
@@ -2555,7 +2559,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       },
@@ -4693,7 +4697,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -5116,7 +5120,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -6594,7 +6598,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -7890,7 +7894,11 @@
         "goals": [
           {
             "id": "g1",
-            "label": "Stand on the pier of Willowharbour after nine in the evening",
+            "label": "Stand on the pier after nine in the evening",
+            "hours": {
+              "from": 21,
+              "to": 5
+            },
             "kind": "location",
             "place": "place:willowharbour_landing"
           }
@@ -8230,7 +8238,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -10020,7 +10028,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }

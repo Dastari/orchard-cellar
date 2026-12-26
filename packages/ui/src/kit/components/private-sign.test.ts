@@ -57,9 +57,9 @@ describe('the palm and the line', () => {
   });
   it.each([[{ x: 0, y: 40 }, { x: 24, y: 40 }], [{ x: 40, y: 0 }, { x: 40, y: 48 }]])('keeps the dashes between the ends of the line', (from, to) => {
     const it = pen(); paintPrivateLine(it, from, to); const along = to.x > from.x, dashes = it.boxes.filter(box => box.ink === '#f2cb5e' && (along ? box.height === 1.5 && box.width === 3 : box.width === 1.5 && box.height === 3)); expect(dashes.length).toBeGreaterThan(3);
-    // Seen without its colour a yellow line has gaps and a red one has none.
-    const covered = (kind: 'asked' | 'attacked') => { const line = pen(); paintPrivateLine(line, from, to, 1, false, kind); const cells = new Set<number>(); for (const box of line.boxes) for (let at = along ? box.x : box.y; at < (along ? box.x + box.width : box.y + box.height); at += .5) cells.add(at); return cells.size; };
-    expect(covered('attacked')).toBeGreaterThanOrEqual(Math.max(to.x - from.x, to.y - from.y) * 2 - 1); expect(covered('asked')).toBeLessThan(covered('attacked') * .9);
+    // The red line is the yellow one in red, dash for dash. What tells them apart without a colour is the mark over it.
+    const line = (kind: 'asked' | 'attacked') => { const drawn = pen(); paintPrivateLine(drawn, from, to, 1, false, kind); return drawn.boxes; }, shape = (kind: 'asked' | 'attacked') => line(kind).map(({ x, y, width, height }) => [x, y, width, height]), inks = (kind: 'asked' | 'attacked') => new Set(line(kind).map(({ ink }) => ink));
+    expect(shape('attacked')).toEqual(shape('asked')); expect([...inks('attacked')].filter(ink => inks('asked').has(ink)), 'only the dark edge is the same').toHaveLength(1);
     const marks = (['asked', 'attacked'] as const).map(kind => { const mark = pen(); paintPrivateMark(mark, 0, 0, 1, kind); return JSON.stringify(mark.boxes.map(({ x, y, width, height }) => [x, y, width, height])); }); expect(marks[0]).not.toBe(marks[1]);
     for (const dash of dashes) { const at = along ? dash.x : dash.y, end = along ? to.x : to.y; expect(at).toBeGreaterThanOrEqual(0); expect(at + 3).toBeLessThanOrEqual(end); }
   });

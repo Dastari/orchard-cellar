@@ -19,6 +19,28 @@ describe('world publication entrypoints', () => {
       .toMatchObject({ database: 'orchard-cellar-dev' });
   });
 
+  it('refuses old bindings before the long tests and before the game closes, and changes nothing in the checkout', () => {
+    const release = readFileSync(new URL('./world-release.sh', import.meta.url), 'utf8'), check = release.indexOf('\nscripts/check-world-bindings.sh\n');
+    expect(check).toBeGreaterThan(release.indexOf('\nnpm run build --workspace @orchard/world\n'));
+    expect(check).toBeLessThan(release.indexOf('npm run test:release\n'));
+    expect(check).toBeLessThan(release.indexOf('then sudo systemctl stop orchard-frontend.service; fi'));
+    const directory = mkdtempSync(join(tmpdir(), 'orchard-bindings-check-'));
+    try {
+      // In place of the tool: hands out the committed bindings, and one line more when they are to be old.
+      writeFileSync(join(directory, 'spacetime'), '#!/bin/sh\nwhile [ "$1" != --out-dir ]; do shift; done\ncp -r packages/world-bindings/src "$2"\n[ -z "$NEWER" ] || echo "// newer" >>"$2/types.ts"\n', { mode: 0o700 });
+      writeFileSync(join(directory, 'module.js'), '// built\n');
+      const run = (NEWER: string, module = join(directory, 'module.js')) => spawnSync('bash', ['scripts/check-world-bindings.sh', module], {
+        cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, PATH: `${directory}:${process.env['PATH'] ?? ''}`, NEWER },
+      });
+      expect(run('').status).toBe(0);
+      const old = run('yes');
+      expect([old.status, old.stderr]).toEqual([65, expect.stringContaining('// newer')]);
+      expect(old.stderr).toContain('npm run generate -w @orchard/world');
+      expect(run('', join(directory, 'none.js')).status).toBe(66);
+      expect(readFileSync(new URL('../packages/world-bindings/src/types.ts', import.meta.url), 'utf8')).not.toContain('// newer');
+    } finally { rmSync(directory, { recursive: true, force: true }); }
+  });
+
   it('publishes development only to explicit isolated names and rejects production or CLI overrides', () => {
     const directory = mkdtempSync(join(tmpdir(), 'orchard-dev-entrypoint-'));
     try {

@@ -1,3 +1,4 @@
+import { calendarAt } from '@orchard/sim/calendar-pace';
 import { levelOf } from './painter-level.js';
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
@@ -9,7 +10,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { naturalObjectId } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
-import { cropGrowthAt } from '@orchard/sim/crops';
+import { cropGrowthAt, winterCover } from '@orchard/sim/crops';
 import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
@@ -51,6 +52,9 @@ function sameResource<T extends object>(a: T, b: T): boolean {
   for (const key in a) if (a[key] !== b[key]) return false;
   return true;
 }
+
+/** Which of the four mats lies on a tile, so that a row does not repeat. */
+export const strawMatAt = (tileX: number, tileY: number): number => (Math.imul(tileX, 0x9e3779b1) ^ Math.imul(tileY, 0x85ebca6b)) >>> 13 & 3;
 
 interface IndexedResource {
   readonly order: number;
@@ -216,7 +220,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     );
     const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
     const hanging = (): number => harvest === undefined ? 0 : hangingFruit(resource, harvest, renderAuthorityTick, harvest.seasons === undefined ? 0n : cropCalendarOffsetForSnapshot(snapshot));
-    const shapeOf = (tree: LoadedAsset): string => definition.vine !== undefined ? vineLook(resource, hanging(), renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot))
+    const shapeOf = (tree: LoadedAsset): string => definition.vine !== undefined ? vineLook(resource, hanging(), calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick))
       : definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     // Asked for only when something is drawn or covers somebody, not for each tree in each frame.
     const treeArt = () => definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
@@ -270,7 +274,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           if (definition.wild !== undefined) {
             // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.
             drawOverworldCrop(context, art, resolvedVisual.asset.slice('crop_cf_'.length),
-              resourceIsOpen(snapshot.content.registry, resource, renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot)) ? 3 : 2,
+              resourceIsOpen(snapshot.content.registry, resource, calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick)) ? 3 : 2,
               resourceX, resourceY, cameraX, cameraY, scale * visualScale);
             return;
           }
@@ -341,7 +345,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       soil.watered,
       cropAutomaticallyWateredForSnapshot(snapshot, crop.spaceId, crop.tileX, crop.tileY),
       cropCalendarOffsetForSnapshot(snapshot),
-      cropGreenhouseProtectedForSnapshot(snapshot, crop.spaceId),
+      winterCover(cropGreenhouseProtectedForSnapshot(snapshot, crop.spaceId), crop),
     );
     const objectId = naturalObjectId(`crop:${crop.cropKind}`);
     const object = snapshot.content.registry.objects.get(objectId);
@@ -351,6 +355,8 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       footY: y,
       tie: `crop:${crop.id}`,
       draw: () => {
+        // The plant stands in its straw.
+        if (crop.strawAtTick > 0n) drawAuthoredOverworldObject(context, art.itemIcons.bed_straw ?? art.missingItem, 'base', strawMatAt(crop.tileX, crop.tileY), x, y, cameraX, cameraY, scale);
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
           const sprite = objectPresentations.resolve(snapshot.content, { id: crop.id, kind: crop.cropKind,
             definitionId: objectId, stateJson: JSON.stringify(state), open: false, lit: false }).sprite;

@@ -1,3 +1,4 @@
+import { calendarAt, DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
@@ -165,9 +166,9 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
     onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
     onceASeason(name, mark) {
-      // The row keeps the number of the season in place of the day.
-      const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
-      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(REAL_QUARTER_TICKS), mark);
+      // The row keeps the day of the calendar on which the turn began: of the season, or of this very night where a day is long.
+      const lead = s.cropCalendarOffset(ctx), today = calendarAt(lead, tick) / BigInt(AUTHORITY_TICKS_PER_DAY), turn = dayMinutesOf(lead) > DAY_MINUTES ? today : today - today % BigInt(DAYS_PER_SEASON);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, turn * BigInt(REAL_QUARTER_TICKS), mark);
     },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;

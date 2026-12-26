@@ -48,6 +48,7 @@ describe('crop tooltip indicator', () => {
       mature: false,
       watered: true,
       asleep: false,
+      slowed: false,
       wateredUntilTick: 0n,
       inSeason: true,
     })).toEqual({ kind: 'timer', frame: 7 });

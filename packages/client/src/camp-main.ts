@@ -10,6 +10,7 @@ import { offerCampSettings } from './camp-settings.js';
 import { campUrl, keepCampUntilWorld, rememberHero, rememberPlaying } from './camp-session.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { installConnectionLifecycle } from './connection-lifecycle.js';
+import { fetchWorldCode } from './fetch-ahead.js';
 import { CampConnection } from './net/camp-connection.js';
 import { pwaClient } from './pwa.js';
 import { SignInAgain } from './sign-in-card.js';
@@ -103,5 +104,7 @@ export async function openCharacterCamp(): Promise<void> {
   canvas.setAttribute('aria-label', `${GAME_NAME}, your characters`);
   titleMusic.wake('camp');
   // the way into the world, and the fire that burns low when the connection is lost: it cannot be fetched then
-  void stage.prepare(...size, { hour: 'dawn' }).then(() => stage.prepare(...size, { hour: 'night', low: true }));
+  void stage.prepare(...size, { hour: 'dawn' }).then(() => stage.prepare(...size, { hour: 'night', low: true }))
+    // and then the code of the world, while the player chooses
+    .then(() => fetchWorldCode(), () => fetchWorldCode());
 }
