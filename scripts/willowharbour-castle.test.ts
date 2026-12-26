@@ -167,12 +167,14 @@ describe('the castle in the north of Willowharbour', () => {
   it('keeps the side door on foot when the map goes back, with its stair, and forgives nothing else', () => {
     // As on the live island: the door lies high in a wood of more than 300 tiles that nobody walks into from the road, and its room is there already.
     const cells = Object.fromEntries(Object.entries(base.cells).map(([tile, cell]) => { const [x, y] = tile.split(',').map(Number) as [number, number], inside = x > 90 && x < 128 && y > 340 && y < 364, thicket = x > 92 && x < 100 && y > 353 && y < 361 && !(x > 93 && x < 99 && y > 354 && y < 360);
-      return [tile, inside ? { ...cell, elevation: y < 351 ? 2 : 1, ...(thicket || x === 91 || x === 127 || y === 341 || y === 363 ? { collision: 'force_block' as const, collisionReason: 'trees' } : {}) } : cell]; }));
+      return [tile, inside ? { ...cell, cliffFamily: 'stone_1', elevation: y < 351 ? 2 : 1, ...(thicket || x === 91 || x === 127 || y === 341 || y === 363 ? { collision: 'force_block' as const, collisionReason: 'trees' } : {}) } : cell]; }));
     const wood = parse(JSON.stringify({ ...base, cells })), target = parse(JSON.stringify(build({}, wood).document)), road: [number, number] = [147, 366], ground = (map: typeof base) => createMapChangeGround(mapCollision(map), () => ''), [now, before] = [ground(target), ground(wood)];
     const back = wayBackFrom(target, wood, new Set([WING_DOOR.join(), WING_DOORSTEP.join()]), {}, [road]), fates = (after: typeof now, tiles: readonly (readonly [number, number])[]) => { const rule = createMapChangeRule(now, after, [road]); return tiles.map(([x, y]) => rule(x, y).fate); };
     expect(back.transitions.filter(({ lowerTileX: x, lowerTileY: y }) => x > 100 && x < 110 && y === WING_DOORSTEP[1] + 1).length).toBeGreaterThan(0); expect(terrainPlacementRefusal(target, back)).toBeNull();
     // Without the way both tiles are cut off; with it they stay. The rule is the same for a door, for somebody who stands there and for what they put down.
     expect(fates(before, [WING_DOOR, WING_DOORSTEP])).toEqual(['cut-off', 'cut-off']); expect(fates(ground(back), [WING_DOOR, WING_DOORSTEP])).toEqual(['stays', 'stays']);
+    // And the castle can come again on what the undo leaves, stair and all.
+    const again = parse(JSON.stringify(build({}, back).document)); expect(createMapDocumentDelta(target, again)).toEqual(createMapDocumentDelta(target, target));
     // Whoever stands where a thicket grows shut around them again still counts.
     const deep: [number, number] = [96, 357]; expect(fates(ground(back), [deep])).toEqual(['cut-off']);
     const { rows } = rowsOnChangedGround({ before: now, after: ground(back), box: { minX: 86, minY: 336, maxX: 190, maxY: 366 }, starts: [road], lamps: [], tables: { memory_mark: [{ id: 1, spaceId: 0, tileX: deep[0], tileY: deep[1] }, { id: 2, spaceId: 0, tileX: WING_DOORSTEP[0], tileY: WING_DOORSTEP[1] }] } });
