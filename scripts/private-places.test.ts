@@ -49,6 +49,16 @@ describe('the folder of private places', () => {
     await rm(folder, { recursive: true });
     expect(await placesBeside(quests, rows)).toBeNull();
   });
+  it('keeps drafts out of the release and explains an incomplete route without identifying a room', async () => {
+    const { folder, write, commit, push } = await repository(both);
+    await mkdir(join(folder, 'drafts'));
+    await write('drafts/unfinished.json', '{');
+    commit(); push();
+    expect(await placesToSend(folder, open)).toEqual(samplePlaces(open));
+    await write('a.json', { ...sample(at), portals: sample(at).portals.slice(2) });
+    commit(); push();
+    await expect(placesToSend(folder, open)).rejects.toThrow('a way in from the open world and a way back');
+  });
   it('never lies in a public repository', async () => {
     const { clone, folder } = await repository(both); await mkdir(join(clone, 'packages/assets/content'), { recursive: true }); await writeFile(join(clone, 'packages/assets/content/quests.json'), '[]');
     await expect(placesToSend(folder, open)).rejects.toThrow('in_public_repository');

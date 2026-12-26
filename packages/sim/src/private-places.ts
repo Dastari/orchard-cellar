@@ -93,7 +93,7 @@ export function privatePlaceProblems(registry: ContentRegistry, places: readonly
       if ((door.fromSpace === place.id) === (door.toSpace === place.id)) wrong(`the door ${door.runtimeId} must lead in or out`);
       doors.add(door.runtimeId);
     }
-    if (!(place.portals ?? []).some(({ fromSpace }) => fromSpace === place.id)) wrong('there is no way out');
+
   }
   if (problems.length > 0) return problems;
   const whole = registryWithPlaces(registry, places);
@@ -107,12 +107,16 @@ export function privatePlaceProblems(registry: ContentRegistry, places: readonly
     const beside = Array.from({ length: (reach * 2 + 1) ** 2 }, (_, at) => stands(tileX - reach + at % (reach * 2 + 1), tileY - reach + Math.floor(at / (reach * 2 + 1))));
     if (!beside.includes(true)) problems.push(`${place.id}: nobody can stand at the door ${door.runtimeId}, tile ${tileX},${tileY}`);
   }
-  // Every room must have a route out, including after a room is removed.
-  const routes = privateDoors(whole, places), safe = new Set<number>();
-  for (let previous = -1; previous !== safe.size;) {
-    previous = safe.size;
-    for (const door of routes) if (!isPrivateSpace(door.toSpace) || safe.has(door.toSpace)) safe.add(door.fromSpace);
+  // A cycle alone is insufficient. Trace both directions starting in public space.
+  const routes = privateDoors(whole, places), safe = new Set<number>(), reachable = new Set<number>();
+  for (let previous = -1; previous !== safe.size + reachable.size;) {
+    previous = safe.size + reachable.size;
+    for (const door of routes) {
+      if (!isPrivateSpace(door.toSpace) || safe.has(door.toSpace)) safe.add(door.fromSpace);
+      if (!isPrivateSpace(door.fromSpace) || reachable.has(door.fromSpace)) reachable.add(door.toSpace);
+    }
   }
-  if (places.some(place => !safe.has(place.spaceId))) problems.push('no route out');
+  if (places.some(place => !safe.has(place.spaceId))) problems.push('no way out');
+  if (places.some(place => !reachable.has(place.spaceId))) problems.push('no way in');
   return problems;
 }

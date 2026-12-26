@@ -23,9 +23,17 @@ export async function placesToSend(given: string, registry: ContentRegistry): Pr
   const pushed = await git(folder, 'rev-parse', '--verify', '--quiet', '@{upstream}').catch(() => { throw new Error('private_places_are_not_pushed_anywhere'); });
   if ((await git(folder, 'diff', '--name-only', pushed.trim(), 'HEAD', '--', '.')).trim() !== '') throw new Error('private_places_are_not_pushed');
   if (!(await git(folder, 'ls-files', '--', '.')).trim()) throw new Error('private_places_have_changes_that_are_not_committed');
-  const places = await readPlaceFolder(folder), wrong = privatePlaceProblems(registry, places).length;
-  if (wrong > 0) throw new Error('private_places_do_not_fit');
+  const places = await readPlaceFolder(folder);
+  checkPlaces(registry, places);
   return places;
+}
+
+function checkPlaces(registry: ContentRegistry, places: readonly SpaceContentDefinition[]): void {
+  const problems = privatePlaceProblems(registry, places);
+  if (problems.includes('no way in') || problems.includes('no way out')) {
+    throw new Error('Every ready room needs a way in from the open world and a way back. Keep unfinished plans in drafts/.');
+  }
+  if (problems.length > 0) throw new Error('private_places_do_not_fit');
 }
 
 // No sibling folder leaves the world alone. Only a deliberately empty folder clears it.
@@ -61,6 +69,6 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const [mode, folder] = process.argv.slice(2);
   if (mode !== 'check' || !folder) throw new Error('usage: private-places check FOLDER');
   const places = await readPlaceFolder(folder);
-  if (privatePlaceProblems(bootstrapContentRegistry(), places).length > 0) throw new Error('private_places_do_not_fit');
+  checkPlaces(bootstrapContentRegistry(), places);
   console.log('The places fit.');
 }

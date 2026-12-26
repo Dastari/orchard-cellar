@@ -47,7 +47,8 @@ describe('what does not fit', () => {
     expect(wrong({ portals: [{ ...second().portals[0]!, fromSpace: 'space:mage_tower_first', toSpace: 'space:mage_tower_second' }] })).toContain('must lead in or out');
   });
   it('rejects isolated cycles and noncanonical numbers', () => {
-    expect(wrong({ portals: sample(at).portals.slice(2) })).toContain('no route out');
+    expect(wrong({ portals: sample(at).portals.slice(2) })).toContain('no way out');
+    expect(wrong({ portals: sample(at).portals.slice(1) })).toContain('no way in');
     expect(wrong({ portals: sample(at).portals.map(door => ({ ...door, runtimeId: '0' + door.runtimeId })) })).toContain('must be');
   });
   it('is a door into a wall, or to a place that is not there', () => {
