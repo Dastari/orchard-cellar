@@ -114,7 +114,11 @@ export class OthersHeard {
 
   private noise(other: OtherPlayer, from: HeardFrom, kind: NoiseKind, ground: StepGround, sound: WorldSound): void {
     const reach = noiseReach(kind, { ground, rain: from.raining });
-    if (!hearsNoise(from.listener, EARS, { x: other.x, y: other.y, reach }, () => behindWall(from.listener, other, from.walls))) return;
-    this.emit({ ...sound, reach: reach / TILE_SIZE_FIXED * FADES }, other, from.space);
+    let wall: boolean | undefined;
+    const walled = () => wall ??= behindWall(from.listener, other, from.walls);
+    if (!hearsNoise(from.listener, EARS, { x: other.x, y: other.y, reach }, walled)) return;
+    const onFoot = sound.action === 'step' && kind !== 'gallop' && !/water|river|sea|ocean/u.test(sound.kind ?? '');
+    const step = onFoot ? { recording: walled() ? 'step_wall' as const : 'step_rug' as const } : {};
+    this.emit({ ...sound, ...step, reach: reach / TILE_SIZE_FIXED * FADES }, other, from.space);
   }
 }

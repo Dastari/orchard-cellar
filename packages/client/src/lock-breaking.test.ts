@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, goodPoint, realDay, townLawOf, type LockCracks } from '@orchard/sim';
-import { crackLines, LockBreaking, SPLINTER_TICKS, type BreakingView } from './lock-breaking.js';
+import { crackLines, LockBreaking, pryPose, SPLINTER_TICKS, type BreakingView } from './lock-breaking.js';
 import type { TownRecord } from './town-law.js';
 import { worldActionPrompt } from './world-action-prompt.js';
 
@@ -32,6 +32,22 @@ describe('a chest and a great hammer', () => {
     it.struck(3, 1_020n, true); expect([it.breaking.use(it.view()), it.breaking.prompt(it.view())]).toEqual([false, null]);
   });
 });
+describe('a pry bar', () => {
+  it('offers a pull every two seconds, names its reach and counts the remaining pulls', () => {
+    const it = beside({ inHand: 'pry_bar', strength: () => 10 }); it.breaking.update(it.view());
+    expect(it.breaking.prompt(it.view())).toBe('[F] Pry it open. Heard for 6 tiles');
+    it.breaking.use(it.view()); it.struck(1, 1_000n); it.breaking.update(it.view());
+    expect(it.sound.mock.calls.map(([sound]) => (sound as { recording: string }).recording)).toEqual(['pry_bar', 'wood_first']);
+    expect(it.breaking.prompt(it.view())).toBe('[F] Pull again. 3 more pulls');
+    it.breaking.use(it.view({ tick: 1_039 })); expect(it.strike).toHaveBeenCalledTimes(1);
+    it.breaking.use(it.view({ tick: 1_040 })); expect(it.strike).toHaveBeenCalledTimes(2);
+    it.struck(3, 1_080n); expect(it.breaking.prompt(it.view())).toBe('[F] Pull again. 1 more pull');
+  });
+  it('moves through all six poses over forty ticks, only with the bar in hand', () => {
+    expect([-1, 0, 350, 700, 1_000, 1_350, 1_999, 2_000].map(ms => pryPose(registry, 'blow_pry', 'pry_bar', ms)?.frame)).toEqual([undefined, 0, 1, 2, 3, 4, 5, undefined]);
+    expect(pryPose(registry, 'blow_pry', 'iron_sledge', 600)).toBeNull();
+  });
+});
 describe('what one sees and hears of it', () => {
   it('shows more cracks with each blow, and none a minute later', () => {
     expect([0, 1, 2].map(cracks => crackLines(cracks, 3))).toEqual([0, 2, 5]); expect([1, 4, 7].map(cracks => crackLines(cracks, 8))).toEqual([2, 3, 5]);
@@ -40,8 +56,8 @@ describe('what one sees and hears of it', () => {
   });
   it('sounds with each blow and says when it is open; the splinters lie a few seconds', () => {
     const it = beside(); it.breaking.update(it.view()); it.struck(2, 1_000n); it.breaking.update(it.view()); it.breaking.update(it.view());
-    expect(it.sound.mock.calls.map(([sound]) => (sound as { recording: string }).recording)).toEqual(['wood_hit']);
-    it.struck(0, 1_020n, true); it.breaking.update(it.view({ tick: 1_020 })); expect(it.sound).toHaveBeenCalledTimes(2); expect(it.tell).toHaveBeenCalledWith('The lock gives. It is open', 'success');
+    expect(it.sound.mock.calls[0]![0]).toMatchObject({ recording: 'wood_deeper' });
+    it.struck(0, 1_020n, true); it.breaking.update(it.view({ tick: 1_020 })); expect(it.sound.mock.calls.map(([sound]) => (sound as { recording: string }).recording)).toEqual(['wood_deeper', 'wood_gives', 'iron_band']); expect(it.tell).toHaveBeenCalledWith('The lock gives. It is open', 'success');
     expect([it.draw(it.view({ tick: 1_021 })), it.draw(it.view({ tick: 1_020 + SPLINTER_TICKS }))]).toEqual([1, 0]);
   });
   it('stays quiet about what was struck before one arrived', () => { const it = beside(); it.struck(2, 900n); it.breaking.update(it.view()); expect(it.sound).not.toHaveBeenCalled(); });

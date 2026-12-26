@@ -1,6 +1,7 @@
 import { floorHides } from '@orchard/engine/deck-view';
 import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
+import { pryPose } from './lock-breaking.js';
 import { blowView, drawBlowTrail, drawReadyGlint, ownHitStop } from './blow-trails.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
@@ -271,6 +272,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
         const blowMs = localAction?.elapsedMs === undefined ? (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS : localAction.elapsedMs - ownHitStop.held(performance.now());
         const blow = mount !== null ? null : blowView(snapshot.content.registry, actionKind, local ? localSelectedKind : equipped, blowMs), bodyAction = blow === null && !actionKind.startsWith('blow_') ? actionKind : 'none';
+        const handPose = blow?.action ?? (mount === null ? pryPose(snapshot.content.registry, actionKind, local ? localSelectedKind : equipped, blowMs) : null);
         const heldLightEquipped = focus === null && equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
         // The figure of the old atlas holds a light out in front, with a walk of its own.
@@ -324,8 +326,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             // Once cast, the rod stays over the water as long as the line is out.
             : fishing && actionVisual !== null && !moving ? actionFrames - 1 : null);
         const hold = offline ? 'rest' : holding.update(id, { kind: equipped, actionKind, startedTick: actionStartedTick,
-          acting: blow !== null || actionFrame !== null && isUse(bodyAction), casting: stance !== null, tick: renderTick });
-        const held = { hold, ...(drawing ? { drawing } : {}), ...(blow === null ? {} : { blow: blow.action }) };
+          acting: handPose !== null || actionFrame !== null && isUse(bodyAction), casting: stance !== null, tick: renderTick });
+        const held = { hold, ...(drawing ? { drawing } : {}), ...(handPose === null ? {} : { blow: handPose }) };
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {

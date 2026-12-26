@@ -1313,8 +1313,8 @@
         "name": "Chest under the Giants",
         "lock": "brass",
         "space": "space:island",
-        "x": 8072,
-        "y": 7918,
+        "x": 8104,
+        "y": 7678,
         "loot": "loot:wild_chest_brass"
       },
       {
@@ -1340,7 +1340,7 @@
         "name": "Chest from the Wreck",
         "lock": "steel",
         "space": "space:island",
-        "x": 11768,
+        "x": 11624,
         "y": 3342,
         "loot": "loot:wild_chest_steel"
       }

@@ -39,6 +39,8 @@ describe('the steps of others', () => {
     expect([heard(4.5, { groundAt: () => 'paving' }), heard(3.7, { groundAt: () => 'boardwalk' }), heard(3.7, {})]).toEqual([true, true, false]);
     expect([heard(2.5, { groundAt: () => 'beach' }), heard(2.5, { raining: true })]).toEqual([false, false]);
     const walls = [{ left: tiles(-9), right: tiles(9), top: tiles(-1.2), bottom: tiles(-1) }];
+    expect(along(1.3, WALK, { walls })[0]?.recording).toBe('step_wall');
+    expect(along(1.3, WALK)[0]?.recording).toBe('step_rug');
     expect([heard(2.5, { walls }), heard(1.3, { walls })]).toEqual([false, true]);
   });
   it('are none in the air, in a boat, on another level of the world and through a door', () => {

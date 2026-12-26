@@ -36271,6 +36271,7 @@
     "icon": {
       "asset": "icon_wardrobe_pry_bar"
     },
+    "quality": "uncommon",
     "maxStack": 1,
     "tags": [
       "item.tool",
@@ -36294,10 +36295,6 @@
       "reachTiles": 1,
       "swingTicks": 40
     },
-    "equip": {
-      "slot": "hand"
-    },
-    "quality": "uncommon",
     "force": {
       "iron": {
         "strength": 10,
@@ -36314,6 +36311,9 @@
         "blows": 9,
         "noiseTiles": 10
       }
+    },
+    "equip": {
+      "slot": "hand"
     }
   },
   {

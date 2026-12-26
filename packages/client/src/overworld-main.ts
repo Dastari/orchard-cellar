@@ -108,7 +108,7 @@ import { markedWatchers, ownSign, WatchCalls, WatchMarks } from './watch-marks.j
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
-import { LockBreaking, type BreakingView } from './lock-breaking.js';
+import { drawWreckTrail, LockBreaking, type BreakingView } from './lock-breaking.js';
 import { TOWN_ALARM } from '@orchard/sim';
 import { townAlarm } from './town-bell.js';
 import { TOWN_FAILURES, TownLawClient, type TownView } from './town-law.js';
@@ -3990,11 +3990,12 @@ function update(): void {
       casts: [...network.magicCasts()].filter(({ owner }) => owner.toHexString() === snapshot.identityHex),
       threwTick: [...network.climbingRopes()].find(rope => rope.owner.toHexString() === snapshot.identityHex && rope.hungTick + 20n > tick && standsAt === String(Object.values(ropeFoot(rope as never))))?.hungTick,
     }, performance.now());
-    lureThrows.listen({ space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, walls: worldCollision.obstacles ?? [] });
+    const groundAt = (x: number, y: number, deck: boolean) => groundUnderFoot(snapshot, terrain, x, y, deck).ground;
+    lureThrows.listen({ space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, walls: worldCollision.obstacles ?? [], groundAt, raining: weather.raining });
     othersHeard.observe(otherPlayers(snapshot), {
       space: activeSpaceDefinition.spaceId, listener: predicted.position, tick, registry: snapshot.content.registry,
       raining: weather.raining, walls: worldCollision.obstacles ?? [],
-      groundAt: (x, y, deck) => groundUnderFoot(snapshot, terrain, x, y, deck).ground,
+      groundAt,
       mountOf: id => { const mount = snapshot.npcs.find(npc => npc.rider?.toHexString() === id); return mount === undefined ? null : runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'boat' : 'horse'; },
       aloft: id => { const jump = snapshot.playerJumps.get(id); return jump !== undefined && tick <= jump.untilTick; },
     });
@@ -7186,6 +7187,7 @@ function renderFrame(alpha = 1): void {
           groundWidth,
           groundHeight,
         );
+        if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) drawWreckTrail(snapshot.content.registry, { context, cameraX: groundX, cameraY: groundY, scale }, groundWidth, groundHeight);
         const authoredFarmerSoil = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
           ? topsideDecorations(snapshot)
             .filter((decoration) => decoration.kind.startsWith('farm_crop_'))
