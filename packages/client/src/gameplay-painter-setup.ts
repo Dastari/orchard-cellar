@@ -184,6 +184,14 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
+  // Personal sight follows the viewer even with empty hands. A lamp still
+  // lights the way for everybody, in both basic and dynamic lighting.
+  if (activeSpaceDefinition.caveSeed) {
+    pointLights.push(projectedLight({
+      worldX: localX, worldY: localTerrainContactY - 5, receiverDirectionWorldY: localTerrainContactY,
+      radiusTiles: 4, color: { r: 196, g: 210, b: 232 }, profile: 'steady', open: true,
+    }, localTerrainContactY));
+  }
   const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
   const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
     ? celestialLightingAtTick(input.skyTick ?? renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, (input.skyTick ?? renderWeatherTick) === renderWeatherTick ? alpha : 0)

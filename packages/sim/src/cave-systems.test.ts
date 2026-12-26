@@ -108,6 +108,10 @@ describe('the cave under a new farm', () => {
 
   it('is small or medium and never large', () => {
     expect(new Set(farms.map(({ cave }) => cave.size))).toEqual(new Set(['small', 'medium']));
+    for (const { cave } of farms) {
+      expect(cave.tiles.includes(CAVE_RIVER)).toBe(false);
+      expect(cave.tiles.includes(CAVE_CROSSING)).toBe(false);
+    }
   });
 
   it('can be walked to from the starter cellar and leaves that cellar as it is', () => {

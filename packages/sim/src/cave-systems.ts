@@ -1,3 +1,4 @@
+import { CELLAR_SIZE_TILES, starterCellarRock } from './spaces.js';
 import { CELLAR_EXCAVATION_SIZE_TILES } from './cellar-excavation.js';
 
 /** Natural caves. A cave is a pure function of its seed and size, so the
@@ -351,8 +352,7 @@ function bridgeRiver(field: Field, start: CaveTile): void {
   }
 }
 
-function assemble(size: CaveSystemSize, seed: number): CaveSystem {
-  const shape = SHAPES[size];
+function assemble(size: CaveSystemSize, seed: number, shape = SHAPES[size]): CaveSystem {
   const draw = new Draw(seed);
   const field = new Field(shape.columns, shape.rows);
   const rooms = placeRooms(shape, draw);
@@ -395,8 +395,12 @@ function assemble(size: CaveSystemSize, seed: number): CaveSystem {
   };
 }
 
+function systemSeed(size: CaveSystemSize, seed: number): number {
+  return mix(seed ^ Math.imul(CAVE_SYSTEM_SIZES.indexOf(size) + 1, 0x51a7e5d3));
+}
+
 export function generateCaveSystem(size: CaveSystemSize, seed: number): CaveSystem {
-  return assemble(size, mix(seed ^ Math.imul(CAVE_SYSTEM_SIZES.indexOf(size) + 1, 0x51a7e5d3)));
+  return assemble(size, systemSeed(size, seed));
 }
 
 export function caveTileWalkable(cave: CaveSystem, tileX: number, tileY: number): boolean {
@@ -419,7 +423,9 @@ export interface FarmCave {
 /** `cellar` is the middle of the starter cellar's southern wall: the first
  * solid row below its floor. New farms get a small or medium cave. */
 export function generateFarmCave(seed: number, cellar: CaveTile): FarmCave {
-  const cave = generateCaveSystem(mix(seed ^ 0x3c6ef372) % 2 === 0 ? 'small' : 'medium', seed);
+  const size = mix(seed ^ 0x3c6ef372) % 2 === 0 ? 'small' : 'medium';
+  // The water under a farm is all shallow, including in the longer tunnels.
+  const cave = assemble(size, systemSeed(size, seed), { ...SHAPES[size], riversInTwelve: 0 });
   // Join at the highest dry floor, which the passage reaches through rock only.
   let joinX = -1, joinY = cave.height;
   for (let x = 0; x < cave.width; x += CELL) {
@@ -441,4 +447,34 @@ export function farmCaveCellAt(farm: FarmCave, tileX: number, tileY: number): Ca
   if (tileX >= passage.minX && tileX <= passage.maxX && tileY >= passage.minY && tileY <= passage.maxY) return CAVE_FLOOR;
   const x = tileX - farm.originX, y = tileY - farm.originY;
   return x < 0 || y < 0 || x >= cave.width || y >= cave.height ? CAVE_ROCK : cave.tiles[y * cave.width + x] as CaveCell;
+}
+
+// Keep this layout stable for saved farms. Only the small cave rectangle is
+// cached, never an extra 1024-square field. Zero is the pre-cave cellar.
+const farmCaves = new Map<number, FarmCave>();
+export function cellarCave(seed: number | undefined): FarmCave | undefined {
+  if (!seed) return undefined;
+  const cached = farmCaves.get(seed);
+  if (cached) return cached;
+  const farm = generateFarmCave(seed, { tileX: CELLAR_SIZE_TILES / 2, tileY: (CELLAR_SIZE_TILES - 32) / 2 + 28 });
+  if (farmCaves.size >= 32) farmCaves.delete(farmCaves.keys().next().value!);
+  farmCaves.set(seed, farm);
+  return farm;
+}
+
+/** Apply the same natural floor to client terrain and authority collision.
+ * Player excavations go on top and are never mixed into the saved layout. */
+export function cellarRock(farm?: FarmCave, liquid?: Uint8Array): Uint8Array {
+  const blocked = starterCellarRock();
+  if (!farm) return blocked;
+  for (let y = farm.originY; y < farm.originY + farm.cave.height; y++) {
+    for (let x = farm.originX; x < farm.originX + farm.cave.width; x++) {
+      const cell = farmCaveCellAt(farm, x, y);
+      if (cell === CAVE_ROCK) continue;
+      const index = y * CELLAR_SIZE_TILES + x;
+      blocked[index] = 0;
+      if (liquid && cell === CAVE_WATER) liquid[index] = 1;
+    }
+  }
+  return blocked;
 }

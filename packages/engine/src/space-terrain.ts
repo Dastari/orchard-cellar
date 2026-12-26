@@ -13,6 +13,7 @@
  * its output and caching are unchanged. `space-terrain.test.ts` pins this. */
 import type { ContentRegistry, SpaceDefinition } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
+import { cellarCave, cellarRock } from '@orchard/sim/cave-systems';
 import { cellarExcavationFootprint } from '@orchard/sim/cellar-excavation';
 import { caveTerrainPlaneCollisionBytes } from '@orchard/sim/cave-autotile';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
@@ -24,7 +25,6 @@ import { HEARTH_INTERIOR_FLOOR_STYLES } from '@orchard/sim/content/world-definit
 import { generateHearthLobbyLayout, runtimeHearthLobbyDefinition } from '@orchard/sim/hearth-lobby';
 import { generateRogueRoomLayout } from '@orchard/sim/roguelike';
 import {
-  cellarPlayableTile,
   homesteadPlayableTile,
   residencePlayableTile,
   starterCellarTerrainTransitions,
@@ -66,9 +66,14 @@ export function terrainWithCellarExcavations(
   revision: number,
 ): TerrainArray {
   if (terrain.generator !== 'cellar') return terrain;
-  const blocked = terrain.blocked.slice();
-  const elevations = terrain.elevations.slice();
+  // Most new caves have no player cuts. Keep the already computed planes
+  // until the first excavation arrives.
+  let blocked = terrain.blocked, elevations = terrain.elevations;
   for (const tile of excavations) {
+    if (blocked === terrain.blocked) {
+      blocked = blocked.slice();
+      elevations = elevations.slice();
+    }
     for (const cell of cellarExcavationFootprint(
       tile.tileX,
       tile.tileY,
@@ -85,7 +90,7 @@ export function terrainWithCellarExcavations(
     version: terrain.version * 1_000_003 + Math.max(0, Math.trunc(revision)),
     blocked,
     elevations,
-    terrainPlaneBlocked: caveTerrainPlaneCollisionBytes(
+    terrainPlaneBlocked: blocked === terrain.blocked && terrain.terrainPlaneBlocked ? terrain.terrainPlaneBlocked : caveTerrainPlaneCollisionBytes(
       elevations,
       terrain.width,
       terrain.height,
@@ -145,10 +150,10 @@ export function spaceTerrain(
   const rogueKey = space.rogueRoom === undefined ? ''
     : `${space.rogueRoom.seed}:${space.rogueRoom.roomNumber}:${space.rogueRoom.roomKind}:${space.rogueRoom.theme}:${space.rogueRoom.marks ?? '-'}`;
   const contentKey=registry?.contentHash??'bootstrap';
-  const terrainKey = `${contentKey}:${space.spaceId}:${space.generator}:${space.sizeTiles}:${generatorRevision}:${seed}:${version}:${rogueKey}:${space.residenceExpansionRank??0}:${space.residenceArchitectureJson??''}`;
+  const terrainKey = `${contentKey}:${space.spaceId}:${space.generator}:${space.sizeTiles}:${generatorRevision}:${space.caveSeed ?? 0}:${seed}:${version}:${rogueKey}:${space.residenceExpansionRank??0}:${space.residenceArchitectureJson??''}`;
   const cachedTerrain = terrainCache.get(terrainKey);
   if (cachedTerrain !== undefined) return cachedTerrain;
-  const classificationKey = `${contentKey}:${space.spaceId}:${space.generator}:${space.sizeTiles}:${generatorRevision}:${seed}:${rogueKey}:${space.residenceExpansionRank??0}:${space.residenceArchitectureJson??''}`;
+  const classificationKey = `${contentKey}:${space.spaceId}:${space.generator}:${space.sizeTiles}:${generatorRevision}:${space.caveSeed ?? 0}:${seed}:${rogueKey}:${space.residenceExpansionRank??0}:${space.residenceArchitectureJson??''}`;
   if (space.generator === 'residence' && space.residenceArchitectureJson !== undefined) {
     const prefix=`${contentKey}:${space.spaceId}:residence:`;
     for (const cache of [terrainCache,terrainClassificationCache]) {
@@ -289,31 +294,26 @@ export function spaceTerrain(
           biomes[index] = Math.max(0, SURVIVAL_BIOMES.indexOf(biome));
         }
       }
-      let blocked = cellFlagsWhere(length, (index) => {
+      const cave = cellarCave(space.caveSeed);
+      const water = cave ? new Uint8Array(length) : undefined;
+      let blocked = space.generator === 'cellar' ? cellarRock(cave, water) : cellFlagsWhere(length, (index) => {
         const x = index % space.sizeTiles;
         const y = Math.floor(index / space.sizeTiles);
         return space.generator === "homestead"
           ? !homesteadPlayableTile(x, y, space.sizeTiles)
           : space.generator === "residence" || space.generator === "marlow_tent"
             ? !residencePlayableTile(x, y,space.generator==='residence'?space.residenceExpansionRank:0)
-            : space.generator === "cellar"
-              ? !cellarPlayableTile(x, y)
-              : x === 0 ||
-                y === 0 ||
-                x === space.sizeTiles - 1 ||
-                y === space.sizeTiles - 1;
+            : x === 0 || y === 0 || x === space.sizeTiles - 1 || y === space.sizeTiles - 1;
       });
       const residenceEnvelopeBlocked=space.generator==='residence'?blocked:undefined;
       if(space.generator==='residence')blocked=persistedHearthArchitectureCollision(space.residenceExpansionRank??0,
         {width:space.sizeTiles,height:space.sizeTiles,blocked},space.residenceArchitectureJson).blocked.slice();
-      if (space.generator === "cellar") {
-        for (let index = 0; index < length; index += 1)
-          elevations[index] = blocked[index] ? 1 : 0;
-      }
+      if (space.generator === 'cellar') elevations.set(blocked);
       classification = {
         spaceId: space.spaceId,
         generator: space.generator,
-        defaultCliffFamily: space.generator === 'cellar' ? 'cave' : 'stone_1',
+        defaultCliffFamily: cave ? 'delve_cave' : space.generator === 'cellar' ? 'cave' : 'stone_1',
+        ...(water ? { delveGround: { theme: 'cave' as const, liquid: water, patch: new Uint8Array(length) } } : {}),
         projectionStyle: space.generator === 'cellar' ? 'interior' : 'raised',
         baseDatum: 0,
         ...(space.generator === 'cellar' ? { fixedTerrainPlane: 0 } : {}),

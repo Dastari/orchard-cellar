@@ -1,0 +1,1 @@
+- New farms have a passage at the south end of the cellar. Bring a lamp to explore the cave, wade through shallow streams and mine the walls to make more room. Existing cellars keep their shape and light.
