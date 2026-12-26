@@ -29678,6 +29678,7 @@
           {
             "learnRecipes": [
               "recipe:barrel",
+              "recipe:bed_straw",
               "recipe:fermentation_cask",
               "recipe:fruit_press",
               "recipe:orchard_tea",
