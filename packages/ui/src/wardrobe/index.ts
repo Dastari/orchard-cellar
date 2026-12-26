@@ -5,7 +5,7 @@
  */
 import { announceArt } from '../art-density.js';
 import { atlasIndexUrl } from '../assets.js';
-import { assetRequestQueue } from '../asset-request-queue.js';
+import { loadArtFile } from '../art-image.js';
 import { WardrobeArt } from './art.js';
 import { FigureCache } from './figures.js';
 import { LookHold } from './hold.js';
@@ -24,13 +24,13 @@ export * from './look.js';
 export * from './png.js';
 export * from './pose.js';
 
-async function answer(url: string): Promise<Response> {
-  const response = await fetch(url); if (!response.ok) throw new Error(`Unable to load ${url}: ${response.status}`); return response;
-}
+const wardrobeFile = <T>(url: string, read: (response: Response) => Promise<T>): Promise<T> => loadArtFile(url, async response => {
+  if (!response.ok) throw new Error(`Unable to load ${url}: ${response.status}`); return await read(response);
+});
 /** The wardrobe of this page, shared by everything that draws a character. */
 export const wardrobeArt = new WardrobeArt({
-  index: () => assetRequestQueue.run(async () => await (await answer(atlasIndexUrl('wardrobe.json'))).json() as unknown),
-  picture: file => assetRequestQueue.run(async () => new Uint8Array(await (await answer(`/generated/${file}`)).arrayBuffer())),
+  index: () => wardrobeFile(atlasIndexUrl('wardrobe.json'), async response => await response.json() as unknown),
+  picture: file => wardrobeFile(`/generated/${file}`, async response => new Uint8Array(await response.arrayBuffer())),
 });
 // Books, name plates and the HUD keep what they painted, so they must hear when a sheet arrives.
 wardrobeArt.onChange(announceArt);
