@@ -47,9 +47,6 @@ export function footSurface(biome: string, parts?: readonly CellPart[]): string 
 }
 
 export function surfaceGround(surface: string): StepGround {
-  if (surface === 'carpet') return 'carpet';
-  if (surface === 'boardwalk' || surface === 'oak_bridge' || surface === 'wood') return 'boards';
-  if (surface === 'stone' || surface === 'stone_bridge') return 'hard';
   return biomeGround(surface);
 }
 
