@@ -138,7 +138,9 @@ it('strikes the large bell always in one pitch and lets it ring out, while every
     const { sounds, start, stop, node, context } = recordingRig(0.9);
     await sounds.play({ action: 'detail', recording: 'bell' }); expect(node.playbackRate.value).toBeCloseTo(1.024);
     for (let stroke = 0; stroke < 3; stroke++) { context.currentTime += 1.8; await sounds.play({ action: 'detail', recording: 'town_bell' }); expect(node.playbackRate.value).toBe(1); }
-    expect(start).toHaveBeenCalledTimes(4); expect(start).toHaveBeenLastCalledWith(expect.any(Number), 0, 8); expect(stop).not.toHaveBeenCalled();
+    // The alarm is two pitches of the same bell, and as loud as it says.
+    for (const recording of ['town_bell_ding', 'town_bell_dong'] as const) { context.currentTime += .55; node.gain.value = .5; await sounds.play({ action: 'detail', recording, take: 2, gain: .6, delay: .25 }); expect([node.playbackRate.value, node.gain.value]).toEqual([1, soundMix({ action: 'detail', recording, gain: .6 }).gain]); expect(start).toHaveBeenLastCalledWith(context.currentTime + .25, 0, 8); }
+    expect(start).toHaveBeenCalledTimes(6); expect(start).toHaveBeenLastCalledWith(expect.any(Number), 0, 8); expect(stop).not.toHaveBeenCalled();
   } finally { vi.unstubAllGlobals(); }
 });
 

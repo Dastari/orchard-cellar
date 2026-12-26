@@ -2,6 +2,7 @@ import { WORLD_CHUNK_SIZE } from '@orchard/sim/world-chunk';
 import {
   TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
+  TOWN_ALARM,
   runtimeObjectDefinition,
   runtimeObjectFootprintTiles,
 } from '@orchard/sim';
@@ -200,11 +201,13 @@ export class SightProjection {
         view.worldSpeech,
         sight,
         actor,
+        // The alarm of the town bell comes from no place. Each screen works out whether one hears it.
         (s) =>
-          at(s) &&
-          (s.speakerNpcId === undefined
-            ? players.get(s.speaker.toHexString()) !== undefined
-            : npcs.get(s.speakerNpcId) !== undefined),
+          s.kind === TOWN_ALARM.speech ||
+          (at(s) &&
+            (s.speakerNpcId === undefined
+              ? players.get(s.speaker.toHexString()) !== undefined
+              : npcs.get(s.speakerNpcId) !== undefined)),
         players,
         npcs,
       ),
