@@ -494,7 +494,7 @@ export class NpcInteractionUi {
             return false;
         if (this.book) {
             if (event.key === 'Escape' || event.key === 'Backspace') { this.closeBook(); return true; }
-            return false;
+            return this.book.keyScroll(event.key);
         }
         if (this.root.focus.current?.props['editor']) {
             if (event.key === 'Escape') {

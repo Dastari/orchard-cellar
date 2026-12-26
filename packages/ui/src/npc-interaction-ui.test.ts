@@ -431,7 +431,7 @@ describe('what a person says for a quest', () => {
         expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('sealed');
     });
     it('opens the watch book by keyboard, keeps the time running, and returns to the same answers', () => {
-        const book = { entries: Array.from({ length: 10 }, () => ({ heading: 'Day 1, 6:00', deed: 'Took the goblet.', price: '200 bronze' })), total: 'Total 2000 bronze' };
+        const book = { entries: Array.from({ length: 12 }, () => ({ heading: 'Day 1, 6:00', deed: 'Took the goblet.', price: '200 bronze' })), total: 'Total 2000 bronze' };
         const talk = { nodeId: 'watch:1', menu: [], time: { left: .8, hurry: false }, page: { ...page, book, body: '[[page:watch-book|And the list just goes on.]]',
             answers: [{ id: 'watch:pay', label: 'I will pay.', note: '2000 bronze', final: false }] } };
         const { ui, model, callbacks } = fixture({ nodeId: talk.nodeId, questTalk: talk });
@@ -441,7 +441,11 @@ describe('what a person says for a quest', () => {
         ui.update({ ...model, questTalk: { ...talk, time: { left: .1, hurry: true } } });
         const entries = ui.root.entries().map(({ element }) => element);
         expect(entries.some(e => e.id === 'watch.book')).toBe(true);
-        expect(entries.find(e => e.id === 'watch.entries')!.scroll.maxY).toBeGreaterThan(0);
+        const list = entries.find(e => e.id === 'watch.entries')!;
+        expect(list.scroll.maxY).toBeGreaterThan(0);
+        ui.root.key({ key: 'PageDown' }); expect(list.scroll.y).toBeGreaterThan(0);
+        ui.root.key({ key: 'End' }); expect(list.scroll.y).toBe(list.scroll.maxY);
+        ui.root.key({ key: 'Home' }); expect(list.scroll.y).toBe(0);
         expect(entries.some(e => e.id === 'dialogue.time' && e.props['hurry'] === true)).toBe(true);
         ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).not.toHaveBeenCalled();
         ui.root.key({ key: '1' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('watch:pay');

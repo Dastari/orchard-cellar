@@ -1,3 +1,4 @@
+import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
 import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, openDeeds, reachesGood, realDay, settlement, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
@@ -62,6 +63,10 @@ export function lasting(all: number): string {
   if (rest === 30) return minutes === 0 ? 'half a minute' : `${minutes} and a half minutes`;
   return `${whole === '' ? '' : `${whole} and `}${rest} ${rest === 1 ? 'second' : 'seconds'}`;
 }
+function money(amount: number): string {
+  const { gold, silver, bronze } = coinPurseFromBronze(BigInt(amount));
+  return [gold && `${gold} gold`, silver && `${silver} silver`, bronze && `${bronze} bronze`].filter(Boolean).join(' ') || '0 bronze';
+}
 /** Calendar ticks are offset by one so that undated entries stay undated. */
 function recorded(when: bigint): string {
   if (when === 0n) return '';
@@ -79,7 +84,7 @@ export function guardModel(law: TownLawDefinition, record: TownRecord, view: Tow
   const deeds = known(record, view.micros), purse = Number(view.purse);
   const pay = settlement(law, deeds, 'pay', purse), sit = settlement(law, deeds, 'sit', purse);
   const cost = ({ bronze, seconds: duration }: Settlement): string => [
-    ...(bronze ? [coins(bronze)] : []), ...(duration ? [`${lasting(duration)} in the cell`] : []),
+    ...(bronze ? [money(bronze)] : []), ...(duration ? [`${lasting(duration)} in the cell`] : []),
   ].join(' and ') || 'Nothing';
   const rows = deeds.map((deed, index) => {
     const good = townGood(law, deed.what), lock = townLock(law, deed.what), crime = law.crimes[deed.kind];
@@ -98,9 +103,10 @@ export function guardModel(law: TownLawDefinition, record: TownRecord, view: Tow
       : otherWords[deed.kind] ?? [action.toLowerCase()];
     const variant = (Number(record.soughtDueTick % 3n) + index) % phrases.length;
     const phrase = lock && whose && variant === 0 ? phrases[1]! : phrases[variant]!;
-    const extra = deed.owedBronze ? ` Gone. ${coins(deed.owedBronze)} due either way.` : good ? record.carriedGoods.includes(good.id) ? ' To be returned.' : ' Returned.' : '';
-    const entry = { heading: recorded(deed.when) + place, deed: action + '.' + extra, price: `${coins(crime?.bronze ?? 0)} or ${lasting(crime?.seconds ?? 0)}` };
-    return { index, price: crime?.bronze ?? 0, phrase, entry };
+    const returned = deed.owedBronze ? `Not given back, ${money(deed.owedBronze)} to make good.`
+      : good ? record.carriedGoods.includes(good.id) ? 'To be returned.' : 'Returned.' : '';
+    const entry = { heading: recorded(deed.when) + place, deed: action + '.', returned, price: `${money(crime?.bronze ?? 0)} or ${lasting(crime?.seconds ?? 0)}` };
+    return { index, price: (crime?.bronze ?? 0) + deed.owedBronze, phrase, entry };
   });
   const worst = [...rows].sort((a, b) => b.price - a.price || b.index - a.index).slice(0, 3);
   const more = rows.length > worst.length;
@@ -109,17 +115,17 @@ export function guardModel(law: TownLawDefinition, record: TownRecord, view: Tow
     more ? '[[page:watch-book|And the list just goes on.]]' : '',
     deeds.some(d => d.owedBronze) ? 'What is gone must be made good.' : '',
     record.carriedGoods.length ? 'What is under your coat goes back.' : '',
-    'We settle it today. Say nothing and you sit.',
+    'We settle it today. Say nothing and you sit. Run and it costs you more.',
   ].filter(Boolean).join(' ');
   const all = settlement(law, deeds, 'pay', Number.MAX_SAFE_INTEGER).bronze;
-  const payNote = pay.bronze < all ? `Short of ${coins(all)}. ${cost(pay)}` : cost(pay);
+  const payNote = pay.bronze < all ? `Short of ${money(all)}. ${cost(pay)}` : cost(pay);
   const left = Math.max(0, Math.min(1, (Number(record.soughtDueTick) - view.tick) / (law.chase.chooseSeconds * AUTHORITY_HZ)));
   return { nodeId: `watch:${record.soughtDueTick}`, menu: [], time: { left, hurry: left <= .2 },
     page: { speaker: guard, body, answers: [
       { id: 'watch:pay', label: 'I will pay.', note: payNote, final: false },
       { id: 'watch:sit', label: 'I will sit it out.', note: cost(sit), final: false },
-      ...more ? [] : [{ id: 'watch:book', label: 'Show me the log.', note: undefined, final: false }],
-    ], book: { entries: rows.map(({ entry }) => entry), total: `Total   ${coins(all)} or ${cost(settlement(law, deeds, 'sit', Number.MAX_SAFE_INTEGER))}` } } };
+      ...more || rows.length < 2 ? [] : [{ id: 'watch:book', label: 'Show me the log.', note: undefined, final: false }],
+    ], book: { entries: rows.map(({ entry }) => entry), total: `Total   ${money(all)} or ${cost(settlement(law, deeds, 'sit', Number.MAX_SAFE_INTEGER))}` } } };
 }
 const TRADES: Readonly<Record<TownTrade, string>> = { jewellery: 'jewellery and gold', arms: 'weapons and armour', learning: 'books and things of magic', household: 'good food, drink and cloth', curios: 'pictures and curious things' };
 /** What was sold to this buyer today, at the full price. */

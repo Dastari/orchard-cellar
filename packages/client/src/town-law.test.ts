@@ -74,14 +74,14 @@ describe('a guard', () => {
     expect(time).toEqual({ left: 1, hurry: false });
     expect(page.body).toContain('gold goblet'); expect(page.body).toContain('Say nothing and you sit.');
     expect(page.body).not.toContain('watch-book');
-    expect(page.answers.map(({ note }) => note)).toEqual(['1240 bronze', '840 bronze and 2 and a half minutes in the cell', undefined]);
+    expect(page.answers.map(({ note }) => note)).toEqual(['12 silver 40 bronze', '8 silver 40 bronze and 2 and a half minutes in the cell', undefined]);
     expect(page.answers[2]!.label).toBe('Show me the log.');
-    expect(page.book.entries.map(({ price }) => price)).toEqual(['200 bronze or 1 minute', '150 bronze or 1 minute', '50 bronze or half a minute']);
-    expect(page.book.entries[0]).toMatchObject({ heading: 'Ember and Iron', deed: 'Took the gold goblet. Gone. 840 bronze due either way.' });
+    expect(page.book.entries.map(({ price }) => price)).toEqual(['2 silver or 1 minute', '1 silver 50 bronze or 1 minute', '50 bronze or half a minute']);
+    expect(page.book.entries[0]).toMatchObject({ heading: 'Ember and Iron', deed: 'Took the gold goblet.', returned: 'Not given back, 8 silver 40 bronze to make good.' });
     expect(page.book.entries[1]!.deed).toBe('Opened Bram’s chest without a key.');
     const [pay, sit] = guardModel(law, list, view({ purse: 640n }), 'Night Guard').page.answers;
-    expect(pay!.note).toBe('Short of 1240 bronze. 640 bronze and 2 minutes in the cell');
-    expect(sit!.note).toBe('640 bronze and 3 minutes and 10 seconds in the cell');
+    expect(pay!.note).toBe('Short of 12 silver 40 bronze. 6 silver 40 bronze and 2 minutes in the cell');
+    expect(sit!.note).toBe('6 silver 40 bronze and 3 minutes and 10 seconds in the cell');
   });
   it('speaks of the worst three, newest first for ties, and keeps the words while the time runs', () => {
     const list = record({ ...held, knownWhen: [1n, 0n], ...knows(['took_hand', 'smith_goblet', 0], ['picked_iron', 'store_cupboard', 0], ['ran_away', '', 0], ['picked_steel', 'archive_desk', 0], ['struck_guard', '', 0]) });
@@ -89,12 +89,15 @@ describe('a guard', () => {
     expect(page.body).not.toContain('goblet'); expect(page.body).toContain('[[page:watch-book|And the list just goes on.]]');
     expect(page.answers).toHaveLength(2); expect(page.book.entries).toHaveLength(5);
     expect(page.book.entries[0]!.heading).toContain('Day 1, 6:00'); expect(page.book.entries[1]!.heading).not.toContain('Day');
+    const gone = guardModel(law, { ...list, knownOwed: [840, 0, 0, 0, 0] }, view(), 'Guard');
+    expect(gone.page.body).toContain('gold goblet');
     const later = guardModel(law, list, view({ tick: 1200 }), 'Guard');
     expect(later.page.body).toBe(page.body); expect(later.time.hurry).toBe(true);
   });
   it('says what goes back and omits expired deeds', () => {
     const { page } = guardModel(law, { ...held, knownKinds: ['took_hand', 'ran_away'], knownWhat: ['smith_goblet', ''], knownOwed: [0, 0], knownUntil: [MICROS + 1n, MICROS] }, view(), 'Guard');
-    expect(page.book.entries).toHaveLength(1); expect(page.book.entries[0]!.deed).toContain('To be returned');
+    expect(page.book.entries).toHaveLength(1); expect(page.book.entries[0]!.returned).toContain('To be returned');
+    expect(page.answers.map(a => a.id)).toEqual(['watch:pay', 'watch:sit']);
     expect(page.body).toContain('What is under your coat goes back.');
   });
   it('has words for every deed that has a price', () => {
