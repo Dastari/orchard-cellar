@@ -1,1 +1,0 @@
-- Enemies and shy animals hear a fight again, with every kind of weapon. A blow struck from the low walk is still heard only close by.
