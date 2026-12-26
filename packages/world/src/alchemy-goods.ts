@@ -17,7 +17,7 @@ export function offerTonic(ctx: Context, npcId: bigint): void {
 
 /** Only an actual gathering spends a use. It changes neither readiness nor stars. */
 export function tonicExtra(ctx: Context, npcId: bigint): number {
-  const tonic = ctx.db.animal_tonic?.npcId.find(npcId);
+  const tonic = ctx.db.animal_tonic.npcId.find(npcId);
   if (!tonic || !tonic.left) return 0;
   ctx.db.animal_tonic.npcId.update({ ...tonic, left: tonic.left - 1 });
   return 1;

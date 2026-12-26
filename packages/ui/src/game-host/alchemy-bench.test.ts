@@ -116,7 +116,9 @@ describe('the window', () => {
       window.root.focus.set(button!, 'keyboard'); window.root.key({ key: 'Enter' });
     };
     window.update(all(own()), screen);
-    click('alchemy.notebook'); click('alchemy.study'); click('alchemy.study.fireleaf');
+    click('alchemy.notebook'); click('book.tab.study'); click('alchemy.study.fireleaf');
+    expect(study).not.toHaveBeenCalled();
+    click('alchemy.confirm');
     expect(study).toHaveBeenCalledWith('fireleaf');
     window.root.key({ key: 'Escape' });
     expect(close).not.toHaveBeenCalled();

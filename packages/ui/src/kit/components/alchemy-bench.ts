@@ -68,16 +68,50 @@ export interface UiAlchemyOptions {
 export interface UiAlchemyElement extends UiWindowElement { updateAlchemy(model: UiAlchemyModel): void; arrangeAlchemy(width: number, height: number, touch: boolean): void }
 
 export const UI_ALCHEMY_STEPS: Readonly<Record<AlchemyStep, string>> = { grind: 'Grind', heat: 'Heat', distil: 'Distil', settle: 'Settle', mix: 'Mix' };
-/** A drop in the colour of each property. It always stands beside the word, never alone: dark edge, face and light. */
-const DROPS: Readonly<Record<AlchemyProperty, readonly [string, string, string]>> = {
+/** Little woodcuts in a dark key line. Their silhouettes work in a single ink too. */
+const INKS: Readonly<Record<AlchemyProperty, readonly [string, string, string]>> = {
   warm: ['#7c2430', '#c9644f', '#f9cfac'], cool: ['#1b2650', '#3d8fc6', '#b4eafb'], rousing: ['#84471f', '#e0862c', '#fbe8a0'], calming: ['#443484', '#8a78d0', '#dcd0f8'],
   mending: ['#8c1c50', '#e0607c', '#fcc4b0'], cleansing: ['#5f6f98', '#c4d4e4', '#ffffff'], bright: ['#535968', '#a9b0b6', '#ffffff'], feeding: ['#3c2526', '#92603c', '#d9a878'],
   lively: ['#6b3d1c', '#e4b838', '#fff0ac'], binding: ['#174536', '#478a42', '#aed070'], biting: ['#34480f', '#96b428', '#ecf08a'], numbing: ['#3a1a48', '#924a8c', '#e0a0c8'],
 };
-const DROP = ['...#...', '..###..', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..'];
-export function paintUiPropertyDrop(context: CanvasRenderingContext2D, x: number, y: number, property: AlchemyProperty | null): void {
-  const [dark, face, light] = property === null ? ['#140a12', '#5a4038', '#7a5a4a'] : DROPS[property];
-  DROP.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { context.fillStyle = j === 0 || j === 7 || row[i - 1] !== '#' || row[i + 1] !== '#' ? dark : i <= 2 && j >= 3 && j <= 4 ? light : face; context.fillRect(x + i, y + j, 1, 1); } });
+export const ALCHEMY_SIGNS = {
+  warm: ['.....#','....#o#','....#oo#','..#.#oo#','.#o#ooo#.#','.#oooooo#o#','#ooo#ooooo#','#oo#*#ooo#','.#o#**#oo#','..##**###','....##'],
+  cool: ['.....#','.#.#.#.#.#','..#.###.#','.##..#..##','...#.#.#','##oo#*#oo##','...#.#.#','.##..#..##','..#.###.#','.#.#.#.#.#','.....#'],
+  rousing: ['.....#####','....#**o#','...#**o#','..#**o#','.#**o#####','.#oooooo#','.####oo#','...#oo#','..#oo#','..#o#','..##'],
+  calming: ['....###','..##o#','.#*o#...#','.#*o#..###','#*oo#...#','#*oo#','#*ooo#...#','.#oooo###o#','.#ooooooo#','..##ooo##','....###'],
+  mending: ['..##...##','.#**#.#oo#','#*ooo#oooo#','#*oooooooo#','#ooo***ooo#','.#oo***oo#','..#oo*oo#','...#ooo#','....#o#','.....#'],
+  cleansing: ['.....#','....#*#','...#**o#','..#**ooo#','..#*oooo#','.#*ooo#oo#','.#ooo#*#o#','.#oo#***##','..#oo#*##','...##o##','.....#'],
+  bright: ['.....#','.#...#...#','..#.###.#','...#**o#','..#*oooo#','##**ooooo##','..#ooooo#','...#ooo#','..#.###.#','.#...#...#','.....#'],
+  feeding: ['.....#','....#*#','.##.#o#.##','.#o##o##o#','..#oo#oo#','.####o####','.#*oo#oo*#','..##ooo##','....#o#','.....#','.....#'],
+  lively: ['.......###','.....##**o#','....#**oo#','....#*oo#','.##.#o##','#**###','#ooo##','.####.###','....##**o#','.....#oo#','.....###'],
+  binding: ['.###...###','#**o#.#**o#','#o.#o#o#.o#','#o..#o#..o#','.###o#o###','...#o#o#','.###o#o###','#o..#o#..o#','#o.#o#o#.o#','#ooo#.#ooo#','.###...###'],
+  biting: ['.........##','....#...#o#','....##.#o#','.#..#o#o#','..###oo#','...#oo####','..#oo#','.#oo#..#','.#o####','#o#','##'],
+  numbing: ['..#######','.##*****##','.#o#####o#','.##.....##','........o#','..######o#','.#o*****##','.#o#####','.#o#....#','..######','...oooo'],
+} as const satisfies Record<AlchemyProperty, readonly string[]>;
+
+export const ALCHEMY_METHODS = {
+  mortar: ['.........##','........#*#','.......#o#','......#o#','###########','#*********#','.#ooooooo#','..#ooooo#','...#####','..#ooooo#','..#######'],
+  still: ['..####','..#*o#####','..#o#...#o#','..#o#....#o','..#*#.....#','.#*oo#','#*oooo#...#','#*oooo#..#o#','#ooooo#..#o#','.#####....#'],
+  leaf: ['........###','.....###*o#','...##**oo#','..#**oo#o#','.#*ooo#oo#','.#ooo#oo#','.#oo#oo#','.#o#o##','..###','.#','#'],
+} as const;
+
+export function paintAlchemySign(context: CanvasRenderingContext2D, x: number, y: number, kind: AlchemyProperty | keyof typeof ALCHEMY_METHODS | null): void {
+  if (kind === null) {
+    context.fillStyle = '#b48a66';
+    context.fillRect(x + 2, y + 5, 7, 1);
+    return;
+  }
+  const method = kind === 'mortar' || kind === 'still' || kind === 'leaf';
+  const rows = method ? ALCHEMY_METHODS[kind] : ALCHEMY_SIGNS[kind];
+  const [edge, fill, glint] = method ? INKS[kind === 'leaf' ? 'binding' : 'feeding'] : INKS[kind];
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const dot = row[i];
+      if (dot === '.') continue;
+      context.fillStyle = dot === '#' ? edge : dot === '*' ? glint : fill;
+      context.fillRect(x + i, y + j, 1, 1);
+    }
+  });
 }
 export const uiPropertyName = (property: AlchemyProperty): string => property.charAt(0).toUpperCase() + property.slice(1);
 
@@ -98,9 +132,9 @@ const BAR = ['#4c3a3c', '#6a5044', '#7a6a50', '#6a5044', '#4c3a3c'], FIRE = ['#3
 function paintGoods(context: Ink, r: UiRect, art: UiKitArt, goods: UiAlchemyGoods): void {
   const end = r.x + r.width; print(context, art, fitPixelText(goods.name, r.width - 12, 1, 'bold'), r.x, r.y + 1, smoked.text, 'bold');
   if (goods.done) paintUiKitIcon(context, art, 'check', end - 10, r.y, smoked.good);
-  paintUiPropertyDrop(context, r.x, r.y + 11, goods.property);
+  paintAlchemySign(context, r.x, r.y + 10, goods.property);
   const how = atEnd(context, art, goods.how, end, r.y + 12, smoked.muted);
-  print(context, art, fitPixelText(goods.property === null ? 'Not known yet' : uiPropertyName(goods.property), r.width - 14 - how), r.x + 11, r.y + 12, goods.property === null ? smoked.muted : smoked.accent);
+  print(context, art, fitPixelText(goods.property === null ? 'Not known yet' : uiPropertyName(goods.property), r.width - 16 - how), r.x + 13, r.y + 12, goods.property === null ? smoked.muted : smoked.accent);
   print(context, art, fitPixelText(goods.state, r.width), r.x, r.y + 23, goods.done ? smoked.good : goods.carried !== undefined && goods.carried < goods.count ? smoked.warn : smoked.muted);
 }
 

@@ -305,7 +305,7 @@ export const knowsMixture = (notes: Pick<AlchemyNotes, 'mixtures'>, mixture: Pic
 export interface AlchemyKnown {
   readonly traits: Readonly<Record<string, AlchemyTrait>>;
   readonly mixtures: readonly (AlchemyMixture & { readonly clean: boolean })[];
-  readonly wrongBase?: readonly string[]; readonly tasteTick?: bigint;
+  readonly wrongBase?: readonly string[]; readonly tasteTick?: bigint; readonly herbalComplete?: boolean;
   readonly barren: readonly string[]; readonly stirs: readonly AlchemyProperty[];
   /** Which of the goods one knows keep their gift in oil. Empty until one can make something in oil. */ readonly oilGoods: readonly string[];
 }
@@ -313,6 +313,7 @@ export const EMPTY_ALCHEMY_KNOWN: AlchemyKnown = Object.freeze({ traits: {}, mix
 export function knownLore(notes: AlchemyNotes, lore: AlchemyLore): AlchemyKnown {
   const mixtures = lore.mixtures.filter((mixture) => knowsMixture(notes, mixture)).map((mixture) => ({ ...mixture, clean: notes.clean.includes(mixture.id) }));
   return {
+    ...(Object.keys(lore.traits).every((key) => notes.traits.includes(key)) ? { herbalComplete: true } : {}),
     traits: Object.fromEntries(notes.traits.flatMap((key) => lore.traits[key] === undefined ? [] : [[key, lore.traits[key]]])),
     ...(notes.wrongBase ? { wrongBase: notes.wrongBase } : {}), ...(notes.tasteTick !== undefined ? { tasteTick: notes.tasteTick } : {}),
     mixtures, barren: notes.barren, stirs: notes.stirs,

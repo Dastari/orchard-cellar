@@ -179,6 +179,7 @@ export class TradeBenchWindow {
   private working: UiBenchWorkElement | null = null;
   private vat: UiVatElement | null = null;
   private notebook: 'notes' | 'study' | null = null;
+  private selectedStudy: string | undefined;
   private notebookKey = '';
   private alchemy: { readonly host: UiElement; readonly mind: AlchemyBench; readonly view: UiAlchemyElement } | null = null;
   private bindingMode = false;
@@ -321,13 +322,14 @@ export class TradeBenchWindow {
     if (!this.alchemy) return;
     const { host, view, mind } = this.alchemy, model = chapter && mind.notebook();
     const { width, height } = this.root.viewport;
-    const key = JSON.stringify([model, chapter, width, height, this.touch]);
+    const key = JSON.stringify([model, chapter, this.selectedStudy, width, height, this.touch]);
     if (key === this.notebookKey) return;
     this.notebookKey = key;
     this.notebook = model ? chapter : null;
     const old = host.children[0];
     const next = !model ? view : uiAlchemyNotebook({
-      model, width, height, touch: this.touch, trials: chapter === 'study',
+      model, width, height, study: chapter === 'study', selected: this.selectedStudy, artwork: this.artwork,
+      onPick: (item) => { this.selectedStudy = item; this.showNotes('study'); },
       onClose: () => this.showNotes(null), onChapter: (study) => this.showNotes(study ? 'study' : 'notes'),
       onStudy: (kind) => this.commands.alchemy?.study?.(kind),
     });
@@ -341,7 +343,7 @@ export class TradeBenchWindow {
     this.root.input.cancelPointers(); this.root.focus.set(null); this.controller?.cancel(); this.controller?.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
     if (this.notebook !== null) this.alchemy?.view.dispose();
-    this.notebook = null; this.notebookKey = '';
+    this.notebook = null; this.notebookKey = ''; this.selectedStudy = undefined;
     this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
   /** The window of work in hand stands low, so the bench and the hands stay in sight. */

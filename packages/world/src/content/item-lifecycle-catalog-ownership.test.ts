@@ -217,8 +217,8 @@ it('proves the additional action owners against the actual registry and resolved
     }));
     // A potion or a draught from the Alchemy Bench: its effect, one vial less, one more in the count.
     if(item.tags.includes('item.potion')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'potions_drunk',subject:kind}}]}); continue; }
-    // A leaflet of alchemy names one mixture, and a book is used up.
-    if(item.tags.includes('alchemy.leaflet')){ expect(result,id).toEqual({effects:[{learnRecipes:[expect.stringMatching(/^mixture:/u)]},{consumeSelected:1}]}); continue; }
+    // Each leaflet teaches its mixture. The herbalist’s notes teach two.
+    if(item.tags.includes('alchemy.leaflet')){ expect(result,id).toEqual({effects:[{learnRecipes:Array.from({length:id==='item:herbalist_notes'?2:1},()=>expect.stringMatching(/^mixture:/u))},{consumeSelected:1}]}); continue; }
     // A glass of wine: its effect, one bottle less, one more in the count of drunk wines.
     if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
     // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
