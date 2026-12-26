@@ -82,4 +82,5 @@ it('names the other wines and shows only the two leading benefits in the bag', (
   expect(note).toContain('+7.7% melee power');
   expect(note).not.toContain('running speed');
   expect(note).toContain('One drink at a time');
+  expect(courseNote(registry, 'select_white_grape_wine', '4|1|Maker|golden_grape_wine|grape_wine')).toContain('+21% vigour regeneration');
 });

@@ -15,7 +15,7 @@ import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
-  sprintSpeed:'running speed',manaRegen:'mana regeneration',
+  sprintSpeed:'running speed',manaRegen:'mana regeneration',vigourRegen:'vigour regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
   hungerCost:'hunger from effort',coldResist:'cold resistance',heatResist:'heat resistance',poisonResist:'poison resistance',
 };
