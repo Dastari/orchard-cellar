@@ -10,6 +10,8 @@ const milestones=[
   {recipeId:'pantry_lunch',name:'Pantry Lunch',raw:2,preserved:1,bottle:0},
   {recipeId:'cellar_supper',name:'Cellar Supper',raw:2,preserved:2,bottle:1},
 ] as const;
+/** The recipes the orders of the village teach. */
+export const VILLAGE_ORDER_RECIPES:readonly string[]=milestones.map(({recipeId})=>recipeId);
 
 export function villageOrderFamily(registry:ContentRegistry,itemKind:string):'raw'|'preserved'|'bottle'|null{
   const item=registry.items.get(`item:${itemKind}`);

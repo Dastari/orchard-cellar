@@ -101,7 +101,7 @@ function fixture(options: {
       tileX: number,
       tileY: number,
     ) => Math.max(Math.abs(tileX - object.tileX), Math.abs(tileY - object.tileY)) <= 1,
-    cropGrowthAt: sim.cropGrowthAt,
+    cropGrowthAt: sim.cropGrowthAt, winterCover: sim.winterCover,
     ripeSince: sim.ripeSince,
     recordTickRowScan,
     recordTickRowTouch,
