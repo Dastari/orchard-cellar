@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { TRADES } from './content/definitions.js';
+import { runtimeRecipeIdsUnlockedByBook } from './content/runtime.js';
+import { plainTradeRecipe, recipeShownByTrade, recipesShownByTrades, recipeWays, tradesBegun } from './recipe-ways.js';
+import { RECIPES_WITHOUT_A_WAY } from './recipe-ways.open.js';
+
+const registry = bootstrapContentRegistry(), ways = recipeWays(registry);
+const qualityOf = (id: string) => registry.items.get(registry.recipes.get(`recipe:${id}`)!.output.item)!.quality;
+
+describe('ways to learn a recipe', () => {
+  it('leaves no recipe without a way, but for the open ones, and their list only gets shorter', () => {
+    const none = [...ways].flatMap(([id, found]) => found.length === 0 ? [id.slice('recipe:'.length)] : []).sort();
+    // A new recipe needs a way: a trade, a book somebody sells, a quest. Never add it to the list of the open ones.
+    expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual([]);
+    // A recipe that got a way leaves the list.
+    expect(RECIPES_WITHOUT_A_WAY.filter((id) => !none.includes(id))).toEqual([]);
+    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(180);
+  });
+
+  it('never names a book that does not teach the recipe', () => {
+    const wrong = [...registry.recipes.values()].filter(({ id, unlockHint }) => unlockHint !== undefined
+      && !runtimeRecipeIdsUnlockedByBook(registry, unlockHint.book.slice('item:'.length)).includes(id.slice('recipe:'.length)));
+    expect(wrong.map(({ id }) => id)).toEqual([]);
+  });
+
+  it('counts a book only when somebody can get it', () => {
+    const shops = new Map([...registry.shops].map(([id, shop]) => [id, { ...shop, offers: shop.offers.filter(({ item }) => item !== 'item:tent_plans') }]));
+    const [tent] = runtimeRecipeIdsUnlockedByBook(registry, 'tent_plans');
+    expect(ways.get(`recipe:${tent}`)).toContain('book');
+    expect(recipeWays({ ...registry, shops }).get(`recipe:${tent}`)).toEqual([]);
+  });
+
+  it('knows the recipes that are earned: orders, seals and the Delve', () => {
+    expect(ways.get('recipe:pantry_lunch')).toEqual(['orders']);
+    expect(ways.get('recipe:hearth_legendary_sword')).toEqual(['seals']);
+    expect(ways.get('recipe:delver_memorial_planter')).toEqual(['delve']);
+  });
+});
+
+describe('what the workbench shows of a trade', () => {
+  it('shows nothing before the first piece, and one trade never opens another', () => {
+    expect(recipesShownByTrades(registry, new Set())).toEqual([]);
+    expect(recipeShownByTrade(registry, 'leather_cap', new Set())).toBe(false);
+    expect(tradesBegun(registry, new Set(['backpack']))).toEqual(['leather']);
+    expect(recipeShownByTrade(registry, 'leather_cap', new Set(['backpack']))).toBe(true);
+    expect(recipeShownByTrade(registry, 'linen_tunic', new Set(['backpack']))).toBe(false);
+  });
+
+  it('shows the ordinary goods only: never a plan, never anything finer than common', () => {
+    const everything = new Set([...registry.recipes.values()].map(({ output }) => output.item.slice('item:'.length)));
+    const shown = recipesShownByTrades(registry, everything);
+    expect(shown.length).toBeGreaterThan(90);
+    for (const id of shown) {
+      expect(registry.recipes.get(`recipe:${id}`)!.requiresKnowledge, id).not.toBe(true);
+      expect(qualityOf(id), id).toBe('common');
+    }
+    expect(plainTradeRecipe(registry, 'raven_hood')).toBe(false);
+    expect(plainTradeRecipe(registry, 'hearth_common_sword')).toBe(false);
+  });
+
+  it('lets everybody begin each trade: a piece of it is in a book or on a bench that lists it', () => {
+    for (const trade of TRADES) {
+      const first = [...registry.recipes.values()].filter((recipe) => recipe.trade === trade && recipe.retired !== true && recipe.tradeRanks === undefined
+        && ways.get(recipe.id)!.some((way) => way === 'start' || way === 'book' || way === 'bench'));
+      expect(first.length, trade).toBeGreaterThan(0);
+    }
+  });
+});
