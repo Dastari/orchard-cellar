@@ -28,3 +28,10 @@ export function soften(cap: number, base: number, sum: number): number {
 
 /** wiki: Systems/Economy: permanent room expansions, preserving current bottle income. */
 export const RESIDENCE_EXPANSION_COSTS_BRONZE = [60_000n, 180_000n] as const;
+
+/** Roadmap/Fine Food and Wine. A finished blend keeps the normal bottle prices.
+ * The fruit limits keep its price within the value of the young wines poured. */
+export const VINTNER = {
+  pairFruitLimit: 2, tripleFruitLimit: 4, effectPercent: 70,
+  fairFruit: 3, fairStars: 3, prizeBronze: 100_000n,
+} as const;

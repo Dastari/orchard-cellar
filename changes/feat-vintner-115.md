@@ -1,0 +1,1 @@
+Bring fruit wine to Lucia in Willowharbour, or ask Tabitha or Letitia when they visit the inn. Taste a bottle to learn what to try next, then blend two or three young wines by hand. Leave your best bottle for Saturday’s fair and come back to see who took the ribbon.
