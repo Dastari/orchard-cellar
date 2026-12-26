@@ -7,7 +7,7 @@ import { receiverFrameSource } from './receiver-frame-source.js';
 import { wallPictureAt, wallPicturesFit, type PaintedWallSquare, type WallStrip } from './wall-pictures.js';
 import { WetTile } from './weather-paint.js';
 import { wetTileAt } from './wet-land.js';
-import { wetSkinsOf } from './wet-skins.js';
+import { wetSkinsOf, type WetSkins } from './wet-skins.js';
 import {
   HEARTH_ISLANDS,
   SURVIVAL_CHUNK_TILES,
@@ -251,6 +251,8 @@ export function raisedTerrainDepthEntries(
   return entries;
 }
 
+/** The rain on a tile of a hill, for bare land and for a meadow. */
+interface TileWet { readonly skins: WetSkins; readonly hard: boolean }
 function drawTerrainAsset(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
@@ -260,6 +262,7 @@ function drawTerrainAsset(
   cameraX: number,
   cameraY: number,
   scale: number,
+  wet: TileWet | null = null,
 ): void {
   const selected = selectAtlasFrame(asset.metadata, 'base', frameIndex);
   if (selected === null) return;
@@ -279,6 +282,7 @@ function drawTerrainAsset(
     source.height,
     destination.x, destination.y, destination.width, destination.height,
   );
+  wet?.skins.tile(context, asset, selected, wet.hard, destination);
 }
 
 export type RaisedTerrainDepthStratum = 'face' | 'face_foot' | 'cap';
@@ -584,6 +588,7 @@ function drawEntryStratum(
   const cliffAsset = (cinderwake ? art.terrainAssets[CINDERWAKE_SHEET] : undefined)
     ?? art.terrainAssets[tileSet.assetId] ?? art.cliff;
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
+  const skins = wetSkinsOf(context), wet: TileWet | null = skins?.active === true ? { skins, hard: wetTileAt(terrain, entry.tileX, entry.tileY) !== WetTile.Soft } : null;
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
   const stairColumn = stratum === 'cap' && stairCrossing !== null ? raisedTerrainStairColumn(terrain, entry) : null;
   // Over the stone cliff the water is cut free: the wall goes on behind it, so no edge of grass stands between them.
@@ -602,7 +607,7 @@ function drawEntryStratum(
     const projectedRows = raisedTerrainVisualOffset(entry) / TILE_SIZE_PIXELS;
     const stairAsset = cinderwake ? cliffAsset : art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
     for (const course of stairColumn ?? []) {
-      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
+      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale, wet);
     }
     context.restore();
     return;
@@ -622,10 +627,11 @@ function drawEntryStratum(
           cameraX,
           cameraY,
           scale,
+          wet,
         );
       }
       const inSea = cinderwake && terrainBiomeAt(terrain, entry.tileX, entry.tileY - face.depth + 1) === 'water';
-      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale, wet);
     }
     // The support hangs from the lower course so its posts stand on the
     // floor; drawing it with that course also keeps the course from painting
@@ -659,10 +665,11 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (stratum === 'cap' && entry.plan.edgeFrame !== null) {
-    drawTerrainAsset(context, cliffAsset, entry.plan.edgeFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+    drawTerrainAsset(context, cliffAsset, entry.plan.edgeFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale, wet);
   }
   for (const insetFrame of stratum === 'cap' ? entry.plan.insetFrames : []) {
     drawTerrainAsset(
@@ -676,6 +683,7 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (stratum === 'cap' && entry.plan.rampFrame !== null) {
@@ -690,6 +698,7 @@ function drawEntryStratum(
       cameraX,
       cameraY,
       scale,
+      wet,
     );
   }
   if (waterfallFrame !== null && fallAsset !== undefined) {
