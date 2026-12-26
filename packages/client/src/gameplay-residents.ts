@@ -1,4 +1,5 @@
 import {
+  GUARD_LANTERN,
   hearthInteriorNativePlacements,
   hearthInteriorForSpace,
   type ContentRegistry,
@@ -7,7 +8,7 @@ import {
 } from '@orchard/sim';
 import { roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
-import { actorPose, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { actorPose, carriedLook, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
 
 /** Somebody put together from the wardrobe, like a player: by their own data (`outfit`), or one of the villagers below. */
 export interface ResidentLook {
@@ -157,6 +158,18 @@ export function npcLook(definition: NpcContentDefinition | null, activity: strin
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== person.actorAsset) return;
   return person.doing.get(action) ?? person.work;
+}
+
+const figuresWithLantern = new WeakMap<WardrobeLook, { readonly lit: ResidentLook; readonly out: ResidentLook }>();
+/** With the lantern a player carries in the hand, burning or out. Whoever sleeps or has their hands full keeps what they have. */
+export function lanternLook(look: ResidentLook, lit: boolean): ResidentLook {
+  if (look.task !== undefined || look.figure.held === undefined) return look;
+  let both = figuresWithLantern.get(look.figure);
+  if (both === undefined) {
+    const holding = (burns: boolean): ResidentLook => ({ figure: { ...look.figure, held: carriedLook(GUARD_LANTERN, burns)! } });
+    figuresWithLantern.set(look.figure, both = { lit: holding(true), out: holding(false) });
+  }
+  return lit ? both.lit : both.out;
 }
 
 type Point = { x: number; y: number };

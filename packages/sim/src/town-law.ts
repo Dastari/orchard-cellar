@@ -1,8 +1,12 @@
 /** The law of a town: what a thing costs that is not one's own, and what people remember. Pure rules, all numbers from content. */
 import type { ContentRegistry } from './content/registry.js';
-import type { TownGood, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
+import type { TownGood, TownGuard, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
+import type { ItemContentDefinition } from './content/definitions.js';
 import { AUTHORITY_HZ } from './net-timing.js';
+import { TOPSIDE_SPACE_ID } from './spaces.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { streetlampState } from './streetlamp.js';
+import { authorityDayProgress, clockMinutesAtDayProgress } from './time.js';
 import { tilesPerSecond, travelPace } from './travel-pace.js';
 
 export const townLawOf = (registry: Pick<ContentRegistry, 'townLaws'>): TownLawDefinition | null => [...registry.townLaws.values()].find(({ retired }) => retired !== true) ?? null;
@@ -30,6 +34,29 @@ export const takingTicks = (law: TownLawDefinition, good: Pick<TownGood, 'size'>
 /** Whether an hour lies in a watch that may run past midnight. */
 export const onWatch = (hour: number, { fromHour, untilHour }: { readonly fromHour: number; readonly untilHour: number }): boolean =>
   fromHour === untilHour || (fromHour < untilHour ? hour >= fromHour && hour < untilHour : hour >= fromHour || hour < untilHour);
+
+/** What a guard carries is the lantern players can carry. */
+export const GUARD_LANTERN = 'lantern';
+export interface GuardLanterns {
+  readonly light: NonNullable<ItemContentDefinition['light']>;
+  /** The guards, by the number of their row in the world. */
+  readonly guards: ReadonlyMap<bigint, TownGuard>;
+  /** Whether the lantern of this row burns in this place. Undefined: nobody who carries one. */
+  readonly lit: (npc: bigint, spaceId: number) => boolean | undefined;
+}
+const guardsByContent = new WeakMap<object, ReadonlyMap<bigint, TownGuard>>();
+/** The lanterns of the guards at this time of the world: lit from dusk until dawn, by the clock of the street lamps. In the open they always are, in a room
+ * only on duty. The world, for what others see, and every screen, for the picture, ask this one rule, so the light is the same for everybody. */
+export function guardLanterns(registry: Pick<ContentRegistry, 'townLaws' | 'items' | 'npcs'>, calendarTick: bigint): GuardLanterns | null {
+  const light = registry.items.get(`item:${GUARD_LANTERN}`)?.light;
+  if (light === undefined) return null;
+  let guards = guardsByContent.get(registry.townLaws);
+  if (guards === undefined) guardsByContent.set(registry.townLaws, guards = new Map((townLawOf(registry)?.guards ?? []).flatMap(plan => {
+    const id = registry.npcs.get(plan.npc)?.runtimeId; return id === undefined ? [] : [[BigInt(id), plan] as const];
+  })));
+  const dark = guards.size > 0 && streetlampState('{}', calendarTick).lit, hour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60), all = guards;
+  return { light, guards, lit: (npc, spaceId) => { const plan = all.get(npc); return plan === undefined ? undefined : dark && (spaceId === TOPSIDE_SPACE_ID || onWatch(hour, plan)); } };
+}
 export const insideTown = (law: TownLawDefinition, at: Vec2Fixed): boolean => {
   const x = at.x / TILE_SIZE_FIXED, y = at.y / TILE_SIZE_FIXED;
   return x >= law.edge.left && x <= law.edge.right + 1 && y >= law.edge.top && y <= law.edge.bottom + 1;

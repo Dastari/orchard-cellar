@@ -99,7 +99,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
-import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -31948,7 +31948,7 @@ export const stepWorld = spacetimedb.reducer(
       return {
         collision, map: open ?? null, tall: () => roomSightCollision(contentRegistry(ctx), spaceId),
         radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
-        raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit,
+        raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit, carried: () => guardLamps(ctx, contentRegistry(ctx), spaceId, calendarTick),
         biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
       };
     });

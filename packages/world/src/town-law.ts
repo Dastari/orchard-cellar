@@ -1,8 +1,8 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
+  aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
   isChild, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
-  warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
+  warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
@@ -105,6 +105,11 @@ const npcIdOf = (registry: ContentRegistry, npc: string): bigint | null => {
   const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId;
   return id === undefined ? null : BigInt(id);
 };
+/** The lanterns of the guards who are in this place now. */
+export function guardLamps(ctx: Context, registry: ContentRegistry, spaceId: number, calendarTick: bigint): readonly CarriedLamp[] {
+  const lanterns = guardLanterns(registry, calendarTick);
+  return lanterns === null ? [] : [...lanterns.guards.keys()].flatMap(id => { const npc = lanterns.lit(id, spaceId) ? ctx.db.world_npc.id.find(id) : null; return npc?.spaceId === spaceId ? [carriedLamp(npc, lanterns.light)] : []; });
+}
 const tileOf = ({ x, y }: { readonly x: number; readonly y: number }): { readonly tileX: number; readonly tileY: number } => ({ tileX: Math.floor(x / TILE_SIZE_FIXED), tileY: Math.floor(y / TILE_SIZE_FIXED) });
 const apart = (a: Site, b: Site): number => a.spaceId === b.spaceId ? Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE_FIXED : Number.POSITIVE_INFINITY;
 

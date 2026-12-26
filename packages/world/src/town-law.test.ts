@@ -4,7 +4,7 @@ vi.mock('spacetimedb/server', () => {
 });
 import { describe, expect, it, vi } from 'vitest';
 import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, parsePrivateAreaDefinition, privateAreasAt, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
-import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
+import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
@@ -262,6 +262,12 @@ describe('guards', () => {
     const beds = room.roomPlan!.things!.filter(({ object }) => object.endsWith('_bed')).map(({ at: [x, y] }) => `${(x - 8) / 16},${y / 16}`);
     expect(beds.sort()).toEqual(law.guards.map(({ rest }) => `${rest.tileX},${rest.tileY}`).sort());
     expect(room.roomPlan!.things!.filter(({ object }) => /(?:chest|trunk)$/u.test(object))).toHaveLength(2);
+  });
+  it('bring the light of their lantern into the place where they are, after dark', () => {
+    const AFTER = authorityTickAtDayProgress(0n, .8), it = town(); it.person(EAST, STREET, 169, 396, 'down'); it.person(WEST, WATCH_ROOM, 5, 7, 'down'); it.person(SMITH, STREET, 160, 390, 'down');
+    const lamps = (space: number, tick = AFTER) => guardLamps(it.ctx, registry, space, tick);
+    expect(lamps(STREET)).toEqual([expect.objectContaining({ x: tiles(169.5), y: tiles(396.5), reach: tiles(registry.items.get('item:lantern')!.light!.radiusTiles), byClock: false })]);
+    expect([lamps(WATCH_ROOM), lamps(STREET, NOON)]).toEqual([[], []]);
   });
   it('cost nothing while nobody is in the town', () => {
     const it = town(); it.stand({ spaceId: STREET, x: tiles(20), y: tiles(20) }); it.person(WEST, STREET, 165, 392, 'down'); it.step(2); it.writes.mockClear(); it.step(40);

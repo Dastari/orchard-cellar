@@ -1,2 +1,3 @@
 - **The two guards of Willowharbour also walk the walls of the castle**, each at the end of their round: the Night Guard over the gate, the Lantern Guard over the gate and along the sea. Between two rounds there are minutes in which nobody is up there.
 - A guard on a wall who is called leaves it at once by the nearest stair. A guard's round may lead over a deck and may pass the same place twice.
+- **The guards of the town carry a burning lantern from dusk until dawn**, in the streets and on the walls: the lantern players can carry, with its light and its shadows. Whoever hides beside a guard stands in that light. By day it is out.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANYBODYS_BUYER, askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
+  ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
+  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -105,6 +105,16 @@ describe('guards', () => {
   it('have their hours, also past midnight, and one of them is always awake', () => {
     expect([17, 18, 23, 0, 7, 8].map(hour => onWatch(hour, { fromHour: 18, untilHour: 8 }))).toEqual([false, true, true, true, true, false]);
     for (let hour = 0; hour < 24; hour += 1) expect(law.guards.some(guard => onWatch(hour, guard)), `nobody at ${hour}`).toBe(true);
+  });
+  it('have the lantern of the players lit from dusk until dawn: in the open always, in a room only on duty', () => {
+    const [east, west] = ['npc:town_guard_east', 'npc:town_guard_west'].map(id => BigInt(registry.npcs.get(id as 'npc:x')!.runtimeId)) as [bigint, bigint], room = registry.spaces.get('space:willow_watch_room')!.spaceId;
+    const at = (part: number) => guardLanterns(registry, authorityTickAtDayProgress(3n, part))!, noon = at(.25), night = at(.8);
+    expect(night.light).toBe(registry.items.get('item:lantern')!.light);
+    expect([noon.lit(east, 0), noon.lit(west, 0), noon.lit(west, room)]).toEqual([false, false, false]);
+    // After midnight one of them has gone to bed. Called out into the street they take the light along.
+    expect([night.lit(east, 0), night.lit(east, room), night.lit(west, room), night.lit(west, 0)]).toEqual([true, true, false, true]);
+    expect(night.lit(BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), 0)).toBeUndefined();
+    for (let part = 0; part < 1; part += 1 / 96) { const tick = authorityTickAtDayProgress(3n, part); expect(guardLanterns(registry, tick)!.lit(east, 0), String(part)).toBe(streetlampState('{}', tick).lit); }
   });
   it('never walk further than the edge of the town', () => {
     for (const { round } of law.guards) for (const { space, tileX, tileY } of round) if (space === undefined) expect(insideTown(law, { x: tileX * TILE_SIZE_FIXED, y: tileY * TILE_SIZE_FIXED })).toBe(true);
