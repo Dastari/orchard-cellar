@@ -188,4 +188,13 @@ describe('the row of the law', () => {
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);
   });
+  it('is read as it was before there were private areas: a new module lives with the old content until the new one is out', () => {
+    // The nine words of 0.112, whose law knew nothing of areas.
+    const first = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated'] as const;
+    const older = { ...Object.fromEntries(Object.entries(law).filter(([part]) => part !== 'trespass')), words: Object.fromEntries(first.map(word => [word, law.words[word]])) }, read = parseTownLawDefinition(JSON.stringify(older));
+    expect(read).toMatchObject(older); expect(read.trespass.askSeconds.length).toBeGreaterThan(0); expect(Object.values(read.words).every(lines => lines.length > 0)).toBe(true);
+    // Only the whole of an older law passes: one with areas needs all their words, and none may lose a word it had.
+    expect(() => parseTownLawDefinition({ ...older, trespass: law.trespass })).toThrow('words.closing');
+    expect(() => parseTownLawDefinition({ ...older, words: { ...law.words, wonder: undefined } })).toThrow('words.wonder');
+  });
 });

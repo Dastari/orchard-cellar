@@ -47,6 +47,7 @@
     "sim:pace": "tsx packages/tools/src/pace-sim.ts",
     "content:export": "npm run content:export -w @orchard/tools",
     "content:pin": "tsx scripts/pin-content.ts",
+    "content:older": "tsx scripts/older-content.ts",
     "content:validate": "npm run content:validate -w @orchard/tools",
     "content:measure": "npm run content:measure -w @orchard/tools",
     "content:db-measure": "tsx scripts/content-database-measure.ts",
