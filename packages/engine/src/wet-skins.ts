@@ -22,6 +22,8 @@ export function wetKindOf(assetName: string): WetKind | null {
   return kind;
 }
 interface Skin { image: CanvasImageSource | null; close: () => void; landing: readonly number[]; density: number; since: number; seen: number; /** Made while the finer drawing was still on its way. */ readonly coarse: boolean }
+/** The place of a frame in its sheet, as one number: this is asked some hundred times in a frame. */
+const keyOf = (frame: AtlasFrame, kind: WetKind | 'rock' | 'turf'): number => (frame.y * 8192 + frame.x) * 2 + (kind === 'turf' ? 1 : 0);
 const FADE_MS = 500, KEEP_MS = 30_000, AGAIN_MS = 2_000, NEW_IN_FRAME = 3;
 /** Drops on a roof show better than on the ground. */
 const ON_ROOF = 1.7 / (640 * 360);
@@ -31,13 +33,19 @@ function shade(paint: CanvasRenderingContext2D, [r, g, b, a]: readonly [number, 
   paint.globalCompositeOperation = 'source-in'; paint.fillStyle = `rgba(${r},${g},${b},${a / 255})`; paint.fillRect(0, 0, paint.canvas.width, paint.canvas.height);
 }
 
+/** `drawDense` with a part of the strength. In a long rain that is all of it, and nothing has to be set. */
+function faint(context: CanvasRenderingContext2D, strength: number, ...what: Parameters<typeof drawDense> extends [unknown, ...infer Rest] ? Rest : never): void {
+  if (strength >= 1) { drawDense(context, ...what); return; }
+  const before = context.globalAlpha; context.globalAlpha = before * strength; drawDense(context, ...what); context.globalAlpha = before;
+}
+
 const wearing = new WeakMap<CanvasRenderingContext2D, WetSkins | null>();
 /** What draws the wet of things on this canvas: the game sets it each frame. Studio and all other pictures have none and stay dry. */
 export function setWetSkins(context: CanvasRenderingContext2D, skins: WetSkins | null): void { wearing.set(context, skins); }
 export function wetSkinsOf(context: CanvasRenderingContext2D): WetSkins | null { return wearing.get(context) ?? null; }
 
 export class WetSkins {
-  private readonly skins = new Map<LoadedAsset, Map<string, Skin>>();
+  private readonly skins = new Map<LoadedAsset, Map<number, Skin>>();
   private readonly walls = new Map<HTMLCanvasElement, { readonly canvas: HTMLCanvasElement; readonly since: number; seen: number }>();
   private strength = 0; private drops = 0; private nowMs = 0; private made = 0; private round = 0;
   constructor(private readonly painter: WeatherPainter, private readonly rain: RainFall, private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
@@ -69,9 +77,7 @@ export class WetSkins {
     skin.seen = this.nowMs;
     const strength = this.strength * Math.min(1, (this.nowMs - skin.since) / FADE_MS);
     if (strength > .004) {
-      const before = context.globalAlpha; context.globalAlpha = before * strength;
-      drawDense(context, skin.image, skin.density, 0, 0, frame.width, frame.height, x, y, frame.width * scale, frame.height * scale);
-      context.globalAlpha = before;
+      faint(context, strength, skin.image, skin.density, 0, 0, frame.width, frame.height, x, y, frame.width * scale, frame.height * scale);
     }
     if (kind === 'floor' || this.drops <= 0) return;
     if (kind === 'house') {
@@ -90,9 +96,7 @@ export class WetSkins {
     const skin = this.strength > .004 ? this.skin(context, asset, frame, hard ? 'rock' : 'turf') : null;
     if (skin === null || skin.image === null) return;
     skin.seen = this.nowMs;
-    const before = context.globalAlpha; context.globalAlpha = before * this.strength * Math.min(1, (this.nowMs - skin.since) / FADE_MS);
-    drawDense(context, skin.image, skin.density, 0, 0, frame.width, frame.height, to.x, to.y, to.width, to.height);
-    context.globalAlpha = before;
+    faint(context, this.strength * Math.min(1, (this.nowMs - skin.since) / FADE_MS), skin.image, skin.density, 0, 0, frame.width, frame.height, to.x, to.y, to.width, to.height);
   }
 
   /** The rock of a hill, its rim and its steps lie in a sheet for each square of land. `hard`: it stands in bare land and not in a meadow. */
@@ -118,7 +122,7 @@ export class WetSkins {
 
   private skin(context: CanvasRenderingContext2D, asset: LoadedAsset, frame: AtlasFrame, kind: WetKind | 'rock' | 'turf'): Skin | null {
     let frames = this.skins.get(asset);
-    const key = kind === 'turf' ? `${frame.x},${frame.y},turf` : `${frame.x},${frame.y}`, known = frames?.get(key);
+    const key = keyOf(frame, kind), known = frames?.get(key);
     if (known !== undefined && !(known.coarse && this.nowMs - known.since > AGAIN_MS && this.made < NEW_IN_FRAME)) return known;
     known?.close();
     // A few new ones in a frame; the others follow in the next.
