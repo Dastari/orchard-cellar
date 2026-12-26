@@ -55,7 +55,7 @@ export class PrivatePanel {
   /** What the one who is looked as finds there at the chosen hour, and in which line. */
   seen(area: PrivateAreaDefinition): { readonly line: PrivateLineLook | null; readonly words: string } {
     const welcome = privateWelcome(this.eyes, area.id), answer = answerTo(area, welcome); if (mayBeThere(area, this.hour, welcome)) return { line: null, words: this.eyes === 'new' ? 'Nobody minds somebody new. No line.' : 'Welcome now. No line.' };
-    return { line: areaLine(answer), words: answer === 'guard' ? 'If somebody sees you: asked to leave, then the guard comes.' : answer === 'throw_out' ? 'If somebody sees you: asked to leave, then led out.' : 'If somebody sees you: attacked.' };
+    return { line: areaLine(answer), words: answer === 'guard' ? 'Nothing, until somebody sees you. Then they ask you to leave, and call the guard.' : answer === 'throw_out' ? 'Nothing, until somebody sees you. Then they ask you to leave, and lead you out.' : 'Nothing, until somebody sees you. Then they attack.' };
   }
 
   window(): UiElement {
@@ -78,7 +78,7 @@ export class PrivatePanel {
       fact('out', 'Where you end up', host.pointing ? 'Press the place on the map' : area.out ? `${area.out.tileX}, ${area.out.tileY}` : host.needsOut ? 'Choose a place' : 'The door of the house', () => host.pointOut(), host.pointing ? 'accent' : host.needsOut && !area.out ? 'warn' : undefined, host.noOut ? [studio.word({ id: 'private.out.away', label: 'x', bold: true, disabled: !host.writable, onPress: () => host.noOut!() })] : []),
       row([ui.text('See it as', { role: 'header', layout: wide }), ...this.#steps('private.hour', `at ${this.hour}`, by => { this.hour = (this.hour + by + DAY) % DAY; this.looking = true; host.refresh(); })], 2),
       row(PRIVATE_EYES.filter(({ id }) => id !== 'kept' || area.block.length > 0).map(({ id, name }) => studio.word({ id: `private.as.${id}`, label: name, chosen: this.looking && this.eyes === id, onPress: () => { this.looking = !(this.looking && this.eyes === id); this.eyes = id; host.refresh(); } })), 2),
-      ...(seen ? [row([...(seen.line ? [sample(seen.line)] : []), studio.quiet(seen.words, { layout: wide })])] : []),
+      ...(seen ? [row([...(seen.line ? [sample(seen.line)] : []), ui.text(seen.words, { wrap: true, layout: wide })])] : []),
       row([ui.button({ id: 'private.way', label: 'Can you get out?', size: 'md', layout: wide, onPress: () => host.wayOut() }), ui.button({ id: 'private.away', label: this.sure ? 'Yes, delete' : 'Delete', tone: this.sure ? 'danger' : 'neutral', size: 'md', disabled: !host.writable, onPress: () => { if (this.sure) { this.rest(); host.remove(); } else { this.sure = true; host.refresh(); } } })]),
     ];
   }
@@ -107,7 +107,7 @@ export class PrivatePanel {
         // A press goes through the ranks of a guild, or from "on the way" to "done".
         ...(next ? { onPress: () => put(list.map(other => other === entry ? next : other), privateEntryWords(host, next)) } : {}), children: [studio.word({ id: `private.${side}.${at}.away`, label: 'x', bold: true, disabled: !host.writable, onPress: () => put(list.filter(other => other !== entry), 'one less on the list') })] }); })),
       row([add('guild', 'Guild'), add('quest', 'Quest'), add('memory', 'Invitation')], 2), ...(side === 'block' && !list.some(entry => 'owesTown' in entry) ? [row([studio.word({ id: 'private.block.add.debt', label: 'Whoever owes the town', picture: { icon: 'plus' }, disabled: !host.writable, onPress: () => put([...list, { owesTown: true }], 'whoever owes the town') })])] : []),
-      ...(this.#adding === null ? [] : from.length === 0 ? [studio.quiet(this.#adding === 'memory' ? 'None yet. A quest writes one down when somebody is invited.' : 'There is none yet.', { layout: wide })] : [...(from.length > 6 ? [ui.input({ id: 'private.find', label: 'Find', placeholder: 'part of the name', editor: this.#find, layout: wide })] : []), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, found.length)) * 20) }, found.slice(0, 60).map(({ id, name }) => studio.row({ id: `private.pick.${id}`, label: name, onPress: () => put([...list, made(id)], name) })))]),
+      ...(this.#adding === null ? [] : from.length === 0 ? [ui.text(this.#adding === 'memory' ? 'None yet. A quest writes one down when it invites somebody.' : 'There is none yet.', { wrap: true, layout: wide })] : [...(from.length > 6 ? [ui.input({ id: 'private.find', label: 'Find', placeholder: 'part of the name', editor: this.#find, layout: wide })] : []), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, found.length)) * 20) }, found.slice(0, 60).map(({ id, name }) => studio.row({ id: `private.pick.${id}`, label: name, onPress: () => put([...list, made(id)], name) })))]),
     ];
   }
   #next(host: PrivatePanelHost, entry: AreaConditionContent): AreaConditionContent | null {

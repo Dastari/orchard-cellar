@@ -6,7 +6,7 @@ import { drawPaintRegions, drawPaintTiles, drawPrivateEdge, paintTileCorner, typ
 import { PRIVATE_LINE_COLOURS } from '../map/spatial-colours.js';
 import { freshWord } from './content-session.js';
 import { gameCanOpen } from './embedded-tools.js';
-import { landLook, landOf, onLand, rowsOfTiles, strokeLand, withLand, withWayOut, type LandRows, type LandShape } from './private-land.js';
+import { landLook, landOf, landWalker, onLand, rowsOfTiles, strokeLand, withLand, withWayOut, type LandRows, type LandShape } from './private-land.js';
 import { PRIVATE_ANSWERS, PrivatePanel, privateWelcome, type PrivatePanelHost } from './private-panel.js';
 import { freshPrivateRow, keepPrivateRow, privateChoices, privateInShort, privateRowsOf, tilesOfRows } from './private-rows.js';
 import { deckOver, REGION_FILL_LIMIT, regionMiddle } from './regions-edit.js';
@@ -33,7 +33,7 @@ export class PrivateLand {
   rest(): void { this.#stroke = null; this.#fresh = null; this.chosen = null; this.taking = this.pointing = this.up = false; this.caught = []; this.#after = null; this.panel.rest(); }
   /** One step back, as Escape does it. False: there was nothing to leave. */
   back(): boolean { if (this.busy) this.cancel(); else if (this.pointing || this.taking) this.pointing = this.taking = false; else if (this.chosen !== null) this.rest(); else return false; return true; }
-  show(on: boolean): void { this.rest(); this.open = on; this.screen.session.news = null; this.screen.app.refresh(); }
+  show(on: boolean): void { this.rest(); this.open = on; if (on) setTimeout(() => { landWalker(this.screen.session.document); }, 60); this.screen.session.news = null; this.screen.app.refresh(); }
   choose(id: string | null): void {
     this.rest(); this.chosen = id; const row = this.row(), { document } = this.screen.session; this.up = row !== null && landOf(document, row, false).length === 0 && landOf(document, row, true).length > 0;
     if (this.shape === 'pick') this.shape = 'brush'; this.screen.session.news = null; this.screen.app.refresh();

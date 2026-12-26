@@ -1,0 +1,2 @@
+- Developer Mode: a new tool, "Private", on the map (under Regions) and in Rooms. Paint a yard, a deck, a whole room or a part of one, or take the shape of a region that is there, and say in one panel who may come in and when, who may never, whose place it is, what its people do and where one ends up.
+- "See it as" shows the yellow or red line as a stranger, a guest, a new player or somebody on the list sees it at any hour, and "Can you get out?" finds spots nobody could leave. The painted tiles and the rule go live together, and one press takes back both.

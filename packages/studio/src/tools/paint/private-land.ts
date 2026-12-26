@@ -37,11 +37,14 @@ export function strokeLand(document: MapDocumentV3, rows: LandRows, up: boolean,
   return held;
 }
 
+const walkers = new WeakMap<MapDocumentV3, ReturnType<typeof createIslandWalker>>();
+/** Whoever walks on this map. To read a whole island takes a while, so it is done once for each map. */
+export function landWalker(document: MapDocumentV3): ReturnType<typeof createIslandWalker> { let known = walkers.get(document); if (!known) walkers.set(document, known = createIslandWalker(document)); return known; }
 const STEPS = [[0, 1], [1, 0], [-1, 0], [0, -1]] as const, FAR = 8, LOOKED = 6_000;
 /** Where people end up when nobody has said it: the first tile outside, as near to its middle as there is one, from which one can walk away. A yard inside of a ring is no such tile. */
 export function landWayOut(document: MapDocumentV3, rows: LandRows, up: boolean): MapPoint | null {
   const middle = regionMiddle({ rows }); if (middle === null) return null;
-  const { width, height } = document, { cross } = createIslandWalker(document), tiles = tilesOfRows(rows), inside = new Set(tiles.map(({ tileX, tileY }) => tileY * width + tileX)), key = (x: number, y: number) => y * width + x, on = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
+  const { width, height } = document, { cross } = landWalker(document), tiles = tilesOfRows(rows), inside = new Set(tiles.map(({ tileX, tileY }) => tileY * width + tileX)), key = (x: number, y: number) => y * width + x, on = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
   const left = Math.min(...rows.map(row => row[1]!)) - FAR, right = Math.max(...rows.map(row => row.at(-1)!)) + FAR, top = rows[0]![0]! - FAR, bottom = rows.at(-1)![0]! + FAR, seen = new Set<number>();
   const free = (start: MapPoint): boolean => {
     const next = [start]; seen.add(key(start.tileX, start.tileY));
