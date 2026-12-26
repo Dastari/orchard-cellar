@@ -1,6 +1,6 @@
 import type { AlchemyProperty } from '@orchard/sim/alchemy';
 import { uiFixed } from '../layout/box.js';
-import { UiElement } from '../runtime/element.js';
+import { UiElement, type UiElementOptions } from '../runtime/element.js';
 import { paintAlchemySign, uiPropertyName } from './alchemy-bench.js';
 import { uiBookWindow, type UiBookMark } from './book-window.js';
 import { BOOK_GOOD, BOOK_PAPER, bookText } from './book/paint.js';
@@ -37,7 +37,7 @@ const mark = (kind: 'leaf' | 'mortar'): UiBookMark => (context, r) => {
 };
 const words = (line: string) => uiText(line, { wrap: true, layout: { alignSelf: 'stretch', shrink: 0 } });
 const row = (children: UiElement[]) => uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, children);
-const ink = (label: string, height: number, paint: NonNullable<ConstructorParameters<typeof UiElement>[0]['paint']>) =>
+const ink = (label: string, height: number, paint: NonNullable<UiElementOptions['paint']>) =>
   new UiElement({ kind: 'alchemy-note', label, style: { height: uiFixed(height), alignSelf: 'stretch', shrink: 0, grow: 1 }, paint });
 const methods = [['mortar', 'Ground'], ['burner', 'Heated'], ['still', 'Distilled']] as const;
 const names = (gifts: Gifts) => gifts.map((gift) => gift ? uiPropertyName(gift) : 'Unknown').join(', ');
