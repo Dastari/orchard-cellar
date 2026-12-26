@@ -1,5 +1,0 @@
-- The Old Drains under Willowharbour have grown into a maze that takes some ten minutes to cross: channels with bridges, a cistern, warm pipes, old stones, and more than one way in. Look for two new hatches, by the brook and behind the smithy.
-- Three wheels move the water down there: one draws up a grate, two flood one way and dry out another. Nobody can be shut in, however they stand, and a wheel turns back by itself after a while.
-- Nobody has drawn a map of it. At some forks a chalk arrow points to the nearest way out, and here and there somebody has left something behind.
-- Whoever stands in the old tunnel when this comes finds its two ladders as they were.
-- For authors: a plan of rooms can hold water, bridges and wheels, and lamps stay behind the walls where one does not look through them.
