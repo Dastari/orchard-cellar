@@ -135,7 +135,7 @@ import { challengedBy, enemyHeld, enemyPace, enemySteps, icePaths, isAsleep, moo
 import { drivenOffBy } from './driven-off.js';
 import { local_standing, ownStandingRows, rememberLocal } from './place-standing.js';
 import { player_standing } from './standing.js';
-import { contract_day, contractDay, drillSecond, drillStrike, ownBed } from './ashguard.js';
+import { contract_day, openBoard, drillSecond, drillStrike, ownBed } from './ashguard.js';
 import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
@@ -10056,7 +10056,7 @@ export const ownQuestTalk = spacetimedb.view(
     const npc = ctx.db.world_npc.id.find(active.npcId);
     const host = npc && wineHost(contentRegistry(ctx), active.npcId, npc.spaceId);
     if (!host) return [talk];
-    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined, note: undefined }] }];
+    if (inMenu) return [{ ...talk, menu: [...talk.menu, { id: WINE_MENU, label: 'Wine and the Saturday fair.', sign: undefined, note: undefined, resetMicros: undefined }] }];
     return [{ ...talk, page: winePage(ctx, host) }];
   },
 );
@@ -24483,7 +24483,7 @@ export const interactNpc = spacetimedb.reducer(
     const definition = runtimeDialogueDefinition(registry, merchant.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? npc.authorityTick;
-    if (npcDefinition.id === 'npc:ashguard_garci') contractDay(ctx, ctx.sender);
+    openBoard(ctx, registry, npcDefinition.id);
     // The one everybody else sees goes on with their day while this player speaks to a stand-in.
     if (seen.standIn === undefined) updateWorldNpc(ctx, {
       ...npc,

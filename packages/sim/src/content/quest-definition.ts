@@ -20,7 +20,7 @@ export type QuestConditionContent =
   | { readonly memory: { readonly key: string; readonly equals?: string | number | boolean } }
   | { readonly questState: { readonly quest: QuestDefinitionId; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly quest: QuestDefinitionId; readonly ending: string } }
-  | { readonly guild: { readonly id: `guild:${string}`; readonly membership?: 'none' | 'member' | 'finished' | 'left' | 'expelled'; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly guild: { readonly id: `guild:${string}`; readonly membership?: 'none' | 'member' | 'finished' | 'left' | 'expelled'; readonly rankAtLeast?: string; readonly rankWhenLeft?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
   | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: `spell:${string}` }
@@ -221,6 +221,7 @@ export interface QuestContentDefinition {
   readonly title: string;
   readonly summary: string;
   readonly giver: `npc:${string}`;
+  readonly contract?: { readonly board: `npc:${string}`; readonly grade: string; readonly order: number };
   readonly prerequisites?: readonly QuestDefinitionId[];
   readonly offerWhen?: readonly QuestConditionContent[];
   /** How the quest is offered. Absent: the person's own talk does it. */
@@ -287,7 +288,7 @@ const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionCont
   questEnding: (source) => { const part = source.object('questEnding'); return { questEnding: part.end({ quest: part.id('quest', 'quest'), ending: part.text('ending') }) }; },
   guild: (source) => {
     const part = source.object('guild');
-    return { guild: part.end({ id: part.id('id', 'guild'), ...part.maybe('membership', (key) => part.one(key, GUILD_MEMBERSHIP)), ...part.maybe('rankAtLeast', (key) => part.text(key)),
+    return { guild: part.end({ id: part.id('id', 'guild'), ...part.maybe('membership', (key) => part.one(key, GUILD_MEMBERSHIP)), ...part.maybe('rankAtLeast', (key) => part.text(key)), ...part.maybe('rankWhenLeft', (key) => part.text(key)),
       ...part.maybe('timesLeftAtLeast', (key) => part.integer(key)), ...part.maybe('timesLeftAtMost', (key) => part.integer(key)) }) };
   },
   noGuild: (source) => ({ noGuild: (source.flag('noGuild') || fail(source.at('noGuild'), 'expected true')) as true }),
@@ -563,6 +564,10 @@ export function parseQuestDefinition(value: string | unknown): QuestContentDefin
     id: source.id('id', 'quest'), kind: 'quest', schemaVersion: 1,
     ...source.maybe('retired', (key) => source.flag(key) ? true as const : fail(source.at(key), 'expected true')), ...source.maybe('replacement', (key) => source.id(key, 'quest')),
     title: source.text('title'), summary: source.text('summary'), giver: source.id('giver', 'npc'),
+    ...source.maybe('contract', key => {
+      const part = source.object(key);
+      return part.end({ board: part.id('board', 'npc'), grade: part.text('grade'), order: part.integer('order', 1) });
+    }),
     ...source.maybe('prerequisites', (key) => source.list(key, (entry, at) => reference(entry, 'quest', at))), ...source.maybe('offerWhen', (key) => source.list(key, parseQuestCondition)),
     ...source.maybe('offer', (key) => parseTalk(source.raw(key), source.at(key))),
     ...source.maybe('repeat', (key) => parseRepeat(source.object(key))), start: source.text('start'),

@@ -9,12 +9,6 @@ export const GUILD_REAL_DAY_MICROS = 86_400_000_000n;
 /** Maximum number of guild duties in one UTC real day that award standing. */
 export const GUILD_DAILY_DUTY_STANDING_LIMIT = 10;
 
-export type ContractGrade = 'white' | 'yellow';
-export const ashguardContracts: ReadonlyMap<string, ContractGrade> = new Map<string, ContractGrade>([
-  ['ashguard_shore', 'white'], ['ashguard_roost', 'white'],
-  ['ashguard_road', 'yellow'], ['ashguard_twice', 'yellow'], ['ashguard_caldera', 'yellow'],
-]);
-
 // The two built-in beds have no placed object id. The two seats of object zero belong to these rooms.
 export function ashguardBedAt(registry: Parameters<typeof placeAreas>[0], position: { spaceId: number; x: number; y: number }) {
   if (position.spaceId === 0) return;

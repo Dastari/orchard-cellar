@@ -2128,7 +2128,9 @@
       {
         "guild": {
           "id": "guild:fighters",
-          "membership": "left"
+          "membership": "left",
+          "rankWhenLeft": "guard",
+          "timesLeftAtLeast": 1
         }
       },
       {
@@ -2179,9 +2181,11 @@
           {
             "id": "stop1",
             "label": "Bout 1 · Hold your shield facing north in the ring",
-            "kind": "action",
-            "actionKind": "ashguard_block",
-            "count": 1
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
           }
         ],
         "shows": "✉6b86f7dc925a1e49.5",
@@ -2223,9 +2227,11 @@
           {
             "id": "stop2",
             "label": "Bout 2 · Hold your shield facing north in the ring",
-            "kind": "action",
-            "actionKind": "ashguard_block",
-            "count": 1
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
           }
         ],
         "shows": "✉6b86f7dc925a1e49.7",
@@ -2267,9 +2273,11 @@
           {
             "id": "stop3",
             "label": "Bout 3 · Hold your shield facing north in the ring",
-            "kind": "action",
-            "actionKind": "ashguard_block",
-            "count": 1
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
           }
         ],
         "shows": "✉6b86f7dc925a1e49.9",
@@ -2385,6 +2393,11 @@
     "title": "Yellow · Caldera Warden",
     "summary": "Defeat the Caldera Warden at the summit. Report to {first:npc:ashguard_garci}.",
     "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 5
+    },
     "offer": {
       "id": "a",
       "npc": "npc:ashguard_garci",
@@ -2929,7 +2942,9 @@
       {
         "guild": {
           "id": "guild:fighters",
-          "membership": "left"
+          "membership": "left",
+          "rankWhenLeft": "recruit",
+          "timesLeftAtLeast": 1
         }
       },
       {
@@ -3054,6 +3069,11 @@
     "title": "Yellow · Shore and Roost",
     "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
     "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 3
+    },
     "offer": {
       "id": "a",
       "npc": "npc:ashguard_garci",
@@ -3186,6 +3206,11 @@
     "title": "White · Skull Roost",
     "summary": "Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
     "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 2
+    },
     "offer": {
       "id": "a",
       "npc": "npc:ashguard_garci",
@@ -3474,6 +3499,11 @@
     "title": "White · Ash Shore",
     "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Report to {first:npc:ashguard_garci}.",
     "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 1
+    },
     "offer": {
       "id": "a",
       "npc": "npc:ashguard_garci",
@@ -3653,9 +3683,11 @@
           {
             "id": "save",
             "label": "Stand in front of the straw figure and hold your shield up",
-            "kind": "action",
-            "actionKind": "ashguard_block",
-            "count": 1
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_post"
           }
         ],
         "talks": [
@@ -3751,6 +3783,11 @@
     "title": "Yellow · Twice at the Roost",
     "summary": "Clear Skull Roost on the eastern ridge twice. Report to {first:npc:ashguard_garci}.",
     "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 4
+    },
     "offer": {
       "id": "a",
       "npc": "npc:ashguard_garci",

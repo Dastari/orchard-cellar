@@ -23,7 +23,7 @@ interface Speaking { readonly npcId: bigint; readonly nodeId: string }
 export const questTalkRow = t.row('QuestTalkShown', {
   npcId: t.u64(), nodeId: t.string(),
   /** Stands above the answers of the person's own menu. */
-  menu: t.array(t.object('QuestTalkMenuEntry', { id: t.string(), label: t.string(), sign: t.option(t.string()), note: t.option(t.string()) })),
+  menu: t.array(t.object('QuestTalkMenuEntry', { id: t.string(), label: t.string(), sign: t.option(t.string()), note: t.option(t.string()), resetMicros: t.option(t.u64()) })),
   page: t.option(t.object('QuestTalkPageShown', {
     speaker: t.string(), body: t.string(),
     answers: t.array(t.object('QuestTalkAnswerShown', { id: t.string(), label: t.string(), tone: t.option(t.string()), lacks: t.option(t.string()), final: t.bool() })),
@@ -83,23 +83,23 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
   const at = readQuestTalkNode(nodeId), ownPerson = isQuestOwnNpcId(npcId), seen = ownPerson ? undefined : questPersonSeen(ctx, s, npcId, nodeId);
   const heard = { greeting: seen?.greeting, standIn: seen?.standIn?.name };
   if (at === null) {
-    const menu: { id: string; label: string; sign: string | undefined; note: string | undefined }[] = !inMenu ? [] : [
-      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: undefined })),
+    const menu: { id: string; label: string; sign: string | undefined; note: string | undefined; resetMicros: bigint | undefined }[] = !inMenu ? [] : [
+      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign, note: undefined, resetMicros: undefined })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign, note: undefined, resetMicros: undefined })),
     ];
-    if (inMenu && String(npcId) === s.registry(ctx).npcs.get('npc:ashguard_garci')?.runtimeId) {
+    if (inMenu) {
       // Keep every slip in its own place as it moves between offered, active and paid.
       const slips: typeof menu = [];
-      for (const row of boardRows(ctx, s.registry(ctx), s.trackLevel(ctx, ctx.sender, 'combat'), tick())) {
+      for (const row of boardRows(ctx, s.registry(ctx), npcId, track => s.trackLevel(ctx, ctx.sender, track), tick)) {
         const index = menu.findIndex(item => readQuestTalkNode(item.id)?.questId === row.id);
         const purse = coinPurseFromBronze(row.amount);
         const price = Object.entries(purse).filter(([, count]) => count > 0).map(([coin, count]) => `${count} ${coin}`).join(' ');
         const label = row.title + ' · ' + price;
         if (index >= 0) {
           const [entry] = menu.splice(index, 1);
-          slips.push({ ...entry!, label, note: row.band });
+          slips.push({ ...entry!, label, note: row.note, resetMicros: row.resetMicros });
         } else if (row.done || row.lock) {
           slips.push({ id: 'notice/' + row.id, label: row.done ? row.title : label, sign: row.done ? 'done' : 'locked',
-            note: row.done ? row.receipt : row.lock });
+            note: row.done ? (row.resetMicros ? 'Done' : 'Done today') : row.lock, resetMicros: row.done ? row.resetMicros : undefined });
         }
       }
       menu.unshift(...slips);

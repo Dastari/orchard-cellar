@@ -1,5 +1,5 @@
 import { table, t } from 'spacetimedb/server';
-import { ashguardBedAt, ashguardContracts, type ContractGrade, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry } from '@orchard/sim';
+import { ashguardBedAt, GUILD_REAL_DAY_MICROS, guildRealDayFromMicros, placeAreas, placeContains, TILE_SIZE_FIXED as T, type ContentRegistry, type ContractBoard, type GuildSkillTrack } from '@orchard/sim';
 import { accountOf } from './account-characters.js';
 import { effectiveGuildNowMicros, guildRowId } from './guilds.js';
 import type { WorldReducerContext as Context } from './index.js';
@@ -7,71 +7,91 @@ import type { WorldReducerContext as Context } from './index.js';
 export const ASHGUARD = 'guild:fighters';
 type Identity = Context['sender'];
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
+type Level = (track: GuildSkillTrack) => number;
 
-/** The board uses ordinary repeatable quests. Only the day's pay bands outlive a quest run. */
+/** One private counter per account, board and grade. */
 export const contract_day = table({ name: 'contract_day' }, {
-  identity: t.identity().primaryKey(), day: t.u32(), white: t.u32(), yellow: t.u32(),
+  id: t.string().primaryKey(), identity: t.identity(), day: t.u32(), completed: t.u32(),
 });
 
-export const gradeOf = (quest: string): ContractGrade | undefined => ashguardContracts.get(quest);
-export const payFor = (base: bigint, completed: number): bigint =>
-  base / (completed < 2 ? 1n : completed < 4 ? 2n : completed < 6 ? 4n : 10n);
+const counter = (identity: Identity, board: ContractBoard, grade: string) =>
+  JSON.stringify([accountOf(identity).toHexString(), board.npc, grade]);
 
-/** Bring the date up to date on opening the board and on payment. Views never read the wall clock. */
-export function contractDay(ctx: Context, character: Identity) {
-  const identity = accountOf(character);
-  const day = guildRealDayFromMicros(effectiveGuildNowMicros(ctx));
-  const last = ctx.db.contract_day.identity.find(identity);
-  if (last?.day === day) return last;
-  const fresh = { identity, day, white: 0, yellow: 0 };
-  return last === null ? ctx.db.contract_day.insert(fresh) : ctx.db.contract_day.identity.update(fresh);
-}
-
-export function payContract(ctx: Context, identity: Identity, grade: ContractGrade, base: bigint): bigint {
-  const row = contractDay(ctx, identity);
-  ctx.db.contract_day.identity.update({ ...row, [grade]: row[grade] + 1 });
-  return payFor(base, row[grade]);
-}
-
-export function boardRows(ctx: Context, registry: ContentRegistry, level: number, tick: bigint) {
-  const day = ctx.db.contract_day.identity.find(accountOf(ctx.sender));
-  const taken = new Set<string>();
-  const rows = [...ashguardContracts].flatMap(([id, grade]) => {
-    const quest = registry.quests.get(`quest:${id}`);
-    const reward = quest?.endings.find(ending => ending.outcome === 'success')?.reward;
-    if (!quest || !reward) return [];
-    const run = ctx.db.player_quest_run.id.find(JSON.stringify([ctx.sender.toHexString(), id]));
-    const active = run !== null && run.ending === undefined;
-    if (active) taken.add(grade);
-    const done = run?.ending === 'end' && run.endedTick !== undefined && quest.repeat?.kind === 'afterTicks'
-      && tick < run.endedTick + BigInt(quest.repeat.ticks);
-    const completed = day?.[grade] ?? 0;
-    const amount = payFor(BigInt(reward.bronze), completed);
-    const reduced = completed < 4 ? 'Half pay' : completed < 6 ? 'Quarter pay' : 'Tenth pay';
-    const band = completed < 2 ? `Full pay, ${2 - completed} left today` : `${reduced} · Full at 00:00 UTC`;
-    const receipt = completed < 2 ? 'Done today · Reset at 00:00 UTC' : 'Done · Full pay at 00:00 UTC';
-    return [{ id, grade, title: quest.title, amount, active, done, band, receipt }];
-  });
-  return rows.map(row => {
-    const lock = row.active ? undefined : row.grade === 'yellow' && level < 12 ? 'Combat 12'
-      : taken.has(row.grade) ? 'Finish your ' + row.grade + ' contract' : undefined;
-    return { ...row, lock };
-  });
-}
-
-export function ashguardRefusal(ctx: Context, identity: Identity, id: string, level: () => number): boolean {
-  const grade = gradeOf(id);
-  if (grade !== undefined) {
-    if (grade === 'yellow' && level() < 12) return true;
-    for (const row of ctx.db.player_quest_run.by_identity.filter(identity)) {
-      if (gradeOf(row.questId) === grade && row.ending === undefined) return true;
+export function contractFor(registry: ContentRegistry, id: string) {
+  const slip = registry.quests.get(`quest:${id}`)?.contract;
+  if (!slip) return;
+  for (const guild of registry.guilds.values()) {
+    const board = guild.board;
+    if (!guild.retired && board?.npc === slip.board) {
+      const grade = board.grades.find(row => row.id === slip.grade);
+      if (grade) return { guild, board, grade };
     }
   }
-  if (id === 'ashguard_return' || id === 'ashguard_bouts') {
-    const rank = ctx.db.player_guild.id.find(guildRowId(identity, ASHGUARD))?.rank ?? 0;
-    return (rank > 1) !== (id === 'ashguard_bouts');
+}
+
+const payBand = (board: ContractBoard, completed: number) =>
+  board.bands.reduce((band, next) => completed >= next.after ? next : band);
+export const payFor = (board: ContractBoard, base: bigint, completed: number): bigint =>
+  base / BigInt(payBand(board, completed).divisor);
+
+/** Refresh on opening and paying. Views never read the wall clock. */
+export function contractDay(ctx: Context, character: Identity, board: ContractBoard, grade: string) {
+  const identity = accountOf(character), id = counter(identity, board, grade);
+  const day = guildRealDayFromMicros(effectiveGuildNowMicros(ctx));
+  const last = ctx.db.contract_day.id.find(id);
+  if (last?.day === day) return last;
+  const fresh = { id, identity, day, completed: 0 };
+  return last === null ? ctx.db.contract_day.insert(fresh) : ctx.db.contract_day.id.update(fresh);
+}
+
+export function openBoard(ctx: Context, registry: ContentRegistry, npc: string): void {
+  for (const { retired, board } of registry.guilds.values()) {
+    if (!retired && board?.npc === npc) for (const grade of board.grades) contractDay(ctx, ctx.sender, board, grade.id);
   }
-  return false;
+}
+
+export function payContract(ctx: Context, identity: Identity, board: ContractBoard, grade: string, base: bigint): bigint {
+  const row = contractDay(ctx, identity, board, grade);
+  ctx.db.contract_day.id.update({ ...row, completed: row.completed + 1 });
+  return payFor(board, base, row.completed);
+}
+
+function lockFor(ctx: Context, registry: ContentRegistry, identity: Identity, contract: NonNullable<ReturnType<typeof contractFor>>, level: Level) {
+  const { board, grade, guild: { skillTrack } } = contract;
+  if (level(skillTrack) < grade.level) return skillTrack[0]!.toUpperCase() + skillTrack.slice(1) + ' ' + grade.level;
+  for (const row of ctx.db.player_quest_run.by_identity.filter(identity)) {
+    if (row.ending !== undefined) continue;
+    const other = registry.quests.get(`quest:${row.questId}`)?.contract;
+    if (other?.board === board.npc && other.grade === grade.id) return 'Finish your ' + grade.id + ' contract';
+  }
+}
+
+export function contractRefusal(ctx: Context, registry: ContentRegistry, identity: Identity, id: string, level: Level) {
+  const contract = contractFor(registry, id);
+  return contract && lockFor(ctx, registry, identity, contract, level);
+}
+
+export function boardRows(ctx: Context, registry: ContentRegistry, npcId: bigint, level: Level, tick: () => bigint) {
+  const board = [...registry.guilds.values()].find(g => !g.retired && g.board && registry.npcs.get(g.board.npc)?.runtimeId === String(npcId))?.board;
+  if (!board) return [];
+  return [...registry.quests.values()].flatMap(quest => {
+    if (quest.retired || quest.contract?.board !== board.npc) return [];
+    const { order, grade } = quest.contract, id = quest.id.slice(6);
+    const reward = quest.endings.find(ending => ending.outcome === 'success')?.reward;
+    if (!reward) return [];
+    const run = ctx.db.player_quest_run.id.find(JSON.stringify([ctx.sender.toHexString(), id]));
+    const active = run !== null && run.ending === undefined;
+    const done = run?.ending !== undefined && run.endedTick !== undefined && quest.repeat?.kind === 'afterTicks'
+      && tick() < run.endedTick + BigInt(quest.repeat.ticks);
+    const day = ctx.db.contract_day.id.find(counter(ctx.sender, board, grade));
+    const completed = day?.completed ?? 0, band = payBand(board, completed);
+    const amount = payFor(board, BigInt(reward.bronze), completed);
+    const next = board.bands.find(b => b.after > completed);
+    const note = band.divisor === 1 && next ? `${band.label}, ${next.after - completed} left today` : band.label;
+    const resetMicros = day && band.divisor > 1 ? BigInt(day.day + 1) * GUILD_REAL_DAY_MICROS - (ctx.db.guild_clock?.id.find(0)?.offsetMicros ?? 0n) : undefined;
+    const lock = active ? undefined : contractRefusal(ctx, registry, ctx.sender, id, level);
+    return [{ id, order, title: quest.title, amount, done, note, resetMicros, lock }];
+  }).sort((a, b) => a.order - b.order);
 }
 
 function at(registry: ContentRegistry, position: Position, place: string): boolean {
@@ -89,9 +109,14 @@ export function drillSecond(ctx: Context, registry: ContentRegistry, position: P
   const figure = trainer && at(registry, position, 'post')
     && (trainer.tileX + 0.5 - position.x / T) * shield.facingX + (trainer.tileY + 0.5 - position.y / T) * shield.facingY > 0;
   if (!ring && !figure) return false;
-  const id = ring ? 'ashguard_bouts' : 'ashguard_trial';
-  const run = ctx.db.player_quest_run.id.find(JSON.stringify([position.identity.toHexString(), id]));
-  return run !== null && run.ending === undefined && (ring ? run.stage.startsWith('guard') : run.readyTick === undefined);
+  const place = ring ? 'place:ashguard_ring' : 'place:ashguard_post';
+  for (const run of ctx.db.player_quest_run.by_identity.filter(position.identity)) {
+    if (run.ending !== undefined || run.readyTick !== undefined) continue;
+    const stage = registry.quests.get(`quest:${run.questId}`)?.stages.find(step => step.id === run.stage);
+    if (stage?.goals.some(goal => goal.kind === 'statistic' && goal.statisticKind === 'quest_actions'
+      && goal.subjectKind === 'ashguard_block' && goal.place === place)) return true;
+  }
+  return false;
 }
 
 export function drillStrike(registry: ContentRegistry, position: Position, sword: boolean): string | undefined {

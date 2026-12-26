@@ -5,7 +5,7 @@ import {
   bootstrapContentRegistry, GUILD_REAL_DAY_MICROS, mayBeThere, privateAreasAt, welcomeTo, positionCollides, QUEST_OWN_COUNTER, roomPlanCollisionForSpace,
   runtimeMerchantOffers, TILE_SIZE_FIXED as T,
 } from '@orchard/sim';
-import { ASHGUARD, contractDay, drillSecond, drillStrike, payContract, payFor, ownBed } from './ashguard.js';
+import { ASHGUARD, boardRows, contractDay, contractRefusal, drillSecond, drillStrike, payContract, payFor, ownBed } from './ashguard.js';
 import { joinPlayerGuild, leavePlayerGuild, playerGuildRecords } from './guilds.js';
 import { acceptQuest, countQuestWork, questFacts, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
@@ -18,6 +18,7 @@ vi.mock('spacetimedb/server', () => import('spacetimedb'));
 
 const registry = bootstrapContentRegistry();
 const hall = registry.spaces.get('space:ashguard_hall')!.spaceId;
+const policy = registry.guilds.get(ASHGUARD)!.board!;
 const board = BigInt(registry.npcs.get('npc:ashguard_garci')!.runtimeId);
 
 function visit() {
@@ -83,9 +84,28 @@ describe('Ashguard Hall', () => {
   it('shares the pay bands across characters of one account only', () => {
     const { w } = visit();
     const first = new Identity(0xc200n << 240n | 3n), second = characterOf(first, 1), other = new Identity(0xc200n << 240n | 4n);
-    const white = (who: Identity) => payContract(w.ctx, who, 'white', 1000n);
+    const white = (who: Identity) => payContract(w.ctx, who, policy, 'white', 1000n);
     expect([white(first), white(second), white(second), white(other)]).toEqual([1000n, 1000n, 500n, 1000n]);
-    expect(payContract(w.ctx, first, 'yellow', 5000n)).toBe(5000n);
+    expect(payContract(w.ctx, first, policy, 'yellow', 5000n)).toBe(5000n);
+  });
+
+  it('uses the posting guild’s skill, bands and counter for another board', () => {
+    const { w, answer } = visit();
+    const mage = registry.guilds.get('guild:mages')!;
+    const second = { ...policy, npc: mage.desk!, grades: [{ id: 'white', level: 3 }],
+      bands: [policy.bands[0]!, { after: 1, divisor: 4, label: 'Quarter pay' }] };
+    const source = registry.quests.get('quest:ashguard_shore')!;
+    const content = { ...registry, guilds: new Map(registry.guilds).set(mage.id, { ...mage, board: second }),
+      quests: new Map(registry.quests).set('quest:example', { ...source, id: 'quest:example', giver: second.npc,
+        contract: { board: second.npc, grade: 'white', order: 1 } }) };
+    const npc = BigInt(registry.npcs.get(second.npc)!.runtimeId);
+    expect(boardRows(w.ctx, content, npc, () => 2, () => w.tick)).toMatchObject([{ lock: 'Magic 3' }]);
+    answer('shore');
+    expect(contractRefusal(w.ctx, content, w.identity, 'ashguard_roost', () => 3)).toBeTruthy();
+    expect(contractRefusal(w.ctx, content, w.identity, 'example', () => 3)).toBeUndefined();
+    payContract(w.ctx, w.identity, policy, 'white', 1000n);
+    expect(payContract(w.ctx, w.identity, second, 'white', 1000n)).toBe(1000n);
+    expect(boardRows(w.ctx, content, npc, () => 3, () => w.tick)).toMatchObject([{ amount: 250n, note: 'Quarter pay' }]);
   });
 
   it('lets other guilds take contracts, keeps grades separate and resets prices on the UTC day', () => {
@@ -94,15 +114,15 @@ describe('Ashguard Hall', () => {
     expect(menu().filter(row => row.sign === 'locked').map(row => row.note)).toEqual(Array(3).fill('Combat 12'));
     expect(menu().find(row => row.label.includes('Ash Shore'))).toMatchObject({ label: 'White · Ash Shore · 10 silver', note: 'Full pay, 2 left today' });
     expect(() => acceptQuest(w.ctx, w.services, 'ashguard_road', w.tick)).toThrow('quest_not_available');
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map(n => payFor(5000n, n))).toEqual([5000n, 5000n, 2500n, 2500n, 1250n, 1250n, 500n, 500n]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map(n => payFor(policy, 5000n, n))).toEqual([5000n, 5000n, 2500n, 2500n, 1250n, 1250n, 500n, 500n]);
     const titles = () => menu().map(row => row.label.split(' · ')[1]);
     const order = ['Ash Shore', 'Skull Roost', 'Shore and Roost', 'Twice at the Roost', 'Caldera Warden'];
     expect(titles()).toEqual(order);
     for (let n = 0; n < 3; n++) {
       shore();
       expect(titles()).toEqual(order);
-      expect(menu()[0]).toMatchObject({ sign: 'done', note: n === 0 ? 'Done today · Reset at 00:00 UTC' : 'Done · Full pay at 00:00 UTC' });
-      if (n > 0) expect(menu()[1]?.note).toBe('Half pay · Full at 00:00 UTC');
+      expect(menu()[0]).toMatchObject({ sign: 'done', note: n === 0 ? 'Done today' : 'Done' });
+      if (n > 0) expect(menu()[1]).toMatchObject({ note: 'Half pay', resetMicros: (w.nowMicros / GUILD_REAL_DAY_MICROS + 1n) * GUILD_REAL_DAY_MICROS });
       w.tick += 18_000n;
     }
     expect(w.bronze).toBe(2500n);
@@ -116,7 +136,7 @@ describe('Ashguard Hall', () => {
     answer('road');
     expect(w.bronze).toBe(7500n);
     w.nowMicros += GUILD_REAL_DAY_MICROS;
-    expect(contractDay(w.ctx, w.identity)).toMatchObject({ white: 0, yellow: 0 });
+    for (const { id } of policy.grades) expect(contractDay(w.ctx, w.identity, policy, id).completed).toBe(0);
     shore();
     expect(w.bronze).toBe(8500n);
   });
@@ -177,6 +197,10 @@ describe('Ashguard Hall', () => {
     expect(drillSecond(w.ctx, registry, south, 70n)).toBe(true);
     block.facingY = 1;
     expect(drillSecond(w.ctx, registry, south, 70n)).toBe(false);
+    w.stand(0, 671.5 * T, 160.5 * T);
+    w.count('quest_actions', 'ashguard_block');
+    expect(w.quest('ashguard_trial')?.state).toBe('active');
+    w.stand(0, figure.x, figure.y);
     w.count('quest_actions', 'ashguard_block');
     w.experience.set('combat', 100_000n);
     answer('trial');
@@ -184,6 +208,7 @@ describe('Ashguard Hall', () => {
     leavePlayerGuild(w.ctx, w.identity, ASHGUARD, true);
     expect(() => acceptQuest(w.ctx, w.services, 'ashguard_return', w.tick)).toThrow('quest_not_available');
     answer('bouts');
+    w.stand(0, 671.5 * T, 160.5 * T);
     for (let n = 1; n <= 3; n++) {
       expect(w.run('ashguard_bouts')?.stage).toBe('guard' + n);
       w.count('quest_actions', 'ashguard_block');

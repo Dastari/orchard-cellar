@@ -112,6 +112,43 @@
       ],
       "resetsRankOnReentry": true,
       "recoveryStandingMultiplier": 3
+    },
+    "desk": "npc:ashguard_judocus",
+    "board": {
+      "npc": "npc:ashguard_garci",
+      "standing": 10,
+      "grades": [
+        {
+          "id": "white",
+          "level": 0
+        },
+        {
+          "id": "yellow",
+          "level": 12
+        }
+      ],
+      "bands": [
+        {
+          "after": 0,
+          "divisor": 1,
+          "label": "Full pay"
+        },
+        {
+          "after": 2,
+          "divisor": 2,
+          "label": "Half pay"
+        },
+        {
+          "after": 4,
+          "divisor": 4,
+          "label": "Quarter pay"
+        },
+        {
+          "after": 6,
+          "divisor": 10,
+          "label": "Tenth pay"
+        }
+      ]
     }
   },
   {
@@ -168,6 +205,7 @@
         0,
         0
       ]
-    }
+    },
+    "desk": "npc:tower_gate"
   }
 ]

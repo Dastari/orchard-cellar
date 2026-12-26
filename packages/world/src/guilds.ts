@@ -166,7 +166,7 @@ export function playerGuildFacts(
   ctx: Pick<Context, 'db'>,
   registry: Pick<ContentRegistry, 'guilds'>,
   identity: Identity,
-): Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'> {
+): Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildRankWhenLeft' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'> {
   return {
     guildMembership: (guildId: string): QuestGuildMembership => {
       const state = ctx.db.player_guild?.id.find(guildRowId(identity, guildId))?.state;
@@ -177,6 +177,10 @@ export function playerGuildFacts(
       if (guild === undefined) return false;
       const row = ctx.db.player_guild?.id.find(guildRowId(identity, guildId)) ?? null;
       return guildRecordHasRankAtLeast(guild, row === null ? undefined : recordFromRow(row), rankId);
+    },
+    guildRankWhenLeft: (guildId: string) => {
+      const row = ctx.db.player_guild?.id.find(guildRowId(identity, guildId));
+      return row?.state === 'left' ? registry.guilds.get(guildId)?.ranks[row.rank - 1]?.id : undefined;
     },
     guildTimesLeft: (guildId: string): number => (
       ctx.db.player_guild?.id.find(guildRowId(identity, guildId))?.timesLeft ?? 0

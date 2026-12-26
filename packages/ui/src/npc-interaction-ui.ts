@@ -83,7 +83,7 @@ export interface NpcQuestTalk {
     readonly nodeId: string;
     /** For an answer that does not wait: the part of the time that is left, and whether it is nearly over. */
     readonly time?: UiDialogueTime;
-    readonly menu: readonly { readonly id: string; readonly label: string; readonly sign?: string | undefined; readonly note?: string | undefined }[];
+    readonly menu: readonly { readonly id: string; readonly label: string; readonly sign?: string | undefined; readonly resetMicros?: bigint | undefined; readonly note?: string | undefined }[];
     readonly page?: {
         readonly speaker: string;
         readonly body: string;
@@ -191,6 +191,13 @@ function itemPresentationName(itemKind: string, registry?: ContentRegistry): str
         ? itemKind.replaceAll('_', ' ')
         : definition.displayName;
 }
+export function contractNote(note: string | undefined, reset: bigint | undefined, now: bigint | undefined) {
+    if (reset === undefined || now === undefined || now >= reset) return note;
+    const minutes = Number(reset - now) / 60_000_000;
+    const wait = minutes < 60 ? Math.ceil(minutes) + ' min' : Math.ceil(minutes / 60) + ' h';
+    return `${note} · Full pay again in ${wait}`;
+}
+
 /** A stable retained root; the game runtime owns blocking priority and native input. */
 /** What one came back for stands first, then what is new; everything else keeps its place. */
 const questsFirst = (choices: readonly NpcChoice[]): readonly NpcChoice[] => (['complete', 'offer', undefined] as const).flatMap(sign => choices.filter(choice => choice.questMarker === sign));
@@ -841,11 +848,18 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
+    private guildHere(role: 'desk' | 'board') {
+        const registry = this.model?.contentRegistry;
+        if (!registry) return;
+        for (const guild of registry.guilds.values()) {
+            const id = role === 'desk' ? guild.desk : guild.board?.npc;
+            if (id && !guild.retired && registry.npcs.get(id)?.runtimeId === this.model?.npcId.toString()) return guild;
+        }
+    }
     private deskMember() {
         if (!this.model || this.model.questTalk?.standIn !== undefined) return undefined;
-        const guild = this.model.dialogueId === 'tower_gate' ? 'guild:mages'
-            : this.model.dialogueId === 'ashguard_judocus' ? 'guild:fighters' : undefined;
-        return this.model.guilds?.find(row => row.guildId === guild && row.state === 'member');
+        const guild = this.guildHere('desk');
+        return this.model.guilds?.find(row => row.guildId === guild?.id && row.state === 'member');
     }
     private unionChoices(): readonly NpcChoice[] {
         const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
@@ -854,7 +868,7 @@ export class NpcInteractionUi {
     /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
      * between a question and its answers. The union comes last, before the goodbye. */
     private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
-        if (this.model?.dialogueId === 'tower_gate' || this.model?.dialogueId === 'ashguard_judocus') {
+        if (this.model && this.guildHere('desk')) {
             const member = this.deskMember();
             if (!member) return choices.filter(choice => choice.id !== 'membership');
             if (this.model.nodeId === 'membership' && this.callbacks.leaveGuild) {
@@ -880,10 +894,10 @@ export class NpcInteractionUi {
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         // A board keeps its posted order even when an offer is ready to collect or has been paid.
-        const order = this.model.dialogueId === 'ashguard_garci' ? (rows: readonly NpcChoice[]) => rows : questsFirst;
+        const order = this.guildHere('board') ? (rows: readonly NpcChoice[]) => rows : questsFirst;
         return node?.mode === 'dialogue'
-            ? order([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign, note }): NpcChoice => ({
-                id, label, nextNodeId: null, ...(note && { note }),
+            ? order([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign, note, resetMicros }): NpcChoice => ({
+                id, label, nextNodeId: null, ...(note && { note: contractNote(note, resetMicros, this.model?.realMicros)! }),
                 ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : sign === 'done' ? { disabled: true, completed: true } : sign === 'locked' ? { disabled: true } : {}),
             })),
                 ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
