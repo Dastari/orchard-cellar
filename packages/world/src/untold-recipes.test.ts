@@ -41,7 +41,15 @@ describe('trying goods that fit nothing one knows', () => {
   });
   it('is no recipe at all for whoever has not found it: the answer is the same as for a name that does not exist', () => {
     const w = world();
-    for (const [name, input] of [['craftInventoryRecipe', { craftAll: false }]] as const) expect(said(() => w.call(alice, name, { ...input, recipeId: 'sample_untold' }))).toBe(said(() => w.call(alice, name, { ...input, recipeId: 'no_such_recipe' })));
+    for (const [name, input, refusal] of [
+      ['craftInventoryRecipe', { craftAll: false }, 'recipe_inputs_missing'],
+      ['fillCraftingRecipe', {}, 'recipe_not_found'],
+      ['makeAtStation', { count: 1 }, 'recipe_not_found'],
+    ] as const) {
+      for (const recipeId of ['sample_untold', 'no_such_recipe']) {
+        expect(said(() => w.call(alice, name, { ...input, recipeId }))).toBe(refusal);
+      }
+    }
     expect(w.known()).toEqual([]);
   });
   it('sends a recipe only to the character who found it', () => {
