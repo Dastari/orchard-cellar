@@ -5,7 +5,7 @@ import type { PrivateDoor } from '@orchard/sim/private-places';
 import { openTile, OPEN_SPACE_ID, SAMPLE, sample, SECOND, second } from '@orchard/sim/private-places-fixture';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorldReducerContext } from './index.js';
-import { cameOut, findDoors, ownPrivatePlaceRows, privateDoorFor, privatePlacesFit, privatePlacesHash, registryAt, replacePrivatePlaces } from './private-places.js';
+import { cameOut, currentVisit, findDoors, ownPrivatePlaceRows, privateDoorFor, privatePlacesFit, privatePlacesHash, registryAt, replacePrivatePlaces } from './private-places.js';
 
 type Who = { toHexString(): string };
 type Found = { id: string; identity: Who; door: number };
@@ -51,6 +51,20 @@ describe('private places in the world', () => {
     w.put(JSON.stringify([extra, second()])); findDoors(w.ctx, w.me, OPEN_SPACE_ID, ({ id }) => id === SAMPLE.in);
     expect(w.sent(w.me)[0]!.json).not.toContain('4200000003'); expect(w.sent(w.me)[0]!.json).toContain('4200000004');
     cameOut(w.ctx, w.me, w.doors.get(4_200_000_004)!); expect(w.sent(w.me)[0]!.json).toContain('4200000003');
+  });
+  it('ends a visit immediately on leaving or playing another character', () => {
+    const w = world(), visits = new Map<Who, number>();
+    const ctx = { db: { private_visit: {
+      account: { delete: (who: Who) => visits.delete(who) },
+      insert: ({ account, spaceId }: { account: Who; spaceId: number }) => visits.set(account, spaceId),
+    } } } as unknown as WorldReducerContext;
+    currentVisit(ctx, w.me, SAMPLE.spaceId);
+    expect(visits.get(w.me)).toBe(SAMPLE.spaceId);
+    expect(visits.has(w.other)).toBe(false);
+    currentVisit(ctx, w.me, SECOND.spaceId);
+    expect(visits.get(w.me)).toBe(SECOND.spaceId);
+    currentVisit(ctx, w.me, OPEN_SPACE_ID);
+    expect(visits.size).toBe(0);
   });
   it('are in the content only for the space itself, and never in the open tables', () => {
     const w = world(); w.put(both); const there = registryAt(w.ctx, open, SAMPLE.spaceId);

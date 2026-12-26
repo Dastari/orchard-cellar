@@ -1353,6 +1353,7 @@ const player_position = table(
     name: 'player_position',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -1416,6 +1417,7 @@ const player_jump_state = table(
     name: 'player_jump_state',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -2698,7 +2700,7 @@ const world_campfire_state = table(
   {
     name: 'world_campfire_state',
     public: true,
-    indexes: [{ accessor: 'by_location', algorithm: 'btree', columns: ['spaceId', 'tileX', 'tileY'] }],
+    indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }, { accessor: 'by_location', algorithm: 'btree', columns: ['spaceId', 'tileX', 'tileY'] }],
   },
   {
     id: t.u64().primaryKey(),
@@ -3154,6 +3156,7 @@ const world_item = table(
     name: 'world_item',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_expires_tick', algorithm: 'btree', columns: ['expiresTick'] },
@@ -3192,6 +3195,7 @@ const world_projectile = table(
     name: 'world_projectile',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -3245,6 +3249,7 @@ const world_combat_target = table(
     name: 'world_combat_target',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
     ],
@@ -3277,6 +3282,7 @@ const world_chest = table(
     name: 'world_chest',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
@@ -3383,6 +3389,7 @@ const world_placeable = table(
     name: 'world_placeable',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_carrier', algorithm: 'btree', columns: ['carriedBy'] },
@@ -3648,6 +3655,7 @@ const world_npc = table(
     name: 'world_npc',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
       { accessor: 'by_admin_area', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY', 'id'] },
       { accessor: 'by_rider', algorithm: 'hash', columns: ['rider'] },
@@ -4258,15 +4266,19 @@ playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldRed
 
 // These spatial subscriptions already use keyed tables. Keep their keys and chunk queries,
 // giving a visitor the rows of a private space only for the duration of that visit.
+export const ownVisit = spacetimedb.view(
+  { name: 'own_visit', public: true }, t.array(t.object('Visit', { account: t.identity(), spaceId: t.u16() })),
+  accountOnly(ctx => { const visit = ctx.db.private_visit.account.find(ctx.sender); return visit === null ? [] : [visit]; }),
+);
 const spatialFilters = [
   'player_position', 'player_jump_state', 'world_item', 'world_projectile', 'world_placeable', 'world_chest',
-  'world_combat_target', 'world_npc', 'magic_cast', 'spell_state', 'travel_cast', 'travel_passage', 'spyglass_look',
+  'world_combat_target', 'world_npc', 'magic_cast', 'spell_state', 'travel_cast', 'travel_passage', 'spyglass_look', 'climbing_rope', 'world_campfire_state',
 ] as const;
 export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.flatMap(name => [
   [`${name}_open`, spacetimedb.clientVisibilityFilter.sql(
     `SELECT * FROM ${name} WHERE space_id < ${PRIVATE_SPACES.first} OR space_id > ${PRIVATE_SPACES.last}`)],
   [`${name}_visiting`, spacetimedb.clientVisibilityFilter.sql(
-    `SELECT p.* FROM ${name} p JOIN private_visit v ON p.space_id = v.space_id WHERE v.account = :sender`)],
+    `SELECT p.* FROM ${name} p JOIN own_visit v ON p.space_id = v.space_id WHERE v.account = :sender`)],
 ])));
 
 export default spacetimedb;
@@ -31344,6 +31356,16 @@ export const stepWorld = spacetimedb.reducer(
     }
     const statisticSessions = new Map<string, WorldReducerContext['sender']>();
     for (const presence of activePresences) {
+      // Resolve a knockout before this tick can restore any health.
+      const player = ctx.db.player_position.identity.find(presence.identity);
+      if (player !== null && isPrivateSpace(player.spaceId) && ctx.db.player_stats.identity.find(player.identity)?.healthCenti === 0) {
+        const exit = privateExit(ctx, player.spaceId);
+        if (exit !== undefined) {
+          wakeAfterKnockout(ctx, player, authorityTick, exit.toSpace, {
+            x: (exit.toTileX + .5) * TILE_SIZE_FIXED, y: (exit.toTileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET,
+          });
+        }
+      }
       if (ctx.db.connection_notice.connectionId.find(presence.connectionId) === null) continue;
       statisticSessions.set(presence.identity.toHexString(), presence.identity);
     }
@@ -31543,15 +31565,6 @@ export const stepWorld = spacetimedb.reducer(
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
     for (const presence of activePresences) {
       let player = ctx.db.player_position.identity.find(presence.identity);
-      if (player !== null && isPrivateSpace(player.spaceId) && ctx.db.player_stats.identity.find(player.identity)?.healthCenti === 0) {
-        const exit = privateExit(ctx, player.spaceId);
-        if (exit !== undefined) {
-          wakeAfterKnockout(ctx, player, authorityTick, exit.toSpace, {
-            x: (exit.toTileX + .5) * TILE_SIZE_FIXED, y: (exit.toTileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET,
-          });
-          player = ctx.db.player_position.identity.find(presence.identity);
-        }
-      }
       const seated=ctx.db.player_seat.identity.find(presence.identity);
       if(seated!==null){
         const input=ctx.db.player_input.identity.find(presence.identity);

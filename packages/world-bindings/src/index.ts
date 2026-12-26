@@ -166,6 +166,7 @@ import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
+import FeelWallReducer from "./feel_wall_reducer";
 import FillAlchemyVialsReducer from "./fill_alchemy_vials_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FillFeederReducer from "./fill_feeder_reducer";
@@ -384,8 +385,10 @@ import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_
 import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as PublishLandChunksProcedure from "./publish_land_chunks_procedure";
 import * as PublishLiveMapInStepsProcedure from "./publish_live_map_in_steps_procedure";
+import * as PublishPrivatePlacesProcedure from "./publish_private_places_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
+import * as ReadPrivatePlacesHashProcedure from "./read_private_places_hash_procedure";
 import * as ReadQuestLettersProcedure from "./read_quest_letters_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
 import * as ReadTerrainPictureProcedure from "./read_terrain_picture_procedure";
@@ -506,6 +509,7 @@ import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_t
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
 import OwnPrivateAreasRow from "./own_private_areas_table";
+import OwnPrivatePlacesRow from "./own_private_places_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRestRow from "./own_rest_table";
@@ -538,6 +542,7 @@ import OwnTreasureSpotRow from "./own_treasure_spot_table";
 import OwnUntoldRecipesRow from "./own_untold_recipes_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
+import OwnVisitRow from "./own_visit_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
 import PassageRiderRow from "./passage_rider_table";
@@ -633,6 +638,9 @@ const tablesSchema = __schema({
       ] },
       { accessor: 'by_owner', name: 'climbing_rope_owner_idx_btree', algorithm: 'btree', columns: [
         'owner',
+      ] },
+      { accessor: 'by_space', name: 'climbing_rope_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
       { accessor: 'by_place', name: 'climbing_rope_space_id_tile_x_tile_y_idx_btree', algorithm: 'btree', columns: [
         'spaceId',
@@ -882,6 +890,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'magic_cast_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'magic_cast_id_key', constraint: 'unique', columns: ['id'] },
@@ -983,6 +994,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'player_jump_state_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'player_jump_state_identity_key', constraint: 'unique', columns: ['identity'] },
@@ -1023,6 +1037,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'player_position_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -1171,6 +1188,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'spyglass_look_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'spyglass_look_identity_key', constraint: 'unique', columns: ['identity'] },
@@ -1190,6 +1210,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'travel_cast_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'travel_cast_id_key', constraint: 'unique', columns: ['id'] },
@@ -1205,6 +1228,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'travel_passage_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -1258,6 +1284,9 @@ const tablesSchema = __schema({
       { accessor: 'id', name: 'world_campfire_state_id_idx_btree', algorithm: 'btree', columns: [
         'id',
       ] },
+      { accessor: 'by_space', name: 'world_campfire_state_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
       { accessor: 'by_location', name: 'world_campfire_state_space_id_tile_x_tile_y_idx_btree', algorithm: 'btree', columns: [
         'spaceId',
         'tileX',
@@ -1291,6 +1320,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'world_chest_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -1346,6 +1378,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'world_combat_target_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -1421,6 +1456,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'world_item_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'world_item_id_key', constraint: 'unique', columns: ['id'] },
@@ -1457,6 +1495,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'world_npc_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'world_npc_id_key', constraint: 'unique', columns: ['id'] },
@@ -1485,6 +1526,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'world_placeable_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'world_placeable_id_key', constraint: 'unique', columns: ['id'] },
@@ -1500,6 +1544,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'world_projectile_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -2242,6 +2289,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPrivateAreasRow),
+  ownPrivatePlaces: __table({
+    name: 'own_private_places',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivatePlacesRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [
@@ -2466,6 +2520,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnVillageOrdersRow),
+  ownVisit: __table({
+    name: 'own_visit',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnVisitRow),
   ownWallet: __table({
     name: 'own_wallet',
     indexes: [
@@ -2665,6 +2726,7 @@ const reducersSchema = __reducers(
   __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
+  __reducerSchema("feel_wall", FeelWallReducer),
   __reducerSchema("fill_alchemy_vials", FillAlchemyVialsReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fill_feeder", FillFeederReducer),
@@ -2885,8 +2947,10 @@ const proceduresSchema = __procedures(
   __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
   __procedureSchema("publish_land_chunks", PublishLandChunksProcedure.params, PublishLandChunksProcedure.returnType),
   __procedureSchema("publish_live_map_in_steps", PublishLiveMapInStepsProcedure.params, PublishLiveMapInStepsProcedure.returnType),
+  __procedureSchema("publish_private_places", PublishPrivatePlacesProcedure.params, PublishPrivatePlacesProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
+  __procedureSchema("read_private_places_hash", ReadPrivatePlacesHashProcedure.params, ReadPrivatePlacesHashProcedure.returnType),
   __procedureSchema("read_quest_letters", ReadQuestLettersProcedure.params, ReadQuestLettersProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
   __procedureSchema("read_terrain_picture", ReadTerrainPictureProcedure.params, ReadTerrainPictureProcedure.returnType),

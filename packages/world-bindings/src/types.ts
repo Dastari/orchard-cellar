@@ -1915,6 +1915,15 @@ export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
 export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
 
+export const OwnPrivatePlaceRecord = __t.object("OwnPrivatePlaceRecord", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+});
+export type OwnPrivatePlaceRecord = __Infer<typeof OwnPrivatePlaceRecord>;
+
+export const OwnPrivatePlaces = __t.object("OwnPrivatePlaces", {});
+export type OwnPrivatePlaces = __Infer<typeof OwnPrivatePlaces>;
+
 export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
 export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 
@@ -2043,6 +2052,9 @@ export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
 export const OwnVillageOrders = __t.object("OwnVillageOrders", {});
 export type OwnVillageOrders = __Infer<typeof OwnVillageOrders>;
+
+export const OwnVisit = __t.object("OwnVisit", {});
+export type OwnVisit = __Infer<typeof OwnVisit>;
 
 export const OwnWallet = __t.object("OwnWallet", {});
 export type OwnWallet = __Infer<typeof OwnWallet>;
@@ -2373,6 +2385,13 @@ export const PlayerPredictionState = __t.object("PlayerPredictionState", {
   lastProcessedSequence: __t.u64(),
 });
 export type PlayerPredictionState = __Infer<typeof PlayerPredictionState>;
+
+export const PlayerPrivateDoor = __t.object("PlayerPrivateDoor", {
+  id: __t.string(),
+  identity: __t.identity(),
+  door: __t.u32(),
+});
+export type PlayerPrivateDoor = __Infer<typeof PlayerPrivateDoor>;
 
 export const PlayerProcessJobReceipt = __t.object("PlayerProcessJobReceipt", {
   identity: __t.identity(),
@@ -2719,6 +2738,32 @@ export const PrivateInventory = __t.object("PrivateInventory", {
   knowledge: __t.u32(),
 });
 export type PrivateInventory = __Infer<typeof PrivateInventory>;
+
+export const PrivatePlace = __t.object("PrivatePlace", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+  hash: __t.string(),
+});
+export type PrivatePlace = __Infer<typeof PrivatePlace>;
+
+export const PrivatePlaceDoor = __t.object("PrivatePlaceDoor", {
+  id: __t.u32(),
+  kind: __t.string(),
+  place: __t.u16(),
+  fromSpace: __t.u16(),
+  fromTileX: __t.u16(),
+  fromTileY: __t.u16(),
+  toSpace: __t.u16(),
+  toTileX: __t.u16(),
+  toTileY: __t.u16(),
+});
+export type PrivatePlaceDoor = __Infer<typeof PrivatePlaceDoor>;
+
+export const PrivateVisit = __t.object("PrivateVisit", {
+  account: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type PrivateVisit = __Infer<typeof PrivateVisit>;
 
 export const ProjectileCharge = __t.object("ProjectileCharge", {
   projectileId: __t.u64(),
@@ -3695,6 +3740,12 @@ export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 
 export const VisibleWorldSpeech = __t.object("VisibleWorldSpeech", {});
 export type VisibleWorldSpeech = __Infer<typeof VisibleWorldSpeech>;
+
+export const Visit = __t.object("Visit", {
+  account: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type Visit = __Infer<typeof Visit>;
 
 export const VisitedMachine = __t.object("VisitedMachine", {});
 export type VisitedMachine = __Infer<typeof VisitedMachine>;

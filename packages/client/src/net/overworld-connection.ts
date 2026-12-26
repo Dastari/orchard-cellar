@@ -2251,6 +2251,7 @@ export class OverworldConnection {
       tables.ownShown,
       tables.ownScene,
       tables.ownPrivatePlaces,
+      tables.ownVisit,
       tables.ownRoomsSeen,
       tables.ownTownLaw,
       tables.nearDarts,
