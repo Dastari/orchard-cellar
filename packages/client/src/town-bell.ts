@@ -14,9 +14,9 @@ const INDOORS = .5;
 /** A stroke that is later than this is not made up for: a tab that slept, or somebody who only just came. */
 const LATE = AUTHORITY_HZ / 2;
 
-/** Is this a house of Willowharbour, in which one hears the bell? */
+/** Is this a house of Willowharbour, or a room of its castle, in which one hears the bell? */
 export function hearsTownBell(registry: Pick<ContentRegistry, 'spaces'>, spaceId: number): boolean {
-  for (const space of registry.spaces.values()) if (space.spaceId === spaceId) return space.id.startsWith('space:willow_');
+  for (const space of registry.spaces.values()) if (space.spaceId === spaceId) return /^space:(?:willow|castle)_/u.test(space.id);
   return false;
 }
 

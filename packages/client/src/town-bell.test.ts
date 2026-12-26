@@ -4,7 +4,7 @@ import { ALARM_SECONDS, ALARM_STROKES, ALARM_SWING, alarmPicture, BELL_HOURS, BE
 import { describe, expect, it } from 'vitest';
 import { TownAlarm, TownBell } from './town-bell.js';
 
-const registry = { spaces: new Map([['space:willow_inn', { id: 'space:willow_inn', spaceId: 65520 }], ['space:fin_hut', { id: 'space:fin_hut', spaceId: 65510 }]]) } as unknown as NonNullable<Parameters<TownBell['hear']>[5]>;
+const registry = { spaces: new Map([['space:willow_inn', { id: 'space:willow_inn', spaceId: 65520 }], ['space:castle_hall', { id: 'space:castle_hall', spaceId: 65500 }], ['space:fin_hut', { id: 'space:fin_hut', spaceId: 65510 }]]) } as unknown as NonNullable<Parameters<TownBell['hear']>[5]>;
 const tickAt = (hour: number, minute = 0): number => Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
 const ownBell = () => new TownBell(new BellRhythm());
 /** Everything one hears who stays in one place, with `step` ticks from picture to picture. */
@@ -45,6 +45,7 @@ describe('the bell of the town', () => {
     expect(green).toBeGreaterThan(harbour * 3); expect(harbour).toBeGreaterThan(0); expect(farm).toBe(0);
     expect(heard(...noon, { x: 200, y: 385 })[0]!.sound.x).toBeLessThan(0);
     const inn = loud(12, 9, 65520); expect(inn).toBeGreaterThan(0); expect(inn).toBeLessThan(green);
+    const castle = loud(12, 9, 65500); expect(castle).toBe(inn);
     expect(loud(12, 9, 65510)).toBe(0); expect(loud(176, 389, 4711)).toBe(0);
   });
 
