@@ -10,11 +10,11 @@ import { ensureShipHold, pilotHold } from './ship-cargo.js';
 import { fitPart, haulNet, loseOutfit, partsOf, shipOf, showLoad } from './ship-outfit.js';
 
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
-type Db = Parameters<typeof ensureShipHold>[0] & Parameters<typeof showLoad>[0];
+type Db = Parameters<typeof ensureShipHold>[0] & Parameters<typeof showLoad>[0] & Parameters<typeof haulNet>[0];
 const owner = Identity.fromString('a'.repeat(64)), visitor = Identity.fromString('b'.repeat(64)), registry = bootstrapContentRegistry();
 const boatOf = (kind: string) => ({ id: 100n, kind, health: 10, rider: owner });
 function launch(kind: string) {
-  const db = { ...holdTables(), ship_outfit: memoryTable('boatId'), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
+  const db = { ...holdTables(), chance_key: { id: { find: () => null } }, ship_outfit: memoryTable('boatId'), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
   ensureShipHold(db, 100n, kind, owner);
   return { db, boat: boatOf(kind) };
 }

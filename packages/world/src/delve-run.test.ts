@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance } from './chance.js';
 import { delveOwnState, delveRoomWon, delveFall, delveState, forgetDelveRun, leaveDelve, startDelve, stepDelves, takeDelveFinds, throughDelveDoor, spawnDelveWave, workDelveFixture } from './delve-run.js';
 
 vi.mock('spacetimedb/server', () => ({ SenderError: class extends Error {}, table: () => ({}), t: new Proxy({}, { get: () => () => new Proxy({}, { get: () => () => ({}) }) }) }));
@@ -29,7 +30,7 @@ function delve(names: readonly string[], chart = '', ground = '') {
   let tick = 1_000n;
   const db = {
     world_clock: { id: { find: () => ({ authorityTick: tick }) } }, rogue_run: rowsBy('id'), rogue_run_member: rowsBy('identity', ['by_run', 'runId']), rogue_run_upgrade: rowsBy('id', ['by_run', 'runId']), rogue_run_tally: rowsBy('runId'),
-    world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
+    chance_key: { id: { find: () => null } }, world_npc: rowsBy('id'), rogue_room_exit: rowsBy('id', ['by_run', 'runId']), delve_run_state: rowsBy('runId'), delve_member: rowsBy('identity', ['by_run', 'runId']), delve_find: rowsBy('id', ['by_identity', 'identity']), delve_record: rowsBy('identity'), delve_wins: rowsBy('identity'),
     player_position: rowsBy('identity'), player_stats: rowsBy('identity'), player_survival: rowsBy('identity'), player_public: rowsBy('identity'), player_quest_flag: rowsBy('id'), player_known_recipe: rowsBy('id'), player_statistic: rowsBy('id'), bow_charge: rowsBy('identity'),
   };
   for (const identity of people) {
@@ -37,7 +38,7 @@ function delve(names: readonly string[], chart = '', ground = '') {
     db.player_survival.insert({ identity, hungerCenti: 5_000 }); db.player_public.insert({ identity, online: true });
   }
   const ctxOf = (identity: Person) => ({ sender: identity, db }) as never;
-  const home = homeward({ ...sim, delveState, takeDelveFinds, forgetDelveRun, contentRegistry: () => registry, clearRogueRoomRows: () => undefined, pauseScenesFor: () => undefined, magicServices: {}, questServices: {}, takeDelveEssence: () => 0,
+  const home = homeward({ ...sim, chance, delveState, takeDelveFinds, forgetDelveRun, contentRegistry: () => registry, clearRogueRoomRows: () => undefined, pauseScenesFor: () => undefined, magicServices: {}, questServices: {}, takeDelveEssence: () => 0,
     spellRow: () => null, dropWorldItemStack: (_ctx: unknown, row: Row) => { books.push(JSON.stringify(row, (_key, value: unknown) => typeof value === 'bigint' ? String(value) : value)); },
     stashOverflow: (_ctx: unknown, identity: Person, stack: { itemKind: string; quantity: number }) => { stash.push([identity.name, stack.itemKind, stack.quantity]); },
     teleportPlayer: (_ctx: unknown, row: Row, spaceId: number, x: number, y: number) => services.teleportPlayer(_ctx, row, spaceId, x, y), recordPlayerStatistic: () => undefined });

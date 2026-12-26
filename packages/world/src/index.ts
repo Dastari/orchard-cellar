@@ -779,6 +779,8 @@ import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
 import { calendarAt, dayMinutesOf, leadBefore, steadyCalendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { chance, chanceNumber, stirChance } from './chance.js';
+import { chance_key } from './chance-key.js';
 import { calendar_pace, calendarLead, calendarNow, chooseDayMinutes, turnCalendar } from './calendar-paces.js';
 import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
@@ -3994,6 +3996,7 @@ const spacetimedb = schema({
   rail_rider,
   object_environment_epoch,
   calendar_pace,
+  chance_key,
   object_environment_head,
   object_lifecycle_state,
   player_public,
@@ -5753,7 +5756,7 @@ function recordDelveCompletion(
 function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
   const { loots } = contentRegistry(ctx), lootId = 'loot:delve_victory';
   if (!loots.has(lootId) || loots.get(lootId)!.retired || spellRow(ctx.db, member.identity, 'daybreak')?.learned) return;
-  for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+  for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, member.identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
     spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
     durability: 0, droppedAtTick: tick, reservedFor: member.identity,
   });
@@ -5761,7 +5764,7 @@ function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: Wo
 /** Weapons nobody can make (wiki: Systems/Weapon Kinds) lie in the last room of a Delve now and then. Everybody who won rolls alone. */
 function dropDelveWeapon(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
   const registry = contentRegistry(ctx), lootId = 'loot:delve_weapon'; if (!registry.loots.has(lootId) || registry.loots.get(lootId)!.retired) return;
-  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+  for (const { itemKind, quantity } of rollLoot(registry.loots, { lootId, seedParts: chance(ctx.db, [lootId, member.identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
     spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
     durability: runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? 0, droppedAtTick: tick, reservedFor: member.identity,
   });
@@ -7826,7 +7829,7 @@ function registeredLifecycleLoot(
   );
   if (isBlockedHandlerResult(result)) throw new SenderError(result.blocked);
   const resolved = resolveLifecycleLootEffects(contentRegistry(ctx).loots, result.effects, {
-    seedParts,
+    seedParts: chance(ctx.db, seedParts),
     ...(context === undefined ? {} : { context }),
   });
   if (resolved.remainingEffects.length !== 0) {
@@ -9288,7 +9291,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint,
       continue;
     }
     const maximumRichness = 1 + statelessRoll(
-      [seed, resource.id, resource.activationOrdinal + 1, 'mining.respawn_richness'], MINING_MAX_RICHNESS,
+      chance(ctx.db, [seed, resource.id, resource.activationOrdinal + 1, 'mining.respawn_richness']), MINING_MAX_RICHNESS,
     );
     ctx.db.world_resource.id.update({
       ...resource,
@@ -11008,9 +11011,9 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
   const stats = advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
   const settledSurvival = ctx.db.player_survival.identity.find(ctx.sender)!;
   const worldSeed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
-  const seed = statelessRoll([
+  const seed = statelessRoll(chance(ctx.db, [
     worldSeed, ctx.sender.toHexString(), clock.authorityTick, 'rogue.run',
-  ], 0xffff_ffff);
+  ]), 0xffff_ffff);
   const run = joining ?? ctx.db.rogue_run.insert({
     id: 0n,
     owner: ctx.sender,
@@ -16125,6 +16128,7 @@ function grantNewPlayerRecipeKnowledge(ctx: WorldReducerContext, plan: ReturnTyp
 
 export const onConnect = spacetimedb.clientConnected((ctx) => {
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
+  stirChance(ctx.db, ctx.connectionId.toHexString(), ctx.timestamp.microsSinceUnixEpoch);
   if (contentRecoveryConnection({
     validateRuntime: () => contentRegistry(ctx),
     requireEditor: () => requireContentEditor(ctx),
@@ -22381,7 +22385,7 @@ function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedCon
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
   const { carried, keep } = goodsForBench(ctx), ranks = playerSkillRanks(ctx, ctx.sender);
-  const made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, ranks, [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()]), ranks);
+  const made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, ranks, chance(ctx.db, [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()])), ranks);
   keep(made.containers);
   recordCrafted(ctx, recipe, made.pieces, made.quantity);
   refreshSenderQuestsFromInventory(ctx);
@@ -26525,7 +26529,7 @@ function pickOrchardFruit(
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
   // One press, one fruit: the one that hangs last on the tree.
-  const picked = fruitYield(registry, resource, harvest, 1, skills, ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const picked = fruitYield(registry, resource, harvest, 1, skills, chanceNumber(ctx.db, ['fruit', resource.id, resource.activationOrdinal]));
   const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]!, label: fruitLabel(ctx, resource, picked.itemKind, ctx.sender, authorityTick) }, ...(picked.seed === null ? [] : [picked.seed])];
   ctx.db.world_resource.id.update(fruitTaken(resource, harvest, authorityTick, 1));
   applyLootDropsBehaviour(ctx, drops, {
@@ -27028,7 +27032,7 @@ export const gatherWorldResource = spacetimedb.reducer(
     const resolved = resolvedStatsForRow(ctx, statsRow, ctx.sender, clock.authorityTick);
     const forageBonus = forageFindBonusWithProfile(
       activeCharacterCombatBalance(ctx),
-      [seed, ctx.sender.toHexString(), clock.authorityTick, resource.id],
+      chance(ctx.db, [seed, ctx.sender.toHexString(), clock.authorityTick, resource.id]),
       resolved.attributes.wis,
       modifiers,
     );
@@ -27606,7 +27610,7 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
   const old=ctx.db.outdoor_encounter.id.find(definition.id),registry=contentRegistry(ctx);
   if(outdoorRecoveryPosition(ctx,policy,collision,definition,definition.ground?.recovery)===null)return false;
   if(definition.reward.drops.some(drop=>runtimeItemDefinition(registry,drop.itemKind)===null))return false;
-  const generation=old===null?1n:old.phase==='completed'?old.generation+1n:old.generation,worldSeed=old?.worldSeed??ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED;
+  const generation=old===null?1n:old.phase==='completed'?old.generation+1n:old.generation,worldSeed=old?.generation===generation?old.worldSeed:chanceNumber(ctx.db,['camp',definition.id,generation]);
   const members=definition.members.map((member,slot)=>{
     const authored=runtimeHearthEnemyDefinition(registry,{enemyKind:member.kind,definitionId:member.definitionId});
     const level=authored===null?0:levelInCamp(registry,definition,authored,slot,definition.spaceId);
@@ -28725,7 +28729,7 @@ function dropHangingFruit(
   const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
   if (harvest === undefined || hanging <= 0) return 0;
   const fallen = fruitYield(registry, tree, harvest, hanging, farmingSkillEffects(registry, playerSkillRanks(ctx, picker)),
-    ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+    chanceNumber(ctx.db, ['fruit', tree.id, tree.activationOrdinal]));
   const ground = collisionForSpace(ctx, tree.spaceId);
   const foot = { x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 2 * FIXED_UNITS_PER_PIXEL };
   const label = fruitLabel(ctx, tree, fallen.itemKind, picker, tick);
@@ -29225,7 +29229,7 @@ function applySwordMeleeLifecycle(
       scalingAttribute: resolved.attributes.str,
       armorCenti: 0,
       armorPctBasisPoints: 0,
-      seedParts: [seed, ctx.sender.toHexString(), clock.authorityTick, targetId, slot.itemKind],
+      seedParts: chance(ctx.db, [seed, ctx.sender.toHexString(), clock.authorityTick, targetId, slot.itemKind]),
       attackerModifiers: modifiers,
     });
     const struckCenti = Math.max(1, Math.floor(powerSwingDamageCenti(damage.damageCenti, swing?.power === true) * (swing?.percent ?? 100) / 100));
@@ -29397,13 +29401,13 @@ function applyHarvestResourceLifecycle(
         maximumRichness,
         yieldsProduced: resource.yieldsProduced,
         producedOre: resource.producedOre,
-      }, [
+      }, chance(ctx.db, [
         ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED,
         resource.id,
         resource.activationOrdinal,
         resource.yieldsProduced,
         ctx.sender.toHexString(),
-      ], skillCapabilities.oreDressingRank, skillCapabilities.rockhoundRank,
+      ]), skillCapabilities.oreDressingRank, skillCapabilities.rockhoundRank,
       skillCapabilities.motherLodeRank);
       const nextRichness = Math.max(0, richness - 1);
       const depleted = nextRichness === 0;
@@ -29527,9 +29531,9 @@ function applyHarvestResourceLifecycle(
       resource.id,
       resource.activationOrdinal,
     ], { values: { remainingHealth: nextHealth, treeGrowthStage } }).drops];
-    if (foresterDoublesWood(masterForester, [
+    if (foresterDoublesWood(masterForester, chance(ctx.db, [
       ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, clock.authorityTick,
-    ])) drops.splice(0, drops.length, ...drops.map((drop) => (
+    ]))) drops.splice(0, drops.length, ...drops.map((drop) => (
       runtimeItemHasTag(registry, drop.itemKind, 'material.wood') ? { ...drop, quantity: drop.quantity * 2 } : drop
     )));
     if (resourceDefinition.fruitHarvest !== undefined) {
@@ -29541,7 +29545,7 @@ function applyHarvestResourceLifecycle(
     const seedDrop = resourceDefinition.fruitHarvest === undefined && treeGrowthStage === 3 && resourceDefinition.seedItem !== undefined
       ? fruitSeedDrop(contentRegistry(ctx), resource, drops,
       farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).orchardSeedSaver,
-      [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]) : null;
+      chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal])) : null;
     if (seedDrop !== null) drops.push(seedDrop);
     if (resourceDefinition.tags.includes('resource.fruit_tree')) {
       const current = ctx.db.world_resource.id.find(resource.id)!;
@@ -29775,7 +29779,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
   );
   const worldSeed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   // A pool keeps its number when it comes back elsewhere: without the count of its lives every catch there would be the last one again.
-  const catchSeed = [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch'];
+  const catchSeed = chance(ctx.db, [worldSeed, ctx.sender.toHexString(), pool.id, pool.activationOrdinal, pool.richness, 'fishing.catch']);
   const catchResult = resolveFishingLoot(contentRegistry(ctx).loots, [...catchSeed], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
   poolDefinition.loot, characterBalance, fishingHour(ctx, cropCalendarTick(ctx), dayMinutesOf(calendarLead(ctx.db))));
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
@@ -30010,7 +30014,7 @@ function applyBowFireLifecycle(
           'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
           activePlayerModifiers(ctx, ctx.sender, clock.authorityTick, selected.itemKind), activeCharacterCombatBalance(ctx),
         ),
-      seedParts: [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), clock.authorityTick],
+      seedParts: chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), clock.authorityTick]),
     });
     const volleyCostCenti = Math.ceil(drawCostCenti * volley.vigourPercent / 100);
     if (!mutate) {
@@ -30068,7 +30072,7 @@ function applyBowFireLifecycle(
       const launchDamage=resolveCombatDamageWithProfile(characterBalance,{
         attackKind:'ranged',weaponBaseCenti:runtimeWeaponBaseDamageCenti(registry,selected.itemKind,'ranged')!,
         scalingAttribute:launchAttributes.dex,armorCenti:0,armorPctBasisPoints:0,
-        seedParts:[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,ctx.sender.toHexString(),clock.authorityTick,projectile.id,selected.itemKind],
+        seedParts:chance(ctx.db,[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,ctx.sender.toHexString(),clock.authorityTick,projectile.id,selected.itemKind]),
         attackerModifiers:launchModifiers,
       });
       ctx.db.projectile_charge.insert({
@@ -30168,7 +30172,7 @@ function applyShovelDig(
   wearInventoryTool(ctx, slot);
   const loot = rollLoot(registry.loots, {
     lootId: `loot:dig_${ground}`,
-    seedParts: [worldSeed, 'dig', tileX, tileY, authorityTick, ctx.sender.toHexString()],
+    seedParts: chance(ctx.db, [worldSeed, 'dig', tileX, tileY, authorityTick, ctx.sender.toHexString()]),
   });
   // What does not fit falls at the digger's feet, never into the water.
   applyLootDropsBehaviour(ctx, loot.drops, {
@@ -30374,7 +30378,7 @@ function applyFarmToolUse(
     // Nothing with fibre grows on the floor of a cellar.
     const underground = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator === 'cellar';
     const tillDropsOutput = farmMode === 'cultivate' && !uprootingCrop && !underground && fiberDropsFromTilling(
-      seed.seed, position.spaceId, tileX, tileY, clock.authorityTick,
+      chanceNumber(ctx.db, ['till', tileX, tileY, clock.authorityTick]), position.spaceId, tileX, tileY, clock.authorityTick,
       activeWorldPolicyBalance(ctx).fiberTillDropPercent,
     );
     const tillOutputKind = tillDropsOutput
@@ -31817,7 +31821,7 @@ export const stepWorld = spacetimedb.reducer(
           int:ownerStats.int,wis:ownerStats.wis,cha:ownerStats.cha},modifiers).attributes;
         const damage=resolveCombatDamageWithProfile(characterBalance,{attackKind:'ranged',weaponBaseCenti,scalingAttribute:attributes.dex,
           armorCenti:0,armorPctBasisPoints:0,attackerModifiers:modifiers,
-          seedParts:[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,projectile.owner.toHexString(),projectile.spawnedTick,projectile.id,projectile.weaponItemKind]});
+          seedParts:chance(ctx.db,[ctx.db.world_seed.id.find(0)?.seed??SURVIVAL_WORLD_SEED,projectile.owner.toHexString(),projectile.spawnedTick,projectile.id,projectile.weaponItemKind])});
         const next={projectileId:projectile.id,chargeMs:launch?.chargeMs??0,
           damageCenti:bowChargeScaledDamageCenti(damage.damageCenti,launch?.chargeMs??0),critical:damage.critical,
           piercing:launch?.piercing??false,piercedNpcId:launch?.piercedNpcId??0n,pushTenths:launch?.pushTenths??0};
@@ -33215,7 +33219,7 @@ const townServices: TownServices = {
   find: (ctx, identity, lootId) => {
     const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     if (position === null) return;
-    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: [lootId, identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: chance(ctx.db, [lootId, identity.toHexString(), tick]) }).drops) dropWorldItemStack(ctx, {
       spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
     });
   },
@@ -33286,7 +33290,7 @@ export const useTreasureMap = spacetimedb.reducer({}, (ctx) => {
     return !positionCollides(foot, collision) && (height === 0 || height === plane) && !farmPlotAt(ctx, tileX, tileY);
   };
   const shovel = hotbarAndBackpackCells(ctx, ctx.sender).find(({ itemKind, quantity, durability }) => quantity > 0 && durability > 0 && isShovel(registry, itemKind));
-  const seed = [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), tick], here = { tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+  const seed = chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), tick]), here = { tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
   const done = readTreasureMap(ctx.db, registry, { identity: ctx.sender, here, hasShovel: shovel !== undefined, nowMicros: ctx.timestamp.microsSinceUnixEpoch, seed,
     ground: { spaceId: position.spaceId, sizeTiles: space.sizeTiles, open, hidden: (id) => liveMapGeneratedResourceSuppressed(ctx, position.spaceId, id) } }, (code) => { throw new SenderError(code); });
   if (done !== 'dug' || shovel === undefined) return;
