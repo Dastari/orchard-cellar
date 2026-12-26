@@ -76,7 +76,7 @@ import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
-import { childAsleep, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { childAsleep, ITEM_PICKUP_REACH_FIXED, ROGUE_DOOR_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, type DigGround } from '@orchard/sim';
@@ -2301,7 +2301,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
     return away <= (tiles * TILE_SIZE_FIXED) ** 2 ? away : null;
   };
   const exits = run?.phase === 'doors' ? [...snapshot.rogueRoomExits] : [];
-  const closest = exits.map(exit => ({ slot: exit.slot, away: near(exit.tileX, exit.tileY, 2.5) })).filter(row => row.away !== null).sort((a, b) => a.away! - b.away!)[0]?.slot;
+  const closest = exits.map(exit => ({ slot: exit.slot, away: near(exit.tileX, exit.tileY, ROGUE_DOOR_REACH_FIXED / TILE_SIZE_FIXED) })).filter(row => row.away !== null).sort((a, b) => a.away! - b.away!)[0]?.slot;
   const tick = snapshot.clock?.authorityTick ?? 0n;
   return {
     sessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`, registry, run,
@@ -5736,7 +5736,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       const point = tileInteractionPoint(exit.tileX, exit.tileY);
       const dx = point.x - predicted.position.x;
       const dy = point.y - predicted.position.y;
-      if (dx * dx + dy * dy <= (2.5 * TILE_SIZE_FIXED) ** 2) candidates.push({
+      if (dx * dx + dy * dy <= ROGUE_DOOR_REACH_FIXED ** 2) candidates.push({
         kind: 'rogue_door', ...point, stableId: `rogue-door:${exit.slot}`, exit,
       });
     }
