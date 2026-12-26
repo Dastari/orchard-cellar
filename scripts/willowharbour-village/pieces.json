@@ -1059,7 +1059,8 @@
   "facing": "south",
   "note": "The sawbench with a round blade that stands far above the table. Logs come in on the left, planks leave on the right. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
   "groups": {
-   "run": 4
+   "run": 4,
+   "idle": 1
   },
   "from": "art/hd/out/supply/new/sawmill"
  },

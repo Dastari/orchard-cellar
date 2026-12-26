@@ -2765,6 +2765,71 @@
     "runtimeKind": "fishing_smack"
   },
   {
+    "id": "npc:furnisher_father",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966873",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Bernhardt",
+    "familyName": "Morgen",
+    "home": {
+      "spaceId": 0,
+      "tileX": 148,
+      "tileY": 393
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:furnisher_father",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "furnisher_father",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65523,
+        "tileX": 27,
+        "tileY": 13
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      }
+    },
+    "work": {
+      "act": "feed"
+    }
+  },
+  {
     "id": "npc:guard_captain",
     "kind": "npc",
     "schemaVersion": 1,
