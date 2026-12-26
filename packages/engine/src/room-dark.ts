@@ -28,22 +28,42 @@ export function roomCover(plan: RoomPlan, entered: { has(id: string): boolean })
   const known = seenPlan(plan, entered), edges = roomPlanShapes(plan).map(box), high = Math.max(...plan.rooms.map(room => room.height));
   const left = Math.floor(Math.min(...edges.map(b => b[0]))) - MARGIN, top = Math.floor(Math.min(...edges.map(b => b[1]))) - high - MARGIN;
   const width = Math.ceil(Math.max(...edges.map(b => b[2]))) + MARGIN - left, height = Math.ceil(Math.max(...edges.map(b => b[3]))) + MARGIN - top;
-  const KNOWN = 1, DARK = 2, empty = () => new Uint8Array(width * height), floor = empty();
+  const KNOWN = 1, DARK = 2, WAY = 3, empty = () => new Uint8Array(width * height), floor = empty();
   const each = (shape: RoomShape, visit: (at: number, x: number, y: number) => void) => {
     const [l, t, r, b] = box(shape);
     for (let j = Math.floor(t) - top; j < Math.ceil(b) - top; j++) for (let i = Math.floor(l) - left; i < Math.ceil(r) - left; i++) visit(j * width + i, left + i + .5, top + j + .5);
   };
   for (const room of plan.rooms) for (const shape of room.shapes) each(shape, (at, x, y) => { if (roomHolds(room, x, y)) floor[at] = known.rooms.includes(room) ? KNOWN : DARK; });
+  const under = floor.slice();
   // A way that nobody can see yet changes nothing about a room it cuts into.
-  for (const door of plan.doors) each(door.bounds, at => { if (known.doors.includes(door)) floor[at] = KNOWN; else if (floor[at] === 0) floor[at] = DARK; });
+  for (const door of plan.doors) each(door.bounds, at => { if (known.doors.includes(door)) floor[at] = WAY; else if (floor[at] === 0) floor[at] = DARK; });
   /** Marks a floor pixel and the column of wall above it, up to the next floor. */
-  const mark = (on: Uint8Array, at: number, rise: number) => { on[at] = 1; for (let up = 1, next = at - width; up <= rise && next >= 0 && floor[next] === 0; up++, next -= width) on[next] = 1; };
+  const mark = (on: Uint8Array, at: number, rise: number, behindDoor = false) => {
+    on[at] = 1;
+    for (let up = 1, next = at - width; up <= rise && next >= 0; up++, next -= width) {
+      if (floor[next] !== 0 && !(behindDoor && floor[next] === WAY)) break;
+      on[next] = 1;
+    }
+  };
   const rooms = empty(), ways = empty(), others = empty();
   for (const room of plan.rooms) {
     const [on, state] = known.rooms.includes(room) ? [rooms, KNOWN] : [others, DARK];
-    for (const shape of room.shapes) each(shape, at => { if (floor[at] === state) mark(on, at, room.height); });
+    // A passage can consist entirely of two doorways. It has no wall of its own
+    // to black out above the door posts.
+    if (state === DARK) {
+      let exposed = false;
+      for (const shape of room.shapes) each(shape, (at, x, y) => {
+        if (floor[at] === DARK && roomHolds(room, x, y)) exposed = true;
+      });
+      if (!exposed) continue;
+    }
+    // A doorway may cut into a curved wall. Its floor is visible, but it cannot lend
+    // its visibility to the entire column above it or to a neighbouring room's rim.
+    for (const shape of room.shapes) each(shape, (at, x, y) => {
+      if (roomHolds(room, x, y) && under[at] === state) mark(on, at, room.height, state === DARK);
+    });
   }
-  for (const door of known.doors) each(door.bounds, at => { if (floor[at] === KNOWN) mark(ways, at, POST); });
+  for (const door of known.doors) each(door.bounds, at => { if (floor[at] === WAY) mark(ways, at, POST); });
   // The rim round floor and wall, first along the rows and then down the columns.
   const spread = (from: Uint8Array, step: number, count: number, line: number, lines: number): Uint8Array => {
     const to = new Uint8Array(from.length);
@@ -52,10 +72,13 @@ export function roomCover(plan: RoomPlan, entered: { has(id: string): boolean })
   };
   const rim = (from: Uint8Array) => spread(spread(from, 1, width, width, height), width, height, 1, width), seen = rim(rooms), passed = rim(ways), beside = rim(others), black = empty();
   // Beside a doorway stands the wall of the room behind it, and that one is still dark.
-  for (let at = 0; at < black.length; at++) black[at] = floor[at] === DARK || !(seen[at] === 1 || ways[at] === 1 || passed[at] === 1 && beside[at] === 0) ? 255 : 0;
+  for (let at = 0; at < black.length; at++) {
+    const face = floor[at] === 0 && beside[at] === 0 && (seen[at] === 1 || passed[at] === 1);
+    black[at] = floor[at] === KNOWN || floor[at] === WAY || face ? 0 : 255;
+  }
   // In a doorway the dark begins softly, on the floor and on the jamb rising above its dark end.
   for (const door of known.doors) each(door.bounds, at => {
-    if (floor[at] !== KNOWN) return;
+    if (floor[at] !== WAY) return;
     for (let far = 1; far <= STEPS.length * STEP; far++) if ([at - far, at + far, at - far * width, at + far * width].some(other => floor[other] === DARK)) {
       const shade = STEPS[Math.floor((far - 1) / STEP)]!;
       black[at] = shade;

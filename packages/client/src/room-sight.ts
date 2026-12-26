@@ -34,8 +34,18 @@ export class RoomSight {
   private shown?: RoomsShown;
   private before?: DarkRooms;
   private since = 0;
+  private previousIdentity: string | null = null;
+  private previousSpace = -1;
+  private previousRooms: RoomSightFrame['remembered'] = [];
 
   update({ identity, registry, spaceId, x, y, remembered, now, calm }: RoomSightFrame): RoomsShown | undefined {
+    // The server can send the new room and the arrival in the same update. Use the
+    // memory from before the crossing to distinguish a first visit from a return.
+    const crossing = identity !== null && this.previousIdentity === identity && this.previousSpace !== spaceId;
+    const prior = this.previousRooms;
+    this.previousRooms = remembered;
+    this.previousIdentity = identity;
+    this.previousSpace = spaceId;
     const found = roomPlanForSpace(registry, spaceId), plan = found?.plan;
     // Where one sees only what the eye reaches, whole rooms never open at once; see `line-of-sight.ts`.
     if (plan?.dark !== true || found?.sight === 'full') { this.place = ''; this.shown = this.before = undefined; return undefined; }
@@ -45,10 +55,14 @@ export class RoomSight {
     for (const row of remembered) if (row.spaceId === spaceId) for (const room of row.rooms) this.entered.add(room);
     const room = newRoomAt(plan, this.entered, x, y);
     if (room !== null) this.entered.add(room);
-    if (now - this.since >= FADE_MS) this.before = undefined;
+    if (calm || now - this.since >= FADE_MS) this.before = undefined;
     const known = plan.rooms.filter(({ id }) => this.entered.has(id)).map(({ id }) => id), key = `${place}:${known.join()}`;
     if (!moved && key === this.shown?.key) return this.shown;
     this.before = moved || calm ? undefined : this.shown; this.since = now;
+    if (crossing && !calm) {
+      const before = new Set(prior.find(row => row.spaceId === spaceId)?.rooms);
+      if (newRoomAt(plan, before, x, y) !== null) this.before = darkRooms(plan, before);
+    }
     const dark = darkRooms(plan, new Set(known)), before = this.before, parts = new Set<unknown>([...dark.plan.rooms, ...dark.plan.doors]);
     const floor = (px: number, py: number) => { const part = roomAt(plan, px, py); return part !== undefined && parts.has(part); };
     return this.shown = { ...dark, spaceId, key,
