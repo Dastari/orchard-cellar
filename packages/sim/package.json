@@ -78,6 +78,8 @@
     "./tile-light": "./src/tile-light.ts",
     "./hiding-places": "./src/hiding-places.ts",
     "./watching": "./src/watching.ts",
+    "./noises": "./src/noises.ts",
+    "./lure": "./src/lure.ts",
     "./travel-pace": "./src/travel-pace.ts",
     "./state": "./src/state.ts",
     "./cell-flags": "./src/cell-flags.ts",

@@ -314,6 +314,7 @@ import SteerShipReducer from "./steer_ship_reducer";
 import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
+import StrikeLockReducer from "./strike_lock_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeAlchemyReducer from "./take_alchemy_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
@@ -328,6 +329,7 @@ import TendAnimalReducer from "./tend_animal_reducer";
 import TendFruitTreeReducer from "./tend_fruit_tree_reducer";
 import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
+import ThrowLureReducer from "./throw_lure_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
 import TouchLodestoneReducer from "./touch_lodestone_reducer";
@@ -416,6 +418,7 @@ import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import MarketGoodRow from "./market_good_table";
 import MarketStallRow from "./market_stall_table";
+import NearLuresRow from "./near_lures_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -467,6 +470,7 @@ import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnLettersRow from "./own_letters_table";
+import OwnLockCrackRow from "./own_lock_crack_table";
 import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
@@ -1657,6 +1661,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, LiveMapHeadRow),
+  nearLures: __table({
+    name: 'near_lures',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, NearLuresRow),
   onlinePlayerAppearances: __table({
     name: 'online_player_appearances',
     indexes: [
@@ -2007,6 +2018,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnLettersRow),
+  ownLockCrack: __table({
+    name: 'own_lock_crack',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnLockCrackRow),
   ownMailChoice: __table({
     name: 'own_mail_choice',
     indexes: [
@@ -2774,6 +2792,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stop_work", StopWorkReducer),
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
+  __reducerSchema("strike_lock", StrikeLockReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_alchemy", TakeAlchemyReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
@@ -2788,6 +2807,7 @@ const reducersSchema = __reducers(
   __reducerSchema("tend_fruit_tree", TendFruitTreeReducer),
   __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
+  __reducerSchema("throw_lure", ThrowLureReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),
   __reducerSchema("touch_lodestone", TouchLodestoneReducer),
