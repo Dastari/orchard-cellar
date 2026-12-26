@@ -16,8 +16,6 @@ export const LIT_SHEET = { width: 1024, height: 768 } as const;
 const SHEETS = 6;
 /** Frames without use before a sheet goes. */
 const IDLE = 300;
-/** From this many strips on, all of a sheet is lit again: two copies of the sheet cost less than two for every strip. */
-const MANY = 24;
 
 /** The light on one height, in steps of `step` world pixels. */
 export interface LitPlane {
@@ -159,17 +157,25 @@ export class LitGround {
     copyArt(context, source, art, source.width, source.height, slotX / density, slotY / density, density);
   }
 
-  #paint(sheet: Sheet, changed: readonly Strip[], scene: LitScene): void {
-    const context = context2d(sheet.lit), { plain, lit } = sheet, all = changed.length >= MANY;
-    // A strip that was not looked at just now gets no light here, and is looked at again before anybody sees it.
-    if (all) for (const strip of sheet.strips) if (strip.checked !== this.#frame) forget(strip);
-    const strips = all ? [...sheet.strips].filter(({ checked }) => checked === this.#frame) : changed;
-    this.builds += changed.length;
-    const clipped = (strip: Strip, paint: () => void): void => {
+  /** Lights these strips and no others: all together are laid down, lit one by one, and cut out in one go. */
+  #paint(sheet: Sheet, strips: readonly Strip[], scene: LitScene): void {
+    const context = context2d(sheet.lit), { plain } = sheet;
+    this.builds += strips.length;
+    const within = (some: readonly Strip[], paint: () => void): void => {
       context.save();
-      try { context.beginPath(); context.rect(strip.slotX, strip.slotY, strip.source.width * strip.density, strip.source.height * strip.density); context.clip(); paint(); } finally { context.restore(); }
+      try {
+        context.beginPath();
+        for (const { source, density, slotX, slotY } of some) context.rect(slotX, slotY, source.width * density, source.height * density);
+        context.clip(); paint();
+      } finally { context.restore(); }
     };
-    const multiply = (strip: Strip): void => {
+    context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
+    within(strips, () => {
+      // Start on black so translucent art receives the same light as the single-strip path.
+      context.fillStyle = '#000'; context.fillRect(0, 0, plain.width, plain.height);
+      context.drawImage(plain, 0, 0);
+    });
+    for (const strip of strips) within([strip], () => {
       const { basis, density, slotX, slotY, x, y } = strip, plane = scene.plane(strip.level);
       context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
       if (basis === undefined) context.setTransform(density, 0, 0, density, slotX, slotY);
@@ -178,22 +184,9 @@ export class LitGround {
         context.setTransform(basis.d / determinant * density, -basis.b / determinant * density, -basis.c / determinant * density, basis.a / determinant * density, slotX, slotY);
       }
       context.drawImage(scene.surface(strip.level, plane as never), plane.left - x, plane.top - y, plane.width * plane.step, plane.height * plane.step);
-    };
-    context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
-    if (all) {
-      context.clearRect(0, 0, lit.width, lit.height);
-      context.fillStyle = '#000'; context.fillRect(0, 0, lit.width, lit.height);
-      context.drawImage(plain, 0, 0);
-      for (const strip of strips) clipped(strip, () => multiply(strip));
-      context.globalCompositeOperation = 'destination-in'; context.drawImage(plain, 0, 0); context.globalCompositeOperation = 'source-over';
-    } else for (const strip of strips) clipped(strip, () => {
-      const { slotX, slotY, density } = strip, width = strip.source.width * density, height = strip.source.height * density;
-      context.clearRect(slotX, slotY, width, height);
-      context.fillStyle = '#000'; context.fillRect(slotX, slotY, width, height);
-      context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
-      multiply(strip);
-      context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'destination-in'; context.imageSmoothingEnabled = false;
-      context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
+    });
+    within(strips, () => {
+      context.globalCompositeOperation = 'destination-in'; context.drawImage(plain, 0, 0);
     });
     // What glows by itself keeps its own colours.
     for (const { source: { emissiveSpans }, slotX, slotY, density } of strips) for (let i = 0; i < (emissiveSpans?.length ?? 0); i += 3) {
