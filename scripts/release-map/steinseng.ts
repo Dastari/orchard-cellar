@@ -8,6 +8,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkS
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { QUAY } from '../large-lands/north-quay.js';
+import { settlements } from '../large-lands/shore-places.js';
 import { manifestRoom } from './manifest-room.js';
 import { readPlan } from '../large-lands/plan.js';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -30,6 +31,10 @@ function build(root: string, folder: string) {
   const harbour = layout.zones.flatMap(zone => zone.hubs).find(hub => hub.id === 'hub:sh_quay')!;
   harbour.at = [QUAY.tileX, QUAY.tileY];
   harbour.radius = QUAY.radius - 4;
+  for (const hub of layout.zones.flatMap(zone => zone.hubs)) {
+    const site = Object.entries(settlements).find(([name]) => hub.id === `hub:sh_${name}`)?.[1];
+    if (site) { hub.at = [site[0], site[1]]; hub.radius = site[2]; }
+  }
   writeFileSync(hubs, JSON.stringify(layout));
   step('large-lands/make', plan, draft, '--steinseng', ...zones.map(({ id }, index) => `${id}=${files[index]}`));
   step('large-lands/stand', plan, draft, planted, '--hubs', hubs, '--keep', keep, '--steinseng');
