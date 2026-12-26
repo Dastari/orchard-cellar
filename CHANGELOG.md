@@ -71,6 +71,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Clouds throw large, soft shadows that wander slowly over the land.
 - With the light set to Basic the ground stays dry, for computers that need it.
 - At night a stall, a well or a wall amid lamplight is no longer pitch black because its foot stands in its own shadow. It takes some of the light around it, and light now runs softly along hedges and walls. The night itself is as dark as before.
+- On crowded places such as the village square, the light with shadows no longer switches itself off for good. Should it ever have to give up, it comes back by itself after a few seconds.
 - A stair up a hill is lit by the lamps at its foot, not only by those above it.
 - A narrow bridge or a wall walk without a railing can be stepped onto and off at its ends along the open side too (BUG-258).
 - A deck can have a stair of its own: it rises one step on each tile, people go up it at the pace of every other stair, and one enters it only at its head or its foot. No bridge of today changes.
