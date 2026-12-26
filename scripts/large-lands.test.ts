@@ -69,9 +69,18 @@ describe('the draft of the ground of a zone', () => {
 
 describe('the ground of a land as a publication of its own', () => {
   const registry = bootstrapContentRegistry(), keep = [{ tileX: 60, tileY: 138, radius: 10 }];
-  const document = { ...placedInLand([{ document: draft.document, left: draft.box.left, top: draft.box.top }], { id: 'land-1', title: 'Land', width: 192, height: 192 }),
+  const land = { id: 'land-1', title: 'Land', width: 192, height: 192 };
+  const document = { ...placedInLand([{ document: draft.document, left: draft.box.left, top: draft.box.top }], land),
     combatRegions: [{ id: 'wilds', spaceId: 1, policy: 'hostile' as const, minX: 0, minY: 0, maxX: 191, maxY: 191 }] };
   const { compiled } = landTerrain(document, 1, registry), open = (x: number, y: number) => x >= 0 && y >= 0 && x < 192 && y < 192 && !compiled.blocked[y * 192 + x], things = thingsOnLand(document, 1, open, keep);
+  it('turns the same plan into identical publication bytes on a second run', () => {
+    const again = draftLand(PLAN, new Map([['zone:low', GROUND]]));
+    const second = { ...placedInLand([{ document: again.document, left: again.box.left, top: again.box.top }], land), combatRegions: document.combatRegions };
+    const a = landPublication({ document, spaceId: 1, registry, things });
+    const b = landPublication({ document: second, spaceId: 1, registry, things: thingsOnLand(second, 1, open, keep) });
+    expect(JSON.stringify(a.manifest)).toBe(JSON.stringify(b.manifest));
+    expect(a.blobs.map((blob, i) => Buffer.compare(blob, b.blobs[i]!))).toEqual(a.blobs.map(() => 0));
+  });
   it('is put together by the world from its chunks alone, with its things, its regions and its sea', () => {
     const { manifest, blobs } = landPublication({ document, spaceId: 1, registry, things }), byHash = new Map(manifest.chunks.map(({ contentHash }, index) => [contentHash, blobs[index]!]));
     const runtime = assembleChunkLiveIslandRuntime(manifest, (hash) => byHash.get(hash), registry);

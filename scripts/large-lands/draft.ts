@@ -45,7 +45,7 @@ export interface LandDraft {
   readonly notes: readonly string[];
 }
 
-export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGround>, seed = 1225): LandDraft {
+export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGround>, seed = 1225, finish?: (cells: Record<string, MapDocumentV3CellOverride>, box: Box) => void): LandDraft {
   const parts = plan.zones.flatMap((zone, n) => grounds.has(zone.id) ? [{ zone, n, ground: grounds.get(zone.id)! }] : []), notes: string[] = [], noise = noiseField(seed), step = (v: number) => Math.floor(v / 64) * 64;
   if (parts.length === 0 || parts.length !== grounds.size) throw new Error('the plan does not know every zone that is to be drafted');
   const numbers = new Set(parts.map(({ n }) => n)), mine = (n: number): boolean => numbers.has(n), flat = (n: number): number => n < 0 ? 0 : plan.zones[n]!.elevation, numberOf = (id: string): number => plan.zones.findIndex((zone) => zone.id === id);
@@ -335,6 +335,7 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     if (dense[i] === 1) parts.push({ slot: 'forest', family: look.wood! });
     cells[`${x},${y}`] = { ...(elevation === 0 ? {} : { elevation }), biome: beach ? 'beach' : look.biome, surface: beach ? 'sand' : look.surface, parts, ...(dense[i] === 1 ? { collision: 'force_block', collisionReason: 'forest' } : piece[i] === 1 && !laid ? { collision: 'force_block', /* so that whoever lays the pieces knows which */ collisionReason: pieceLook.get(i)! } : {}) };
   }
+  finish?.(cells, box);
   if (atSea > 0) notes.push(`${atSea} tiles of ways lie at sea and were left out`);
   notes.push(`${boards} tiles of boards`);
   const shifted = transitions.map((one) => ({ ...one, lowerTileX: one.lowerTileX - left, upperTileX: one.upperTileX - left, lowerTileY: one.lowerTileY - top, upperTileY: one.upperTileY - top }));

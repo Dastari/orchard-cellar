@@ -11,6 +11,7 @@ import { bridgePrefab, bridgePrefabId } from '@orchard/sim/bridge-prefabs';
 import { northObjects } from '@orchard/sim/north-prefabs';
 import { stableAssetId } from '../../packages/tools/src/assets/asset-id.js';
 import { createTileWalker } from '../../packages/sim/src/map-change.js';
+import { QUAY, QUAY_PEOPLE, northQuay } from './north-quay.js';
 import { sightsAt } from './sights.js';
 import { workAtCrossings } from './crossings.js';
 import { readPlan, wildOfZones, type Box } from './plan.js';
@@ -36,7 +37,11 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const draft = JSON.parse(readFileSync(join(from!, 'draft.json'), 'utf8')) as { zones: string[]; box: Box; crossings: Record<string, number[]> }, { box } = draft, bare = parseMapDocumentV3(readFileSync(join(from!, 'map.json'), 'utf8')), { width, height } = bare;
   const { revision } = JSON.parse(readFileSync('packages/assets/generated/asset-registry.json', 'utf8')) as { revision: string }, picture = (asset: string) => ({ assetId: stableAssetId(asset), revision });
 
-  const work = workAtCrossings(bare, box, draft.crossings), ground: MapDocumentV3 = { ...bare, cells: { ...bare.cells, ...work.cells } };
+  const work = workAtCrossings(bare, box, draft.crossings), cells = { ...bare.cells, ...work.cells };
+  const steinseng = process.argv.includes('--steinseng');
+  if (steinseng && (box.left !== 0 || box.top !== 0 || !draft.zones.includes('zone:south_shore'))) throw new Error('North Quay needs the whole land');
+  const quay = steinseng ? northQuay(cells) : [];
+  const ground: MapDocumentV3 = { ...bare, cells };
   const land = wildOfZones(plan, draft.zones, box);
   const local = (x: number, y: number, radius: number): WildKeep => ({ tileX: Math.round(x) - box.left, tileY: Math.round(y) - box.top, radius });
   interface HubZone { readonly zone: string; readonly hubs: readonly { readonly at: readonly [number, number]; readonly radius: number }[]; readonly areas: readonly { readonly id: string; readonly at: readonly [number, number] }[] }
@@ -44,10 +49,13 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const feetFile = JSON.parse(readFileSync('packages/assets/content/object-bounds.json', 'utf8')) as { objects: Record<string, { feet?: [number, number, number, number][] }> }, feet = (asset: string) => feetFile.objects[asset]?.feet ?? [];
   const inside = ({ tileX, tileY }: WildKeep): boolean => tileX > -20 && tileY > -20 && tileX < width + 20 && tileY < height + 20;
   const areas = hubZones.filter(({ zone }) => draft.zones.includes(zone)).flatMap((zone) => zone.areas.map(({ id, at: [x, y] }) => { const { tileX, tileY } = local(x, y, 0); return { id, tileX, tileY }; }));
-  const sights = sightsAt(ground, areas, tiles.map(([x, y]) => local(x, y, 0)), feet);
+  // The Tall Wood's great tree reaches 25 tiles from its feet. With ten
+  // more tiles of projection the client cannot frame it in a 32-tile margin.
+  const sites = steinseng ? areas.filter(area => area.id !== 'area:tw_span') : areas;
+  const sights = sightsAt(ground, sites, tiles.map(([x, y]) => local(x, y, 0)), feet);
   /** Tiles a piece takes each way, from its feet. */
   const reachOf = (asset: string): number => Math.max(2.4, ...feet(asset).map(([l, , r]) => Math.max(-l, r) / 16 + 1.6));
-  const keep = [...hubZones.flatMap(({ hubs, areas }) => [...hubs.map(({ at: [x, y], radius }) => local(x, y, radius + 4)), ...areas.map(({ at: [x, y] }) => local(x, y, 6.5))]), ...plan.places.map(({ at: [x, y] }) => local(x, y, 5)), ...tiles.map(([x, y]) => local(x, y, 2.6)),
+  const keep = [...(steinseng ? [QUAY] : []), ...hubZones.flatMap(({ hubs, areas }) => [...hubs.map(({ at: [x, y], radius }) => local(x, y, radius + 4)), ...areas.map(({ at: [x, y] }) => local(x, y, 6.5))]), ...plan.places.map(({ at: [x, y] }) => local(x, y, 5)), ...tiles.map(([x, y]) => local(x, y, 2.6)),
     ...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY, asset }) => local(tileX, tileY, asset.endsWith('root_cave') || asset.endsWith('toll_arch') ? 6 : 3)),
     ...sights.pieces.map(({ piece: { tileX, tileY, asset } }): WildKeep => ({ tileX, tileY, radius: reachOf(asset) }))].filter(inside);
   const rows = rowsInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep, [...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY }) => ({ tileX: tileX - box.left, tileY: tileY - box.top })), ...sights.pieces.map(({ piece }) => piece)]);
@@ -55,7 +63,7 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   // Everything becomes an object; a piece takes the height of its tile.
   const known = new Map(ground.prefabs.map((prefab) => [prefab.id, prefab.revision])), prefabs = [...ground.prefabs], objects: MapObjectInstance[] = [...ground.objects], levels = new Map<number, { piece: (typeof wild)[number]['piece'] }[]>();
   const height_ = (x: number, y: number): number => ground.cells[`${x},${y}`]?.elevation ?? 0;
-  for (const piece of work.pieces.map((one) => ({ ...one, tileX: one.tileX - box.left, tileY: one.tileY - box.top }))) { const at = height_(piece.tileX, piece.tileY); levels.set(at, [...levels.get(at) ?? [], { piece }]); }
+  for (const piece of [...quay, ...work.pieces].map((one) => ({ ...one, tileX: one.tileX - box.left, tileY: one.tileY - box.top }))) { const at = height_(piece.tileX, piece.tileY); levels.set(at, [...levels.get(at) ?? [], { piece }]); }
   for (const { piece, elevation } of [...sights.pieces, ...rows, ...wild]) { const own = levels.get(elevation); if (own === undefined) levels.set(elevation, [{ piece }]); else own.push({ piece }); }
   for (const [elevation, own] of [...levels].sort(([a], [b]) => a - b)) { const made = northObjects(own.map(({ piece }) => piece), elevation, known, picture, `l${elevation}`); for (const prefab of made.prefabs) { prefabs.push(prefab); known.set(prefab.id, prefab.revision); } objects.push(...made.objects); }
   work.bridges.forEach((piece, index) => {
@@ -67,6 +75,10 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   // Nothing that was reached may be lost, but for the ground the things themselves stand on and small pockets behind them.
   const first = plan.places.find(({ zone }) => draft.zones.includes(zone))!, begin = local(first.at[0], first.at[1], 0), { bare: before, full: after } = walkedWithThings(document, registry, [begin.tileX, begin.tileY]), faults: string[] = [];
   const near = (x: number, y: number, far: number): boolean => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (after[(y + dy) * width + x + dx] === 1) return true; return false; };
+  if (steinseng) {
+    for (const [id, [x, y]] of Object.entries(QUAY_PEOPLE)) if (!near(x, y, 0)) faults.push(`${id} cannot reach the road`);
+    for (const dx of [-3, 7]) if (!near(QUAY.tileX + dx, QUAY.tileY + 11, 0)) faults.push(`Pier at ${QUAY.tileX + dx} is cut off`);
+  }
   for (const { id, zone, at: [x, y] } of plan.places) if (draft.zones.includes(zone) && !near(Math.round(x) - box.left, Math.round(y) - box.top, 2)) faults.push(`${id} is not reached any more`);
   for (const { tileX, tileY } of tiles.map(([x, y]) => local(x, y, 0))) if (tileX >= 0 && tileY >= 0 && tileX < width && tileY < height && before[tileY * width + tileX] === 1 && !near(tileX, tileY, 1)) faults.push(`nobody gets to ${tileX + box.left},${tileY + box.top} any more`);
   for (const [id, own] of Object.entries(draft.crossings)) if (!own.some((index) => after[index] === 1)) faults.push(`${id} is shut`);
