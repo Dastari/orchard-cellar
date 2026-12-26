@@ -19,6 +19,8 @@ import type { DelveServices, WorldReducerContext as Context } from './index.js';
 export const delve_run_state = table({ name: 'delve_run_state' }, {
   runId: t.u64().primaryKey(), /** The ground a chart showed, or ''. */ charted: t.string(), /** What was moved, opened and dug (sim: delve-marks.ts). */ marks: t.string(),
   keys: t.u8(), /** The guardian of the third floor is beaten. */ won: t.bool(), /** Who chooses the next boon. */ chooser: t.option(t.identity()), roomTick: t.u64(),
+  /** Runs already under way keep their original layout across floors. */
+  planSeed: t.option(t.u32()).default(undefined),
 });
 export const delve_member = table({ name: 'delve_member', indexes: [{ accessor: 'by_run', algorithm: 'btree', columns: ['runId'] }] }, {
   identity: t.identity().primaryKey(), runId: t.u64(), /** The last trap that hit. */ hurtTick: t.u64(), /** Since when the connection is gone, or 0. */ awaySince: t.u64(),
@@ -66,7 +68,8 @@ export function delveOwnState(ctx: { readonly sender: Identity; readonly db: Pic
   const db = ctx.db as unknown as Context['db'], member = db.delve_member.identity.find(ctx.sender);
   const state = member === null ? null : db.delve_run_state.runId.find(member.runId);
   return state === null ? undefined : {
-    ...state,
+    runId: state.runId, charted: state.charted, marks: state.marks, keys: state.keys,
+    won: state.won, chooser: state.chooser, roomTick: state.roomTick,
     members: [...db.delve_member.by_run.filter(state.runId)].map(({ identity, awaySince }) => ({ identity, away: awaySince !== 0n })),
     finds: [...db.delve_find.by_identity.filter(ctx.sender)].map(({ itemKind, secured, loose }) => ({ itemKind, secured, loose })),
   };
@@ -83,20 +86,23 @@ export function startDelve(ctx: Context, s: DelveServices, chart: string): void 
     // One who joins needs no chart: the way is chosen already. So it is at a door that leads to a ground of its own.
     const chosen = delveThemeKnown(ground) ? ground : chart;
     if (chart !== '' && ground === '') s.removePlayerCarriedItem(ctx, `delve_chart_${chart}`, 1);
-    ctx.db.delve_run_state.insert({ runId: run.id, charted: chosen, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick });
+    ctx.db.delve_run_state.insert({ runId: run.id, charted: chosen, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick, planSeed: run.seed });
   }
   ctx.db.delve_member.insert({ identity: ctx.sender, runId: run.id, hurtTick: 0n, awaySince: 0n, taught: false });
-  if (waiting == null) { enterRoom(ctx, s, run, 'landing', tick); return; }
+  if (waiting == null) { enterRoom(ctx, s, run, 'landing', tick, run.seed); return; }
   const spawn = middleOf(roomOf(run, delveState(ctx, run.id)!).layout.playerSpawn);
   s.teleportPlayer(ctx, position, run.spaceId, spawn.x, spawn.y);
 }
 
-export function enterRoom(ctx: Context, s: DelveServices, from: Run, wanted: DelveRoomKind, tick: bigint): void {
+/** With a floor plan, draw the layout once on entry for everyone. Without one,
+ * keep the supplied layout for saved runs and explicitly staged rooms. */
+export function enterRoom(ctx: Context, s: DelveServices, from: Run, wanted: DelveRoomKind, tick: bigint, planSeed?: number): void {
   const state = delveState(ctx, from.id)!, kind: DelveRoomKind = delveRoomIsBoss(from.roomNumber) ? 'boss' : wanted === 'boss' ? 'combat' : wanted;
   s.clearRogueRoomRows(ctx, from);
-  const theme = delveThemeFor(from.seed, from.roomNumber, delveThemeKnown(state.charted) ? state.charted : undefined), waves = delveWaveCount(from.roomNumber, kind);
+  const seed = planSeed === undefined ? from.seed : chanceNumber(ctx.db, ['delve.room', from.id, from.roomNumber, planSeed]);
+  const theme = delveThemeFor(planSeed ?? from.seed, from.roomNumber, delveThemeKnown(state.charted) ? state.charted : undefined), waves = delveWaveCount(from.roomNumber, kind);
   const phase = waves > 0 ? 'combat' : kind === 'landing' || kind === 'shop' ? 'reward' : 'doors';
-  const run: Run = { ...from, roomKind: kind, theme, phase, wave: 0, maximumWaves: waves, updatedTick: tick };
+  const run: Run = { ...from, seed, roomKind: kind, theme, phase, wave: 0, maximumWaves: waves, updatedTick: tick };
   ctx.db.rogue_run.id.update(run);
   ctx.db.delve_run_state.runId.update({ ...state, marks: '', roomTick: tick, chooser: nextChooser(ctx, run, state.chooser) });
   const spawn = middleOf(generateDelveRoom(run.seed, run.roomNumber, kind, theme).playerSpawn);
@@ -264,7 +270,7 @@ export function throughDelveDoor(ctx: Context, s: DelveServices, slot: number): 
     }
   }
   if (run.roomKind === 'trap') currency += delveEmberReward(s.contentRegistry(ctx), 'trap', run.roomNumber);
-  enterRoom(ctx, s, { ...run, currency: Math.min(65_535, currency), roomNumber: run.roomNumber + 1 }, isDelveRoomKind(exit.destinationKind) ? exit.destinationKind : 'combat', tick);
+  enterRoom(ctx, s, { ...run, currency: Math.min(65_535, currency), roomNumber: run.roomNumber + 1 }, isDelveRoomKind(exit.destinationKind) ? exit.destinationKind : 'combat', tick, state.planSeed);
   return true;
 }
 

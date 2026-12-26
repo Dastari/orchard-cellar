@@ -1,0 +1,1 @@
+- New Delve runs draw each room as the party enters it. Charts still guide the first floor, and journeys already under way keep their layouts.
