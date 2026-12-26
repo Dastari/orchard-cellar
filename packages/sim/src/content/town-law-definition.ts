@@ -251,7 +251,11 @@ function fromBeforePrices(json: unknown): unknown {
   whole(settle, 'settle', 'pursePermille', 0, 1_000);
   whole(settle, 'settle', 'sitSeconds', 5, 600);
   const { warnedMinutes, dearerPermille, manyADay } = numbers(law['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 });
-  return { ...law, noise: current.noise, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
+  // The old lock had its own hearing distance. The shared noise list now sets it.
+  const picking = record(law['picking'], 'picking', ['kinds', 'slipsAPick', 'slipTenths', 'easyPermille']);
+  if ('slipTenths' in picking) whole(picking, 'picking', 'slipTenths', 0, 400);
+  return { ...law, picking: { kinds: picking['kinds'], slipsAPick: picking['slipsAPick'], easyPermille: picking['easyPermille'] },
+    noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
 }
 
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
