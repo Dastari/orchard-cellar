@@ -80,7 +80,7 @@ import {
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { recipeAtGrid } from '@orchard/sim/recipe-ways';
-import { recipeBookShows } from './known-recipes.js';
+import { learnRecipeOnce, recipeBookShows } from './known-recipes.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questBusiness, questFacts, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
@@ -14711,9 +14711,7 @@ function worldBehaviourEffectWriter(
     learnDrawing: () => {
       const selected = selectedRow(), recipe = drawnRecipe(contentRegistry(ctx), selected.itemKind, selected.label)!;
       const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-      ctx.db.player_known_recipe.insert({
-        id: `${ctx.sender.toHexString()}:${recipe.id}`, identity: ctx.sender, recipeId: recipe.id, learnedAtTick: authorityTick, sourceKind: selected.itemKind,
-      });
+      if (!learnRecipeOnce(ctx, recipe.id, authorityTick, selected.itemKind)) throw new SenderError('recipe_already_known');
       recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, authorityTick);
     },
     pickupAsItem: () => {
@@ -22442,8 +22440,7 @@ function recordMadeByHand(ctx: WorldReducerContext, registry: ContentRegistry, r
   recordCrafted(ctx, recipe, pieces, quantity);
   const learnedAtTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, identity = ctx.sender.toHexString();
   const recipeId = discover(registry, { recipeId: recipe.id, first, known: id => recipeBookShows(ctx.db, ctx.sender, registry, id), seedParts: chance(ctx.db, [identity, learnedAtTick, made('crafting_actions', ''), recipe.id]) });
-  if (recipeId === null) return;
-  ctx.db.player_known_recipe.insert({ id: `${identity}:${recipeId}`, identity: ctx.sender, recipeId, learnedAtTick, sourceKind: 'discovery' });
+  if (recipeId === null || !learnRecipeOnce(ctx, recipeId, learnedAtTick, 'discovery')) return;
   recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', 1n, learnedAtTick);
 }
 

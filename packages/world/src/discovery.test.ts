@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { leadsTo, type BalanceContentDefinition, type ContentRegistry } from '@orchard/sim';
 import { alice, registry, storageWorld } from './storage-world.fixture.js';
+import * as book from './known-recipes.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /** Discovery by hand (wiki: Decisions/Craft-D7), through the real reducers. */
@@ -18,6 +19,20 @@ function atTheGrid(content: ContentRegistry) {
 const learned = (w: Pick<ReturnType<typeof storageWorld>, 'db'>) => w.db.player_known_recipe.all().map(({ recipeId, sourceKind }) => [recipeId, sourceKind]);
 
 describe('discovery by hand', () => {
+  it('still makes the piece if a returned recipe already has a record but is missing from the book', () => {
+    const hidden = vi.spyOn(book, 'recipeBookShows').mockReturnValue(false);
+    try {
+      const w = atTheGrid(always(1000, 0)), known = w.db.player_known_recipe;
+      for (const recipeId of leadsTo(registry, 'pickaxe')) known.insert({
+        id: `${alice.toHexString()}:${recipeId}`, identity: alice, recipeId, learnedAtTick: 1n, sourceKind: 'book',
+      });
+      const before = known.all();
+      w.call(alice, 'craftInventoryRecipe', { recipeId: 'pickaxe', craftAll: false });
+      expect(hidden).toHaveBeenCalled();
+      expect(w.db.inventory_cursor.all()).toMatchObject([{ itemKind: 'pickaxe', quantity: 1 }]);
+      expect(known.all()).toEqual(before);
+    } finally { hidden.mockRestore(); }
+  });
   it('teaches something of the same family for a piece taken from the nine places, and says how it was learned', () => {
     const w = atTheGrid(always(1000, 0)); w.call(alice, 'craftInventoryRecipe', { recipeId: 'pickaxe', craftAll: false });
     const [[id, how], ...more] = learned(w) as [[string, string]];

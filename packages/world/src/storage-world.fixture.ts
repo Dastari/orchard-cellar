@@ -10,7 +10,7 @@ import { memoryTable, textOf as text, type Row, type WriteLog } from './memory-t
 import { checkManifest } from './player-freight.js';
 import * as mail from './mail.js';
 import * as parcels from './parcels.js';
-import { recipeBookShows } from './known-recipes.js';
+import { learnRecipeOnce, recipeBookShows } from './known-recipes.js';
 import { keepUntoldRecipes, registryOfMaker, tryPauseTicks, untoldRecipes } from './untold-recipes.js';
 import { makePieces } from './trade-crafting.js';
 import { ensureShipHold, ownHold, recoverShipCargo } from './ship-cargo.js';
@@ -43,7 +43,7 @@ export type Who = ReturnType<typeof identity>;
 export const alice = identity('a1'), bob = identity('b2');
 export const registry = sim.bootstrapContentRegistry();
 export const CHEST = 40n, FURNACE = 41n, BOAT = 99n;
-export interface Stack { readonly itemKind: string; readonly quantity?: number; readonly contents?: bigint; readonly durability?: number; readonly lit?: boolean }
+export interface Stack { readonly itemKind: string; readonly quantity?: number; readonly contents?: bigint; readonly durability?: number; readonly lit?: boolean; readonly label?: string }
 export const row = (stack: Stack) => ({ durability: 0, lit: true, quantity: 1, contents: undefined, ...stack });
 
 export function storageWorld({ ship = false, aboard = ship, content = registry }: { readonly ship?: boolean; readonly aboard?: boolean; readonly content?: sim.ContentRegistry } = {}) {
@@ -104,7 +104,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   ], {
     ...sim, chance, ...cells, ...filled, ownHold, showLoad, showCartLoad: nothing, cartHoldNamed: () => null, cartOfHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing, recipeBookShows,
     requireRecipeAllowed: () => { if (bench.missing) throw new Error('station_required'); }, requireContentEditor: () => { if (!bench.editor) throw new Error('content_editor_required'); },
-    keepUntoldRecipes, registryOfMaker, tryPauseTicks, untoldRecipes,
+    keepUntoldRecipes, registryOfMaker, tryPauseTicks, untoldRecipes, learnRecipeOnce,
     questServices: { statisticValue: (_ctx: unknown, _who: Who, kind: string, subject: string) => statistics[`${kind}:${subject}`] ?? 0n },
     // Nobody here has a skill, so every piece comes out as the recipe says.
     piecesOf: (_registry: unknown, recipe: unknown) => () => recipe, playerSkillRanks: () => ({}), hotWork: { now: () => 0n },

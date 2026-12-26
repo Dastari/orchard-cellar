@@ -106,6 +106,7 @@ describe('item world-adapter row-write parity', () => {
     expect(check).toContain("if (recipe === null) throw new SenderError('drawing_unreadable')");
     expect(check).toContain("if (recipeBookShows(ctx.db, ctx.sender, registry, recipe.id)) throw new SenderError('recipe_already_known')");
     expect(writer).toContain('learnDrawing: () => {');
+    expect(writer).toContain("if (!learnRecipeOnce(ctx, recipe.id, authorityTick, selected.itemKind)) throw new SenderError('recipe_already_known')");
   });
 
   it('matches atomic repair material, bronze, durability, and statistics writes', () => {
