@@ -1,8 +1,10 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { createCanvas } from '@napi-rs/canvas';
+import { canvasRevision } from '@orchard/engine/webgl/hooks';
 import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
 import { WorldItemKind } from '@orchard/engine/renderer';
-import { FOREST, ForestPaths, forestAllows, forestLayers, forestMarker, mappedWood } from './forest-path.js';
+import { FOREST, ForestOpening, ForestPaths, forestAllows, forestLayers, forestMarker, mappedWood } from './forest-path.js';
 import { Exploration, SightProjection } from './exploration.js';
 import { companyGroups } from './company.js';
 import { KeyedStore } from './net/keyed-store.js';
@@ -91,4 +93,44 @@ it('judges a speaker at the feet even when the anchor crossed the next row', () 
   }
   const shown = new SightProjection().project(snapshot, { x: 5, y: 8, forest });
   expect([...shown.worldSpeech].map(row => row.speaker.toHexString())).toEqual(['5']);
+});
+
+it('keeps a stable texture revision and repaints only the canvas no longer fading', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  try {
+    const ground = { ...terrain, elevations: new Int16Array(32 * 32) };
+    const paths = new ForestPaths(), opening = new ForestOpening();
+    const draws: HTMLCanvasElement[] = [];
+    const ctx = {
+      save() {}, restore() {}, fillRect() {},
+      drawImage(canvas: HTMLCanvasElement) { draws.push(canvas); },
+    } as unknown as CanvasRenderingContext2D;
+    const draw = (x: number, time: number, renderer = opening) => {
+      const sight = paths.update(ground, 'me', x, 8, undefined, false);
+      draws.length = 0;
+      renderer.draw(ctx, ground, sight, 0, 0, 1, 512, 512, time);
+      return draws.at(-1)!;
+    };
+    const first = draw(6, 0), revision = canvasRevision(first);
+    expect(Number.isFinite(revision)).toBe(true);
+    expect(draw(6, 50)).toBe(first);
+    expect(canvasRevision(first)).toBe(revision);
+    const second = draw(7, 100), nextRevision = canvasRevision(second);
+    expect(second).not.toBe(first);
+    expect(draws[0]).toBe(first);
+    expect(canvasRevision(first)).toBe(revision);
+    expect(draw(8, 200)).toBe(first);
+    expect(draws[0]).toBe(second);
+    expect(canvasRevision(first)).not.toBe(revision);
+    expect(canvasRevision(second)).toBe(nextRevision);
+    expect(draw(8, 450)).toBe(first);
+    expect(draws).toHaveLength(1);
+
+    // The same-size canvas was painted before. Its pixels must match a fresh one.
+    draw(9, 500);
+    draw(10, 600);
+    const reused = draw(11, 700);
+    expect(reused).toBe(second);
+    expect(reused.toDataURL()).toBe(draw(11, 700, new ForestOpening()).toDataURL());
+  } finally { vi.unstubAllGlobals(); }
 });
