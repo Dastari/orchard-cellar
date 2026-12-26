@@ -2,12 +2,13 @@
  * so it is lifted, lit and sorted by the same rules as on a hill. The deck itself is laid row by row: a row covers whoever stands under it or behind it,
  * and never whoever stands on it. Without a deck there is no view, and nothing of this runs. */
 import type { DeckLayer } from '@orchard/sim/deck';
+import { terrainStairFlightAt } from '@orchard/sim/terrain-elevation';
 import { DECK_HEADROOM, deckTileKey, deckTiles, type MapDeck } from '@orchard/sim/map-decks';
 import type { PaintedCover } from './player-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainIndexAt } from './terrain-index.js';
-import { terrainElevationAt, terrainLyingMapY, terrainProjectedDepthForElevation } from './terrain-sampling.js';
+import { layStairFlights, terrainElevationAt, terrainLyingMapY, terrainProjectedDepthForElevation } from './terrain-sampling.js';
 
 const TILE = 16;
 export interface DeckView {
@@ -41,6 +42,7 @@ export function deckView(ground: TerrainArray, layer: DeckLayer | undefined): De
   }
   // The rest of the ground stays the ground, read when it is asked for.
   const terrain = Object.create(ground, { elevations: { value: elevations, enumerable: true } }) as TerrainArray;
+  layStairFlights(terrain, ground, layer.flights, layer.decks.flatMap(deck => [...deckTiles(deck)]));
   const view: DeckView = { layer, terrain, lift, low };
   views.set(ground, view);
   return view;
@@ -60,6 +62,15 @@ const PARAPET = 40;
  * parapet beside it. A tower on the deck, or another deck above, does. */
 export const pieceHidesWhoIsUp = (piece: MapPiece, flat: boolean, footY: number, ownFloor: number): boolean => piece.elevation > ownFloor || !flat && footY - piece.top > PARAPET;
 
+/** The upper row of the stair on this tile of a deck, in pixels, or undefined. A stair is laid as a whole: before all who are on it, and nobody is behind it. */
+function stairMapY({ layer }: DeckView, x: number, footY: number): number | undefined {
+  const tileX = Math.floor(x / TILE), flightAt = (row: number) => terrainStairFlightAt(layer.flights, tileX, row);
+  let row = Math.floor((footY - 0.001) / TILE); const flight = flightAt(row);
+  if (flight === null) return undefined;
+  while (flightAt(row - 1) === flight) row -= 1;
+  return row * TILE;
+}
+
 /** The row at which a piece of a deck is laid. A low deck comes as a whole before whoever is on it, and after all boats below it. */
 function laidMapY(view: DeckView, ground: TerrainArray, deck: MapDeck, x: number, row: number): number {
   return view.low.has(deck) ? Math.max(deck.tileY * TILE, terrainLyingMapY(ground, x, (row + 1) * TILE) + 2) : row * TILE;
@@ -67,7 +78,7 @@ function laidMapY(view: DeckView, ground: TerrainArray, deck: MapDeck, x: number
 /** The row of something flat on a deck: over its floor, below everybody on it. */
 export function deckLyingMapY(view: DeckView, ground: TerrainArray, x: number, footY: number): number | undefined {
   const deck = deckOver(view, x, footY);
-  return deck === undefined ? undefined : laidMapY(view, ground, deck, x, Math.floor((footY - 0.001) / TILE)) + 0.5;
+  return deck === undefined ? undefined : 0.5 + (stairMapY(view, x, footY) ?? laidMapY(view, ground, deck, x, Math.floor((footY - 0.001) / TILE)));
 }
 /** A hull reaches this far north of the place it is drawn at. */
 const HULL = 14;
@@ -81,6 +92,8 @@ export function belowDeckMapY(view: DeckView, ground: TerrainArray, x: number, f
 /** The floor of a deck as items of the painter, one for each row of tiles that the picture covers. */
 export function* deckFloorItems(view: DeckView, ground: TerrainArray, item: WorldDepthItem, piece: MapPiece, x: number, footY: number,
   at: { readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number }): Generator<WorldDepthItem> {
+  const stair = stairMapY(view, x, footY);
+  if (stair !== undefined) { yield { ...item, mapY: stair }; return; }
   const deck = deckOver(view, x, footY)!, lift = terrainProjectedDepthForElevation(ground, deck.height), low = view.low.has(deck);
   const first = Math.floor(piece.top / TILE), last = low ? first : Math.max(first, Math.ceil(piece.bottom / TILE) - 1);
   for (let row = first; row <= last; row += 1) {

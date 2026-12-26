@@ -1,3 +1,0 @@
-- Fifteen new beasts for the lands further north. In the low waters the Bog Crawler, the Leech Swarm and the Marsh Light that calls you to it; in the dry lands the Sand Scorpion and the Bandaged Dead; in the hot basin the Coil Snake, the Clay Blower and the Snap Plant; among the great mushrooms the Spore Folk, who mend each other, and the Puffball.
-- In the snow the Ice Wolf, the Frost Shambler and the silent Frost Owl; in the pale wood the Shard Crawler and the Shade.
-- Each of these fifteen shows what it is about to do, sleeps, and drops something a trade uses.
