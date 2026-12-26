@@ -1,1 +1,1 @@
-Ships can launch from a crowded jetty when there is room on the water beside it. In the private Steinseng trial, the Northern Packet takes passengers to the South Shore. The fare covers the way home, even if you lose your boat or fill your pack.
+Ships can launch from a crowded jetty when there is room on the water beside it. At a quay, E boards your own ship when it lies nearer than the ferry.
