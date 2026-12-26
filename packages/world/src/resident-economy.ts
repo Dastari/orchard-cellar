@@ -129,15 +129,15 @@ export function tickResidentEconomy(
     staffing: () => {
       sample = true;
     },
-    canBuy: (id, activity) => {
+    canBuy: (id, activity, urgent) => {
       const household = member(id)?.household;
       return boards(id) || (
         !!household &&
-        (canBuyStaple(state.economy, household, activity) ||
+        (canBuyStaple(state.economy, household, activity, urgent) ||
           canBuyProvision(state, registry, household, activity))
       );
     },
-    consume: ({ npcId, tick: at, activity, destination }) => {
+    consume: ({ npcId, tick: at, activity, urgent, destination }) => {
       if (boards(npcId)) return { consumed: true, receipt: 'own table' };
       const assignment = member(npcId);
       const household = assignment?.household;
@@ -161,7 +161,7 @@ export function tickResidentEconomy(
         !atResidentStorage(homes, npc, storage.id)
       )
         return { consumed: false, reason: 'Private storage unavailable' };
-      const hasStaple = canBuyStaple(state.economy, household, activity);
+      const hasStaple = canBuyStaple(state.economy, household, activity, urgent);
       // Keep a basic staple reserve whenever the garden/cistern is stocked so
       // discretionary inn purchases never empty a household's wallet into
       // neighbour sponsorship. Above the reserve, buy inn kitchen/tea fare
@@ -208,7 +208,7 @@ export function tickResidentEconomy(
       }
       const staplePrice = account && account.bronze >= marketFareMinBronze ? 2 : 1;
       return (
-        buyStaple(state, household, activity, tick, staplePrice) ?? {
+        buyStaple(state, household, activity, tick, staplePrice, urgent) ?? {
           consumed: false,
           reason: 'No affordable supplies',
         }

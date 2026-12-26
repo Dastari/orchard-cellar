@@ -1,6 +1,6 @@
 import { homesteadBiomeWith, SURVIVAL_BIOMES, survivalTreeKindWith, type SurvivalBiome, type SurvivalResourceRegistry, type SurvivalTreeKind } from '@orchard/sim';
 import { chunkBlobPath, validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import { WORLD_CHUNK_HALO, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { WORLD_CHUNK_HALO, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, hashWorldChunkAhead, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import type { SpaceTerrainGenerators } from '@orchard/engine/space-terrain';
 import type { ChunkBlobCache } from './chunk-shadow-cache.js';
@@ -105,10 +105,12 @@ export function ensureHomesteadIslandPatch(site: Site, sizeTiles: number, shadow
         let chunk: WorldChunk | undefined;
         const cached = await cache?.get(head.contentHash).catch(() => undefined);
         if (cached !== undefined) {
+          await hashWorldChunkAhead(cached);
           try { chunk = verifyRuntimeChunk(cached, manifest, cx, cy); } catch { await cache?.delete(head.contentHash).catch(() => undefined); }
         }
         if (chunk === undefined) {
           const bytes = await read(chunkBlobPath(manifest.spaceId, head.contentHash), head.byteLength);
+          await hashWorldChunkAhead(bytes);
           chunk = verifyRuntimeChunk(bytes, manifest, cx, cy);
           await cache?.put(head.contentHash, bytes, manifest.spaceId).catch(() => undefined);
         }

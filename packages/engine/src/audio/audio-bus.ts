@@ -253,8 +253,8 @@ export interface PerformanceOptions {
 }
 
 export interface AudioBusOptions {
-  /** Optional client playback backend. A failed start falls back to the recorded file. */
-  readonly startPerformance?: (options: PerformanceOptions) => Promise<MusicPlayback>;
+  /** Return null for unassigned cues. A failed start also falls back to the recorded file. */
+  readonly startPerformance?: (options: PerformanceOptions) => Promise<MusicPlayback | null>;
   readonly ambienceEnabled?: boolean;
   readonly mediaHost?: RecordedMediaHost;
   readonly recordingTimeoutMs?: number;
@@ -790,22 +790,24 @@ export class AudioBus implements GameAudio {
             context: this.context, destination: this.music, entry: resolved.entry, song, loop, rule,
             position: positionSeconds, intensity: this.liveLevel, fade: fadeSeconds,
             signal: abort.signal, timeoutMs: this.recordingTimeoutMs,
-            ended: () => this.onMusicEnded(performance),
+            ended: () => { if (performance) this.onMusicEnded(performance); },
             failed: seconds => {
-              if (this.activePlayback !== performance || generation !== this.musicTransitionGeneration) return;
-              const resume = seconds < resolved.entry.durationSeconds ? seconds : 0;
-              void this.transitionToSong(song, 0, 0.25, loop, rule, tonic, resume, true).catch(() => undefined);
+              if (!performance || this.activePlayback !== performance || generation !== this.musicTransitionGeneration) return;
+              void this.transitionToSong(song, 0, 0.25, loop, rule, tonic, seconds, true).catch(() => undefined);
             },
           });
           if (abort.signal.aborted || generation !== this.musicTransitionGeneration || !this.context) {
-            performance.dispose();
+            performance?.dispose();
             return;
           }
-          const previous = this.activePlayback;
-          if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
-          this.activePlayback = performance;
-          this.saveMusicPlayback();
-          return;
+          if (performance) {
+            const previous = this.activePlayback;
+            if (previous) this.retirePlayback(previous, this.recordingTransitionFadeOut(previous, rule));
+            this.activePlayback = performance;
+            if (rule) performance.live(this.liveLevel);
+            this.saveMusicPlayback();
+            return;
+          }
         } catch {
           if (abort.signal.aborted || generation !== this.musicTransitionGeneration) return;
           // Keep the MP3 and tracker fallbacks on browsers without Opus support.
@@ -829,7 +831,9 @@ export class AudioBus implements GameAudio {
           recording.dispose();
           return;
         }
-        await recording.start(positionSeconds, fadeSeconds, () => this.onMusicEnded(recording!));
+        // A saved position in a long arrangement can exceed its fallback file.
+        const resume = positionSeconds < resolved.entry.durationSeconds ? positionSeconds : 0;
+        await recording.start(resume, fadeSeconds, () => this.onMusicEnded(recording!));
         if (generation !== this.musicTransitionGeneration || !this.context) {
           recording.dispose();
           return;

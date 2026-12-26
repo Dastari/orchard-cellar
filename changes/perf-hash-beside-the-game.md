@@ -1,0 +1,1 @@
+- The browser can check map pieces in the background, leaving more time to draw the island as you arrive.

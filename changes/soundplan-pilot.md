@@ -1,0 +1,1 @@
+- The nylon guitar on the title screen, the long camp theme and the cavern guardian fight now play in short recorded phrases. If they cannot load, the original recordings take over.
