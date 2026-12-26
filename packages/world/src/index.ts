@@ -99,7 +99,8 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
-import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { callShopkeeper, isCalledUp, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, type NightShopServices } from './night-shops.js';
+import { gameHour, askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -682,6 +683,7 @@ import {
   clockMinutesAtDayProgress,
   isBreadDay,
   childAsleep,
+  keeperAsleep, NIGHT_PRICE_GRACE_SECONDS, nightDearerPermille,
   isChild,
   keptWhole,
   createHandlerRegistry,
@@ -4149,7 +4151,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
-  trespass, area_welcome,
+  trespass, area_welcome, night_guest,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9898,6 +9900,12 @@ export const ownTownLaw = spacetimedb.view(
 export const ownPrivateAreas = spacetimedb.view(
   { name: 'own_private_areas', public: true }, t.array(ownPrivateAreasRow),
   (view) => ownPrivateAreasRows(view as unknown as WorldReducerContext),
+);
+
+/** The shopkeeper the caller has called out of bed. */
+export const ownNightShop = spacetimedb.view(
+  { name: 'own_night_shop', public: true }, t.array(ownNightShopRow),
+  (view) => ownNightShopRows(view as unknown as WorldReducerContext),
 );
 
 /** The lock the caller works at. */
@@ -23940,6 +23948,7 @@ function activeMerchantSession(ctx: WorldReducerContext, requireShop: boolean) {
     }
   }
   const seen = questPersonSeen(ctx, questServices, active.npcId, active.nodeId);
+  if (requireShop && seen.standIn === undefined && keeperAsleep(registry, npc)) throw new SenderError('npc_asleep');
   if (!personWithinReach(position, npc, seen) || seen.standIn === undefined && deckBetween(ctx, position, npc)) throw new SenderError('merchant_out_of_range');
   return { active, merchant, npc, position, seen };
 }
@@ -24055,7 +24064,7 @@ export const interactNpc = spacetimedb.reducer(
       || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
-    if (childAsleep(registry, npc)) throw new SenderError('npc_asleep');
+    if (childAsleep(registry, npc) || (seen.standIn === undefined && keeperAsleep(registry, npc))) throw new SenderError('npc_asleep');
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
@@ -25061,6 +25070,12 @@ function updateEquippedFromInventory(
   updateEquippedForIdentity(ctx, ctx.sender, containers);
 }
 
+/** What somebody asks more who was called out of bed. It counts for what they sell, never for what they pay. */
+function nightDearer(ctx: WorldReducerContext, registry: ContentRegistry, npcId: bigint): number {
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, before = tick - BigInt(NIGHT_PRICE_GRACE_SECONDS * AUTHORITY_HZ), lead = calendarLead(ctx.db);
+  return nightDearerPermille(registry, npcId, gameHour(calendarAt(lead, tick)), gameHour(calendarAt(lead, before > 0n ? before : 0n)));
+}
+
 /** Purchases re-read wallet and inventory, preflight the complete mixed cart,
  * and commit inventory, deed claim, currency, and statistics in one reducer
  * transaction. Any rejection rolls the entire cart back. */
@@ -25082,7 +25097,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId) + nightDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -32075,7 +32090,7 @@ export const stepWorld = spacetimedb.reducer(
         ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
     }, enterpriseTargetForNpc, (npcId, playedTicks) => isAwaited(onlinePlayers.map(player => player.identity), npcId, playedTicks,
-      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead);
+      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)), lead, npcId => isCalledUp(ctx, npcId));
     const occupiedHomesteadSpaces = new Set<number>();
     for (const spaceId of playersBySpace.keys()) {
       if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);
@@ -32095,6 +32110,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick, lead);
+    tickNightShops(ctx, activeContentRegistry, { tick: authorityTick, hour: gameHour(calendarTick), players: outdoorPlayers });
     const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -33154,11 +33170,17 @@ const townServices: TownServices = {
     }),
   },
 };
+const nightShopServices: NightShopServices = {
+  welcome: (ctx, identity, { areas }) => { const row = ctx.db.area_welcome.identity.find(identity); return row !== null && (row.everywhere || areas.some(area => row.areas.includes(area))); },
+  hour: ctx => gameHour(cropCalendarTick(ctx)),
+};
 /** Everything a player does with the things of a town goes through these. */
 const inTown = (ctx: WorldReducerContext): void => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
 };
+/** A knock at a shop that is closed, or the bell at the inn. */
+export const callForShopkeeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId }) => { inTown(ctx); callShopkeeper(ctx, contentRegistry(ctx), nightShopServices, npcId); });
 export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
 export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
 export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });

@@ -217,6 +217,14 @@
         "spaceId": 65496,
         "tileX": 32,
         "tileY": 20
+      },
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "Hush, the children sleep. A quarter more at this hour.",
+          "The oven is cold, but there is bread. A quarter more at night."
+        ]
       }
     },
     "outfit": {
@@ -5675,6 +5683,16 @@
           "recipe:hearth_legendary_sword"
         ]
       }
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "The Archive sleeps, and so did I. A quarter more until morning.",
+          "Which plan could not wait? A quarter more at night, please."
+        ]
+      }
     }
   },
   {
@@ -5730,6 +5748,14 @@
       "waitsForNew": {
         "until": 1,
         "playedMinutes": 120
+      },
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "Mind the shavings, I have only one lamp. A quarter more at night.",
+          "I was asleep. Now I am not. It costs a quarter more until morning."
+        ]
       }
     }
   },
@@ -5910,6 +5936,16 @@
           "sortOrder": 11
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "A chair, at this hour? Well. A quarter more, for my lost sleep.",
+          "Come in, come in, and speak softly. At night I ask a quarter more."
+        ]
+      }
     }
   },
   {
@@ -6007,6 +6043,16 @@
           "sortOrder": 14
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "bell",
+        "words": [
+          "The inn never closes. What will it be?",
+          "Cannot sleep? Sit down. There is a plate left from supper.",
+          "I heard the bell. Something warm?"
+        ]
+      }
     }
   },
   {
@@ -6291,6 +6337,16 @@
           "sortOrder": 18
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "The fire is out, but I am up. At night it costs a quarter more.",
+          "Somebody in need of iron, at this hour? A quarter more, then."
+        ]
+      }
     }
   },
   {
@@ -6366,6 +6422,17 @@
           "sortOrder": 8
         }
       ]
+    },
+    "day": {
+      "night": {
+        "until": 1,
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "You missed me by a yawn. After one it costs a quarter more.",
+          "I had just lain down. A quarter more, and shut the door after you."
+        ]
+      }
     }
   },
   {

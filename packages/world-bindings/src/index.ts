@@ -106,6 +106,7 @@ import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import AskForTownGoodReducer from "./ask_for_town_good_reducer";
+import CallForShopkeeperReducer from "./call_for_shopkeeper_reducer";
 import AskFriendReducer from "./ask_friend_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
 import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
@@ -484,6 +485,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnNightShopRow from "./own_night_shop_table";
 import OwnPrivateAreasRow from "./own_private_areas_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
@@ -2178,6 +2180,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownNightShop: __table({
+    name: 'own_night_shop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNightShopRow),
   ownPrivateAreas: __table({
     name: 'own_private_areas',
     indexes: [
@@ -2541,6 +2550,7 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("ask_for_town_good", AskForTownGoodReducer),
+  __reducerSchema("call_for_shopkeeper", CallForShopkeeperReducer),
   __reducerSchema("ask_friend", AskFriendReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
   __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),

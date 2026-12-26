@@ -1764,6 +1764,9 @@ export type OwnPlayerStatistics = __Infer<typeof OwnPlayerStatistics>;
 export const OwnPlayerThought = __t.object("OwnPlayerThought", {});
 export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 
+export const OwnNightShop = __t.object("OwnNightShop", {});
+export type OwnNightShop = __Infer<typeof OwnNightShop>;
+
 export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
 export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
 
@@ -2538,6 +2541,13 @@ export const PlayerWallet = __t.object("PlayerWallet", {
   balanceBronze: __t.u64(),
 });
 export type PlayerWallet = __Infer<typeof PlayerWallet>;
+
+export const NightShopView = __t.object("NightShopView", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+});
+export type NightShopView = __Infer<typeof NightShopView>;
 
 export const PrivateAreasView = __t.object("PrivateAreasView", {
   everywhere: __t.bool(),

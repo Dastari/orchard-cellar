@@ -76,7 +76,8 @@ import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
-import { childAsleep, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { childAsleep, ITEM_PICKUP_REACH_FIXED, keeperAsleep, NIGHT_PRICE_GRACE_SECONDS, nightDearerPermille } from '@orchard/sim';
+import { counterCalls, knockAt, NIGHT_FAILURES, nightDoorNote, type NightView } from './night-shops.js';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, type DigGround } from '@orchard/sim';
@@ -228,7 +229,7 @@ import { readPlayerNameplates, writePlayerNameplates } from './player-ui-prefere
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { DayLengthLook } from './day-length-look.js';
-import { dayMinutesOf, steadyCalendarAt } from '@orchard/sim/calendar-pace';
+import { calendarAt, dayMinutesOf, steadyCalendarAt } from '@orchard/sim/calendar-pace';
 import { questGoalWords } from './quest-hours.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
@@ -1249,6 +1250,17 @@ function ownFloor(): Pick<AreaView, 'up' | 'ground'> {
 function areaView(snapshot: OverworldView): AreaView {
   const { registry, spaceId, hour, tick } = townView(snapshot);
   return { registry, spaceId, hour, tick, regions: landRegions, position: predicted?.position ?? null, ...ownFloor() };
+}
+function nightView(snapshot: OverworldView): NightView {
+  const { registry, spaceId, hour } = townView(snapshot), own = network.ownPrivateAreas();
+  return { registry, spaceId, hour, tick: snapshot.clock?.authorityTick ?? 0n, lead: cropCalendarOffsetForSnapshot(snapshot), position: predicted?.position ?? null, own: network.ownNightShop(),
+    welcome: { everywhere: own?.everywhere ?? true, areas: new Set(own?.welcome ?? []) }, npc: id => snapshot.npcs.get(id) };
+}
+const callShopkeeper = (npcId: bigint, bell: boolean): void => { void audio.playSfx(bell ? 'bell' : 'wood_hit', .6).catch(() => undefined); showResult(network.callForShopkeeper(npcId), bell ? 'You ring the bell' : 'You knock', undefined, NIGHT_FAILURES); };
+/** What a keeper who was called out of bed asks more. The world counts the same way. */
+function nightDearer(snapshot: OverworldView, npcId: bigint): number {
+  const { hour } = townView(snapshot), tick = snapshot.clock?.authorityTick ?? 0n, before = tick - BigInt(NIGHT_PRICE_GRACE_SECONDS * AUTHORITY_HZ);
+  return nightDearerPermille(snapshot.content.registry, npcId, hour, Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarAt(cropCalendarOffsetForSnapshot(snapshot), before > 0n ? before : 0n))) / 60));
 }
 function townView(snapshot: OverworldView): TownView {
   return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
@@ -5534,7 +5546,7 @@ function targetMerchant(snapshot: OverworldView): WorldNpc | null {
   let nearest: WorldNpc | null = null;
   let nearestDistanceSquared = Number.POSITIVE_INFINITY;
   for (const npc of snapshot.npcs) {
-    if (snapshot.merchants.get(npc.id) === undefined || childAsleep(snapshot.content.registry, npc)) continue;
+    if (snapshot.merchants.get(npc.id) === undefined || childAsleep(snapshot.content.registry, npc) || keeperAsleep(snapshot.content.registry, npc)) continue;
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distanceSquared = dx * dx + dy * dy;
@@ -5993,6 +6005,7 @@ worldInteractions.register('farm-plot', snapshot => {
   }];
 });
 worldInteractions.register('willow-cart', snapshot => willowCartInteractions(localMount(snapshot) === null && canDonateApples(), donateToBramble));
+worldInteractions.register('night-shops', snapshot => localMount(snapshot) !== null ? [] : counterCalls(nightView(snapshot), ({ npcId, call }) => callShopkeeper(npcId, call === 'bell')));
 worldInteractions.register('farm-visits', snapshot => predicted === null || localMount(snapshot) !== null ? [] : farmVisitInteractions(farmDoorView(snapshot), {
   choose: way => { const home = farmDoorView(snapshot).home; if (home !== undefined) chooseFarmWay(way, farmWay(home)); },
   answer: visit => { farmVisitor.open({ key: visit.id, name: visit.name }); }, say: message => setToast(message, 'info'),
@@ -6062,7 +6075,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       if (target.portal.kind.startsWith('cellar_enter:')) return '[E] Climb down';
       if (target.portal.kind.startsWith('cellar_exit:')) return '[E] Climb up';
       const authoredPrompt = authoredSpacePortalPrompt(snapshot.content.registry, target.portal).prompt;
-      if (authoredPrompt !== null) return `[E] ${authoredPrompt}`;
+      if (authoredPrompt !== null) return `[E] ${authoredPrompt}${knockAt(nightView(snapshot), target.portal) === null ? '' : '  [F] Knock'}`;
       return target.portal.kind.startsWith('homestead_exit:') ? '[E] Leave farm' : '[E] Use portal';
     }
     case 'placeable': {
@@ -7919,7 +7932,7 @@ function renderFrame(alpha = 1): void {
     : worldPrompt;
   // Why one should not go in, under the prompt of the door or alone at the line on the floor.
   const promptNote = sceneStage.hidesHud || far !== null || homesteadBuildMode || debugEntitiesHidden || npcInteractionUi.active || sitting !== null ? null
-    : interaction?.payload?.kind === 'portal' ? privateAreas.door(areaView(snapshot), interaction.payload.portal) : privateAreas.line(areaView(snapshot));
+    : interaction?.payload?.kind === 'portal' ? nightDoorNote(nightView(snapshot), interaction.payload.portal) : privateAreas.line(areaView(snapshot));
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
     ? null : processorTiming(snapshot, snapshot.activePlaceable, authorityTick);
@@ -8346,7 +8359,7 @@ function renderFrame(alpha = 1): void {
       meters: [...snapshot.shopHunger], spared: Object.fromEntries([...snapshot.shopSpared].map((row) => [row.itemKind, row.quantity])),
       vintageRank: homesteadUpgradeRank(snapshot, 'vintage'), nowMicros: BigInt(Date.now()) * 1_000n,
     },
-    dearerPermille: townLaw.dearer(townView(snapshot), dialogue.npcId),
+    dearerPermille: townLaw.dearer(townView(snapshot), dialogue.npcId), nightDearerPermille: nightDearer(snapshot, dialogue.npcId),
     guilds: ownGuilds(snapshot), realMicros: BigInt(Date.now()) * 1_000n,
     sellPriceOverrides: Object.fromEntries([...snapshot.content.registry.items.values()]
       .filter((definition) => runtimeItemSalePremium(
@@ -9535,6 +9548,8 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.code === 'KeyF' && !event.repeat) {
     const snapshot = latestSnapshot;
+    const door = targetInteraction(snapshot)?.payload, knocked = door?.kind === 'portal' ? knockAt(nightView(snapshot), door.portal) : null;
+    if (knocked !== null) { callShopkeeper(knocked.npcId, false); event.preventDefault(); return; }
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);

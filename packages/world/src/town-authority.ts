@@ -11,6 +11,7 @@ import { site, present } from './resident-route.js';
 import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import {
   bodySteps,
+  calledUp,
   lateEvening,
   residentRoster,
   residentCue,
@@ -317,6 +318,7 @@ function defaultRoster(
   cover: ResidentHooks['cover'],
   delivering?: bigint,
   awaited?: ResidentHooks['awaited'],
+  called?: ResidentHooks['called'],
 ) {
   const base = residentRoster(registry, cover);
   const plans = new Map<bigint, MovementPlan>(base.map((p) => [p.id, p]));
@@ -365,7 +367,7 @@ function defaultRoster(
   return base.map((p) => ({
     member: { town: 'willowharbour', id: p.id, legacyRole: p.role },
     // Whoever has other work now, or none, does that.
-    plan: plans.get(p.id) === p ? lateEvening(p, time, awaited) : plans.get(p.id)!,
+    plan: plans.get(p.id) === p ? calledUp(lateEvening(p, time, awaited), time, called) : plans.get(p.id)!,
     job: null,
     household: '',
   }));
@@ -552,7 +554,7 @@ export function tickTownResidents(
           {
             compiled: null,
             hooks,
-            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering, hooks.awaited),
+            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering, hooks.awaited, hooks.called),
           },
         ]
       : []),
