@@ -1808,6 +1808,9 @@ export type OwnInventoryOverflow = __Infer<typeof OwnInventoryOverflow>;
 export const OwnInventorySlots = __t.object("OwnInventorySlots", {});
 export type OwnInventorySlots = __Infer<typeof OwnInventorySlots>;
 
+export const OwnIslandCamp = __t.object("OwnIslandCamp", {});
+export type OwnIslandCamp = __Infer<typeof OwnIslandCamp>;
+
 export const OwnKnownRecipes = __t.object("OwnKnownRecipes", {});
 export type OwnKnownRecipes = __Infer<typeof OwnKnownRecipes>;
 

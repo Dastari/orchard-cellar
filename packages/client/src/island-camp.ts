@@ -42,8 +42,6 @@ export class CampPreview {
       && inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
     for (const row of view.soil) if ((!own || !inPitch(own, row.tileX, row.tileY)) && inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
     for (const row of view.hives) if (inPitch(tile, row.tileX, row.tileY)) return this.#reason = 'camp_occupied';
-    for (const tree of view.resources) if (!tree.depleted && treeOverPitch(tile, tree.tileX, tree.tileY)
-      && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') return this.#reason = 'camp_tree';
     const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
     this.#reason = pitchRefusal(tile, ground, (x, y) => {
       const spot = { spaceId: TOPSIDE_SPACE_ID, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .5) * TILE_SIZE_FIXED };
@@ -52,6 +50,9 @@ export class CampPreview {
         || privateAreasAt(registry, regions, spot, 0).length || privateAreasAt(registry, regions, { ...spot, deck: true }, 0).length
         ? 'camp_private_place' : null;
     });
+    if (this.#reason) return this.#reason;
+    for (const tree of view.resources) if (!tree.depleted && treeOverPitch(tile, tree.tileX, tree.tileY)
+      && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') return this.#reason = 'camp_tree';
     return this.#reason;
   }
 }

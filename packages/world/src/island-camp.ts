@@ -183,6 +183,10 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   if (off.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)) throw new SenderError('camp_door');
   if (villageBoards(registry).some(({ fields }) => inPitch(centre, fields.tileX, fields.tileY))) throw new SenderError('camp_board');
   if ([...ctx.db.island_camp.iter()].some(p => Math.abs(p.tileX - tileX) <= 4 && Math.abs(p.tileY - tileY) <= 4)) throw new SenderError('camp_occupied');
+  const refusal = pitchRefusal(centre, ground, (x, y) =>
+    isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) ? 'camp_village' : quest(x, y) || privateTile(registry, regions, x, y)
+      ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
+  if (refusal) throw new SenderError(refusal);
   for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 9)) {
     for (const npc of ctx.db.world_npc.by_chunk.filter([...chunk])) {
       if (inPitch(centre, Math.floor(npc.x / TILE_SIZE_FIXED), Math.floor(npc.y / TILE_SIZE_FIXED))
@@ -193,10 +197,6 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
         && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
     }
   }
-  const refusal = pitchRefusal(centre, ground, (x, y) =>
-    isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) ? 'camp_village' : quest(x, y) || privateTile(registry, regions, x, y)
-      ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
-  if (refusal) throw new SenderError(refusal);
   const pitch = ctx.db.island_camp.insert({ id: 0n, identity: ctx.sender, tileX, tileY });
   for (const [index, [kind, dx, dy]] of CAMP_PIECES.entries()) put(ctx, registry, ctx.sender, campPieceId(pitch.id, index), kind, tileX + dx, tileY + dy);
   const now = ctx.db.world_clock.id.find(0)!.authorityTick;

@@ -2,7 +2,7 @@
  * The island as farm land sees it, read from the published pieces of the map (wiki: Roadmap/Farms From the Land). World and client read the same pieces with
  * this one function, so they make the same farm, and neither needs the generator of the island.
  */
-import { MAP_FEATURE_KINDS } from './map-document.js';
+import { MAP_FEATURE_KINDS } from './map-feature-kinds.js';
 import type { FarmIsland } from './farm-land.js';
 import { FARM_PLOT, type FarmPlotPlace, type IslandTile, type PlotIsland } from './farm-land-plots.js';
 import type { CellPart } from './map-cell-parts.js';

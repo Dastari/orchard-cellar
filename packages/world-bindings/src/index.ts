@@ -476,6 +476,7 @@ import OwnInnBoardRow from "./own_inn_board_table";
 import OwnInventoryCursorRow from "./own_inventory_cursor_table";
 import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
+import OwnIslandCampRow from "./own_island_camp_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnLettersRow from "./own_letters_table";
 import OwnLocalStandingRow from "./own_local_standing_table";
@@ -2028,6 +2029,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnInventorySlotsRow),
+  ownIslandCamp: __table({
+    name: 'own_island_camp',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnIslandCampRow),
   ownKnownRecipes: __table({
     name: 'own_known_recipes',
     indexes: [

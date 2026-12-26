@@ -123,6 +123,7 @@
     "own_inventory_cursor": {"columns":["identity","item_kind","quantity","durability","lit","contents","label"],"perCaller":true},
     "own_inventory_overflow": {"columns":["id","identity","item_kind","quantity","durability","lit","contents","label"],"perCaller":true},
     "own_inventory_slots": {"columns":["id","identity","slot","item_kind","quantity","durability","lit"],"perCaller":true},
+    "own_island_camp": {"columns":["id","identity","tile_x","tile_y"],"perCaller":true},
     "own_known_recipes": {"columns":["id","identity","recipe_id","learned_at_tick","source_kind"],"perCaller":true},
     "own_letters": {"columns":["id","writer","name","from","title","text","read","sent_micros","arrives_micros","bill_bronze","paid"],"perCaller":true},
     "own_local_standing": {"columns":["holder","word","last"],"perCaller":true},
