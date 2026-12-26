@@ -135,6 +135,8 @@ export interface TownLawDefinition {
     readonly newcomerMinutes: number;
     /** Somebody upright within so many tiles is noticed from behind, too. */
     readonly nearTiles: number;
+    /** A blow of the people behind a red line, in thousandths of the full health, and tenths of a second from one to the next. */
+    readonly strike: { readonly damagePermille: number; readonly everyTenths: number };
   };
   readonly buyer: {
     readonly npc: `npc:${string}`;
@@ -163,7 +165,7 @@ export interface TownLawDefinition {
   readonly locked: readonly TownLock[];
 }
 /** Who says what, one of them at a time. */
-export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'closed', 'leave', 'intruder', 'leadOut'] as const;
+export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'closed', 'leave', 'intruder', 'throwOut', 'leadOut'] as const;
 export type TownWord = (typeof TOWN_WORDS)[number];
 
 const fail = (path: string, message: string): never => { throw new ContentParseError('invalid_type', path, message); };
@@ -209,7 +211,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const senses = record(source['senses'], 'senses', ['people', 'guards']);
   const taking = record(source['taking'], 'taking', ['tenths', 'dearFromBronze', 'dearTenths', 'mostCarried', 'warnSeconds']);
   const settle = record(source['settle'], 'settle', ['backPermille', 'payPermille', 'pursePermille', 'sitSeconds', 'room', 'out']);
-  const trespass = record(source['trespass'], 'trespass', ['askSeconds', 'closingSeconds', 'forgetMinutes', 'newcomerMinutes', 'nearTiles']);
+  const trespass = record(source['trespass'], 'trespass', ['askSeconds', 'closingSeconds', 'forgetMinutes', 'newcomerMinutes', 'nearTiles', 'strike']), strike = record(trespass['strike'], 'trespass.strike', ['damagePermille', 'everyTenths']);
   const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
@@ -261,6 +263,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       // Nobody is called for somebody who was never asked, or who had no time to go.
       askSeconds: list(trespass['askSeconds'], 'trespass.askSeconds').map((seconds, at) => typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 5 && seconds <= 120 ? seconds : fail(`trespass.askSeconds[${at}]`, 'expected integer 5..120')),
       closingSeconds: whole(trespass, 'trespass', 'closingSeconds', 10, 600), forgetMinutes: whole(trespass, 'trespass', 'forgetMinutes', 0, 1_440), newcomerMinutes: whole(trespass, 'trespass', 'newcomerMinutes', 0, 1_440), nearTiles: whole(trespass, 'trespass', 'nearTiles', 0, 8),
+      strike: { damagePermille: whole(strike, 'trespass.strike', 'damagePermille', 1, 1_000), everyTenths: whole(strike, 'trespass.strike', 'everyTenths', 3, 100) },
     },
     buyer: { npc: reference(buyer['npc'], 'buyer.npc', 'npc'), fromHour: whole(buyer, 'buyer', 'fromHour', 0, HOUR), untilHour: whole(buyer, 'buyer', 'untilHour', 0, HOUR), payPermille: whole(buyer, 'buyer', 'payPermille', 0, 1_000),
       fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24) },

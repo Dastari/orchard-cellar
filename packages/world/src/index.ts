@@ -79,6 +79,7 @@ import {
   type GrimoireServices,
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
+import { recipeBookShows } from './known-recipes.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questBusiness, questFacts, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
@@ -98,9 +99,10 @@ import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, de
 import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { area_pursuit } from './private-answers.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
-import { gameHour, askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { gameHour, askForGood, clearGood, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
@@ -336,6 +338,8 @@ import {
   craftingStationWithinReach,
   cropStoredKindForSeed,
   cropGrowthAt,
+  strawRefusal,
+  winterCover,
   cropPlantingRefusal,
   moonIsUpAt,
   emptySoilDecayAtTick,
@@ -3093,6 +3097,8 @@ const world_crop = table(
     growthUpdatedAtTick: t.u64(),
     spaceId: t.u16().default(0),
     composted: t.bool().default(false),
+    /** When straw was laid over the bed; 0 for a bare one. It lies until the crop is gone. */
+    strawAtTick: t.u64().default(0n),
   },
 );
 
@@ -4154,7 +4160,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
-  trespass, area_welcome, night_guest,
+  trespass, area_welcome, area_pursuit, night_guest,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -5960,7 +5966,7 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     const definition = definitions.get(key);
     if (definition == null || ground === undefined) return [];
     const { stage } = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, ground.wateredAtTick, authorityTick, ground.watered,
-      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, greenhouse);
+      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, winterCover(greenhouse, crop));
     return [{ tileX: crop.tileX, tileY: crop.tileY, cropKind: crop.cropKind, stage }];
   });
   const works = ctx.db.workshop.spaceId.find(spaceId), rails = ctx.db.rail_network.spaceId.find(spaceId);
@@ -6029,7 +6035,7 @@ function waterCropsInTheRain(
         registry, placeable, crop.tileX, crop.tileY,
       )),
       calendarOffset,
-      protectedSeasons,
+      winterCover(protectedSeasons, crop),
     );
     ctx.db.world_crop.id.update({
       ...crop,
@@ -10491,7 +10497,7 @@ function* adminAreaIndexRows(tx: AdminProcedureTx, source: number, spaceId: numb
     const range = after === null ? new Range<string>() : new Range({ tag: 'excluded', value: after });
     for (const row of tx.db.world_crop.by_admin_area.filter([spaceId, chunkX, chunkY, range])) {
       yield { key: row.id.toString(), entity: { entityId: row.id.toString(), kind: 'crop', definitionId: row.cropKind,
-        spaceId: String(row.spaceId), tileX: row.tileX, tileY: row.tileY, state: { ownerIdentity: row.owner.toHexString(), growthTicks: row.growthTicks.toString(), plantedAtTick: row.plantedAtTick.toString(), composted: row.composted } } };
+        spaceId: String(row.spaceId), tileX: row.tileX, tileY: row.tileY, state: { ownerIdentity: row.owner.toHexString(), growthTicks: row.growthTicks.toString(), plantedAtTick: row.plantedAtTick.toString(), composted: row.composted, strawAtTick: row.strawAtTick.toString() } } };
     }
   }
 }
@@ -14420,6 +14426,7 @@ function worldBehaviourEffectWriter(
         plantedAtTick: clock.authorityTick,
         growthTicks: 0n,
         composted: false,
+        strawAtTick: 0n,
         growthUpdatedAtTick: clock.authorityTick,
         spaceId: planned.spaceId,
       });
@@ -22265,8 +22272,7 @@ export const fillCraftingRecipe = spacetimedb.reducer(
   (ctx, { recipeId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const identityHex = ctx.sender.toHexString();
-    if (ctx.db.player_known_recipe.id.find(`${identityHex}:${recipeId}`) === null) {
+    if (!recipeBookShows(ctx.db, ctx.sender, contentRegistry(ctx), recipeId)) {
       throw new SenderError('recipe_not_found');
     }
     const inventory = loadPlayerInventory(ctx, ctx.sender);
@@ -24414,6 +24420,7 @@ function ensureLegacyFarmMigration(ctx: WorldReducerContext): void {
       plantedAtTick: crop.plantedAtTick,
       growthTicks,
       composted: false,
+      strawAtTick: 0n,
       growthUpdatedAtTick: authorityTick,
       spaceId: crop.spaceId,
     });
@@ -26600,6 +26607,33 @@ export const tendFruitTree = spacetimedb.reducer(
   },
 );
 
+/** Straw over the bed of a crop that grows in the open: in winter it goes on at half speed. It lies until the crop is gone. */
+export const coverBed = spacetimedb.reducer(
+  { tileX: t.i16(), tileY: t.i16() },
+  (ctx, { tileX, tileY }) => {
+    const { position, authorityTick } = requireFarmHands(ctx);
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'water')) throw new SenderError('homestead_owner_required');
+    const id = worldSoilId(position.spaceId, tileX, tileY), soil = ctx.db.world_soil.id.find(id), crop = ctx.db.world_crop.id.find(id);
+    if (soil === null || crop === null) throw new SenderError('crop_not_found');
+    if (homesteadForSpace(ctx, position.spaceId) === null && !sameAccount(crop.owner, ctx.sender)) throw new SenderError('owner_only_straw');
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (held === null || held.quantity < 1 || !runtimeItemHasTag(contentRegistry(ctx), held.itemKind, 'item.farming.straw')) throw new SenderError('select_straw');
+    const definition = cropDefinitionForHomestead(ctx, position.spaceId, crop.cropKind);
+    if (definition === null) throw new SenderError('unknown_crop_kind');
+    const greenhouse = cropGreenhouseProtected(ctx, position.spaceId);
+    const growth = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, authorityTick, soil.watered,
+      cropAutomaticallyWatered(ctx, position.spaceId, tileX, tileY), cropCalendarOffset(ctx), winterCover(greenhouse, crop));
+    const refusal = strawRefusal(definition, crop, greenhouse, growth.mature);
+    if (refusal !== null) throw new SenderError(refusal);
+    reachFarmTarget(ctx, position, tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+    // What grew before the straw came is settled first: the straw changes nothing behind it.
+    ctx.db.world_crop.id.update({ ...crop, strawAtTick: authorityTick, growthTicks: growth.growthTicks, growthUpdatedAtTick: authorityTick });
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+  },
+);
+
 /** One tread in the tub one stands in: the fruit in the hand becomes must and pomace, with every star it had. */
 export const treadGrapes = spacetimedb.reducer(
   { tubId: t.u64() },
@@ -27532,14 +27566,18 @@ function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow
   const landing=outdoorRecoveryPosition(ctx,policy,collision,{tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED},campRecoveryAt(activeHearthEncounterDefinitions(contentRegistry(ctx)),
     {spaceId:player.spaceId,tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED}));
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
+  wakeAfterKnockout(ctx,player,tick,policy.spaceId,landing);
+}
+/** Whoever has fallen wakes up somewhere else, with some of their health and all of their things. */
+function wakeAfterKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,spaceId:number,landing:{readonly x:number;readonly y:number}):void {
   pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
-  teleportPlayer(ctx,player,policy.spaceId,landing.x,landing.y);
+  teleportPlayer(ctx,player,spaceId,landing.x,landing.y);
   const stats=advancePlayerStats(ctx,player.identity,tick),resolved=resolvedStatsForRow(ctx,stats,player.identity,tick);
   ctx.db.player_stats.identity.update({...stats,healthCenti:Math.max(1,Math.ceil(resolved.maxHealthCenti*.35)),
     vigourCenti:Math.max(stats.vigourCenti,Math.ceil(resolved.maxVigourCenti*.25)),healthRemainder:0,vigourRemainder:0,regenTick:tick});
   combatRecovery(ctx,player.identity,tick,tick+60n);clearStatuses(ctx.db,player.identity);
-  wakeUnseen(ctx,contentRegistry(ctx),{identity:player.identity,spaceId:policy.spaceId},tick);
+  wakeUnseen(ctx,contentRegistry(ctx),{identity:player.identity,spaceId:spaceId},tick);
   // A knockout slows Vigour recovery for a while. A content pack without the effect
   // must still recover the player, so its absence is not an error here.
   if(runtimeEffectDefinition(contentRegistry(ctx),'winded')!==null)
@@ -30397,7 +30435,7 @@ function applyFarmToolUse(
           soil.watered,
           cropAutomaticallyWatered(ctx, position.spaceId, cropRow.tileX, cropRow.tileY),
           cropCalendarOffset(ctx),
-          cropGreenhouseProtected(ctx, position.spaceId),
+          winterCover(cropGreenhouseProtected(ctx, position.spaceId), cropRow),
         );
         ctx.db.world_crop.id.update({
           ...cropRow,
@@ -30523,7 +30561,7 @@ function compostCropPlan(
   const growth = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick,
     soil.wateredAtTick, clock.authorityTick, soil.watered,
     cropAutomaticallyWatered(ctx, position.spaceId, tileX, tileY), cropCalendarOffset(ctx),
-    cropGreenhouseProtected(ctx, position.spaceId));
+    winterCover(cropGreenhouseProtected(ctx, position.spaceId), crop));
   if (growth.mature) throw new SenderError('crop_already_mature');
   const advanced = growth.growthTicks + definition.growthTicks / 4n;
   return { ...crop, composted: true, growthUpdatedAtTick: clock.authorityTick,
@@ -30565,7 +30603,7 @@ export const harvestCropTile = spacetimedb.reducer(
       soil.watered,
       cropAutomaticallyWatered(ctx, position.spaceId, existing.tileX, existing.tileY),
       cropCalendarOffset(ctx),
-      cropGreenhouseProtected(ctx, position.spaceId),
+      winterCover(cropGreenhouseProtected(ctx, position.spaceId), existing),
     );
     if (!growth.mature) throw new SenderError('crop_still_growing');
     const selectiveSeedsRank = homesteadUpgradeRank(ctx, position.spaceId, 'seed');
@@ -30586,7 +30624,7 @@ export const harvestCropTile = spacetimedb.reducer(
     const harvestQuantity = reward.quantity + Number(moonlit);
     const { stars } = cropStars(contentRegistry(ctx), {
       definition, plantedAtTick: existing.plantedAtTick, growthTicks: existing.growthTicks, growthUpdatedAtTick: existing.growthUpdatedAtTick,
-      composted: existing.composted, watered: soil.watered, wateredAtTick: soil.wateredAtTick,
+      composted: existing.composted, strawAtTick: existing.strawAtTick, watered: soil.watered, wateredAtTick: soil.wateredAtTick,
       automaticallyWatered: cropAutomaticallyWatered(ctx, position.spaceId, existing.tileX, existing.tileY),
       calendarOffsetTicks: cropCalendarOffset(ctx), greenhouse: cropGreenhouseProtected(ctx, position.spaceId),
       land: landKindAt(ctx, position.spaceId, tileX, tileY), farmingLevel: magicServices.skillLevel(ctx, ctx.sender, 'farming'),
@@ -33173,16 +33211,31 @@ const townServices: TownServices = {
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
   // Nobody is trusted yet. What raises it comes later, and is asked here.
   trust: () => 0,
+  strike: (ctx, one, from, permille, door) => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, identity = one.identity;
+    if (triesScene(ctx, identity) || protectedInScene(ctx, questServices, identity, tick)) return;
+    const before = advancePlayerStats(ctx, identity, tick), whole = resolvedStatsForRow(ctx, before, identity, tick).maxHealthCenti;
+    noteFight(ctx, identity, tick);
+    // A shield, armour and a step aside help here as in any other fight.
+    const hit = resolveDefendedPlayerHit(ctx, identity, tick, from, Math.round(whole * permille / 1_000));
+    if (hit.damageCenti > 0) cancelFishingCastFor(ctx, identity, tick);
+    // Nobody falls who could not wake up anywhere.
+    const healthCenti = Math.max(door === null ? 1 : 0, before.healthCenti - hit.damageCenti);
+    ctx.db.player_stats.identity.update({ ...before, healthCenti, vigourCenti: hit.vigourCenti, healthRemainder: 0, regenTick: tick });
+    const player = ctx.db.player_position.identity.find(identity);
+    if (healthCenti === 0 && door !== null && player !== null) wakeAfterKnockout(ctx, player, tick, door.spaceId, door);
+  },
   areas: {
     guest: (ctx, identity) => ({
-      everywhere: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ) || ctx.db.passage_rider.identity.find(identity) !== null,
-      business: questBusiness(ctx, questServices, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
+      everywhere: ctx.db.passage_rider.identity.find(identity) !== null,
+      newcomer: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ),
+      business: questBusiness(ctx, questServices, identity), owesTown: owesTown(ctx, identity), letIn: letInBy(ctx, contentRegistry(ctx), identity), facts: () => questFacts(ctx, questServices, identity),
     }),
     justServed: (ctx, identity, area) => wasJustServed(ctx, contentRegistry(ctx), identity, area),
   },
 };
 const nightShopServices: NightShopServices = {
-  welcome: (ctx, identity, { areas }) => { const row = ctx.db.area_welcome.identity.find(identity); return row !== null && (row.everywhere || areas.some(area => row.areas.includes(area))); },
+  welcome: (ctx, identity, { areas }) => { const row = ctx.db.area_welcome.identity.find(identity); return row !== null && (row.everywhere || row.newcomer || areas.some(area => row.areas.includes(area) && !row.blocked.includes(area))); },
   hour: ctx => gameHour(cropCalendarTick(ctx)),
 };
 /** Everything a player does with the things of a town goes through these. */

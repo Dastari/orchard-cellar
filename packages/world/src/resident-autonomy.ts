@@ -80,6 +80,8 @@ export interface ResidentHooks {
   stride?: number;
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
+  /** Somebody else moves them now: they lead a trespasser out of their house. Their own day waits. */
+  taken?: (npcId: bigint) => boolean;
   raining?: boolean;
   hot?: boolean;
   cold?: boolean;

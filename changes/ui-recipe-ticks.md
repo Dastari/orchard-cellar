@@ -1,0 +1,1 @@
+- In the recipe book, the ticks beside recipes you can make are no longer cut off, and the pictures have some room between them.

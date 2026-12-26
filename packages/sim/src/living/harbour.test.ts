@@ -19,7 +19,7 @@ describe('the homes of people', () => {
     expect(homes.assignments.map(({ actor }) => actor.id)).toEqual(villageHomes.map(([id]) => id));
     // Whoever lives in the bakery, the school a cottage by the river, the house on the square, the house by the river or above the rope walk has a bed there, and so has every child; they have no part in the purse of the village.
     expect(homes.others.filter(({ actor }) => actor.child).map(({ actor }) => actor.id).sort()).toEqual([...registry.npcs.values()].filter(({ child }) => child).map(({ id }) => id).sort());
-    expect(homes.others.filter(({ actor }) => !actor.child).map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher', 'npc:willow_councillor', 'npc:willow_midwife', 'npc:willow_rope_maker']);
+    expect(homes.others.filter(({ actor }) => !actor.child).map(({ actor }) => actor.id).sort()).toEqual(['npc:bakery_baker', 'npc:bakery_old_baker', 'npc:bakery_old_cook', 'npc:bakery_seller', 'npc:cottage_gardener', 'npc:cottage_seamstress', 'npc:cottage_weigher', 'npc:furnisher_father', 'npc:hut_net_mender', 'npc:hut_son', 'npc:school_teacher', 'npc:willow_councillor', 'npc:willow_midwife', 'npc:willow_rope_maker']);
     expect(homeFaults(registry)).toEqual([]);
   });
 

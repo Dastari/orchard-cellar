@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseNpcDefinition } from './content/npc-definition.js';
+import { privateAreasAt } from './private-areas.js';
+import { TILE_SIZE_FIXED } from './state.js';
 import { callKeeper, NIGHT_COME_SECONDS, NIGHT_REST_SECONDS, NIGHT_STAY_SECONDS, nightDearerPermille, nightKeeperIn, nightKeeperOf, nightKeepers, nightServes, nightShopIsOpen, stepNightGuest } from './night-shops.js';
 
 const registry = bootstrapContentRegistry(), rate = 20, seconds = (count: number) => BigInt(count * rate);
@@ -16,6 +18,13 @@ describe('shops at night', () => {
       // A door that never closes is never knocked at, and a bell needs a room into which everybody may go.
       expect(one.areas.length > 0, one.name).toBe(one.call === 'knock');
     }
+  });
+  it('wakes the keeper of the house, and leaves whoever only sleeps there in their rooms', () => {
+    const lodger = registry.npcs.get('npc:furnisher_father')!, bed = lodger.day!.bed!;
+    expect(nightKeeperOf(registry, BigInt(lodger.runtimeId))).toBeNull(); expect(nightKeeperIn(registry, bed.spaceId)?.definition).toBe('npc:willow_furnisher');
+    // A knock opens the shop. The room with the bed stays closed.
+    const rooms = privateAreasAt(registry, [], { spaceId: bed.spaceId, x: (bed.tileX + .5) * TILE_SIZE_FIXED, y: (bed.tileY + .9) * TILE_SIZE_FIXED }).map(({ id }) => id);
+    expect(rooms).toContain('private_area:thread_and_timber_rooms'); expect(keeper('npc:willow_furnisher').areas).toEqual(['private_area:thread_and_timber']);
   });
   it('ask a quarter more by the hour, and not in the first minute after closing', () => {
     const { npcId } = keeper('npc:willow_smith'), inn = keeper('npc:willow_innkeeper');

@@ -169,10 +169,34 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const AreaPursuit = __t.object("AreaPursuit", {
+  npcId: __t.u64(),
+  identity: __t.identity(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  seenTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  besideTick: __t.u64(),
+  blowTick: __t.u64(),
+  homeX: __t.i32(),
+  homeY: __t.i32(),
+  homeDeck: __t.bool(),
+  goal: __t.string(),
+  path: __t.array(__t.i32()),
+  retryTick: __t.u64(),
+  misses: __t.u8(),
+});
+export type AreaPursuit = __Infer<typeof AreaPursuit>;
+
 export const AreaWelcome = __t.object("AreaWelcome", {
   identity: __t.identity(),
   everywhere: __t.bool(),
+  newcomer: __t.bool(),
   areas: __t.array(__t.string()),
+  blocked: __t.array(__t.string()),
+  gentle: __t.array(__t.string()),
 });
 export type AreaWelcome = __Infer<typeof AreaWelcome>;
 
@@ -2561,7 +2585,10 @@ export type PlayerWallet = __Infer<typeof PlayerWallet>;
 
 export const PrivateAreasView = __t.object("PrivateAreasView", {
   everywhere: __t.bool(),
+  newcomer: __t.bool(),
   welcome: __t.array(__t.string()),
+  blocked: __t.array(__t.string()),
+  gentle: __t.array(__t.string()),
   area: __t.string(),
   stage: __t.string(),
   sinceTick: __t.u64(),
@@ -3656,6 +3683,7 @@ export const WorldCrop = __t.object("WorldCrop", {
   growthUpdatedAtTick: __t.u64(),
   spaceId: __t.u16(),
   composted: __t.bool(),
+  strawAtTick: __t.u64(),
 });
 export type WorldCrop = __Infer<typeof WorldCrop>;
 

@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry, nightKeepers, TILE_SIZE_FIXED } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { counterCalls, knockAt, nightDoorNote, type NightView } from './night-shops.js';
+import { comesToDoor, counterCalls, knockAt, nightDoorNote, type NightView } from './night-shops.js';
 
 const registry = bootstrapContentRegistry(), of = (id: string) => nightKeepers(registry).find(({ definition }) => definition === id)!;
 const smith = of('npc:willow_smith'), inn = of('npc:willow_innkeeper'), door = { toSpace: smith.spaceId }, stranger = { everywhere: false, areas: new Set<string>() };
@@ -13,12 +13,15 @@ describe('a shop door at night', () => {
     expect(knockAt(view(), door)).toBe(smith); expect(knockAt(view({ own: own('past') }), door)).toBe(smith);
     for (const no of [view({ hour: 12 }), view({ own: own('called') }), view({ welcome: { ...stranger, everywhere: true } })]) expect(knockAt(no, door)).toBeNull();
     expect(knockAt(view(), { toSpace: inn.spaceId })).toBeNull(); expect(knockAt(view(), { toSpace: 0 })).toBeNull();
+    // Newcomers just walk in, and nobody gets up for somebody whom the house never lets in.
+    for (const welcome of [{ ...stranger, newcomer: true }, { ...stranger, blocked: new Set(smith.areas) }]) expect(knockAt(view({ welcome }), door)).toBeNull();
+    expect(nightDoorNote(view({ welcome: { ...stranger, blocked: new Set(smith.areas) } }), door)).toBe('Private');
   });
   it('says when it opens and how long that is, and afterwards that somebody is coming', () => {
     // The clock of the game stands at six in the morning when it begins: an hour of 46 minutes a day, and of 200.
     expect(nightDoorNote(view({ hour: 6 }), door)).toBe('Closed, opens at 7, in about 2 minutes');
     expect(nightDoorNote(view({ hour: 6, lead: [{ atTick: 0n, calendarTick: 0n, dayMinutes: 200 }] }), door)).toBe('Closed, opens at 7, in about 8 minutes');
-    expect(nightDoorNote(view({ own: own('called') }), door)).toBe('Bram is getting up. Come in'); expect(nightDoorNote(view({ hour: 12 }), door)).toBeNull();
+    expect(comesToDoor(view({ own: own('called') }), door)).toBe('Bram is getting up. Come in'); expect(comesToDoor(view(), door)).toBeNull(); expect(nightDoorNote(view({ hour: 12 }), door)).toBeNull();
   });
 });
 

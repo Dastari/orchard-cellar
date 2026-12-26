@@ -513,6 +513,7 @@ export function tickTownResidents(
     const held =
       !npc?.health ||
       npc.rider !== undefined ||
+      hooks.taken?.(id) === true ||
       (!islandAvailable && npc.spaceId === 0) ||
       [...ctx.db.active_dialogue.by_npc.filter(id)].length > 0;
     if (elapsed > 20 || held) {
