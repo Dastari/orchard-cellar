@@ -37995,7 +37995,7 @@
     "durability": {
       "max": 300,
       "repairMaterial": "item:iron_bar",
-      "repairCost": 1
+      "repairCost": 5
     },
     "vigour": {
       "costCenti": 1500,
