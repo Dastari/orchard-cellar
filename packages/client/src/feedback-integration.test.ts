@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { residentRemark, residentRemarkVisible } from './gameplay-residents.js';
-import type { TimingProjection } from '@orchard/sim';
+import { winterCover, type TimingProjection } from '@orchard/sim';
 import { edgeSpeechAnchor, speechBubbleHeadOffset, speechBubbleIsRecent, timingLabels, withoutTimeLeft } from '@orchard/ui';
 import { soilWhisper } from './content/soil-whisper.js';
 const source=readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8');
@@ -121,7 +121,7 @@ it.each([[false,true],[true,true],[true,false]])('preserves crop projection and 
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
  activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,timeTold:told(timeKnown),timeKnown,soilWhisper,
  cropDefinitionForSnapshot:()=>definition,cropAutomaticallyWateredForSnapshot:()=>false,cropCalendarOffsetForSnapshot:()=>50n,
- cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
+ cropGreenhouseProtectedForSnapshot:()=>true,winterCover,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
  expect(projectTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number};

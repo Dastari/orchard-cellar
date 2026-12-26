@@ -139,6 +139,7 @@ import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
 import CollectBookbindingJobReducer from "./collect_bookbinding_job_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
+import CoverBedReducer from "./cover_bed_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
@@ -2566,6 +2567,7 @@ const reducersSchema = __reducers(
   __reducerSchema("close_placeable", ClosePlaceableReducer),
   __reducerSchema("collect_bookbinding_job", CollectBookbindingJobReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
+  __reducerSchema("cover_bed", CoverBedReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
   __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),

@@ -1,0 +1,2 @@
+- Bed Straw, made from two hay and a fibre, covers a bed: in winter the crop under it goes on at half speed. It lies until you harvest. Under glass, in a cellar and for leek, cabbage, garlic and rye it is not needed, and the game says so.
+- A crop that sleeps through the winter says so when you point at it.
