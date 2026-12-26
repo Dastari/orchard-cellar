@@ -17,7 +17,7 @@ const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER 
 function screen(first?: TownRecord, signed = false) {
   let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
   let own = first;
-  const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
+  const calls = { standing: vi.fn<() => { holder: string; word: string }[]>(() => []), own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
   const client = new TownLawClient({ calls, tell, sound, lockWindow, suspend: vi.fn(), signed: () => signed });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
   return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, offers, set: (next: TownRecord | undefined) => { own = next; } };
@@ -224,6 +224,15 @@ describe('a lock', () => {
     expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(true); expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: true })).toBe(true); expect(lockKeys(window, { type: 'keyup', code: 'Space', repeat: false })).toBe(true); expect([window.press.mock.calls.length, window.release.mock.calls.length]).toEqual([1, 1]);
     window.root.focus.current.id = 'lock.ease'; expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(false); expect(lockKeys(window, { type: 'keydown', code: 'KeyW', repeat: false })).toBe(false);
   });
+});
+
+it('quotes the better of the cook’s two offers, including when the player owes nothing', () => {
+  const { calls, client, set } = screen();
+  const cook = BigInt(registry.npcs.get('npc:willow_cook')!.runtimeId);
+  calls.standing.mockReturnValue([{ holder: 'willowharbour', word: 'Friend' }, { holder: 'guild:farmers', word: 'One of ours' }]);
+  expect(client.dearer(view(), cook)).toBe(-50);
+  set(record({ dearerUntil: MICROS + 1n }));
+  expect(client.dearer(view(), cook)).toBe(law.memory.dearerPermille - 50);
 });
 
 it('knows when the shops ask more', () => {

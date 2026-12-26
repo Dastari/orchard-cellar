@@ -9,7 +9,7 @@ export type PrivateEyes = typeof PRIVATE_EYES[number]['id'];
 /** The answers of the game's own functions for somebody who is only imagined. */
 export function privateWelcome(eyes: PrivateEyes, id: string): Welcome { const own = new Set([id]), none = new Set<string>(); return { everywhere: false, newcomer: eyes === 'new', areas: eyes === 'member' ? own : none, blocked: eyes === 'kept' ? own : none, gentle: none }; }
 type PrivatePage = 'allow' | 'block' | 'belongs' | null;
-type Adding = 'guild' | 'quest' | 'memory';
+type Adding = 'standing' | 'guild' | 'quest' | 'memory';
 interface Choice { readonly id: string; readonly name: string; readonly words?: string }
 
 /** What the panel needs of the screen it stands on. The map and the rooms give the same, and the panel looks the same on both. */
@@ -17,7 +17,7 @@ export interface PrivatePanelHost {
   readonly row: PrivateAreaDefinition | null; readonly writable: boolean; /** Room for the window, in logical pixels. */ readonly tall: number;
   /** How the land or the room is painted: on the ground or on a deck, the whole room or a part. */ readonly place: readonly UiElement[];
   /** Whether it needs a place to lead people to, because no door of a house does it. */ readonly needsOut: boolean; /** The next press on the picture is that place. */ readonly pointing: boolean;
-  guilds(): readonly (Choice & { readonly ranks: readonly Choice[] })[]; quests(): readonly Choice[]; memories(): readonly Choice[]; people(): readonly Choice[];
+  standings(): readonly Choice[]; guilds(): readonly (Choice & { readonly ranks: readonly Choice[] })[]; quests(): readonly Choice[]; memories(): readonly Choice[]; people(): readonly Choice[];
   change(name: string, row: PrivateAreaDefinition, more?: boolean): void;
   /** Back to the list. */ leave(): void; pointOut(): void; /** Out of the door again, when another place was chosen for a room. */ noOut?(): void; /** Whether its people know of somebody they have not seen. Only a whole house with a door in it has this. */ unseen?(): void; wayOut(): void; remove(): void; refresh(): void;
 }
@@ -33,7 +33,8 @@ function sampleOf(line: PrivateLineLook): HTMLCanvasElement { let canvas = sampl
 const sample = (line: PrivateLineLook): UiElement => ui.studio.picture({ label: '', picture: () => { const image = sampleOf(line), { width, height } = image; return { image, frame: { x: 0, y: 0, width, height }, density: PRIVATE_SAMPLE.density }; }, layout: { width: uiFixed(PRIVATE_SAMPLE.width), height: uiFixed(PRIVATE_SAMPLE.height) } });
 
 /** An entry of a list in words: "Farmers' Union, from Grower". */
-export function privateEntryWords(host: Pick<PrivatePanelHost, 'guilds' | 'quests' | 'memories'>, entry: AreaConditionContent): string {
+export function privateEntryWords(host: Pick<PrivatePanelHost, 'standings' | 'guilds' | 'quests' | 'memories'>, entry: AreaConditionContent): string {
+  if ('localStanding' in entry) return `${named(host.standings(), entry.localStanding.holder)}, from ${entry.localStanding.atLeast}`;
   if ('owesTown' in entry) return 'Whoever owes the town'; if ('memory' in entry) return `Remembers: ${named(host.memories(), entry.memory.key)}`;
   if ('questState' in entry) return `${named(host.quests(), entry.questState.quest)}, ${entry.questState.state === 'active' ? 'on the way' : 'done'}`;
   if ('guild' in entry) { const { id, rankAtLeast } = entry.guild, guild = host.guilds().find(one => one.id === id); return rankAtLeast === undefined ? `Members of ${guild?.name ?? id}` : `${guild?.name ?? id}, from ${named(guild?.ranks ?? [], rankAtLeast)}`; }
@@ -103,17 +104,22 @@ export class PrivatePanel {
   #list(host: PrivatePanelHost, area: PrivateAreaDefinition, side: 'allow' | 'block'): UiElement[] {
     const { studio } = ui, list = area[side], put = (entries: readonly AreaConditionContent[], name: string) => { this.#adding = null; host.change(name, { ...area, [side]: entries, ...(side === 'block' && entries.length === 0 ? { open: area.open.filter(({ from, to }) => from !== 0 || to !== DAY) } : {}) }); };
     const add = (kind: Adding, label: string) => studio.word({ id: `private.${side}.add.${kind}`, label, picture: { icon: 'plus' }, chosen: this.#adding === kind, disabled: !host.writable, onPress: () => { this.#adding = this.#adding === kind ? null : kind; this.#find = this.#finder(); host.refresh(); } });
-    const from = this.#adding === 'guild' ? host.guilds() : this.#adding === 'quest' ? host.quests() : this.#adding === 'memory' ? host.memories() : [], words = this.#find.snapshot().value.trim().toLowerCase(), found = from.filter(({ name }) => name.toLowerCase().includes(words));
-    const made = (id: string): AreaConditionContent => this.#adding === 'guild' ? { guild: { id: id as `guild:${string}`, membership: 'member' } } : this.#adding === 'quest' ? { questState: { quest: id as `quest:${string}`, state: 'active' } } : { memory: { key: id, equals: true } };
+    const from = this.#adding === 'standing' ? host.standings() : this.#adding === 'guild' ? host.guilds() : this.#adding === 'quest' ? host.quests() : this.#adding === 'memory' ? host.memories() : [], words = this.#find.snapshot().value.trim().toLowerCase(), found = from.filter(({ name }) => name.toLowerCase().includes(words));
+    const made = (id: string): AreaConditionContent => this.#adding === 'standing' ? { localStanding: { holder: id, atLeast: 'Friend' } } : this.#adding === 'guild' ? { guild: { id: id as `guild:${string}`, membership: 'member' } } : this.#adding === 'quest' ? { questState: { quest: id as `quest:${string}`, state: 'active' } } : { memory: { key: id, equals: true } };
     return [studio.quiet(side === 'allow' ? 'At any hour, one of these is enough:' : 'One of these is enough, and it always wins:'),
       ...(list.length === 0 ? [ui.text('Nobody yet.')] : list.map((entry, at) => { const next = this.#next(host, entry); return studio.row({ id: `private.${side}.${at}`, label: privateEntryWords(host, entry), picture: { icon: 'guild' in entry ? 'bag' : 'questState' in entry ? 'list' : 'owesTown' in entry ? 'warn' : 'info' }, disabled: !host.writable,
         // A press goes through the ranks of a guild, or from "on the way" to "done".
         ...(next ? { onPress: () => put(list.map(other => other === entry ? next : other), privateEntryWords(host, next)) } : {}), children: [studio.word({ id: `private.${side}.${at}.away`, label: 'x', bold: true, disabled: !host.writable, onPress: () => put(list.filter(other => other !== entry), 'one less on the list') })] }); })),
+      ...(side === 'allow' ? [row([add('standing', 'Standing')])] : []),
       row([add('guild', 'Guild'), add('quest', 'Quest'), add('memory', 'Invitation')], 2), ...(side === 'block' && !list.some(entry => 'owesTown' in entry) ? [row([studio.word({ id: 'private.block.add.debt', label: 'Whoever owes the town', picture: { icon: 'plus' }, disabled: !host.writable, onPress: () => put([...list, { owesTown: true }], 'whoever owes the town') })])] : []),
       ...(this.#adding === null ? [] : from.length === 0 ? [ui.text(this.#adding === 'memory' ? 'None yet. A quest writes one down when it invites somebody.' : 'There is none yet.', { wrap: true, layout: wide })] : [...(from.length > 6 ? [ui.input({ id: 'private.find', label: 'Find', placeholder: 'part of the name', editor: this.#find, layout: wide })] : []), ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, found.length)) * 20) }, found.slice(0, 60).map(({ id, name }) => studio.row({ id: `private.pick.${id}`, label: name, onPress: () => put([...list, made(id)], name) })))]),
     ];
   }
   #next(host: PrivatePanelHost, entry: AreaConditionContent): AreaConditionContent | null {
+    if ('localStanding' in entry) {
+      const { holder, atLeast } = entry.localStanding;
+      return { localStanding: { holder, atLeast: atLeast === 'Known' ? 'Friend' : atLeast === 'Friend' ? 'One of ours' : 'Known' } };
+    }
     if ('questState' in entry) return { questState: { ...entry.questState, state: entry.questState.state === 'active' ? 'turned_in' : 'active' } }; if (!('guild' in entry)) return null;
     const { rankAtLeast, ...guild } = entry.guild, ranks = host.guilds().find(({ id }) => id === guild.id)?.ranks ?? [], next = ranks[rankAtLeast === undefined ? 0 : ranks.findIndex(({ id }) => id === rankAtLeast) + 1]; return { guild: { ...guild, ...(next ? { rankAtLeast: next.id } : {}) } };
   }

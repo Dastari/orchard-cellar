@@ -1207,6 +1207,21 @@ export const LiveMapWords = __t.object("LiveMapWords", {
 });
 export type LiveMapWords = __Infer<typeof LiveMapWords>;
 
+export const LocalStanding = __t.object("LocalStanding", {
+  identity: __t.identity(),
+  get entries() {
+    return __t.array(PlaceMemory);
+  },
+});
+export type LocalStanding = __Infer<typeof LocalStanding>;
+
+export const LocalStandingView = __t.object("LocalStandingView", {
+  holder: __t.string(),
+  word: __t.string(),
+  last: __t.string(),
+});
+export type LocalStandingView = __Infer<typeof LocalStandingView>;
+
 export const LockCrack = __t.object("LockCrack", {
   identity: __t.identity(),
   lock: __t.string(),
@@ -1785,6 +1800,9 @@ export type OwnLetter = __Infer<typeof OwnLetter>;
 export const OwnLetters = __t.object("OwnLetters", {});
 export type OwnLetters = __Infer<typeof OwnLetters>;
 
+export const OwnLocalStanding = __t.object("OwnLocalStanding", {});
+export type OwnLocalStanding = __Infer<typeof OwnLocalStanding>;
+
 export const OwnLockCrack = __t.object("OwnLockCrack", {});
 export type OwnLockCrack = __Infer<typeof OwnLockCrack>;
 
@@ -2072,6 +2090,15 @@ export const PassageRider = __t.object("PassageRider", {
   paid: __t.u32(),
 });
 export type PassageRider = __Infer<typeof PassageRider>;
+
+export const PlaceMemory = __t.object("PlaceMemory", {
+  holder: __t.string(),
+  day: __t.u32(),
+  earned: __t.u32(),
+  score: __t.i32(),
+  last: __t.option(__t.string()),
+});
+export type PlaceMemory = __Infer<typeof PlaceMemory>;
 
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),

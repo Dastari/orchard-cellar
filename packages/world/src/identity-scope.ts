@@ -141,6 +141,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_quest_run: { identity: 'character' },
   player_quest_flag: { identity: 'character' },
   player_guild: { identity: 'character' },
+  local_standing: { identity: 'character' },
   player_standing: { identity: 'character' },
   player_scene: { identity: 'character' },
   player_scene_seen: { identity: 'character' },

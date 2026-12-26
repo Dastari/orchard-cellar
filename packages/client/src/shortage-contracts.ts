@@ -26,13 +26,12 @@ export function jobWords(offer: Offer, name: (id: string) => string): { readonly
 
 export function readWorkNotice(notice: string, revision: number) {
   const split = notice.indexOf(contractMarker);
-  const empty = { notice, offers: [] as Offer[], reputation: 0 };
+  const empty = { notice, offers: [] as Offer[] };
   if (split < 0) return empty;
   empty.notice = notice.slice(0, split);
   try {
     const data: WorkBoard = JSON.parse(notice.slice(split + contractMarker.length));
     if (
-      !Number.isSafeInteger(data.reputation) ||
       !Array.isArray(data.offers) ||
       !data.offers.every(
         (o) =>
@@ -43,7 +42,7 @@ export function readWorkNotice(notice: string, revision: number) {
       )
     )
       return empty;
-    return { ...empty, offers: data.offers, reputation: data.reputation };
+    return { ...empty, offers: data.offers };
   } catch {
     return empty;
   }

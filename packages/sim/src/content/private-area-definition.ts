@@ -1,3 +1,4 @@
+import type { TownLawDefinition } from './town-law-definition.js';
 import { mapRowsError } from '../map-regions.js';
 import { ContentParseError } from './parse-contract.js';
 import { parseQuestCondition, type QuestConditionContent } from './quest-definition.js';
@@ -29,7 +30,7 @@ export const areaLine = (answer: AreaAnswer): 'yellow' | 'red' => answer === 'st
 /** A line across a door frame, in pixels of the plan. */
 export type AreaThread = readonly [number, number, number, number];
 /** Everything a quest can ask for, and besides whether the guards look for somebody or remember them for something they still have. */
-export type AreaConditionContent = QuestConditionContent | { readonly owesTown: true };
+export type AreaConditionContent = { readonly localStanding: { readonly holder: string; readonly atLeast: 'Known' | 'Friend' | 'One of ours' } } | QuestConditionContent | { readonly owesTown: true };
 /** `from` 0 `to` 24 is the whole day, for a place that is closed to those on the list `block` alone. */
 export interface AreaHours { readonly from: number; readonly to: number }
 export interface PrivateAreaDefinition {
@@ -102,6 +103,11 @@ export function parsePrivateAreaDefinition(value: string | unknown): PrivateArea
   if (source['withoutWitness'] === true && belongs.length === 0) fail('belongs', 'somebody has to know of it');
   const conditions = (key: 'allow' | 'block') => source[key] === undefined ? [] : list(source[key], key, 0).map((entry, at): AreaConditionContent => {
     const path = `${key}[${at}]`;
+    if (key === 'allow' && entry && typeof entry === 'object' && 'localStanding' in entry) {
+      const part = record(record(entry, path, ['localStanding'])['localStanding'], path, ['holder', 'atLeast']);
+      return { localStanding: { holder: matching(part['holder'], path, /^(?:guild:)?[a-z][a-z0-9_]*$/u, 'place or guild'),
+        atLeast: matching(part['atLeast'], path, /^(Known|Friend|One of ours)$/u, 'Known, Friend or One of ours') } };
+    }
     if (entry === null || typeof entry !== 'object' || !('owesTown' in entry)) return parseQuestCondition(entry, path);
     return record(entry, path, ['owesTown'])['owesTown'] === true ? { owesTown: true } : fail(`${path}.owesTown`, 'expected true');
   });
@@ -145,9 +151,15 @@ interface SpaceWithPlan extends Known { readonly portals?: readonly { readonly f
 /** What an area names has to be there. Regions belong to the map; the editor of the map looks after them. */
 export function privateAreaIssues(definitions: readonly Known[]): readonly { readonly id: string; readonly path: string; readonly message: string }[] {
   const there = new Map(definitions.filter(({ retired }) => retired !== true).map(definition => [definition.id, definition])), found: { id: string; path: string; message: string }[] = [];
+  const holders = new Set([...there.values()].flatMap(definition => definition.kind === 'town_law' ?
+    (definition as TownLawDefinition).standing?.map(rule => rule.holder) ?? [] : []));
   const doors = [...there.values()].flatMap(definition => definition.kind === 'space' ? (definition as SpaceWithPlan).portals ?? [] : []);
   for (const area of definitions.filter((definition): definition is PrivateAreaDefinition => definition.kind === 'private_area' && definition.retired !== true)) {
     const say = (path: string, message: string): void => { found.push({ id: area.id, path, message }); };
+    area.allow?.forEach((condition, at) => {
+      if ('localStanding' in condition && !holders.has(condition.localStanding.holder))
+        say(`allow[${at}].localStanding.holder`, `${condition.localStanding.holder} has no standing rule`);
+    });
     area.belongs.forEach((npc, at) => { if (!there.has(npc)) say(`belongs[${at}]`, `${npc} is not there`); });
     if (area.out?.space !== undefined && !there.has(area.out.space)) say('out.space', `${area.out.space} is not there`);
     area.places.forEach((place, at) => {

@@ -1638,7 +1638,7 @@ export class OverworldUi {
   }
   /** Turns the player's book to a page. Character and Looks share one window. */
   private turnBook(page: UiGameBookChapter): void {
-    if (page === 'character' || page === 'look') { this.characterScreen?.open(page); this.openWindow = 'character'; } else this.openWindow = page;
+    if (page === 'character' || page === 'look' || page === 'standing') { this.characterScreen?.open(page); this.openWindow = 'character'; } else this.openWindow = page;
   }
   private readonly faces = new LooksFigures();
   /** The player's own face on the tab of the Looks page, with the look that is being chosen. */
