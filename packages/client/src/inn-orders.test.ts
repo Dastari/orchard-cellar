@@ -24,9 +24,9 @@ const fish: Offer = { shortageId: 'supper/1', town: 'willowharbour', revision: 3
 const seeds: Offer = { ...fish, shortageId: 'seeds', issuer: 'npc:willow_storekeeper', business: 'merchant', item: 'carrot_seeds', kind: 'gathering', destination: 'farm', pickupSite: undefined };
 type Shipment = { lotId: string; status: string; destination: string; atQuay?: boolean };
 function village(offers: readonly Offer[] = [fish, seeds], at: readonly [number, number] = [204, 400], spaceId = 0, extra = '') {
-  const network = { innBoard: { position: { spaceId, x: (at[0] + .5) * TILE_SIZE_FIXED, y: (at[1] + .5) * TILE_SIZE_FIXED }, board: { revision: 3, notice: '' } } as { position: { spaceId: number; x: number; y: number }; board: { revision: number; notice: string } } | null,
+  const network = { ownLocalStanding: () => [{ holder: 'willowharbour', word: 'Known' }], innBoard: { position: { spaceId, x: (at[0] + .5) * TILE_SIZE_FIXED, y: (at[1] + .5) * TILE_SIZE_FIXED }, board: { revision: 3, notice: '' } } as { position: { spaceId: number; x: number; y: number }; board: { revision: number; notice: string } } | null,
     shipment: null as Shipment | null, innOrder: vi.fn(async () => {}), shipFreight: vi.fn(async () => {}), view: () => ({ clock: { authorityTick: 100n }, content: { registry } }) };
-  const hang = (next: readonly Offer[], revision: number, reputation = 2) => { network.innBoard!.board = { revision, notice: NOTICE + extra + contractMarker + JSON.stringify({ offers: next, reputation }) }; };
+  const hang = (next: readonly Offer[], revision: number) => { network.innBoard!.board = { revision, notice: NOTICE + extra + contractMarker + JSON.stringify({ offers: next }) }; };
   hang(offers, 3);
   return { network, hang, desk: new WorkDesk(network as never) };
 }

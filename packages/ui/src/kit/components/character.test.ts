@@ -7,7 +7,7 @@ const model:CharacterScreenModel={appearanceCatalog:runtimePlayerAppearanceCatal
 it('displays all equipment, leaves looks to their own page and exposes navigation',()=>{
  const root=new UiRoot({scale:1});root.resize(640,600);const navigate=vi.fn(),openSkills=vi.fn();const frame=uiCharacter({model,onNavigate:navigate,onOpenSkills:openSkills});root.mount(frame);root.arrange();
  const nodes=()=>root.entries().map(e=>e.element);
- expect(nodes().filter(n=>n.kind==='tab').map(n=>n.id)).toEqual(['book.tab.character','book.tab.look','book.tab.skills','book.tab.quests','book.tab.statistics']);
+ expect(nodes().filter(n=>n.kind==='tab').map(n=>n.id)).toEqual(['book.tab.character','book.tab.look','book.tab.skills','book.tab.quests','book.tab.statistics','book.tab.standing']);
  expect(nodes().filter(n=>n.kind==='slot')).toHaveLength(EQUIPMENT_SLOTS.length);expect(nodes().some(n=>n.label==='Strength 12: 10 base, +2 from equipment')).toBe(true);
  expect(nodes().some(n=>n.label.startsWith('Next '))).toBe(false);const turn=nodes().find(n=>n.id==='character.turn.right')!;root.focus.set(turn,'keyboard');
  frame.updateCharacter({...model,health:9000});root.arrange();expect(root.focus.current).toBe(turn);

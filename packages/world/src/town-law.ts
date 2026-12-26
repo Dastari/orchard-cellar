@@ -1,3 +1,5 @@
+import { localDiscount } from '@orchard/sim';
+import { ownStandingRows } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
@@ -279,9 +281,8 @@ export function clearGood(ctx: Context, services: TownServices, id: string): voi
 /** What a shop asks more of this player now, in thousandths. */
 export function townDearer(ctx: Context, registry: ContentRegistry, npcId: bigint): number {
   const name = ctx.db.town_name.identity.find(ctx.sender);
-  if (name === null) return 0;
   const law = townLawOf(registry), npc = [...registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(npcId));
-  return npc === undefined ? 0 : dearerPermille(law, name, nowOf(ctx));
+  return npc === undefined ? 0 : dearerPermille(law, name, nowOf(ctx)) - localDiscount(registry, npc.id, ownStandingRows(ctx, registry));
 }
 
 export function ownTownLawRows(ctx: Context, trust = 0) {

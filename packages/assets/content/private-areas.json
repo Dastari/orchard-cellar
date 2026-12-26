@@ -197,6 +197,12 @@
           "quest": "quest:buttons_for_pears",
           "state": "complete"
         }
+      },
+      {
+        "localStanding": {
+          "holder": "guild:farmers",
+          "atLeast": "Friend"
+        }
       }
     ],
     "block": []
@@ -290,7 +296,14 @@
     "belongs": [],
     "minds": "guards",
     "answer": "guard",
-    "allow": [],
+    "allow": [
+      {
+        "localStanding": {
+          "holder": "castle",
+          "atLeast": "Friend"
+        }
+      }
+    ],
     "block": []
   },
   {
@@ -567,7 +580,14 @@
       "tileY": 418
     },
     "answer": "guard",
-    "allow": [],
+    "allow": [
+      {
+        "localStanding": {
+          "holder": "willowharbour",
+          "atLeast": "Friend"
+        }
+      }
+    ],
     "block": []
   },
   {

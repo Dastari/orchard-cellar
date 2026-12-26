@@ -1,3 +1,4 @@
+import { rememberLocal } from './place-standing.js';
 import { table, t } from 'spacetimedb/server';
 import {
   answerTo, areaIsOpen, AUTHORITY_HZ, closedAreasAt, hasPrivateAreas, isChild, mayBeThere, PLAYER_HITBOX_FOOT_OFFSET, stepTrespass, TOPSIDE_SPACE_ID, welcomeTo,
@@ -68,6 +69,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     let row = ctx.db.trespass.identity.find(one.identity);
     const turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
     const kept = ctx.db.area_welcome.identity.find(one.identity), before = welcomeOf(kept);
+    if (kept === null || turn % BigInt(AUTHORITY_HZ * 30) === 0n) rememberLocal(ctx, registry, one.identity);
     if ((private_ || one.spaceId === TOPSIDE_SPACE_ID) && (turn % WELCOME_TICKS === 0n || kept === null)) welcomeNow(ctx, services.areas, registry, one.identity);
     if (row === null ? !private_ || turn % LOOK_TICKS !== 0n : row.stage === 'left' && tick < row.dueTick && (!private_ || turn % LOOK_TICKS !== 0n)) continue;
     const spot = { ...feetOf(one), deck: private_ && env.up(one) };
