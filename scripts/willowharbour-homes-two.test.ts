@@ -73,7 +73,7 @@ describe('the new homes of Willowharbour', () => {
       expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === id)).toHaveLength(1);
       expect(inHomesSite(x, y)).toBe(true);
     }
-    expect(RELEASE_STEPS).toContain('village-homes');
+    expect(RELEASE_STEPS).not.toContain('village-homes');
   });
 
   it('gives everybody who lives there a bed, and a free tile to work on', () => {

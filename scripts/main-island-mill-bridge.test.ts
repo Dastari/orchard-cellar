@@ -60,8 +60,8 @@ describe('the first bridge of the main island', () => {
     expect(() => build(paved)).toThrow('is not as it was');
   });
 
-  it('is a step of the release, and names the pictures that its world has to know', async () => {
-    expect(RELEASE_STEPS).toContain('mill-bridge');
+  it('is live and no step of the next release, and names the pictures that its world has to know', async () => {
+    expect(RELEASE_STEPS).not.toContain('mill-bridge');
     for (const piece of await CHANGES['mill-bridge'].pieces()) expect(art.assets.some(({ name }) => name === piece), piece).toBe(true);
   });
 });

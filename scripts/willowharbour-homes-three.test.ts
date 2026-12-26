@@ -81,7 +81,7 @@ describe('the house on the square, the house by the river and the rope walk', ()
       expect(portals.filter(({ fromTileX, fromTileY, toSpace }) => fromTileX === x && fromTileY === y && toSpace === id)).toHaveLength(1);
       expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === id)).toHaveLength(1);
     }
-    expect(RELEASE_STEPS).toContain('village-houses');
+    expect(RELEASE_STEPS).not.toContain('village-houses');
   });
 
   it('gives everybody who lives there a bed and a free tile to work on, and the rope walk a wheel that makes rope', () => {

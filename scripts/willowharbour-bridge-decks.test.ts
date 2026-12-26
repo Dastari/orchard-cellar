@@ -67,7 +67,7 @@ describe.each([['brick', 0], ['setts', 1], ['greenhouse', 3], ['field', 2]] as c
     expect(() => build(parse(JSON.stringify({ ...base, cells })))).toThrow('does not run through');
   });
 
-  it('is a step of the release and needs no new picture', async () => { expect(RELEASE_STEPS).toContain(`willow-${which}-deck`); expect((await CHANGES[`willow-${which}-deck`].pieces()).size).toBe(0); });
+  it('is a step of the next release only until it is live, and needs no new picture', async () => { expect(RELEASE_STEPS.includes(`willow-${which}-deck` as never)).toBe(which === 'field'); expect((await CHANGES[`willow-${which}-deck`].pieces()).size).toBe(0); });
 });
 
 describe('the freight cart on the bridge to the field', () => {
