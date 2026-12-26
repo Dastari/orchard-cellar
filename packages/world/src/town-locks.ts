@@ -91,8 +91,8 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
   if (id === CELL_DOOR) {
     const sentence = ctx.db.town_sought.identity.find(identity);
     if (sentence?.stage !== 'sitting' || done?.how !== 'picked' || sentenceOver(ctx, sentence)) return;
-    // Check for eyes at the instant of leaving, in the tick that moves them out.
-    ctx.db.town_sought.identity.update({ ...sentence, escaped: true });
+    // Give the gate time to open. The town checks for witnesses on the step that takes them out.
+    ctx.db.town_sought.identity.update({ ...sentence, leaveTick: tickOf(ctx) + second(2) });
     return;
   }
   forgetOldDays(ctx, identity);

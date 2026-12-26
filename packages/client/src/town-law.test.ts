@@ -7,7 +7,7 @@ import { WorldInteractionRegistry } from './world-interactions.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
 const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, inHand: 'empty', itemName: kind => kind.replaceAll('_', ' '), ...more });
-const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n, ledAtMicros: 0n, ledToCell: false, ledBy: 0n, releaseMicros: 0n,
+const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n, ledAtMicros: 0n, ledToCell: false, ledBy: 0n, cellOpen: false, releaseMicros: 0n,
   warnedUntil: 0n, dearerUntil: 0n, day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, knownWhen: [], knownKinds: [], knownWhat: [], knownOwed: [], knownUntil: [], ...more });
 /** What the guards know of: the deed, what it was about, and what is gone since. */
 const knows = (...deeds: readonly (readonly [string, string, number])[]): Partial<TownRecord> => ({ knownKinds: deeds.map(([kind]) => kind), knownWhat: deeds.map(([, what]) => what), knownOwed: deeds.map(([, , owed]) => owed), knownUntil: deeds.map(() => MICROS + 1n) });

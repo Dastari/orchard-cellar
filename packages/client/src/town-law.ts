@@ -179,6 +179,22 @@ export interface TownScene {
   /** The middle of the own feet on the map. */ readonly own: { readonly x: number; readonly y: number } | null;
 }
 
+// The gate uses the iron bars in the room plan. Its posts stay in place when the middle opens.
+function drawCellGate({ context, scale, cameraX, cameraY }: TownScene, door: TownLock, open: boolean): void {
+  const left = Math.round((door.x - cameraX) * scale), foot = Math.round((door.y - cameraY) * scale);
+  const box = (x: number, y: number, w: number, h: number, colour: string): void => {
+    context.fillStyle = colour; context.fillRect(left + x * scale, foot + y * scale, w * scale, h * scale);
+  };
+  for (const post of [-18, 14]) {
+    box(post, -40, 4, 41, '#10111e'); box(post + 1, -39, 2, 39, '#363a48'); box(post + 1, -39, 1, 36, '#7a8290');
+    box(post + 1, -39, 2, 1, '#a9b0b6'); box(post, -4, 4, 1, '#20222f');
+  }
+  const latch = open ? 15 : 9;
+  box(latch, -24, 6, 9, '#10111e'); box(latch + 1, -23, 4, 7, '#b06f28');
+  box(latch + 1, -23, 4, 1, '#edc463'); box(latch + 1, -22, 1, 5, '#d49a3c');
+  box(latch + 2, -21, 2, 2, '#2a1420'); box(latch + 3, -19, 1, 2, '#2a1420');
+}
+
 export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
   private arrival = 0n;
@@ -253,7 +269,7 @@ export class TownLawClient {
       });
     }
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
-    const door = record?.soughtStage === 'sitting' ? townLock(law, CELL_DOOR) : null;
+    const door = record?.soughtStage === 'sitting' && !record.cellOpen ? townLock(law, CELL_DOOR) : null;
     for (const lock of door === null ? law.locked : [door]) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
@@ -344,14 +360,23 @@ export class TownLawClient {
   sitting(view: Pick<TownView, 'tick' | 'micros'>): string | null {
     const record = this.host.calls.own();
     if (record?.soughtStage !== 'sitting') return null;
+    if (record.cellOpen) return 'The gate is open.';
     if (record.releaseMicros === 0n) return `Watch room. ${seconds(record.soughtDueTick, view.tick)} seconds left`;
     const left = Math.max(0, Math.ceil(Number(record.releaseMicros - view.micros) / 1_000_000));
     return `In the cell. ${lasting(left)} left`;
   }
 
+  cellDoor(view: TownView): TownLock | null {
+    const law = townLawOf(view.registry), door = law && townLock(law, CELL_DOOR);
+    return door && spaceIdOf(view.registry, door) === view.spaceId ? door : null;
+  }
   enqueue(view: TownView, scene: TownScene): void {
     const law = townLawOf(view.registry); if (law === null) return;
     const record = this.host.calls.own(), day = realDay(view.micros);
+    if (record?.soughtStage === 'sitting') {
+      const door = this.cellDoor(view);
+      if (door) scene.enqueue(door.x, door.y, { footY: door.y + .5, tie: CELL_DOOR, draw: () => drawCellGate(scene, door, record.cellOpen) });
+    }
     for (const good of law.goods) {
       if (good.inside !== undefined || spaceIdOf(view.registry, good) !== view.spaceId || today(record, good.id, day)) continue;
       const art = scene.picture(kindOf(good)); if (art === undefined) continue;

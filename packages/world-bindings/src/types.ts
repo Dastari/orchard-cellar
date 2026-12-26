@@ -1099,6 +1099,7 @@ export const KnownCrime = __t.object("KnownCrime", {
   untilMicros: __t.u64(),
   waived: __t.bool(),
   when: __t.u64(),
+  serving: __t.bool(),
 });
 export type KnownCrime = __Infer<typeof KnownCrime>;
 
@@ -3377,6 +3378,11 @@ export const TownLawView = __t.object("TownLawView", {
   soughtStage: __t.string(),
   soughtDueTick: __t.u64(),
   guard: __t.u64(),
+  releaseMicros: __t.u64(),
+  cellOpen: __t.bool(),
+  ledAtMicros: __t.u64(),
+  ledToCell: __t.bool(),
+  ledBy: __t.u64(),
   warnedUntil: __t.u64(),
   dearerUntil: __t.u64(),
   day: __t.u32(),
@@ -3428,6 +3434,9 @@ export const TownName = __t.object("TownName", {
   day: __t.u32(),
   timesToday: __t.u16(),
   clearedToday: __t.u16(),
+  ledAtMicros: __t.u64(),
+  ledToCell: __t.bool(),
+  ledBy: __t.u64(),
 });
 export type TownName = __Infer<typeof TownName>;
 
@@ -3467,6 +3476,8 @@ export const TownSought = __t.object("TownSought", {
   seenTick: __t.u64(),
   besideTick: __t.u64(),
   guard: __t.u64(),
+  releaseMicros: __t.u64(),
+  leaveTick: __t.u64(),
 });
 export type TownSought = __Infer<typeof TownSought>;
 

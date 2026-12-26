@@ -225,5 +225,5 @@ it('keeps the guard entrance and beds outside the bars, with the lock in reach f
     expect(at(spot).y).toBeGreaterThan(door.y * 16);
     expect(positionCollides(at(spot), ground)).toBe(false);
   }
-  for (let x = 0; x < room.sizeTiles * 16; x += 1) expect(positionCollides({ x: x * 16, y: (door.y - 2) * 16 }, ground)).toBe(true);
+  for (let x = 0; x < room.sizeTiles * 16; x += 1) expect(positionCollides({ x: x * 16, y: (door.y - 2) * 16 + PLAYER_HITBOX_FOOT_OFFSET }, ground)).toBe(true);
 });

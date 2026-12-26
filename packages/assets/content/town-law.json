@@ -307,8 +307,8 @@
         },
         "rest": {
           "space": "space:willow_watch_room",
-          "tileX": 4,
-          "tileY": 7
+          "tileX": 11,
+          "tileY": 10
         }
       },
       {
@@ -530,8 +530,8 @@
         },
         "rest": {
           "space": "space:willow_watch_room",
-          "tileX": 11,
-          "tileY": 7
+          "tileX": 13,
+          "tileY": 10
         }
       }
     ],
@@ -715,21 +715,21 @@
     "settle": {
       "bronzeAMinute": 300,
       "mostSeconds": 600,
-      "cell": {
-        "tileX": 7,
-        "tileY": 4,
-        "x": 120,
-        "y": 96,
-        "lock": "brass"
-      },
       "room": {
         "space": "space:willow_watch_room",
-        "tileX": 7,
-        "tileY": 9
+        "tileX": 5,
+        "tileY": 10
       },
       "out": {
         "tileX": 167,
         "tileY": 396
+      },
+      "cell": {
+        "tileX": 5,
+        "tileY": 5,
+        "x": 88,
+        "y": 116,
+        "lock": "brass"
       }
     },
     "memory": {

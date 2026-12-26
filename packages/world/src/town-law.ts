@@ -48,7 +48,7 @@ export const town_sought = table({ name: 'town_sought' }, {
   identity: t.identity().primaryKey(), /** called, chase, held or sitting */ stage: t.string(), sinceTick: t.u64(), dueTick: t.u64(),
   /** Where and when they were seen last. */ spaceId: t.u16(), x: t.i32(), y: t.i32(), seenTick: t.u64(), /** Since when a guard stands beside them; 0 for not. */ besideTick: t.u64(),
   /** The guard who holds them. */ guard: t.u64(),
-  /** Wall time, including time away. Zero on rows from before the cell. */ releaseMicros: t.u64().default(0n), escaped: t.bool().default(false),
+  /** Wall time, including time away. Zero on rows from before the cell. */ releaseMicros: t.u64().default(0n), leaveTick: t.u64().default(0n),
 });
 export const town_guard = table({ name: 'town_guard' }, {
   npcId: t.u64().primaryKey(), leg: t.u16(), /** The stop of the round on the way to somewhere far, or -1. */ via: t.i16(), target: t.option(t.identity()),
@@ -58,7 +58,7 @@ export const town_guard = table({ name: 'town_guard' }, {
 export const ownTownLawRow = t.row('TownLawView', {
   takenGoods: t.array(t.string()), takenDays: t.array(t.u32()), carriedGoods: t.array(t.string()),
   handGood: t.string(), handStage: t.string(), handSinceTick: t.u64(), handDueTick: t.u64(),
-  soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(), releaseMicros: t.u64(), ledAtMicros: t.u64(), ledToCell: t.bool(), ledBy: t.u64(),
+  soughtStage: t.string(), soughtDueTick: t.u64(), guard: t.u64(), releaseMicros: t.u64(), cellOpen: t.bool(), ledAtMicros: t.u64(), ledToCell: t.bool(), ledBy: t.u64(),
   warnedUntil: t.u64(), dearerUntil: t.u64(), day: t.u32(), clearedToday: t.u16(),
   /** What was sold to whom, on which day. */ soldTo: t.array(t.string()), soldDays: t.array(t.u32()), soldBronze: t.array(t.u32()), /** How far buyers trust the player. */ trust: t.u8(),
   /** What the guards know and would settle: the deed, what it was about, what is gone since, and until when they remember. */ knownKinds: t.array(t.string()), knownWhat: t.array(t.string()), knownOwed: t.array(t.u32()), knownUntil: t.array(t.u64()), knownWhen: t.array(t.u64()),
@@ -160,7 +160,7 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   if (!position.low && !wildChest(good)) throw new SenderError('town_stand_low');
   const sought = ctx.db.town_sought.identity.find(ctx.sender);
   if (good.id === CELL_DOOR) {
-    if (sought?.stage !== 'sitting' || sentenceOver(ctx, sought)) throw new SenderError('town_no_lock');
+    if (sought?.stage !== 'sitting' || sought.leaveTick > 0n || sentenceOver(ctx, sought)) throw new SenderError('town_no_lock');
   } else if (sought?.stage === 'held' || sought?.stage === 'sitting') throw new SenderError('town_held');
   return { registry, law, good, position };
 }
@@ -293,7 +293,7 @@ export function ownTownLawRows(ctx: Context, trust = 0) {
   return [{ takenGoods: taken.map(({ good }) => good), takenDays: taken.map(row => row.day), carriedGoods: taken.filter(({ carried }) => carried).map(({ good }) => good),
     handGood: hand?.good ?? '', handStage: hand?.stage ?? '', handSinceTick: hand?.sinceTick ?? 0n, handDueTick: hand?.dueTick ?? 0n,
     soughtStage: shown?.stage ?? (sought === null ? '' : 'sought'), soughtDueTick: shown?.dueTick ?? 0n, guard: shown?.guard ?? 0n,
-    releaseMicros: shown?.releaseMicros ?? 0n, ledAtMicros: name?.ledAtMicros ?? 0n, ledToCell: name?.ledToCell ?? false, ledBy: name?.ledBy ?? 0n,
+    releaseMicros: shown?.releaseMicros ?? 0n, cellOpen: (shown?.leaveTick ?? 0n) > 0n, ledAtMicros: name?.ledAtMicros ?? 0n, ledToCell: name?.ledToCell ?? false, ledBy: name?.ledBy ?? 0n,
     warnedUntil, dearerUntil, day, clearedToday,
     soldTo: sold.map(({ buyer }) => buyer), soldDays: sold.map(row => row.day), soldBronze: sold.map(({ bronze }) => bronze), trust,
     knownKinds: known.map(({ kind }) => kind), knownWhat: known.map(({ what }) => what), knownOwed: known.map(({ owedBronze }) => owedBronze), knownUntil: known.map(({ untilMicros }) => untilMicros), knownWhen: known.map(({ when }) => when) }];
@@ -431,9 +431,9 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
     const one = player.get(sought.identity.toHexString());
     if (one === undefined) continue;
     const over = sentenceOver(ctx, sought);
-    if (over || one.spaceId !== roomId || sought.escaped) {
+    if (over || one.spaceId !== roomId || (sought.leaveTick > 0n && tick >= sought.leaveTick)) {
       endSentence(ctx, one.identity, !over);
-      if (!over && sought.escaped) {
+      if (!over && sought.leaveTick > 0n) {
         const witness = awakeNear(ctx, registry, one).find(npc => !isChild(registry, npc)
           && env.watch.notices(npc, owned.has(npc.id) ? law.senses.guards : law.senses.people, [one], undefined, COVER.behindLow).seen !== undefined);
         if (witness !== undefined) knowCrime(ctx, services, one.identity, 'broke_out', witness.id);
@@ -618,7 +618,7 @@ function hearHand(ctx: Context, law: TownLawDefinition, registry: ContentRegistr
 }
 function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void {
   const before = ctx.db.town_sought.identity.find(one.identity), seen = { spaceId: one.spaceId, x: one.x, y: one.y, seenTick: tick };
-  if (before === null) ctx.db.town_sought.insert({ identity: one.identity, stage: 'called', sinceTick: tick, dueTick, besideTick: 0n, guard: 0n, releaseMicros: 0n, escaped: false, ...seen });
+  if (before === null) ctx.db.town_sought.insert({ identity: one.identity, stage: 'called', sinceTick: tick, dueTick, besideTick: 0n, guard: 0n, releaseMicros: 0n, leaveTick: 0n, ...seen });
   else if (before.stage === 'called' || before.stage === 'chase') ctx.db.town_sought.identity.update({ ...before, ...seen });
 }
 
