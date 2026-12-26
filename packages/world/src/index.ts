@@ -101,7 +101,7 @@ import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } fro
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { area_pursuit } from './private-answers.js';
-import { known_crime } from './known-crimes.js';
+import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { gameHour, askForGood, clearGood, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
@@ -4162,7 +4162,7 @@ const spacetimedb = schema({
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
   town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
-  trespass, area_welcome, area_pursuit, night_guest, known_crime,
+  trespass, area_welcome, area_pursuit, night_guest, known_crime, town_deed,
   world_projectile,
   projectile_charge,
   world_combat_target,

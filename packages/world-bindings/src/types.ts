@@ -3203,6 +3203,16 @@ export const TerrainPictureBlob = __t.object("TerrainPictureBlob", {
 });
 export type TerrainPictureBlob = __Infer<typeof TerrainPictureBlob>;
 
+export const TownDeed = __t.object("TownDeed", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  kind: __t.string(),
+  what: __t.string(),
+  except: __t.u64(),
+  sinceTick: __t.u64(),
+});
+export type TownDeed = __Infer<typeof TownDeed>;
+
 export const TownGuard = __t.object("TownGuard", {
   npcId: __t.u64(),
   leg: __t.u16(),

@@ -8,6 +8,10 @@ export const known_crime = table({ name: 'known_crime', indexes: [{ accessor: 'b
   id: t.u64().primaryKey().autoInc(), identity: t.identity(), /** The law of the place that knows it. */ place: t.string(), kind: t.string(), /** The thing, lock or private area, or nothing. */ what: t.string(),
   /** What was taken and is gone since. */ owedBronze: t.u32(), seenBy: t.u64(), /** Real time in microseconds. */ untilMicros: t.u64(), /** Shown the door for it, without a price. */ waived: t.bool(),
 });
+/** Something was done outside a tick, and nobody has been asked yet who saw it. */
+export const town_deed = table({ name: 'town_deed' }, {
+  id: t.u64().primaryKey().autoInc(), identity: t.identity(), kind: t.string(), what: t.string(), /** Who cannot tell: whoever was put to sleep by it. */ except: t.u64(), sinceTick: t.u64(),
+});
 type Identity = Context['sender'];
 export type Deed = NonNullable<ReturnType<Context['db']['known_crime']['id']['find']>>;
 const nowOf = (ctx: Context): bigint => ctx.timestamp.microsSinceUnixEpoch;
@@ -32,6 +36,13 @@ export function knowCrime(ctx: Context, services: Pick<TownServices, 'registry'>
   const stays = kind === 'would_not_leave' ? known.find(deed => deed.kind === kind && deed.what === what && !deed.waived) : undefined;
   if (stays !== undefined) ctx.db.known_crime.id.update({ ...stays, untilMicros });
   else ctx.db.known_crime.insert({ id: 0n, identity, place: law.id, kind, what, owedBronze: 0, seenBy, untilMicros, waived: false });
+}
+/**
+ * They have done it, and the next steps of the town ask whether anybody saw it. It is for a blow or a dart, which comes from a call and not from a tick.
+ * Whoever sees them in that half second calls the guard. If nobody does, nothing has happened.
+ */
+export function noteDeed(ctx: Context, identity: Identity, kind: CrimeKind, tick: bigint, { what = '', except = 0n }: { readonly what?: string; readonly except?: bigint } = {}): void {
+  ctx.db.town_deed.insert({ id: 0n, identity, kind, what, except, sinceTick: tick });
 }
 /** A thing they are known to have is gone: its worth has to be made good. */
 export function isGone(ctx: Context, identity: Identity, good: TownGood, worth: number): void {

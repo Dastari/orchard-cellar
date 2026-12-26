@@ -2,7 +2,7 @@ import { SenderError, table, t } from 'spacetimedb/server';
 import {
   alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
   isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, roundLeg, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
-  warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
+  warnedName, wildChest, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import type { CalendarLead } from '@orchard/sim/calendar-pace';
 import { chunkAt } from './world-rules.js';
@@ -348,6 +348,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
     }).filter(({ unseen }) => unseen);
   watchRooms(ctx, services, law, env, registry, owned, about, taking, hands, inside);
   watchLand(ctx, services, law, env, registry, owned, inside);
+  askWitnesses(ctx, services, law, env, registry, owned, player);
   // The few places that know of somebody without a witness. Somebody of the house has to be awake in it: they come, and do what they always do.
   for (const stranger of inside) if (stranger.area.withoutWitness === true && ctx.db.trespass.identity.find(stranger.one.identity)?.stage === 'unseen') {
     const host = peopleIn(ctx, registry, stranger.one.spaceId).filter(npc => belongs(registry, stranger.area, npc.id) && !isChild(registry, npc) && !isPursuing(ctx, npc.id)).sort((a, b) => apart(a, stranger.one) - apart(b, stranger.one))[0];
@@ -382,6 +383,24 @@ function letOut(ctx: Context, services: TownServices, registry: ContentRegistry,
   if (out !== null && now !== null) services.teleport(ctx, now, out.spaceId, out.x, out.y);
 }
 
+/** So long after a blow somebody may still look up and see who stands there. */
+const WITNESS_TICKS = 10n;
+/** Who saw what was done since the last tick. One who sees it is enough: they call, and it is known. */
+function askWitnesses(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, guards: ReadonlySet<bigint>, player: ReadonlyMap<string, Position>): void {
+  const { tick } = env;
+  for (const deed of [...ctx.db.town_deed.iter()]) {
+    const one = player.get(deed.identity.toHexString());
+    if (one === undefined || tick > deed.sinceTick + WITNESS_TICKS || (one.spaceId === TOPSIDE_SPACE_ID && !insideTown(law, one))) { ctx.db.town_deed.id.delete(deed.id); continue; }
+    const saw = awakeNear(ctx, registry, one).find(npc => npc.id !== deed.except && !isChild(registry, npc)
+      && env.watch.notices(npc, guards.has(npc.id) ? law.senses.guards : law.senses.people, [one], undefined, COVER.behindLow).seen !== undefined);
+    if (saw === undefined) continue;
+    ctx.db.town_deed.id.delete(deed.id);
+    knowCrime(ctx, services, deed.identity, deed.kind as CrimeKind, saw.id, deed.what);
+    say(ctx, law, saw, 'call', tick);
+    if (ctx.db.town_sought.identity.find(deed.identity) === null || isLedOut(ctx, deed.identity)) ringTownAlarm(ctx, tick);
+    seek(ctx, one, tick, tick + second(guards.has(saw.id) ? 0 : law.chase.callSeconds));
+  }
+}
 /** The people of the rooms in which somebody is: they turn their heads for whoever walks low, and see what is taken. */
 function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, owned: ReadonlySet<bigint>, about: readonly Position[], taking: ReadonlyMap<number, readonly Position[]>, hands: ReadonlyMap<string, Hand>, inside: readonly Trespasser[]): void {
   const { tick, watch } = env;

@@ -8,7 +8,7 @@ import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, openLock, ownTownLockRows, setPin } from './town-locks.js';
-import { knowCrime } from './known-crimes.js';
+import { knowCrime, noteDeed } from './known-crimes.js';
 import { houseDoors, stepRounds, unwatchedPlace } from './people-rounds.js';
 import { levelOf } from './decks.js';
 import { residentStride } from './residents.js';
@@ -43,7 +43,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const db = {
     player_position: table('identity'), player_input: table('identity'), player_cover: table('identity'), player_wallet: table('identity'),
     npc_doubt: table('npcId'), spell_state: table('id', 'space'), world_npc: table('id', 'chunk'), world_speech: table('id', 'space'), world_clock: table('id'), world_placeable: table('id', 'chunk'),
-    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), known_crime: table('id', 'identity'),
+    town_taken: table('id', 'identity'), town_hand: table('identity'), town_name: table('identity'), town_sought: table('identity'), town_guard: table('npcId'), town_lock: table('identity'), town_sold: table('id', 'identity'), trespass: table('identity'), area_welcome: table('identity'), area_pursuit: table('npcId', 'identity'), town_deed: table('id'), known_crime: table('id', 'identity'),
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
@@ -237,6 +237,19 @@ describe('guards', () => {
     for (const nothing of [met(() => undefined), met(it => knowCrime(it.ctx, it.services, it.ctx['sender'], 'struck_guard', 0n))]) expect(nothing.sought()).toBeUndefined();
     // After its time it is forgotten.
     expect(met(it => { it.knows('ran_away'); it.minutes(law.crimes.ran_away.remembersMinutes + 1); }).sought()).toBeUndefined();
+  });
+  it('are called by whoever sees a blow, and never by the one who was struck, by a child, by somebody asleep or by nobody', () => {
+    const struck = (facing: string, more: { except?: bigint; asleep?: boolean; who?: bigint } = {}) => {
+      const it = town(), who = more.who ?? SMITH; it.person(who, SMITHY, 15, 26, facing);
+      if (more.asleep === true) it.db.world_npc.held.set(String(who), { ...it.guard(who), wanderDirection: 'sleep' });
+      noteDeed(it.ctx, it.ctx['sender'], 'struck_guard', it.now(), { except: more.except ?? EAST }); it.step(30);
+      expect(it.db.town_deed.held.size).toBe(0);
+      return it;
+    };
+    const seen = struck('up');
+    expect(seen.deeds()).toEqual([{ kind: 'struck_guard', what: '', owedBronze: 0, waived: false }]);
+    expect(seen.hears('call')).toBe(true); expect(seen.sought()).toMatchObject({ stage: 'called' });
+    for (const it of [struck('up', { except: SMITH }), struck('up', { asleep: true }), struck('down'), struck('up', { who: BigInt([...childrenOf(registry).keys()][0]!) })]) { expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined(); }
   });
   it('write it down when somebody runs who was held already', () => {
     const it = town(); it.caught(); it.stand({ x: tiles(15.5 + 6), low: false }); it.step(1);
