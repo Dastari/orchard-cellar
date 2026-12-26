@@ -204,19 +204,35 @@ export function worldChunkHash(bytes: Uint8Array): string {
   return hexDigest(sha256(bytes));
 }
 /** Digests worked out beside the main thread, by the very bytes they belong to. */
-const digestsAhead = new WeakMap<Uint8Array, Uint8Array>();
+const digestsAhead = new WeakMap<Uint8Array, { payload: Uint8Array; digest: Uint8Array }>();
 type AsideHash = (algorithm: 'SHA-256', bytes: Uint8Array) => Promise<ArrayBuffer>;
 /** The hash a browser has built in. It exists only on a secure page, and not in the world runtime. */
 function asideHash(): AsideHash | undefined {
   const { crypto } = globalThis as { crypto?: { subtle?: { digest: AsideHash } } }, subtle = crypto?.subtle;
   return nativeHash !== undefined || subtle === undefined ? undefined : (algorithm, bytes) => subtle.digest(algorithm, bytes);
 }
-/** Before a square is read: hashes it beside the main thread, so that reading it (`decodeWorldChunk`) only compares. The bytes
- * must not be changed in between. Never throws and never decides anything: without a built-in hash reading does the work itself. */
+/** Hash a private snapshot. The caller may reuse or change its buffer while Web Crypto runs. */
 export async function hashWorldChunkAhead(bytes: Uint8Array, digest = asideHash()): Promise<void> {
-  if (digest === undefined || bytes.length < PREFIX_SIZE || digestsAhead.has(bytes)) return;
-  try { digestsAhead.set(bytes, new Uint8Array(await digest('SHA-256', bytes.subarray(40)))); } catch { /* reading hashes them */ }
+  if (digest === undefined || bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || digestsAhead.has(bytes)) return;
+  try {
+    const payload = new Uint8Array(bytes.subarray(40));
+    const result = new Uint8Array(await digest('SHA-256', payload));
+    if (result.length === 32) digestsAhead.set(bytes, { payload, digest: result });
+  } catch { /* decode synchronously instead */ }
 }
+
+function payloadDigest(bytes: Uint8Array): Uint8Array {
+  const ahead = digestsAhead.get(bytes);
+  if (ahead === undefined) return sha256(bytes.subarray(40));
+  digestsAhead.delete(bytes);
+  const { payload, digest } = ahead;
+  if (payload.length !== bytes.length - 40) return sha256(bytes.subarray(40));
+  for (let i = 0; i < payload.length; i++) {
+    if (payload[i] !== bytes[i + 40]) return sha256(bytes.subarray(40));
+  }
+  return digest;
+}
+
 /** `worldChunkHash` beside the main thread, where the browser can. */
 export async function worldChunkHashAside(bytes: Uint8Array, digest = asideHash()): Promise<string> {
   if (digest !== undefined) try { return hexDigest(new Uint8Array(await digest('SHA-256', bytes))); } catch { /* then here */ }
@@ -707,7 +723,7 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
 function decodeChannels(bytes: Uint8Array, expectedHash: string | undefined, borrow: boolean): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.
-  const digest = digestsAhead.get(bytes) ?? sha256(bytes.subarray(40));
+  const digest = payloadDigest(bytes);
   const contentHash = hexDigest(digest);
   if (digest.some((value, index) => bytes[index + 8] !== value) || (expectedHash !== undefined && contentHash !== expectedHash)) throw new TypeError('World chunk hash mismatch');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

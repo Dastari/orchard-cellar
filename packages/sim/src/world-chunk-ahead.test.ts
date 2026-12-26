@@ -29,3 +29,14 @@ it('does the work itself where the browser has no hash, or fails', async () => {
   expect(decodeWorldChunk(one)).toEqual(decodeWorldChunk(two));
   for (const digest of [undefined, failing, native]) expect(await worldChunkHashAside(one, digest)).toBe(worldChunkHash(one));
 });
+
+it('refuses bytes changed while the browser was hashing or after an earlier decode', async () => {
+  for (const readFirst of [false, true]) {
+    const bytes = square();
+    const pending = hashWorldChunkAhead(bytes, native);
+    if (readFirst) { await pending; decodeWorldChunk(bytes); }
+    bytes[bytes.length - 1]! ^= 1;
+    await pending;
+    expect(() => decodeWorldChunk(bytes)).toThrow(/hash mismatch/);
+  }
+});

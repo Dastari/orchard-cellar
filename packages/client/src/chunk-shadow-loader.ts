@@ -42,9 +42,9 @@ export class ChunkShadowLoader {
       if (lookupHashes.length > 0) {
         let cachedBlobs: ReadonlyMap<string, Uint8Array> | undefined;
         try { cachedBlobs = await this.cache.getMany(lookupHashes); } catch { cachedBlobs = undefined; }
-        if (cachedBlobs !== undefined) await Promise.all([...cachedBlobs.values()].map(bytes => hashWorldChunkAhead(bytes)));
         if (this.#disposed || generation !== this.#generation) return;
         if (cachedBlobs && cachedBlobs.size > 0) {
+          await Promise.all([...cachedBlobs.values()].map(bytes => hashWorldChunkAhead(bytes)));
           const remaining: typeof queue = [];
           for (const head of queue) {
             if (this.#disposed || generation !== this.#generation) return;
