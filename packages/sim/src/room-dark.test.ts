@@ -30,10 +30,12 @@ describe('rooms that stay dark until somebody has been in them', () => {
     expect(hall.things?.map(({ object }) => object)).toEqual(['object:hall', 'object:way']); expect(hall.lamps).toEqual([plan.lamps![0]]);
     expect(shown('hall', 'round').things).toHaveLength(3); expect(shown('hall', 'round', 'store')).toEqual(plan);
   });
-  it('changes nothing in a place that does not ask for it, and no place in the game does yet', () => {
+  it('changes nothing in a place that does not ask for it', () => {
     const { arrival, exit, rooms, doors } = plan, plain: RoomPlan = { arrival, exit, rooms, doors };
     expect(seenPlan(plain, seen())).toBe(plain); expect(newRoomAt(plain, seen(), 60, 130)).toBeNull();
-    expect([...bootstrapContentRegistry().spaces.values()].filter(space => space.roomPlan?.dark === true)).toEqual([]);
+    const dark = [...bootstrapContentRegistry().spaces.values()].filter(space => space.roomPlan?.dark === true);
+    expect(dark).toHaveLength(6);
+    expect(dark.every(space => space.id.startsWith('space:country_house_'))).toBe(true);
   });
   it('is switched on in the content of a place', () => {
     const tower = [...bootstrapContentRegistry().spaces.values()].find(space => space.spaceId === 65_518)!, change = (dark: unknown) => ({ ...tower, roomPlan: { ...tower.roomPlan, dark } });

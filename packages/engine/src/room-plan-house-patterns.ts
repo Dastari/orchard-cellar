@@ -2,8 +2,8 @@ import type { RoomFloor, RoomLongInlay, RoomWall } from '@orchard/sim/room-plan'
 import { hash, mod, noise, ramp, tone, type Colour, type FloorPattern, type InlayPattern, type Ramp, type WallPattern, type WallPoint } from './room-plan-tones.js';
 
 /**
- * Walls and floors for the inside of an old house (wiki: Roadmap/Home). Nine walls, six floors and two rugs that run along
- * any room. Every wall repeats after one or two tiles, counted from the tile grid, so windows, doors and arches of whole
+ * Walls and floors for the inside of an old house (wiki: Roadmap/Home). Ten walls, six floors and two rugs that run along
+ * any room. Every wall repeats after one or two tiles (the arches after four), counted from the tile grid, so windows, doors and arches of whole
  * tiles always meet the same joint. The dark colours below are the set as drawn; the pale ones are the style `country` in
  * `art-styles.ts`, a second table of colours over the same drawings.
  */
@@ -100,11 +100,21 @@ const greatHall: Stretch = (u, v) => {
   return tone(trim, v < 42.8 ? .2 : v > 47.2 ? .74 : r < .7 ? .3 : r < 1.9 ? .7 : Math.abs(a) > 7.4 ? .22 : .44);
 };
 
+/** Panels to the shoulder, and over them a row of flat arches that were walled up long ago. Each is four tiles wide and needs a wall of four tiles. */
+const archStones = courses(5, .37), overArches = courses(11, .52, 6, 9);
+const blindArches: Stretch = (u, v) => {
+  const a = Math.abs(mod(u, 64) - 32) + 14, b = v - RAIL, r = Math.hypot(a, b);
+  if (r < 40) return archStones(u, b);
+  if (r < 44) return tone(trim, r < 40.7 ? .2 : mod(Math.atan2(b, a) * 42, 9) < .6 ? .26 : .5);
+  return overArches(u, b);
+};
+
 export const HOUSE_WALLS = {
   old_oak: at => beamed(fullPanels(at.height - 4))(at),
   old_red_cloth: beamed(over(lowPanels, damask(cloth), brass)), old_green_cloth: beamed(over(lowPanels, damask(moss), brass)),
   old_low_oak: plain(over(lowPanels, courses(4, .54), wood)), old_plaster: plastered, old_bare_stone: plain(bareStone),
   old_roof_boards: plain(roofBoards), old_high_oak: plain(highOak), old_great_hall: plain(greatHall),
+  old_blind_arches: plain(over(lowPanels, (u, v) => blindArches(u, v + RAIL), wood)),
 } as const satisfies Partial<Record<RoomWall, WallPattern>>;
 
 /** The shadow of the far wall. */

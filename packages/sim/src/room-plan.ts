@@ -10,7 +10,7 @@ import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from
 export type RoomShape = readonly [x: number, y: number, radius: number] | readonly [left: number, top: number, right: number, bottom: number];
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
-  'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
+  'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall', 'old_blind_arches',
   'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'court_painted', 'lodge_logs', 'drain_brick', 'inn_wainscot', 'smithy_stone', 'store_panels', 'joiner_boards', 'loom_panels', 'greenhouse_glass',
   'drain_quay', 'drain_green', 'drain_old', 'drain_dry', 'drain_low', 'drain_warm', 'drain_cistern'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
