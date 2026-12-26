@@ -9,6 +9,10 @@ import { UI_FRAME_SPECS, type UiFrameStyle } from '../skin/frame-styles.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiMissingArt, paintUiSkin, uiElementGround, uiSkinFrame, type UiKitArt } from './art.js';
 import { uiFlex } from './layout.js';
+import { paintLookDisc } from './look-buttons.js';
+import { CREAM } from './look-pen.js';
+import { paintLookSlotFace } from './slot-look.js';
+import { paintUiKitIcon } from './parts.js';
 import { paintUiScrollbar } from './scroll-art.js';
 
 /** Game window chrome: the frame says what the window is for (`UI_FRAME_SPECS`), its title stands centred on the top
@@ -83,17 +87,19 @@ function paintRibbon(context: CanvasRenderingContext2D, family: UiLoadedSkinFami
   drawArt(context, image, source.x + left + 1, source.y, right, source.height, r.x + left + middle, r.y, right, source.height);
 }
 
-/** Station emblem: the machine's own art on a slot-faced plate, used inside the station header. */
+/** Station emblem: the machine's own art on the glass of a slot, used inside the station header. */
 export function uiWindowEmblem(child: UiElement): UiElement {
   return new UiElement({ kind: 'window-emblem', style: { width: uiFixed(28), height: uiFixed(31), display: 'stack', padding: { left: 2, right: 2, top: 4, bottom: 6 }, shrink: 0 },
     children: [child.setStyle({ width: 'grow', height: 'grow' })],
     paint(element, { context, art }) {
       if (!art || art.missingArt) return;
-      paintUiSkin(context, art.skin.slot, 'slot.idle.0', element.rect);
+      paintLookSlotFace(context, element.rect, { quality: 'common', hasItem: false, calm: uiElementGround(element)?.dark === false });
     },
   });
 }
 
+/** The frames of bags, chests, machines, casks and fires: what they show stands in slots. */
+const SLOT_FRAMES: ReadonlySet<UiFrameStyle> = new Set(['window', 'crate', 'workshop', 'cellar', 'hearth']);
 /** Close plaque in the frame's own material: it lights its cross on hover and sinks when pressed. The hit area extends
  * past the plaque for touch. A window sets the frame style and the place when it takes the control. */
 export function uiWindowClose(options: { readonly label?: string; readonly onPress: () => void; readonly id?: string }): UiElement {
@@ -112,6 +118,12 @@ export function uiWindowClose(options: { readonly label?: string; readonly onPre
     paint(element, { context, art, hovered, focused }) {
       if (!art || art.missingArt) return;
       const r = element.rect, style = styleOf(element), look = pressed ? 'pressed' : hovered || focused ? 'hover' : 'idle';
+      if (SLOT_FRAMES.has(style)) {
+        // Where a window holds slots its close control is one of their family: the same ring and glass as the sort button.
+        const box = { x: r.x + Number(element.props['plaqueX'] ?? 4), y: r.y + Number(element.props['plaqueY'] ?? 3), width: 16, height: 18 };
+        paintLookDisc(context, box, { foot: 2, pressed, hover: hovered || focused }); paintUiKitIcon(context, art, 'cross', box.x + 3, box.y + 3 + Number(pressed), CREAM);
+        return;
+      }
       const kit = art.skin.kit[`close.${style}.idle`] !== undefined;
       const plaque = kit ? { x: r.x + Number(element.props['plaqueX'] ?? 4), y: r.y + Number(element.props['plaqueY'] ?? 3), width: 16, height: 18 }
         : { x: r.x + r.width - 16, y: r.y + 3, width: 14, height: 15 };

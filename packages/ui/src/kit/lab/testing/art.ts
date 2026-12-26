@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { vi } from 'vitest';
 import { registerArtDetail } from '../../../art-density.js';
@@ -17,7 +17,10 @@ interface Source {
 const assets = new Map<string, LoadedAsset>();
 export function uiTestAsset(name: string, category = name.startsWith('font_') ? 'fonts' : /^(?:automation|rail)_/u.test(name) ? 'props' : 'ui'): LoadedAsset {
   const cached = assets.get(name); if (cached) return cached;
-  const source = JSON.parse(readFileSync(new URL(`../../../../../assets/${category}/${name}.${category === 'tiles' ? 'tile' : 'sprite'}.json`, import.meta.url), 'utf8')) as Source;
+  // A drawing lies in the folder of its kind, or one folder deeper.
+  const folder = new URL(`../../../../../assets/${category}/`, import.meta.url), file = `${name}.${category === 'tiles' ? 'tile' : 'sprite'}.json`;
+  const place = ['', ...readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? [`${entry.name}/`] : [])].map(inner => new URL(`${inner}${file}`, folder)).find(url => existsSync(url)) ?? new URL(file, folder);
+  const source = JSON.parse(readFileSync(place, 'utf8')) as Source;
   const palette = source.sourcePalette ?? (JSON.parse(readFileSync(new URL('../../../../../assets/palette.json', import.meta.url), 'utf8')) as { colors: Record<string, string> }).colors;
   const count = Object.values(source.frames).reduce((sum, frames) => sum + frames.length, 0);
   const canvas = createCanvas(source.size[0], source.size[1] * count), context = canvas.getContext('2d');

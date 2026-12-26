@@ -95,7 +95,7 @@ export const mayBeThere = (area: Pick<PrivateAreaDefinition, 'id' | 'open' | 'an
 /** What happens to this player there. The red line is that of `strike`, so whoever is only led out sees a yellow one. */
 export const answerTo = (area: Pick<PrivateAreaDefinition, 'id' | 'answer'>, { newcomer, gentle }: Welcome): AreaAnswer => area.answer === 'strike' && (newcomer === true || gentle?.has(area.id) === true) ? 'throw_out' : area.answer;
 /** What there is to know about somebody who stands before a private door. */
-export interface AreaGuest { /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; readonly facts: () => QuestFacts }
+export interface AreaGuest { /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
 export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
   const areas = new Set<string>(), blocked = new Set<string>(), gentle = new Set<string>(), newcomer = guest.newcomer === true;
   if (guest.everywhere) return { everywhere: true, newcomer, areas, blocked, gentle };
@@ -104,7 +104,7 @@ export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome 
   for (const area of registry.privateAreas.values()) {
     const sent = area.belongs.some(expected);
     // A quest never sends anybody before a closed door, whatever else is true of them.
-    if (!sent && area.block.some(met)) blocked.add(area.id); else if (sent || area.allow.some(met)) areas.add(area.id);
+    if (!sent && area.block.some(met)) blocked.add(area.id); else if (sent || guest.letIn?.has(area.id) === true || area.allow.some(met)) areas.add(area.id);
     if (sent && area.answer === 'strike') gentle.add(area.id);
   }
   return { everywhere: false, newcomer, areas, blocked, gentle };

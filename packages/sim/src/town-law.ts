@@ -35,42 +35,25 @@ export const insideTown = (law: TownLawDefinition, at: Vec2Fixed): boolean => {
   return x >= law.edge.left && x <= law.edge.right + 1 && y >= law.edge.top && y <= law.edge.bottom + 1;
 };
 
-/** The three ways to settle with a guard. In each of them the things go back. */
-export const SETTLE_WAYS = ['give_back', 'pay', 'sit'] as const;
-export type SettleWay = (typeof SETTLE_WAYS)[number];
-export const isSettleWay = (value: string): value is SettleWay => (SETTLE_WAYS as readonly string[]).includes(value);
-/** What it costs in bronze. Whoever has little pays little: never more than a share of what they carry. */
-export function settleBill(law: TownLawDefinition, way: SettleWay, worth: number, purse: number): number {
-  if (way === 'sit') return 0;
-  const { backPermille, payPermille, pursePermille } = law.settle;
-  return Math.min(Math.ceil(worth * (way === 'pay' ? payPermille : backPermille) / 1_000), Math.floor(purse * pursePermille / 1_000));
-}
-
 export interface TownName {
   /** All in microseconds of real time; 0 means not at all. */
-  readonly warnedUntil: bigint; readonly settledUntil: bigint; readonly soughtUntil: bigint; readonly dearerUntil: bigint;
-  /** Whose shop remembers. */ readonly keeper: string;
+  readonly warnedUntil: bigint; readonly dearerUntil: bigint;
   /** The real day the counters belong to. */ readonly day: number;
   readonly timesToday: number; readonly clearedToday: number;
 }
-export const GOOD_NAME: TownName = { warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 0, timesToday: 0, clearedToday: 0 };
+export const GOOD_NAME: TownName = { warnedUntil: 0n, dearerUntil: 0n, day: 0, timesToday: 0, clearedToday: 0 };
 const MINUTE = 60_000_000n, DAY = 86_400_000_000n;
 export const realDay = (micros: bigint): number => Number(micros / DAY);
 /** The counters of today. */
 export const nameToday = (name: TownName, micros: bigint): TownName => name.day === realDay(micros) ? name : { ...name, day: realDay(micros), timesToday: 0, clearedToday: 0 };
 export const warnedName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), warnedUntil: micros + BigInt(law.memory.warnedMinutes) * MINUTE });
-/** Nobody got the things back, but they know the face. */
-export const soughtName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), soughtUntil: micros + BigInt(law.memory.soughtMinutes) * MINUTE });
-/** Held and settled. Only who neither paid nor sat is remembered by the keeper. */
-export function settledName(law: TownLawDefinition, name: TownName, way: SettleWay, keeper: string, micros: bigint): TownName {
+/** Held and settled. Whoever needs that many times on one day finds all shops of the town dearer until the next. */
+export function settledName(law: TownLawDefinition, name: TownName, micros: bigint): TownName {
   const today = nameToday(name, micros), timesToday = today.timesToday + 1;
-  return { ...today, timesToday, soughtUntil: 0n,
-    ...(way === 'give_back' ? { keeper, settledUntil: micros + BigInt(law.memory.settledMinutes) * MINUTE } : {}),
-    ...(timesToday >= law.memory.manyADay ? { dearerUntil: BigInt(realDay(micros) + 1) * DAY } : {}) };
+  return { ...today, timesToday, ...(timesToday >= law.memory.manyADay ? { dearerUntil: BigInt(realDay(micros) + 1) * DAY } : {}) };
 }
-/** What this shop asks more and pays less, in thousandths. No door is ever shut. */
-export const dearerPermille = (law: TownLawDefinition | null, name: TownName | null, npc: string, micros: bigint): number =>
-  law !== null && name !== null && (name.dearerUntil > micros || (name.settledUntil > micros && name.keeper === npc)) ? law.memory.dearerPermille : 0;
+/** What the shops of the town ask more and pay less, in thousandths. No door is ever shut. */
+export const dearerPermille = (law: TownLawDefinition | null, name: Pick<TownName, 'dearerUntil'> | null, micros: bigint): number => law !== null && name !== null && name.dearerUntil > micros ? law.memory.dearerPermille : 0;
 export const askedPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.ceil(bronze * (1_000 + dearer) / 1_000);
 export const paidPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.floor(bronze * (1_000 - dearer) / 1_000);
 

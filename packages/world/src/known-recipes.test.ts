@@ -30,3 +30,11 @@ it('is asked before goods are laid on the grid', () => {
   expect(reducer.indexOf('if (!recipeBookShows(ctx.db, ctx.sender, contentRegistry(ctx), recipeId))')).toBeGreaterThan(0);
   expect(reducer.indexOf('recipeBookShows(')).toBeLessThan(reducer.indexOf('loadPlayerInventory('));
 });
+
+it('is asked before the workbench or the hands make something straight from the bag', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), start = source.indexOf('export const makeAtStation');
+  const reducer = source.slice(start, source.indexOf('\n);', start));
+  const asked = reducer.indexOf('if (recipeAtGrid(recipe.station) && !recipeBookShows(ctx.db, ctx.sender, registry, recipeId))');
+  expect(asked).toBeGreaterThan(0);
+  expect(asked).toBeLessThan(reducer.indexOf('makeFromBag('));
+});

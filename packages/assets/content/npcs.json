@@ -217,6 +217,14 @@
         "spaceId": 65496,
         "tileX": 32,
         "tileY": 20
+      },
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "Hush, the children are asleep. It is a quarter more at this hour.",
+          "The oven is cold, but there is bread. A quarter more at night."
+        ]
       }
     },
     "outfit": {
@@ -5741,6 +5749,16 @@
           "recipe:hearth_legendary_sword"
         ]
       }
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "The Archive is closed. I am not, for a quarter more.",
+          "Which plan could not wait? No, do not tell me. A quarter more at night."
+        ]
+      }
     }
   },
   {
@@ -5796,6 +5814,14 @@
       "waitsForNew": {
         "until": 1,
         "playedMinutes": 120
+      },
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "Mind the shavings, I have only one lamp. A quarter more at night.",
+          "I had put the plane away. For a quarter more I take it out again."
+        ]
       }
     }
   },
@@ -5976,6 +6002,16 @@
           "sortOrder": 11
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "A chair, at this hour? Well. A quarter more, for the lamp oil.",
+          "Come in, and speak softly. At night I ask a quarter more."
+        ]
+      }
     }
   },
   {
@@ -6010,7 +6046,44 @@
         "until": 1,
         "playedMinutes": 120
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "The square is just west of the landing. Quiet, isn't it? The children come out at three. On bread day it is eight, and I bring cotton for my ears.",
+        "hours": {
+          "from": 6,
+          "to": 15
+        }
+      },
+      {
+        "say": "The square is just west, and the children are out until eight. If one of them asks you something, say yes slowly.",
+        "hours": {
+          "from": 15,
+          "to": 20
+        }
+      },
+      {
+        "say": "The children have been called in, and most shops shut at nine. The inn stays open, and so does the soup.",
+        "hours": {
+          "from": 20,
+          "to": 21
+        }
+      },
+      {
+        "say": "Most of the town is asleep, so walk softly. The general store is open until one. The lamp on the quay could do with a second pair of eyes.",
+        "hours": {
+          "from": 21,
+          "to": 1
+        }
+      },
+      {
+        "say": "Is it the boat? No? Then try the inn, they are always up. I am not.",
+        "hours": {
+          "from": 1,
+          "to": 6
+        }
+      }
+    ]
   },
   {
     "id": "npc:willow_innkeeper",
@@ -6073,6 +6146,16 @@
           "sortOrder": 14
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "bell",
+        "words": [
+          "The inn never closes. What will it be?",
+          "Cannot sleep? Sit down. There is a plate left from supper.",
+          "I heard the bell. Something warm?"
+        ]
+      }
     }
   },
   {
@@ -6357,6 +6440,16 @@
           "sortOrder": 18
         }
       ]
+    },
+    "day": {
+      "night": {
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "The fire is out, but I am up. At night it costs a quarter more.",
+          "Iron, at this hour? Then it is a quarter more, and no hammering."
+        ]
+      }
     }
   },
   {
@@ -6432,6 +6525,17 @@
           "sortOrder": 8
         }
       ]
+    },
+    "day": {
+      "night": {
+        "until": 1,
+        "call": "knock",
+        "dearerPermille": 250,
+        "words": [
+          "You missed me by a yawn. After one it costs a quarter more.",
+          "A quarter more after one. And shut the door, the night comes in."
+        ]
+      }
     }
   },
   {

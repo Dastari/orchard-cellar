@@ -1,5 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, townLock, wildChest, type TownLawDefinition } from '@orchard/sim';
+import { knowCrime } from './known-crimes.js';
 import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -28,7 +29,7 @@ export function beginLock(ctx: Context, services: TownServices, id: string): voi
   if (!services.has(ctx, TENSION_IRON) || !services.has(ctx, HOOK_PICK)) throw new SenderError('town_no_picks');
   if (position.moving) throw new SenderError('town_stand_still');
   keep(ctx, { identity: ctx.sender, lock: lock.id, pin: 0, slips: ctx.db.town_lock.identity.find(ctx.sender)?.slips ?? 0, tries: 0, seed: Math.floor(ctx.random() * 0x1_0000_0000) >>> 0, sinceTick: tick });
-  keepHand(ctx, { identity: ctx.sender, good: lock.id, stage: 'picking', sinceTick: tick, dueTick: tick + second(PATIENCE_SECONDS), x: position.x, y: position.y });
+  keepHand(ctx, { identity: ctx.sender, good: lock.id, stage: 'picking', sinceTick: tick, dueTick: tick + second(PATIENCE_SECONDS), x: position.x, y: position.y, seenBy: 0n });
 }
 function atLock(ctx: Context, services: TownServices) {
   const work = ctx.db.town_lock.identity.find(ctx.sender), hand = ctx.db.town_hand.identity.find(ctx.sender);
@@ -38,10 +39,10 @@ function atLock(ctx: Context, services: TownServices) {
 }
 /** Lets go of a pin after so long. In the band it stays; otherwise it slips, which can be heard, and the third slip breaks the pick. */
 export function setPin(ctx: Context, services: TownServices, heldMs: number): void {
-  const { law, lock, work, tick } = atLock(ctx, services);
+  const { law, lock, work, hand, tick } = atLock(ctx, services);
   if (!heldLongEnough(heldMs, work.sinceTick, tick)) throw new SenderError('town_too_quick');
   if (pinSets(lockPin(law, lock.lock, work.seed, work.pin, work.tries), heldMs)) {
-    if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) { openLock(ctx, services, law, ctx.sender, lock.id); return; }
+    if (work.pin + 1 >= law.picking.kinds[lock.lock].pins) { openLock(ctx, services, law, ctx.sender, lock.id, { how: 'picked', seenBy: hand.seenBy }); return; }
     keep(ctx, { ...work, pin: work.pin + 1, sinceTick: tick });
     return;
   }
@@ -57,14 +58,15 @@ export function easeLock(ctx: Context, services: TownServices): void {
   keep(ctx, { ...work, sinceTick: tick });
   keepHand(ctx, { ...hand, stage: 'easing', sinceTick: tick, dueTick: tick + BigInt(easingTicks(law, lock.lock)), x: position.x, y: position.y });
 }
-/** It springs open, and what lies in it goes under the coat, as much as fits. */
-export function openLock(ctx: Context, services: TownServices, law: TownLawDefinition, identity: Identity, id: string): void {
-  const work = ctx.db.town_lock.identity.find(identity);
+/** It springs open, and what lies in it goes under the coat, as much as fits. Whoever was seen doing it without the key is known for it; a chest in the wild is nobody's. */
+export function openLock(ctx: Context, services: TownServices, law: TownLawDefinition, identity: Identity, id: string, done?: { readonly how: 'picked' | 'broke'; /** 0 for nobody. */ readonly seenBy: bigint }): void {
+  const lock = townLock(law, id), work = ctx.db.town_lock.identity.find(identity);
   if (work !== null) keep(ctx, { ...work, lock: '', pin: 0 });
   ctx.db.town_hand.identity.delete(identity);
   forgetOldDays(ctx, identity);
   putUnderCoat(ctx, identity, id, '', false);
-  const loot = townLock(law, id)?.loot;
+  if (done !== undefined && lock !== null && !wildChest(lock)) knowCrime(ctx, services, identity, `${done.how}_${lock.lock}`, done.seenBy, id);
+  const loot = lock?.loot;
   if (loot !== undefined) { services.find(ctx, identity, loot); return; }
   let room = law.taking.mostCarried - carriedBy(ctx, identity).length;
   // Somebody who still has yesterday's thing from here under the coat does not get a second one.

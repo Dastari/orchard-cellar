@@ -153,7 +153,11 @@ describe('mobile game UI visual and touch interaction pass', () => {
     // The game draws a machine window at twice the size on a phone, and a finger's reach adds the rest of 44.
     root.mount(crafting); root.setZoom(2); crafting.setCraftingViewport(160, 284, true);
     root.arrange(); root.arrange();
-    for (const label of ['Make', 'Clear the bench']) expect(root.entries().find(e => e.element.kind === 'button' && e.element.label === label)!.element.rect.height * root.zoom, label).toBeGreaterThanOrEqual(28);
+    const press = (id: string) => { const { rect } = root.entries().find(({ element }) => element.id === id)!.element, point = { x: (rect.x + rect.width / 2) * root.zoom, y: (rect.y + rect.height / 2) * root.zoom };
+      for (const type of ['down', 'up'] as const) root.pointer({ type, point, button: 0, pointerId: 1, pointerType: 'touch' }); root.arrange(); root.arrange(); };
+    const large = (label: string) => expect(root.entries().find(e => e.element.kind === 'button' && e.element.label === label)!.element.rect.height * root.zoom, label).toBeGreaterThanOrEqual(28);
+    large('Lay out by hand'); press('crafting.by-hand');
+    for (const label of ['Make', 'Backpack', 'Recipes']) large(label);
     root.dispose();
 
     const tradeRoot = new UiRoot({ art, scale: 1 });

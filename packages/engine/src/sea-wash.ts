@@ -79,6 +79,9 @@ export class SeaWash {
   get bytes(): number { let sum = 0; for (const { sheet } of this.#shores.values()) sum += sheet.width * sheet.height * 4; return sum; }
   get busy(): boolean { for (const { build } of this.#shores.values()) if (build !== null) return true; return false; }
 
+  /** Whether the sea paints its foam into this square of ground. */
+  washes(squareX: number, squareY: number): boolean { return this.#shores.has(`${squareX},${squareY}`); }
+
   clear(): void { for (const key of [...this.#shores.keys()]) this.#drop(key); }
 
   /** Once a frame, with the baked squares in sight, before they are drawn. */

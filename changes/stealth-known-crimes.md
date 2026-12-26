@@ -1,0 +1,4 @@
+- The guards of Willowharbour keep a list of what somebody saw you do. Each deed has a fixed price, in money or in minutes, and when a guard holds you the whole list is settled at once. What nobody saw is not on it.
+- What you took goes back. If you have sold it, its worth is due in money. Whoever has too little pays what they have and sits for the rest, never longer than ten minutes.
+- If you say nothing to a guard, you sit. "Give it back" is no answer of its own any more, and no price depends on your purse.
+- The first time you would not leave a private place, a guard only shows you the door.

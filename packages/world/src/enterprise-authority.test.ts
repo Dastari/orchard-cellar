@@ -302,6 +302,7 @@ function createEnterpriseWorldHarness(options: {
           },
           iter: () => workers.values(),
         },
+        area_pursuit: { npcId: { find: () => null } },
         inn_supply: {
           town: {
             find: (town: string) => innSupplies.get(town) ?? null,

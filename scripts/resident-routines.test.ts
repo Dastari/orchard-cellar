@@ -178,7 +178,9 @@ it('takes every resident through two days of work, relief and exclusive overnigh
           if (!attending || !present(next, station.post)) throw Error('Ghost worker');
           // Who carries a meal works at the stops of the delivery, not at a post of the town.
           const carrying = station.role === 'resident_reader' && !present(next, byId.get(next.id)!.post);
-          if (!carrying && townServiceWorker(ctx, registry, station.role, BigInt(t)) !== next.id)
+          // A shop that stays open into the night keeps its keeper there after the shift, unpaid: nobody is written down for those hours.
+          const { end, late } = byId.get(next.id)!, longer = late !== undefined && late.playedTicks === undefined && t % day >= end && t % day < late.end;
+          if (!carrying && !longer && townServiceWorker(ctx, registry, station.role, BigInt(t)) !== next.id)
             throw Error('Ghost worker');
         }
         moods.add(next.residentMood);

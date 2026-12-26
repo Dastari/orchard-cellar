@@ -1,11 +1,10 @@
-import { spellNumbers, TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
+import { spellNumbers, TILE_SIZE_FIXED, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
-import type { SpellBarEntry } from '@orchard/ui';
+import { spellOfKind, uiRest, type SpellBarEntry, type UiSlotCooldown } from '@orchard/ui';
 import type { CastGesture } from '@orchard/ui/wardrobe';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
-const TICKS_PER_SECOND = 20;
 
 export interface OwnSpell { readonly spell: string; readonly learned: boolean; readonly slot: number; readonly readyTick: bigint; readonly cooldownTicks: number }
 export interface CasterGrimoireState {
@@ -50,7 +49,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
   const grimoire = state.grimoire?.enabled === true ? state.grimoire : undefined;
 
   const pushEntry = (spell: Spell, row: SpellContentDefinition, slot: number, readyTick: bigint, cooldownTicks: number, missingBook?: string) => {
-    const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
+    const ingredient = state.delve ? undefined : row.price.ingredient;
     const kind = ingredient?.item.slice('item:'.length);
     const carriedCount = cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0)
       + (state.pouchGoods ?? []).reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
@@ -62,7 +61,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
       spell, row, slot, lack,
       ...(missingBook === undefined ? {} : { book: missingBook }),
       ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
-      cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
+      cooldown: uiRest(state.tick, readyTick, cooldownTicks),
     });
     seen.add(spell);
   };
@@ -93,6 +92,26 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
   }
   return entries.sort((left, right) => left.row.order - right.row.order);
 }
+
+/** The part of the character's combat state that makes everything wait. */
+export interface CombatPause { readonly kind: string; readonly startedTick: bigint; readonly readyTick: bigint }
+/**
+ * What still rests in a slot, by the world's clock. A scroll waits with the spell it holds, learned or not. The world
+ * also takes no spell, scroll or blow for a moment after each spell and dodge, and for longer when a guard breaks: every
+ * spell and scroll shows that, and so does the weapon in the hand. Nothing else has a rest today.
+ */
+export function slotRests(tick: bigint, rows: Iterable<OwnSpell>, combat: CombatPause | null | undefined, registry: ContentRegistry, book: SpellBook): (itemKind: string, held: boolean) => UiSlotCooldown | null {
+  const bySpell = new Map([...rows].map(row => [row.spell, row]));
+  const pause = combat && PAUSES.has(combat.kind) ? { readyTick: combat.readyTick, cooldownTicks: Number(combat.readyTick - combat.startedTick) } : undefined;
+  return (itemKind, held) => {
+    const spell = spellOfKind(itemKind) ?? book.scrolls.get(itemKind);
+    const own = spell === undefined ? undefined : bySpell.get(spell);
+    const shared = spell !== undefined || (held && weaponKindOf(registry, itemKind) !== null) ? pause : undefined;
+    const last = own && shared ? (own.readyTick > shared.readyTick ? own : shared) : own ?? shared;
+    return last === undefined ? null : uiRest(tick, last.readyTick, last.cooldownTicks);
+  };
+}
+const PAUSES = new Set(['recovery', 'dodge']);
 
 /** How a character stands while they cast: the staff or wand in their hand, drawn back or raised, and where they look. */
 export interface CastStance { readonly focus: string; readonly gesture: CastGesture; /** The spell has left the hand. */ readonly released: boolean; /** Null: they look where they looked. */ readonly facing: Direction | null }
