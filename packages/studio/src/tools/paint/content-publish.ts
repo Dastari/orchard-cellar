@@ -7,6 +7,7 @@ import { changeWords, definitionName, plainName, type ContentSession } from './c
 
 const WIDE = 224, wide = { width: 'grow' } as const;
 const REFUSED: readonly (readonly [RegExp, string])[] = [
+  [/quest_words_unknown/u, 'The world is missing private quest letters. Your draft is safe. Ask the owner to restore the letters.'],
   [/revision_conflict|draft_not_empty/u, 'Somebody else changed something first. Your draft is safe. Look at it again.'], [/engine_update_required/u, 'This Studio is older than the world. Load the page again.'], [/publish_unavailable|restore_unavailable|forbidden|not_authorized|required$/u, 'You need the right to publish this.'],
   [/validation_failed/u, 'The world would not read it. Check says what is wrong.'], [/not connected|connection|closed/iu, 'The world did not answer. Try again.'],
 ];

@@ -235,6 +235,10 @@ export class MapScreen {
     if (session.job === 'stairs' && session.hover) { const plan = session.stairsAt(session.hover); if (plan) drawPaintTiles(context, view, plan.transitions.flatMap(({ lowerTileX, lowerTileY, upperTileX, upperTileY }) => [{ tileX: lowerTileX, tileY: lowerTileY }, { tileX: upperTileX, tileY: upperTileY }]), plan.command ? 'good' : 'bad'); }
     if (session.job === 'bridges' && !this.#pan) { const over = this.bridges.meant(), gone = this.bridges.doomed(); if (over) drawPaintTiles(context, view, over.ok ? over.change.closed : over.tiles, over.ok ? 'good' : 'bad'); if (gone.length > 0) drawPaintTiles(context, view, gone, 'bad'); }
     if (session.job === 'decks') this.#drawDecks(context, view);
+    else if (isPaintJob(session.job) && document.decks?.length) {
+      const { floor, wall } = this.decks.marks(document);
+      drawPaintTiles(context, view, [...floor, ...wall], 'known', { outline: true });
+    }
     if (session.job === 'houses' && !this.#pan) { const { good, bad } = this.houses.marks(); if (good.length > 0) drawPaintTiles(context, view, good, 'good'); if (bad.length > 0) drawPaintTiles(context, view, bad, 'bad'); }
     const ghosts = this.#ghosts(); for (const ghost of ghosts) drawPaintTiles(context, view, session.footprint(ghost), session.inTheWay(ghost) === null ? 'good' : 'bad');
     const chosen = this.selected === null ? undefined : document.objects.find(({ id }) => id === this.selected); if (chosen && !this.#moving?.went) drawPaintTiles(context, view, session.footprint(chosen), 'hand');
@@ -245,7 +249,7 @@ export class MapScreen {
     if (view.terrain === null) return;
     const { decks: hand, session } = this, meant = this.#pan ? null : hand.meant(), document = meant?.ok ? meant.document : session.document, decks = deckView(view.terrain, deckLayer(document.decks));
     const up: PaintView = decks === undefined ? view : { ...view, terrain: decks.terrain }, { floor, wall, ways } = hand.marks(document);
-    hatchGround(context, view, [...floor, ...wall]);
+    hatchGround(context, view, up, [...floor, ...wall]);
     if (floor.length > 0) drawPaintTiles(context, up, floor, 'known', { dash: true }); if (wall.length > 0) drawPaintTiles(context, up, wall, 'held', { dash: true }); if (ways.length > 0) drawPaintTiles(context, up, ways, 'good');
     const plane = hand.height === null || hand.mode === 'bridge' ? {} : { elevation: hand.height };
     if (meant !== null && !meant.ok) drawPaintTiles(context, view, [session.hover!], 'bad', plane);
@@ -343,18 +347,19 @@ export class MapScreen {
     const { app } = this, { width, height } = app.root.viewport, stage = ui.studio.stage({ id: 'map.stage', label: 'Map', coordinateScale: app.root.scale, render: this.#renderMap, names: () => this.#names(), hand: {
       press: (point, keys) => this.#press(point, keys), drag: (point, pointer) => this.#drag(point, pointer), release: (point, pointer) => this.#release(point, pointer), cancel: () => { this.session.cancel(); this.#landHand.cancel(); this.bridges.cancel(); this.decks.cancel(); this.houses.cancel(); this.#pan = this.#moving = this.#rowStart = null; this.#touches.clear(); this.#pinch = false; app.refresh(); },
       hover: point => { this.#point = point; if (this.walking) app.root.invalidate(); const movedHouse = this.session.job === 'houses' && this.houses.hover(point === null ? null : this.#housePointer(point)); const tile = point === null ? null : this.session.job === 'decks' ? this.#deckTile(point) : this.session.job === 'regions' ? this.#regionTile(point) : this.session.tileAt(point), old = this.session.hover; if (tile?.tileX === old?.tileX && tile?.tileY === old?.tileY) { if (movedHouse) app.root.invalidate(); return; } this.session.hover = tile; app.root.invalidate(); }, wheel: (point, deltaY) => { this.session.controller.wheel(point, deltaY); app.root.invalidate(); } } });
-    const tall = height < 380 ? 2 : 4;
+    const tight = height < 418;
+    const jobs = this.#jobs(tight);
+    const scroll = height < 22 * MAP_JOBS.length + 36;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
-      ui.studio.band({ id: 'map.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: tall === 2 ? 0 : 2 }, children: this.#jobs() }),
+      ui.studio.band({ id: 'map.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: tight ? 0 : 2 }, children: scroll ? [ui.scrollArea({ width: 'grow', height: 'grow' }, jobs)] : jobs }),
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [stage, ...this.#floats(width)]), this.#shelf()]),
     ]);
   }
-  #jobs(): UiElement[] {
+  #jobs(low: boolean): UiElement[] {
     const { session, app } = this, fresh = this.wrong;
     const picture = (job: MapJob): UiStudioPictureSource => { const sample = JOB_SAMPLES[job]; if (sample) return () => app.pictures.terrain(sample); if (job === 'walls') return () => app.pictures.frame('prop_cf_join_white_fence', 'base', 12); if (job === 'things') return () => app.pictures.frame('prop_cf_hearth_streetlamp'); if (job === 'bridges') return () => app.pictures.frame(BRIDGE_PICTURE.asset, 'base', BRIDGE_PICTURE.frame); if (job === 'decks') return () => app.pictures.frame(DECK_PICTURE.asset, 'base', DECK_PICTURE.frame); if (job === 'houses') return () => app.pictures.frame(HOUSE_PICTURE.asset, 'base', HOUSE_PICTURE.frame); return job === 'look' ? { glyph: 'hand' } : job === 'regions' ? { glyph: 'regions' } : job === 'check' ? { icon: 'check' } : { glyph: 'split' }; };
-    const low = app.root.viewport.height < 380;
     return MAP_JOBS.flatMap(job => [...(!low && (job.id === 'ground' || job.id === 'stairs' || job.id === 'check') ? [ui.flex({ height: uiFixed(4), shrink: 0 }, [])] : []),
-      ui.studio.job({ id: `map.job.${job.id}`, label: job.name, picture: picture(job.id), chosen: session.job === job.id, ...(job.id === 'check' && fresh > 0 ? { mark: { text: String(fresh), tone: 'needs' as const } } : {}), onPress: () => this.job(job.id) })]);
+      ui.studio.job({ id: `map.job.${job.id}`, label: job.name, picture: picture(job.id), ...(low ? { layout: { height: uiFixed(22) } } : {}), chosen: session.job === job.id, ...(job.id === 'check' && fresh > 0 ? { mark: { text: String(fresh), tone: 'needs' as const } } : {}), onPress: () => this.job(job.id) })]);
   }
   #hands(words: readonly { readonly id: string; readonly name: string }[], chosen: string, choose: (id: string) => void): UiElement[] {
     return words.map(entry => ui.studio.hand({ id: `map.hand.${entry.id}`, label: entry.name, picture: { glyph: entry.id === 'one' ? 'hand' : entry.id === 'row' ? 'line' : entry.id as 'brush' }, chosen: chosen === entry.id, onPress: () => choose(entry.id) }));

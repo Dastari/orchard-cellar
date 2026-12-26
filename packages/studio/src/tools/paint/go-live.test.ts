@@ -50,6 +50,9 @@ describe('painting a land at the desk', () => {
     const controls = root.entries().map(entry => entry.element.id);
     for (const part of brush.enabled) expect(controls).toContain('map.land.tick.' + part);
     expect(controls).toContain('map.land.belt');
+    const column = root.entries().filter(({ element }) => element.id?.startsWith('map.land.part.'));
+    expect(column).toHaveLength(5);
+    expect(new Set(column.map(({ element }) => element.rect.x)).size).toBe(1);
     brush.enabled.clear(); brush.enabled.add('ground'); brush.choices.set('ground', 'snow'); brush.belt = 0;
     const lay = session.brushSettings(session.set!, 0);
     expect(lay).toMatchObject({ kind: 'land', land: 'snow', belt: 0 });
@@ -70,6 +73,10 @@ describe('painting a land at the desk', () => {
     expect(session.document.resourcePlacements).toMatchObject([{ id: '7', kind: 'tree_spruce' }]);
     expect(session.changes).toHaveLength(1);
     session.undo(); expect(session.document).toBe(before);
+    session.chooseSet('land-desert');
+    expect(session.land!.options('wood')).toHaveLength(1);
+    session.lay(session.land!.settings(), box(20, 20, 2, 1), 'desert');
+    expect(session.document.resourcePlacements).toMatchObject([{ id: '7', kind: expect.stringMatching(/^tree_(palm|acacia)$/u) }]);
   });
   it('limits the step brush and can level from a sample or an explicit height', () => {
     const { session } = table();

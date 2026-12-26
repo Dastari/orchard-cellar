@@ -2,6 +2,8 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
+import { questSeals, sealQuest } from '../packages/sim/src/content/quest-letters.js';
+import { readQuestFolder } from './quest-letters.js';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** Developer Mode in the disposable world, with one who edits and one who only plays. Times go to `developer-*.json`. */
@@ -79,41 +81,64 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   /** Paint through the desk. Check both the served revision and the saved terrain, including after F4. */
   async mapUndo(stage) {
     const { ed, vera } = await desk(stage);
-    const read = () => {
-      const { revision, documentJson } = stage.owner.mapRow()!;
+    const read = async () => {
+      // The harness caches the owner’s first map row. Re-read the authority after each change.
+      const { revision, documentJson } = JSON.parse(await stage.owner.world.connection.procedures.readLiveMapPublicationBase({}));
       const document = JSON.parse(documentJson);
       return { revision, terrain: JSON.stringify(document.cells) };
     };
-    await ed.open();
-    const initial = read();
+    const byHand = process.env['DEVELOPER_BY_HAND'] === 'yes', land = process.env['DEVELOPER_LAND'] === 'yes';
+    if (!byHand) await ed.open();
+    const initial = await read();
+    console.log('Starting map ' + initial.revision);
     const seen = async (step: number) => {
       const revision = initial.revision + step;
-      await vera.until('sees map ' + revision, `(() => { const { runtime, readiness } = window.__orchardOverworld.diagnostics().chunks; return readiness?.ready && runtime?.servingRevision === '0:${revision}' && !runtime.pendingRevision; })()`, 180_000);
-      const now = read();
+      await vera.until('sees map ' + revision, `(() => { const { runtime, readiness } = window.__orchardOverworld.diagnostics().chunks; return readiness?.ready && runtime?.servingRevision === '0:${revision}' && !runtime.pendingRevision; })()`, land ? 900_000 : 180_000);
+      const now = await read();
       if (now.revision !== revision || now.terrain === undefined) throw new Error('Wrong map received');
       console.log('Observer sees map ' + revision);
       return now.terrain;
     };
-    await ed.press('map.job.ground');
-    if (await ed.part('map.set.land-snow')) await ed.press('map.set.land-snow');
-    else { await ed.press('map.sets.all'); await ed.press('map.sets.set.land-snow'); }
-    await ed.press('map.land.tick.path');
-    await ed.press('map.land.part.ground');
-    await ed.press('map.land.choose.snow');
-    await ed.who.shot('developer-land');
-    await ed.press('map.stage'); await ed.who.settle(400); await ed.who.shot('developer-stroke');
-    await ed.page.keyboard.press('Control+z'); await ed.who.settle(250);
-    await ed.press('map.job.path'); await ed.press('map.stage');
-    await ed.press('studio.publish'); await ed.who.settle(1200); await ed.who.shot('developer-map-publish');
-    await ed.press('map.publish.go');
-    if (await ed.part('map.publish.anyway')) await ed.press('map.publish.anyway');
+    if (!byHand) {
+      await ed.press('map.job.ground');
+      if (await ed.part('map.set.land-snow')) await ed.press('map.set.land-snow');
+      else { await ed.press('map.sets.all'); await ed.press('map.sets.set.land-snow'); }
+      await ed.press('map.land.tick.path');
+      await ed.press('map.land.part.ground');
+      await ed.press('map.land.choose.snow');
+      await ed.who.shot('developer-land');
+      await ed.press('map.stage'); await ed.who.settle(400); await ed.who.shot('developer-stroke');
+      await ed.page.keyboard.press('Control+z'); await ed.who.settle(250);
+      await ed.press('map.storey.deck');
+      for (let i = 0; i < 4; i += 1) await ed.press('map.size.more');
+      await ed.press('map.stage'); await ed.who.settle(300); await ed.who.shot('developer-deck');
+      await ed.press('map.storey.ground'); await ed.who.shot('developer-below');
+      await ed.page.keyboard.press('Control+z'); await ed.who.settle(250);
+      if (!land) await ed.press('map.job.path');
+      await ed.press('map.stage');
+      await ed.press('studio.publish'); await ed.who.settle(1200); await ed.who.shot('developer-map-publish');
+      await ed.press('map.publish.go');
+      if (await ed.part('map.publish.anyway')) await ed.press('map.publish.anyway');
+      if (land) {
+        await ed.who.until('asks before repainting', `(${look})?.parts.some(part => part.id === 'map.look.compare')`, 120_000);
+        if (await ed.part('map.look.yes')) throw new Error('No comparison yet');
+        await ed.press('map.look.compare'); await ed.who.settle(1800); await ed.who.shot('developer-compare');
+        await ed.press('map.look.yes'); await ed.who.settle(1200); await ed.press('map.publish.go');
+        console.log('Approved a new look in the disposable world');
+        await ed.who.until('repainted', `(${look})?.parts.some(part => part.id === 'map.news.undo' || part.id === 'map.publish.error')`, 900_000);
+        if (await ed.part('map.publish.error')) { await ed.who.shot('developer-paint-refused'); throw new Error('Repaint refused'); }
+      }
+    }
     const painted = await seen(1);
     if (painted === initial.terrain) throw new Error('No terrain changed');
-    await ed.who.until('published', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
-    await ed.back(); await ed.open(); await ed.who.shot('developer-map-undo');
+    if (!byHand) {
+      await ed.who.until('published', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
+      await ed.back(); await ed.open(); await ed.who.shot('developer-map-undo');
+    }
     for (const step of [2, 3, 4]) {
-      await ed.press('map.news.undo');
+      if (!byHand) await ed.press('map.news.undo');
       if (await seen(step) !== (step === 3 ? painted : initial.terrain)) throw new Error('Wrong terrain after restore');
+      if (byHand) continue;
       await ed.who.until('next restore', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
       await ed.who.shot('developer-map-' + step);
     }
@@ -126,12 +151,37 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   },
   /** One change of each kind: from "Publish and return" to a second player who has it, and from "Undo it" to the same player who has the old one again. `DEVELOPER_KINDS` picks some by name. */
   async kinds(stage) {
-    const { ed, vera } = await desk(stage), only = process.env['DEVELOPER_KINDS']?.split(','), rows: Record<string, unknown>[] = []; await ed.open(false);
-    for (const job of jobs().filter(({ kind }) => !only || only.includes(kind))) {
+    const only = process.env['DEVELOPER_KINDS']?.split(','), selected = jobs().filter(({ kind }) => !only || only.includes(kind));
+    const quest = selected.find(job => job.kind === 'quest'), folder = process.env['QUEST_LETTERS_DIR'];
+    if (quest && folder) {
+      // A fresh local world has the public marks, but no letters to restore.
+      const known = bootstrapContentDefinitions().find(entry => entry.id === quest.id);
+      const written = (await readQuestFolder(folder)).find(entry => entry.id === quest.id);
+      if (!written || known?.kind !== 'quest' || !questSeals(known).includes(sealQuest(written)!.letters.seal)) throw new Error('Quest letters do not match');
+      await stage.keepLetters(JSON.stringify([{ kind: 'quest', json: JSON.stringify(written) }]));
+    }
+    if (process.env['DEVELOPER_BY_HAND'] === 'yes') {
+      // Leave the other browser to the tester. Report only whether the observer saw each state.
+      const observer = await stage.join(`Vera${tag}`);
+      for (const job of selected) {
+        const expression = known(job.id, job.path), original = await observer.page.evaluate(expression);
+        console.log(`Watching ${job.kind}`);
+        await observer.until('changed', `${expression} !== ${JSON.stringify(original)}`, 180_000);
+        const changed = await observer.page.evaluate(expression);
+        console.log('Observer sees publication');
+        for (const [step, value] of [['undo', original], ['redo', changed], ['restore', original]]) {
+          await observer.until(step, `${expression} === ${JSON.stringify(value)}`, 90_000);
+          console.log('Observer sees ' + step);
+        }
+      }
+      return;
+    }
+    const { ed, vera } = await desk(stage), rows: Record<string, unknown>[] = []; await ed.open(false);
+    for (const job of selected) {
       const row: Record<string, unknown> = { kind: job.kind }; rows.push(row);
       try {
         const expression = known(job.id, job.path), was = await vera.page.evaluate(expression); if (await ed.page.evaluate(`(${look}) === null`)) row['open'] = (await ed.open(false)).page;
-        await job.change(ed); await ed.press('studio.publish'); await ed.who.until('publishable', `(${look})?.parts.some(part => part.id === '${job.page}.publish.return')`); if (rows.length < 3) await ed.who.shot(`developer-publish-${rows.length}`);
+        await job.change(ed); await ed.press('studio.publish'); await ed.who.until('publishable', `(${look})?.parts.some(part => part.id === '${job.page}.publish.return')`); if (job.kind !== 'quest' && rows.length < 3) await ed.who.shot(`developer-publish-${rows.length}`);
         const sent = Date.now(); await ed.press(`${job.page}.publish.return`); await vera.until(`sees ${job.kind}`, `${expression} !== ${JSON.stringify(was)}`, 30_000); row['seen'] = Date.now() - sent; const changed = await vera.page.evaluate(expression);
         if (job.kind === 'space (room)') {
           const before = JSON.parse(was), after = JSON.parse(changed);
@@ -142,8 +192,12 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
         const again = Date.now(); await ed.press(`${job.page}.news.undo`); await vera.until(`sees ${job.kind} again`, `${expression} === ${JSON.stringify(changed)}`, 30_000); row['redone'] = Date.now() - again;
         await ed.press(`${job.page}.news.undo`); await vera.until(`has original ${job.kind}`, `${expression} === ${JSON.stringify(was)}`, 30_000);
         await ed.press(`${job.page}.news.good`);
-      } catch (error: unknown) { row['fault'] = error instanceof Error ? error.message : String(error); await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`); if (await ed.part('studio.game')) { const page = job.page; if (await ed.part('studio.publish')) { await ed.press('studio.publish'); for (let turn = 0; turn < 2; turn += 1) if (await ed.part(`${page}.publish.away`)) await ed.press(`${page}.publish.away`); } } }
-      console.log(JSON.stringify(row)); await writeFile(join(stage.out, `developer-kinds.json`), JSON.stringify(rows, null, 1));
+      } catch (error: unknown) {
+        row['fault'] = error instanceof Error && error.message.endsWith('took too long') ? 'Timed out' : 'Check failed';
+        if (job.kind !== 'quest') await ed.who.shot(`developer-fault-${job.kind.replaceAll(/[^a-z]/gu, '')}`);
+      }
+      console.log(JSON.stringify(row)); await writeFile(join(stage.out, 'developer-kinds.json'), JSON.stringify(rows, null, 1));
+      if (row['fault']) throw new Error(`Could not verify ${job.kind}. Stopping before another change shares its draft.`);
     }
   },
   /** Two at once: Vera publishes while Ed still works on the same enemy. Ed's change stays, both are shown, and Ed's goes on top. */

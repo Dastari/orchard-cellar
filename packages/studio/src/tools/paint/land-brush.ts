@@ -1,4 +1,4 @@
-import { LAND_BELT_WIDEST, LAND_PARTS, type LandPaint, type LandPart, type LandUsual } from '@orchard/sim';
+import { LAND_BELT_WIDEST, LAND_PARTS, LAND_TREES, type LandPaint, type LandPart, type LandUsual } from '@orchard/sim';
 import { LAND_TABLE, USUAL_BELT, paintLandSquare } from '@orchard/terrain-painter';
 import { ui, uiFixed, type UiElement, type UiStudioImage } from '@orchard/ui/studio';
 import { mapImage } from '../map/editor-renderer.js';
@@ -24,8 +24,10 @@ const soil = (land: string, ground: string): Pick<LandPaint, 'biome' | 'surface'
 };
 
 export const LAND_SETS: readonly PaintSet[] = lands.filter(([, , land]) => !LAND_TABLE[land]?.draft).map(([id, name, land, ground]) => {
+  // Desert has individual trees, even though it has no continuous forest texture.
+  const woods = usual[land]!.wood || LAND_TREES[land]?.trees.length;
   const preset: LandPaint = { kind: 'land', land, ...soil(land, ground), usual, belt: usual[land]!.belt,
-    parts: { ground, path: 'own', water: 'own', rock: 'own', ...(usual[land]!.wood ? { wood: 'own' } : {}) } };
+    parts: { ground, path: 'own', water: 'own', rock: 'own', ...(woods ? { wood: 'own' } : {}) } };
   return { id: 'land-' + id, name, words: name, job: 'ground', noun: name.toLowerCase(), lay: () => preset,
     sample: { id: 'land-' + id, view: { x: 0, y: 0, width: 4, height: 3 }, strokes: [{ lay: preset, tiles: [] }] } };
 });
@@ -68,7 +70,8 @@ export class LandBrush {
       case 'ground': return [['own', 'Natural mix'], ...row.grounds.map(([key, name]) => [key, name] as const)];
       case 'path': return [['own', 'Keep shape'], ...row.paths.map(([key, name]) => [key.split('.')[1]!, name] as const)];
       case 'water': return row.waters.filter(([key]) => key !== 'sea' && key !== 'lava').map(([key, label]) => [key, label]);
-      case 'wood': return row.woods.map(key => [key, familyName(key)]);
+      case 'wood': return !row.woods.length && LAND_TREES[this.preset.land]?.trees.length
+        ? [['own', 'Trees']] : row.woods.map(key => [key, familyName(key)]);
       case 'rock': return row.rocks.map(key => [key, familyName(key)]);
     }
   }
@@ -83,7 +86,7 @@ export function landPanel(brush: LandBrush, name: string, height: number, refres
     const entries = brush.options(part), value = brush.choices.get(part);
     const current = entries.find(([id]) => id === value) ?? entries[0];
     return row([
-      ui.checkbox({ id: 'map.land.tick.' + part, label: labels[part], value: brush.enabled.has(part), disabled: !current, onChange: on => {
+      ui.checkbox({ id: 'map.land.tick.' + part, label: labels[part], layout: { width: uiFixed(58) }, value: brush.enabled.has(part), disabled: !current, onChange: on => {
         if (on) brush.enabled.add(part); else brush.enabled.delete(part); refresh();
       } }),
       studio.word({ id: 'map.land.part.' + part, label: current?.[1] ?? 'Keep', after: entries.length > 1 ? 'v' : '', layout: { width: 'grow' },
