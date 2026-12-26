@@ -42,7 +42,7 @@ describe('the alarm of the town bell', () => {
       makeNoise, SenderError: Refused, requireAuthorizedSender: () => undefined, accountOf: (who: unknown) => who, normalizeChatMessage: (body: string) => body, CHAT_SEND_COOLDOWN_MICROS: 0n, recordPlayerStatistic: () => undefined,
     }) as (ctx: unknown, said: { kind: string; body: string }) => void;
     const one = <T>(row: T) => ({ identity: { find: () => row }, id: { find: () => row } });
-    const player = { ...ctx, senderAuth: { jwt: null }, timestamp: { microsSinceUnixEpoch: 1n }, db: { world_speech: { ...ctx.db.world_speech, by_speaker: { filter: () => [] } }, membership: one(null), character_profile: one({ nameChosen: true }),
+    const player = { ...ctx, sender: 'a speaker', senderAuth: { jwt: null }, timestamp: { microsSinceUnixEpoch: 1n }, db: { world_speech: { ...ctx.db.world_speech, by_speaker: { filter: () => [] } }, membership: one(null), character_profile: one({ nameChosen: true }),
       chat_sender_state: { ...one(null), insert: () => undefined }, player_public: one({ displayName: 'A thief' }), player_position: one(me), world_clock: one({ authorityTick: 1n }) } };
     for (const kind of [TOWN_ALARM.speech, 'Bell', ' bell', '']) expect(() => speak(player, { kind, body: TOWN_ALARM.words })).toThrow(Refused);
     expect(lines.size).toBe(0);
