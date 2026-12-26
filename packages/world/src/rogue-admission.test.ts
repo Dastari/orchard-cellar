@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import { chance, chanceNumber } from './chance.js';
 import {describe,it,expect} from 'vitest';
 import * as sim from '@orchard/sim';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
@@ -30,12 +31,12 @@ function fixture(){
     player_survival:{identity:{find:()=>survival,update:(row:Row)=>{survival=row as typeof survival;}}},
     player_effect:{by_identity:{filter:()=>[]}},
     player_stats:{identity:{update:(row:Row)=>{stats=row as typeof stats;return row;}}},
-    world_clock:{id:{find:()=>({authorityTick:20n})}},world_seed:{id:{find:()=>({seed:1})}},
+    world_clock:{id:{find:()=>({authorityTick:20n})}},chance_key: { id: { find: () => null } },world_seed:{id:{find:()=>({seed:1})}},
     bow_charge:{identity:{find:()=>charge,delete:()=>{charge=null;}}},
     rogue_run:{insert:(row:Row)=>{created++;return {...row,id:1n};}},
     rogue_run_member:{insert:(row:Row)=>{member=row;}},
   }};
-  const start=admission({...sim,SenderError:Error,requireAuthorizedSender:()=>{},rogueRunForIdentity:()=>null,
+  const start=admission({...sim,chance,chanceNumber,SenderError:Error,requireAuthorizedSender:()=>{},rogueRunForIdentity:()=>null,
     activeSpaceDefinition:()=>({runEntrances:entrances}),collisionForSpace:()=>collision,
     combatElevationAt:(_c:unknown,x:number,y:number)=>collision.elevations![Math.floor(y/unit)*width+Math.floor(x/unit)],
     handsOccupiedFor:()=>false,mountedNpcFor:()=>null,advancePlayerStats:()=>{advances++;return stats;},

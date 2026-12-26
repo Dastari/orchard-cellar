@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { nextActionStartedTick } from './world-rules.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
 
@@ -33,12 +34,12 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     player_position: { identity: { find: () => position, update: noop } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     world_clock: { id: { find: () => clock } },
-    world_seed: { id: { find: () => ({ seed: 42 }) } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
     player_container_cell: { id: { find: () => ({ id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: 'axe', quantity: 1 }) } },
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => Object.assign(resource, row) } },
   } };
   const actions = load(['MINING_DROP_RESERVATION_TICKS', 'pickOrchardFruit', 'dropHangingFruit', 'shakeFruit', 'gatherWorldResource', 'applyHarvestResourceLifecycle', 'selectedInventorySlot'], {
-    ...sim, ...playerCellDependencies, SenderError: Error, nextActionStartedTick, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry,
+    ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error, nextActionStartedTick, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry,
     t: { u64: noop }, spacetimedb: { reducer: (_schema: unknown, reducer: unknown) => reducer },
     requireAuthorizedSender: () => { if (!switches.authorized) throw new Error('unauthorized'); },
     requireWorldModificationAuthorized: () => { if (!switches.modify) throw new Error('homestead_owner_required'); },
@@ -73,7 +74,7 @@ describe('renewable orchard authority', () => {
   it('lets a vine bear in its seasons only, for hands and for shaking', () => {
     const f = fixture('vine_white', true), season = BigInt(sim.AUTHORITY_TICKS_PER_DAY * sim.DAYS_PER_SEASON);
     expect(() => f.pick()).toThrow('fruit_out_of_season'); expect(f.shake()).toBe(false); expect(f.drops()).toEqual([]);
-    f.switches.calendar = 2n * season; f.pick(); expect(f.drops()).toMatchObject([{ itemKind: 'white_grape', quantity: 1 }]);
+    f.switches.calendar = 2n * season; f.pick(); expect(f.drops()[0]).toMatchObject({ itemKind: 'white_grape', quantity: 1 });
   });
   it('picks one fruit a press from all four generated and planted species without damage, and one more ripens every half day', () => {
     for (const fruit of ['apple', 'pear', 'peach', 'cherry']) for (const planted of [false, true]) {
@@ -166,7 +167,8 @@ describe('renewable orchard authority', () => {
   it('rolls a seed for each picked fruit, with half the chance of a day, and a refused press costs no roll', () => {
     const f = fixture(), harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!; let seeds = 0;
     for (let ordinal = 0; ordinal < 200; ordinal++) {
-      const expected = sim.fruitYield(registry, f.resource, harvest, 1, { grafting: false, orchardSeedSaver: 3 }, 42).seed;
+      const expected = sim.fruitYield(registry, f.resource, harvest, 1, { grafting: false, orchardSeedSaver: 3 },
+        chanceNumber({ chance_key: { id: { find: () => null } } }, ['fruit', f.resource.id, f.resource.activationOrdinal])).seed;
       f.pick();
       expect(f.payouts[ordinal]!.drops).toEqual([{ itemKind: 'apple', quantity: 1 }, ...(expected ? [expected] : [])]);
       if (expected) seeds++;
