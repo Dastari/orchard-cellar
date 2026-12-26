@@ -411,6 +411,7 @@ import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import MarketGoodRow from "./market_good_table";
 import MarketStallRow from "./market_stall_table";
+import NearLuresRow from "./near_lures_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -542,7 +543,6 @@ import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
 import SpyglassLookRow from "./spyglass_look_table";
 import StudioSpellTrailSecretsRow from "./studio_spell_trail_secrets_table";
-import ThrownLureRow from "./thrown_lure_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
@@ -1160,26 +1160,6 @@ const tablesSchema = __schema({
       { name: 'spyglass_look_identity_key', constraint: 'unique', columns: ['identity'] },
     ],
   }, SpyglassLookRow),
-  thrownLure: __table({
-    name: 'thrown_lure',
-    indexes: [
-      { accessor: 'id', name: 'thrown_lure_id_idx_btree', algorithm: 'btree', columns: [
-        'id',
-      ] },
-      { accessor: 'by_landing', name: 'thrown_lure_lands_tick_idx_btree', algorithm: 'btree', columns: [
-        'landsTick',
-      ] },
-      { accessor: 'by_owner', name: 'thrown_lure_owner_idx_btree', algorithm: 'btree', columns: [
-        'owner',
-      ] },
-      { accessor: 'by_space', name: 'thrown_lure_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-      ] },
-    ],
-    constraints: [
-      { name: 'thrown_lure_id_key', constraint: 'unique', columns: ['id'] },
-    ],
-  }, ThrownLureRow),
   travelCast: __table({
     name: 'travel_cast',
     indexes: [
@@ -1672,6 +1652,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, LiveMapHeadRow),
+  nearLures: __table({
+    name: 'near_lures',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, NearLuresRow),
   onlinePlayerAppearances: __table({
     name: 'online_player_appearances',
     indexes: [
@@ -2929,8 +2916,6 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
     /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
     readonly "spyglass_look": Omit<typeof tablesSchema.schemaType.tables["spyglassLook"], "accessorName"> & { readonly accessorName: "spyglass_look" };
-    /** @deprecated Use `thrownLure` instead. This alias will be removed in the next major version. */
-    readonly "thrown_lure": Omit<typeof tablesSchema.schemaType.tables["thrownLure"], "accessorName"> & { readonly accessorName: "thrown_lure" };
     /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
@@ -3037,7 +3022,6 @@ const tableAccessorAliases = {
   "space_portal": "spacePortal",
   "spell_state": "spellState",
   "spyglass_look": "spyglassLook",
-  "thrown_lure": "thrownLure",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
@@ -3158,8 +3142,6 @@ export type Tables = __TablesBase & {
   readonly "spell_state": __TablesBase["spellState"];
   /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
   readonly "spyglass_look": __TablesBase["spyglassLook"];
-  /** @deprecated Use `thrownLure` instead. This alias will be removed in the next major version. */
-  readonly "thrown_lure": __TablesBase["thrownLure"];
   /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */

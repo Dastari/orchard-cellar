@@ -11,12 +11,10 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
-  id: __t.u64().primaryKey(),
-  owner: __t.identity(),
+  id: __t.u64(),
+  own: __t.bool(),
   item: __t.string(),
   spaceId: __t.u16().name("space_id"),
-  chunkX: __t.i16().name("chunk_x"),
-  chunkY: __t.i16().name("chunk_y"),
   fromX: __t.i32().name("from_x"),
   fromY: __t.i32().name("from_y"),
   x: __t.i32(),

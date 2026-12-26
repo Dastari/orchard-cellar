@@ -1283,6 +1283,24 @@ export const MovementTimer = __t.object("MovementTimer", {
 });
 export type MovementTimer = __Infer<typeof MovementTimer>;
 
+export const NearLure = __t.object("NearLure", {
+  id: __t.u64(),
+  own: __t.bool(),
+  item: __t.string(),
+  spaceId: __t.u16(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  x: __t.i32(),
+  y: __t.i32(),
+  deck: __t.bool(),
+  thrownTick: __t.u64(),
+  landsTick: __t.u64(),
+});
+export type NearLure = __Infer<typeof NearLure>;
+
+export const NearLures = __t.object("NearLures", {});
+export type NearLures = __Infer<typeof NearLures>;
+
 export const NightGuest = __t.object("NightGuest", {
   identity: __t.identity(),
   npcId: __t.u64(),
