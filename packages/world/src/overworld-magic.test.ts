@@ -860,11 +860,11 @@ it('lets a Harvest Moon shine once a season, by night, on the crops that stand t
   f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   expect(() => f.send('harvest_moon')).not.toThrow();
   // A season of long days is ten hours of play: then it is once a night, and back at the old length the season counts again.
-  f.step(800); f.stats.manaCenti = 9000; const now = f.clock.authorityTick, day = 200n * 1_200n;
-  f.sky.lead = changedPace(0n, now, 200); f.clock.authorityTick += day; expect(() => f.send('harvest_moon')).not.toThrow();
-  f.step(800); f.stats.manaCenti = 9000; expect(() => f.send('harvest_moon')).toThrow('once a night');
-  f.clock.authorityTick += day; expect(() => f.send('harvest_moon')).not.toThrow();
-  f.step(800); f.stats.manaCenti = 9000; f.sky.lead = changedPace(f.sky.lead, f.clock.authorityTick, 46); f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON); expect(() => f.send('harvest_moon')).not.toThrow();
+  const day = 200n * 1_200n, shine = () => { f.casts.clear(); f.stats.manaCenti = 9000; f.send('harvest_moon'); f.step(Number(f.clock.authorityTick) + 100); };
+  f.step(Number(f.clock.authorityTick) + 100); f.sky.lead = changedPace(0n, f.clock.authorityTick, 200);
+  f.clock.authorityTick += day; expect(shine).not.toThrow(); f.clock.authorityTick += 900n; expect(shine).toThrow('once a night');
+  f.clock.authorityTick += day; expect(shine).not.toThrow();
+  f.sky.lead = changedPace(f.sky.lead, f.clock.authorityTick, 46); f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON); expect(shine).not.toThrow();
 });
 it('freezes a path over water for 20 seconds and brings ashore whoever is still on it then', () => {
   const f = fixture({ ...LATE, magic_rain_ice_path: 1 });
