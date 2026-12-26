@@ -699,6 +699,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'enemy_attack_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
       { accessor: 'by_target', name: 'enemy_attack_target_identity_idx_btree', algorithm: 'btree', columns: [
         'targetIdentity',
       ] },
@@ -718,6 +721,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'enemy_fight_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'enemy_fight_npc_id_key', constraint: 'unique', columns: ['npcId'] },
@@ -736,6 +742,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'enemy_patch_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -940,6 +949,9 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
+      { accessor: 'by_space', name: 'outdoor_enemy_profile_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
     ],
     constraints: [
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
@@ -1076,6 +1088,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'rogue_enemy_profile_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [
@@ -1656,6 +1671,9 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
+      ] },
+      { accessor: 'by_space', name: 'world_wildlife_profile_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
       ] },
     ],
     constraints: [

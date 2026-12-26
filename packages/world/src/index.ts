@@ -4272,7 +4272,7 @@ playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldRed
 // These spatial subscriptions already use keyed tables. Keep their keys and chunk queries,
 // giving a visitor the rows of a private space only for the duration of that visit.
 export const ownVisit = spacetimedb.view(
-  { name: 'own_visit', public: true }, t.array(t.object('Visit', { account: t.identity(), spaceId: t.u16() })),
+  { name: 'own_visit', public: true }, t.array(t.row('Visit', { account: t.identity(), spaceId: t.u16().primaryKey() })),
   accountOnly(ctx => { const visit = ctx.db.private_visit.account.find(ctx.sender); return visit === null ? [] : [visit]; }),
 );
 export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.flatMap(name => [
