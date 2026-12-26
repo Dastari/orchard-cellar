@@ -13,7 +13,8 @@ describe('ways to learn a recipe', () => {
   it('leaves no recipe without a way, but for the open ones, and their list only gets shorter', () => {
     const none = [...ways].flatMap(([id, found]) => found.length === 0 ? [id.slice('recipe:'.length)] : []).sort();
     // A new recipe needs a way: a trade, a book somebody sells, a quest. Never add it to the list of the open ones.
-    expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual([]);
+    // Nobody tells of the key ring, and nothing does (owner, 26 December 2026): it is found by trying.
+    expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual(['key_ring']);
     // A recipe that got a way leaves the list.
     expect(RECIPES_WITHOUT_A_WAY.filter((id) => !none.includes(id))).toEqual([]);
     expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(180);
