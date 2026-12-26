@@ -135,6 +135,8 @@ export class MapScreen {
   }
   /** The tile up on a deck that the pointer means. */
   #deckTile(point: UiPoint): MapPoint | null { return this.decks.plane(plane => this.session.tileAt(point, plane)); }
+  /** The tile that the names mean: up on the deck for an area that lies there. */
+  #regionTile(point: UiPoint): MapPoint | null { const { regions, session } = this; return !regions.raised ? session.tileAt(point) : regions.busy ? session.tileAt(point, regions.plane) : this.#deckTile(point); }
   #press(point: UiPoint, keys: { button: number; touch: boolean; pointer: number; alt: boolean }): boolean {
     const { session } = this, job = session.job;
     if (keys.touch) { this.#touches.set(keys.pointer, point); if (this.#touches.size === 2) { session.cancel(); this.regions.cancel(); this.bridges.cancel(); this.decks.cancel(); this.houses.cancel(); this.#moving = null; this.#rowStart = null; this.#pinch = true; this.#pan = { point: this.#mean(), camera: { ...this.view } }; return true; } }
@@ -142,7 +144,7 @@ export class MapScreen {
     if (this.curtain !== null && Math.abs(point.x - this.#bounds.x - this.curtain * this.#bounds.width) < 24) { this.#curtainHeld = true; return true; }
     const tile = session.tileAt(point);
     if (isPaintJob(job)) { this.panel = null; const shape = session.shape; if (keys.alt) session.shape = 'pick'; const took = session.press(point); if (keys.alt && shape !== 'pick') session.shape = shape; return took; }
-    if (job === 'regions') { this.panel = null; if (tile !== null) { session.hover = tile; this.regions.press(tile, keys.alt); } this.app.root.invalidate(); return true; }
+    if (job === 'regions') { this.panel = null; const at = this.#regionTile(point); if (at !== null) { session.hover = at; this.regions.press(at, keys.alt); } this.app.root.invalidate(); return true; }
     if (job === 'bridges') { this.panel = null; if (tile !== null) this.bridges.press(tile); return true; }
     if (job === 'decks') { this.panel = null; const at = this.#deckTile(point); if (at !== null) this.decks.press(at); return true; }
     if (job === 'houses') { this.panel = null; const at = this.#housePointer(point); if (at !== null) this.houses.press(at); return true; }
@@ -164,7 +166,7 @@ export class MapScreen {
     if (this.#curtainHeld) { this.curtain = Math.max(.02, Math.min(.98, (point.x - this.#bounds.x) / this.#bounds.width)); this.app.root.invalidate(); return; }
     if (this.#moving) { if (this.#moving.went || Math.hypot(point.x - this.#moving.start.x, point.y - this.#moving.start.y) > 10) { this.#moving.went = true; session.hover = session.tileAt(point); this.app.root.invalidate(); } return; }
     if (this.#rowStart) { session.hover = session.tileAt(point); this.app.root.invalidate(); return; }
-    if (this.regions.busy) { const tile = session.tileAt(point); if (tile) { session.hover = tile; this.regions.drag(tile); this.app.root.invalidate(); } return; }
+    if (this.regions.busy) { const tile = this.#regionTile(point); if (tile) { session.hover = tile; this.regions.drag(tile); this.app.root.invalidate(); } return; }
     if (this.decks.busy) { const tile = this.#deckTile(point); if (tile) { session.hover = tile; this.app.root.invalidate(); } return; }
     if (this.bridges.busy) { const tile = session.tileAt(point); if (tile) { session.hover = tile; this.app.root.invalidate(); } return; }
     if (this.houses.busy) { const at = this.#housePointer(point); if (at !== null) { this.houses.drag(at); this.app.root.invalidate(); } return; }
@@ -306,7 +308,7 @@ export class MapScreen {
     if (this.thingPage) return this.thingPage.page();
     const { app } = this, { width, height } = app.root.viewport, stage = ui.studio.stage({ id: 'map.stage', label: 'Map', coordinateScale: app.root.scale, render: this.#renderMap, names: () => this.#names(), hand: {
       press: (point, keys) => this.#press(point, keys), drag: (point, pointer) => this.#drag(point, pointer), release: (point, pointer) => this.#release(point, pointer), cancel: () => { this.session.cancel(); this.regions.cancel(); this.bridges.cancel(); this.decks.cancel(); this.houses.cancel(); this.#pan = this.#moving = this.#rowStart = null; this.#touches.clear(); this.#pinch = false; app.refresh(); },
-      hover: point => { this.#point = point; if (this.walking) app.root.invalidate(); const movedHouse = this.session.job === 'houses' && this.houses.hover(point === null ? null : this.#housePointer(point)); const tile = point === null ? null : this.session.job === 'decks' ? this.#deckTile(point) : this.session.tileAt(point), old = this.session.hover; if (tile?.tileX === old?.tileX && tile?.tileY === old?.tileY) { if (movedHouse) app.root.invalidate(); return; } this.session.hover = tile; app.root.invalidate(); }, wheel: (point, deltaY) => { this.session.controller.wheel(point, deltaY); app.root.invalidate(); } } });
+      hover: point => { this.#point = point; if (this.walking) app.root.invalidate(); const movedHouse = this.session.job === 'houses' && this.houses.hover(point === null ? null : this.#housePointer(point)); const tile = point === null ? null : this.session.job === 'decks' ? this.#deckTile(point) : this.session.job === 'regions' ? this.#regionTile(point) : this.session.tileAt(point), old = this.session.hover; if (tile?.tileX === old?.tileX && tile?.tileY === old?.tileY) { if (movedHouse) app.root.invalidate(); return; } this.session.hover = tile; app.root.invalidate(); }, wheel: (point, deltaY) => { this.session.controller.wheel(point, deltaY); app.root.invalidate(); } } });
     const tall = height < 380 ? 2 : 4;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       ui.studio.band({ id: 'map.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: tall === 2 ? 0 : 2 }, children: this.#jobs() }),
@@ -340,7 +342,7 @@ export class MapScreen {
     else if (job === 'decks') parts.push(...deckShelf(this, this.decks, (value, less, more, label) => this.#size(value, less, more, label), room));
     else if (job === 'houses') parts.push(...houseShelf(this, this.houses, (value, less, more, label) => this.#size(value, less, more, label), room));
     else if (job === 'regions') {
-      const { region } = this.regions, words = this.regions.merging ? ['Press the one that goes in.', 'Its land and its name become one with the chosen.'] : region && region.kind !== 'island' ? [region.name, this.regions.shape === 'fill' ? 'Fills up to water, a cliff or another region.' : 'Paint where it lies.'] : ['Choose a region, then paint.', 'Its name shows when somebody walks in.'];
+      const { region } = this.regions, words = this.regions.merging ? ['Press the one that goes in.', 'Its land and its name become one with the chosen.'] : region && region.kind !== 'island' ? [region.name, this.regions.shape === 'fill' ? this.regions.raised ? 'Fills the floor of the deck.' : 'Fills up to water, a cliff or another region.' : 'Paint where it lies.'] : ['Choose a region, then paint.', 'Its name shows when somebody walks in.'];
       parts.push(this.#say(words[0]!, words[1]!, 230), studio.gap(), this.#size(String(session.size), () => session.changeSize(-1), () => session.changeSize(1)), ...this.#hands(regionShelf(this), this.regions.shape, id => { this.regions.shape = id as typeof this.regions.shape; app.refresh(); }));
     } else if (job === 'things' || job === 'walls') {
       const all = this.things(), shown = job === 'walls' ? all.filter(thing => thing.joins || thing.kind === 'walls') : this.thingKind === 'often' ? all.filter(thing => !thing.joins) : all.filter(thing => thing.kind === this.thingKind), fit = Math.max(4, Math.floor((room - (job === 'things' ? 130 : 230)) / 58));

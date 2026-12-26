@@ -33,6 +33,7 @@ import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js
 import { pavingLayersAt } from './paving-ground.js';
 import type { SeaWind } from './sea-field.js';
 import { SeaWash, type SeenSquare } from './sea-wash.js';
+import type { WetLand } from './wet-land.js';
 import { groundGlowAt, groundPictureArrivals, groundPictureAt, groundPicturesVersion, seaPictureAt, waterUnder } from './ground-pictures.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
@@ -86,6 +87,9 @@ export class ChunkLruCache<T> {
   has(chunkX: number, chunkY: number): boolean {
     return this.entries.has(`${chunkX},${chunkY}`);
   }
+
+  /** What is there, without marking it as used. */
+  peek(chunkX: number, chunkY: number): T | undefined { return this.entries.get(`${chunkX},${chunkY}`); }
 
   setCapacity(capacity: number): void {
     this.capacityValue = Math.max(1, Math.ceil(capacity));
@@ -619,6 +623,8 @@ export class GroundChunkCache {
   }
   /** Lets the wash along painted shores run in the next frame that is drawn. */
   moveSea(nowMs: number, wind: SeaWind): void { this.sea = { nowMs, wind }; }
+  /** The wet of the rain over this ground. Without it the ground is dry, as in Studio. */
+  wet: WetLand | null = null;
   get washBytes(): number { return this.wash.bytes; }
   get washBusy(): boolean { return this.wash.busy; }
 
@@ -788,8 +794,10 @@ export class GroundChunkCache {
         });
         context.drawImage(canvas, destination.x, destination.y, destination.width, destination.height);
         drawCalls += 1;
+        if (this.wet !== null) drawCalls += this.wet.draw(context, chunkX, chunkY, destination.x, destination.y, scale);
       }
     }
+    if (this.wet?.active === true) this.orderWet(this.wet, terrain, minChunkX, minChunkY, maxChunkX, maxChunkY);
     if (this.density > 1) {
       this.paintAhead(art, terrain, minChunkX, minChunkY, maxChunkX, maxChunkY, {
         minX: Math.floor(bounds.minX / SURVIVAL_CHUNK_TILES), minY: Math.floor(bounds.minY / SURVIVAL_CHUNK_TILES),
@@ -797,6 +805,15 @@ export class GroundChunkCache {
       });
     }
     return drawCalls;
+  }
+
+  /** Orders the wet of one square a frame: first of those in sight, then of the ring that is painted ahead. */
+  private orderWet(wet: WetLand, terrain: TerrainArray, minX: number, minY: number, maxX: number, maxY: number): void {
+    for (const ring of [0, 1]) for (let y = minY - ring; y <= maxY + ring; y += 1) for (let x = minX - ring; x <= maxX + ring; x += 1) {
+      const canvas = this.chunks.peek(x, y);
+      // Ground that waits for its art is painted again soon.
+      if (canvas !== undefined && !this.waiting.has(`${x},${y}`) && !this.picturesWaiting.has(`${x},${y}`) && wet.order(terrain, x, y, canvas)) return;
+    }
   }
 
   /** Fire in the painted ground, drawn once more after the light of the hour is on it. */
@@ -885,6 +902,7 @@ export class GroundChunkCache {
       TILE_SIZE_PIXELS,
       destination.x, destination.y, destination.width, destination.height,
     );
+    this.wet?.drawRun(context, chunkX, chunkY, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination);
     // The light of the hour lies on the ground only, not on the fire in it.
     const glow = source.image === canvas ? null : groundGlowAt(terrain, chunkX, chunkY, this.density, this.createCanvas);
     if (glow !== null) context.drawImage(glow, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination.x, destination.y, destination.width, destination.height);
