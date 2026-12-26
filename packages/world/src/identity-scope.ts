@@ -92,6 +92,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   town_guard: { target: 'character' },
   town_lock: { identity: 'character' },
   trespass: { identity: 'character' },
+  quiet_work: { identity: 'character' },
   area_welcome: { identity: 'character' },
   player_jump_state: { identity: 'character' },
   player_combat_state: { identity: 'character' },
