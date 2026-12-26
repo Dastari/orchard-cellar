@@ -8,6 +8,7 @@ import {
   type ContentRegistry,
 } from '@orchard/sim';
 import { footprint, type Made, type MachineCatalogue, type Works } from '@orchard/sim/automation';
+import { DAY_MINUTES } from '@orchard/sim/calendar-pace';
 import type { TravelPace } from '@orchard/sim/travel-pace';
 import {
   ENTERPRISE_LIMITS,
@@ -528,6 +529,7 @@ export function activeEnterpriseTargets(
   works: Works,
   calendarTick: bigint,
   tick?: bigint,
+  dayMinutes = DAY_MINUTES,
 ): EnterpriseWorkerTarget[] {
   if (state.paused) return [];
   if (tick !== undefined && safeNumberFromBigInt(tick, 'tick') >= state.mandateExpiresTick) return [];
@@ -540,7 +542,8 @@ export function activeEnterpriseTargets(
     const departTick = Math.max(0, contract.shiftStartTick - contract.commuteTicks);
     if (timeOfDay < departTick || timeOfDay >= contract.shiftEndTick) continue;
     if (!contract.currentShift) {
-      if (contract.lastShiftCalendarDay >= calendarDay) continue;
+      // On a longer day the hand waits at the machine for the next round of the same shift.
+      if (contract.lastShiftCalendarDay >= calendarDay && dayMinutes <= DAY_MINUTES) continue;
       if (availableOperatingBronze(state) < contract.wageBronze) continue;
       if (state.spentBronze + state.reservedBronze + contract.wageBronze > state.totalSpendCapBronze) continue;
     } else if (contract.currentShift.settled) {
@@ -656,6 +659,7 @@ export function stepEnterpriseWorld(
     readonly presence?: Readonly<Record<string, PhysicalPresence>>;
     readonly allowSimulatedCommute?: boolean;
     readonly wake?: boolean;
+    readonly dayMinutes?: number;
   } = {},
 ): {
   readonly stepped: boolean;
@@ -681,6 +685,7 @@ export function stepEnterpriseWorld(
   const result = stepEnterprise(state, works, workshopSite(store.workshop), {
     tick: tickNum,
     calendarTick: calNum,
+    ...(options.dayMinutes === undefined ? {} : { dayMinutes: options.dayMinutes }),
     ...(presence ? { presence } : {}),
     ...(options.allowSimulatedCommute ? { allowSimulatedCommute: true } : {}),
   });

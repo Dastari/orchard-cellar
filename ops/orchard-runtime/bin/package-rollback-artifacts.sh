@@ -173,7 +173,7 @@ fi
   printf 'node_version=%s\n' "$node_version"
   printf 'npm_version=%s\n' "$npm_version"
   printf 'spacetime_binary_sha256=%s\n' "$spacetime_binary_sha256"
-  printf 'deployed_module_restore=spacetime-data.tar.gz control-db plus program-bytes\n'
+  printf 'deployed_module_restore=spacetime-data.tar.zst control-db plus program-bytes\n'
   printf 'world_source_scope=world module manifest inputs including ship metadata, Studio town validation, and world build output\n'
   printf 'static_restore_scope=packages/client/dist and packages/studio/dist\n'
 } > "$archive_root/PROVENANCE"

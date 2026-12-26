@@ -103,6 +103,10 @@ describe('crop catalogue', () => {
     expect(cropDefinition('grape')?.growthTicks).toBe(30n * minuteTicks);
   });
 
+  it('has something to grow outdoors in winter: leek, cabbage, garlic and rye, and nothing else but a quest\'s own', () => {
+    expect(AUTHORED_CROP_DEFINITIONS.filter(({ seasonless }) => seasonless === true).map(({ kind }) => kind).sort()).toEqual(['bob_fast_strawberry', 'cabbage', 'garlic', 'leek', 'rye']);
+  });
+
   it('gives Bob\'s quest seed a one-water, thirty-second strawberry crop', () => {
     const definition = AUTHORED_CROP_DEFINITIONS.find(({ tags }) => tags?.includes('crop.quest')) ?? null;
     const seedItemKind = definition?.seedItemKind ?? '';
