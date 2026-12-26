@@ -20,7 +20,7 @@ const STATIONS: Readonly<Record<string, readonly string[]>> = {
   tailor: ['banner', 'curtains', 'cushion', 'fine_cushion', 'masters_tapestry', 'pick_roll', 'pin_cushion', 'quilted_lining'],
   sieve: ['ruby_piece'],
   jeweller: ['brilliant_ruby', 'cut_amethyst', 'cut_emerald', 'cut_ruby', 'cut_sapphire', 'cut_topaz', 'fine_brooch', 'fine_chain', 'gold_filigree', 'masters_egg', 'silver_filigree', 'wire_ring'],
-  lathe: ['long_shaft', 'turned_bowl', 'turned_handle'], steam_box: ['bent_wood'], joiner: ['barrel', 'chest', 'fine_casket', 'masters_cabinet'],
+  lathe: ['long_shaft', 'turned_bowl', 'turned_handle'], steam_box: ['bent_wood'], joiner: ['barrel', 'chest', 'dart_poison', 'dart_sleep', 'fine_casket', 'masters_cabinet'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };

@@ -4142,7 +4142,7 @@
       "count": 10
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.joiner"
     },
     "unlockHint": {
       "book": "item:darts_plans"
@@ -4170,7 +4170,7 @@
       "count": 10
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.joiner"
     },
     "unlockHint": {
       "book": "item:darts_plans"
