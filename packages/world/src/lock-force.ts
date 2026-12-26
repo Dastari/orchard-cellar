@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { breaksLocks, cracksNow, directionFromAim, FORCE_BLOW_TICKS, FORCE_VIGOUR_CENTI, forceWear, goodPoint, lockForce, realDay, TILE_SIZE_FIXED, townLock, wildChest } from '@orchard/sim';
+import { breaksLocks, cracksNow, directionFromAim, forceMove, forceWear, goodPoint, lockForce, PRY_ACTION, realDay, TILE_SIZE_FIXED, townLock, wildChest } from '@orchard/sim';
 import { blowAction } from '@orchard/sim/weapon-kinds';
 import type { WorldReducerContext as Context } from './index.js';
 import { makeNoiseOf } from './noises.js';
@@ -28,13 +28,13 @@ export function strikeLock(ctx: Context, town: TownServices, services: ForceServ
   const tool = services.held(ctx), force = lockForce(registry, tool, lock.lock);
   if (force === null) throw new SenderError(breaksLocks(registry, tool) ? 'force_never' : 'force_no_tool');
   if (services.strength(ctx) < force.strength) throw new SenderError('force_too_weak');
-  const before = ctx.db.lock_crack.identity.find(ctx.sender);
-  if (before !== null && tick < before.struckTick + BigInt(FORCE_BLOW_TICKS)) throw new SenderError('force_too_soon');
-  services.spendVigour(ctx, tool, FORCE_VIGOUR_CENTI, tick);
+  const move = forceMove(registry, tool), before = ctx.db.lock_crack.identity.find(ctx.sender);
+  if (before !== null && tick < before.struckTick + BigInt(move.ticks)) throw new SenderError('force_too_soon');
+  services.spendVigour(ctx, tool, move.vigourCenti, tick);
   const cracks = cracksNow(before, id, tick) + 1, at = goodPoint(lock);
   services.wear(ctx, forceWear(Math.min(cracks, force.blows), force.blows));
   makeNoiseOf(ctx.db, ctx.sender, { spaceId: position.spaceId, ...at }, force.noiseTiles * TILE_SIZE_FIXED, tick, true);
-  ctx.db.player_position.identity.update({ ...position, facing: directionFromAim(at.x - position.x, at.y - position.y) ?? position.facing, actionKind: blowAction('light', true), actionStartedTick: tick });
+  ctx.db.player_position.identity.update({ ...position, facing: directionFromAim(at.x - position.x, at.y - position.y) ?? position.facing, actionKind: move.lever ? PRY_ACTION : blowAction('light', true), actionStartedTick: tick });
   // What is open has no cracks any more, or the first blow of the next day would open it.
   const open = cracks >= force.blows, row = { identity: ctx.sender, lock: id, cracks: open ? 0 : cracks, struckTick: tick };
   if (before === null) ctx.db.lock_crack.insert(row); else ctx.db.lock_crack.identity.update(row);

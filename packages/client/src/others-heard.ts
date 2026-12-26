@@ -1,5 +1,5 @@
-import type { WorldSound } from '@orchard/engine/audio/recorded';
-import { AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, hearsNoise, noiseReach, TILE_SIZE_FIXED, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
+import { soundFor, type WorldSound } from '@orchard/engine/audio/recorded';
+import { AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL, goodPoint, hearsNoise, lockForce, noiseReach, PRY_ACTION, reachesGood, TILE_SIZE_FIXED, townLawOf, wildChest, type Gait, type NoiseKind, type StepGround } from '@orchard/sim';
 import type { ContentRegistry } from '@orchard/sim/content/registry';
 import { parseBlowAction, weaponKindOf } from '@orchard/sim/weapon-kinds';
 import { blowSounds, blowView } from './blow-trails.js';
@@ -85,8 +85,23 @@ export class OthersHeard {
 
   /** A blow begins as a wind-up, which makes no noise yet. */
   private swing(other: OtherPlayer, from: HeardFrom): void {
+    if (from.tick > other.actionStartedTick + FRESH_TICKS) return;
+    if (other.actionKind === PRY_ACTION) {
+      // The sound comes from the lock, as it does for a watcher. The cracks stay private.
+      const lock = townLawOf(from.registry)?.locked.find(row => wildChest(row)
+        && from.registry.spaces.get(row.space)?.spaceId === other.spaceId && reachesGood(other, row));
+      if (lock === undefined) return;
+      // The visible item can be an off-hand light or shield. The action identifies the bar.
+      const force = lockForce(from.registry, 'pry_bar', lock.lock);
+      if (force === null) return;
+      const at = goodPoint(lock), tiles = force.noiseTiles * (from.raining ? .5 : 1);
+      if (hearsNoise(from.listener, EARS, { ...at, reach: tiles * TILE_SIZE_FIXED }, () => behindWall(from.listener, at, from.walls))) {
+        this.emit({ action: 'strike', recording: 'pry_bar', reach: tiles * FADES }, at, from.space);
+      }
+      return;
+    }
     const blow = parseBlowAction(other.actionKind);
-    if (blow === null || !blow.struck || from.tick > other.actionStartedTick + FRESH_TICKS) return;
+    if (blow === null || !blow.struck) return;
     const shown = blowView(from.registry, other.actionKind, other.equippedKind, 0)?.blow;
     if (shown === undefined) return;
     const kind = weaponKindOf(from.registry, other.equippedKind)?.id ?? '';
@@ -114,7 +129,14 @@ export class OthersHeard {
 
   private noise(other: OtherPlayer, from: HeardFrom, kind: NoiseKind, ground: StepGround, sound: WorldSound): void {
     const reach = noiseReach(kind, { ground, rain: from.raining });
-    if (!hearsNoise(from.listener, EARS, { x: other.x, y: other.y, reach }, () => behindWall(from.listener, other, from.walls))) return;
+    let wall: boolean | undefined;
+    const walled = () => wall ??= behindWall(from.listener, other, from.walls);
+    if (!hearsNoise(from.listener, EARS, { x: other.x, y: other.y, reach }, walled)) return;
+    if (sound.action === 'step' && kind !== 'gallop') {
+      const surface = soundFor(sound);
+      if (surface !== 'splash' && walled()) sound = { ...sound, recording: 'step_wall' };
+      else if (ground === 'soft' && (surface === 'step_grass' || surface === 'leaves')) sound = { ...sound, recording: 'step_rug' };
+    }
     this.emit({ ...sound, reach: reach / TILE_SIZE_FIXED * FADES }, other, from.space);
   }
 }

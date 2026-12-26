@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { localWardrobe } from './testing.js';
-import { blowSheets, carriedLook, figureLayers, lookSheets, LookHold, prefetchBlows, wornItemLook, type WardrobeLook } from './index.js';
+import { blowSheets, carriedLook, figureLayers, lookSheets, LookHold, prefetchBlows, sheetCell, wornItemLook, type WardrobeLook } from './index.js';
 import { SHIELD_DESIGNS, WEAPON_DESIGNS, WEAPON_TRAILS } from './weapon-looks.js';
 
 const art = await localWardrobe(256 * 1024 * 1024), wardrobe = art.wardrobe!;
@@ -26,6 +26,16 @@ it('strikes with the blow drawings of body, clothes and weapon together, and nev
   await Promise.all(blowSheets(armed, wardrobe).map(sheet => art.request(sheet)));
   // The legs stand still during a blow; everything that moves with the arms has a drawing of its own.
   const layers = figureLayers(armed, 'blow_slash_right', 2, wardrobe, sheet => art.has(sheet))!; expect(layers.length).toBeGreaterThan(5); expect(layers.filter(({ sheet }) => !sheet.endsWith('_blow')).map(({ part }) => part).sort()).toEqual(['pants', 'shoes']);
+});
+it('levers in both hands with sleeves moving and the shield on the back', () => {
+  const tool = look('pry_bar', 'hearth_rare_shield', 'hearth_rare_body', 'hearth_rare_hands');
+  for (const face of ['up', 'down', 'right']) {
+    const group = `blow_pry_${face}`, layers = figureLayers(tool, group, 3, wardrobe, () => true)!;
+    for (const part of ['held', 'base', 'body', 'gloves']) expect(layers.find(layer => layer.part === part)?.sheet).toMatch(/_pry$/u);
+    const shield = wardrobe.sheets.get(layers.find(layer => layer.part === 'shield')!.sheet)!;
+    expect(sheetCell(shield, group, 3)).toBeDefined();
+    expect(sheetCell(shield, group, 3)).toBe(sheetCell(shield, `idle_two_${face}`, 0));
+  }
 });
 it('stands still with the weapon in sight until the picture of its blow is here, and never strikes with an empty hand', () => {
   for (const weapon of ['broadsword', 'double_axe', 'halberd']) for (const face of ['down', 'right', 'up']) {

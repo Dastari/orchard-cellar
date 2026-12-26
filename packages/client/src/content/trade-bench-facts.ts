@@ -3,6 +3,8 @@ import {
   runtimeItemContainerSize, runtimeItemHolds, type CharacterGrimoireRecord, type ContentRegistry, type ItemStack,
 } from '@orchard/sim';
 import { soakPlaces } from '@orchard/sim/bench-work';
+import { ALCHEMY_TRACKS, EMPTY_ALCHEMY_KNOWN } from '@orchard/sim/alchemy';
+import { alchemyFromJson, EMPTY_ALCHEMY_DESK, type OwnAlchemy } from '@orchard/sim/alchemy-desk';
 import type { HotPiece } from '@orchard/sim/smithing';
 import type { BenchWork, HotWork, OwnBookbindingJobRecord, OwnGrimoireRecord, WorldPlaceable } from '@orchard/world-bindings/types';
 import type { TradeBenchFacts } from '@orchard/ui/game';
@@ -22,6 +24,8 @@ export interface TradeBenchSource {
   /** Stations near enough for hot work, by the name in their tag. */ readonly near?: ReadonlySet<string>;
   /** The character's own row, the same object until it changes. */ readonly hotWork?: HotWork | null;
   /** What this character works on at a bench, the same object until it changes. */ readonly benchWork?: BenchWork | null;
+  /** `own_alchemy`: the text of the row, null while the world has none. */ readonly alchemyJson?: string | null;
+  /** The level of a skill track. */ readonly level?: (track: string) => number;
   /** The character's grimoire record and any active binding job on this bench. */
   readonly grimoire?: OwnGrimoireRecord | null;
   readonly bookbindingJob?: OwnBookbindingJobRecord | null;
@@ -40,11 +44,18 @@ const pieceOf = (row: HotWork): HotPiece => ({ recipeId: row.recipeId, pumps: ro
 export class TradeBenchFactsMemo {
   private key: readonly unknown[] = [];
   private facts: TradeBenchFacts | null = null;
+  private alchemy: { readonly json: string; readonly own: OwnAlchemy } | null = null;
+  private ownAlchemy(json: string | null): OwnAlchemy | null {
+    if (json === null) return this.alchemy = null;
+    if (this.alchemy?.json !== json) this.alchemy = { json, own: alchemyFromJson<OwnAlchemy>(json, { desk: EMPTY_ALCHEMY_DESK, known: EMPTY_ALCHEMY_KNOWN, forgiven: [] }) };
+    return this.alchemy.own;
+  }
   read(source: TradeBenchSource | null): TradeBenchFacts | null {
     if (source === null) { this.key = []; return this.facts = null; }
-    const { registry, placeable, cells, filled, backpackSlots, record, knownRecipes, ranks, near, hotWork = null, benchWork = null, grimoire = null, bookbindingJob = null } = source;
+    const { registry, placeable, cells, filled, backpackSlots, record, knownRecipes, ranks, near, hotWork = null, benchWork = null, grimoire = null, bookbindingJob = null, alchemyJson = null, level } = source;
+    const levels = Object.fromEntries(ALCHEMY_TRACKS.map((track) => [track, level?.(track) ?? 1]));
     const hearth = near?.has('forge_hearth') === true, trough = near?.has('quench_trough') === true;
-    const key = [registry, placeable.id, placeable.definitionId, placeable.kind, cells.revision, filled?.revision, backpackSlots, record, knownRecipes.revision, JSON.stringify(ranks), hearth, trough, hotWork, benchWork, placeable.stateJson, grimoire, bookbindingJob];
+    const key = [registry, placeable.id, placeable.definitionId, placeable.kind, cells.revision, filled?.revision, backpackSlots, record, knownRecipes.revision, JSON.stringify(ranks), hearth, trough, hotWork, benchWork, placeable.stateJson, grimoire, bookbindingJob, alchemyJson, ...Object.values(levels)];
     if (this.facts !== null && key.length === this.key.length && key.every((part, index) => part === this.key[index])) return this.facts;
     const object = placeableObjectDefinition(registry, placeable);
     const station = object?.components.identity?.tags.find((tag) => tag.startsWith('station.'))?.slice('station.'.length);
@@ -96,6 +107,7 @@ export class TradeBenchFactsMemo {
       ...(benchWork === null || benchWork.placeableId !== placeable.id ? {} : { work: benchWork }),
       ...(soaking.length === 0 ? {} : { soaking }),
       ...(bookbinding === null ? {} : { bookbinding }),
+      ...(station === 'alchemy' ? { alchemy: { own: this.ownAlchemy(alchemyJson), levels } } : {}),
       carried: { hotbar: container('hotbar', HOTBAR_SLOT_COUNT), backpack: container('backpack', backpackSlots), pouches },
       known: new Set([...knownRecipes].map(({ recipeId }) => recipeId)),
     };

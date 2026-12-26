@@ -97,7 +97,18 @@ describe('item world-adapter row-write parity', () => {
     expect(writer).toContain("definition.kind !== 'recipe' && definition.kind !== 'process'");
     expect(writer).toContain('ctx.db.player_known_recipe.insert({');
     expect(writer).toContain("'recipe_books_read', 1n, authorityTick, selected.itemKind");
-    expect(writer).toContain("'recipes_learned', BigInt(newRecipeIds.length), authorityTick");
+    expect(writer).toContain('const newRecipeIds = [...new Set(recipeIds)].filter');
+    expect(writer).toContain('teachMixtures(ctx, ctx.sender, mixtures)');
+    expect(writer).toContain("'recipes_learned', BigInt(newRecipeIds.length + learntMixtures), authorityTick");
+  });
+
+  it('learns from a drawing what stands on it, once, and leaves the sheet to whoever knows it', () => {
+    const start = writer.indexOf("kind === 'learnDrawing'"), check = writer.slice(start, writer.indexOf("kind === 'pickupAsItem'", start));
+    expect(check).toContain('drawnRecipe(registry, selected.itemKind, selected.label)');
+    expect(check).toContain("if (recipe === null) throw new SenderError('drawing_unreadable')");
+    expect(check).toContain("if (recipeBookShows(ctx.db, ctx.sender, registry, recipe.id)) throw new SenderError('recipe_already_known')");
+    expect(writer).toContain('learnDrawing: () => {');
+    expect(writer).toContain("if (!learnRecipeOnce(ctx, recipe.id, authorityTick, selected.itemKind)) throw new SenderError('recipe_already_known')");
   });
 
   it('matches atomic repair material, bronze, durability, and statistics writes', () => {

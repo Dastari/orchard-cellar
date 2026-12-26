@@ -161,6 +161,21 @@ export interface TownLawDefinition {
     /** A blow of the people behind a red line, in thousandths of the full health, and tenths of a second from one to the next. */
     readonly strike: { readonly damagePermille: number; readonly everyTenths: number };
   };
+  /** What the town does when it hears something (`town-noise.ts`). Real seconds. */
+  readonly noise: {
+    /** Hours of the game day at which the streets are quiet and every sound counts. */
+    readonly nightFromHour: number;
+    readonly nightUntilHour: number;
+    /** So long a head stays turned. */
+    readonly turnSeconds: number;
+    /** So long a guard is on the way to a noise at the most, and looks round there. */
+    readonly walkSeconds: number;
+    readonly lookSeconds: number;
+    /** After that nobody walks to another noise for so long. */
+    readonly againSeconds: number;
+    /** So long somebody sits up whom a noise has woken. */
+    readonly wakeSeconds: number;
+  };
   readonly buyer: {
     readonly npc: `npc:${string}`;
     /** Hours of the game day at which they buy. */
@@ -251,14 +266,14 @@ function fromBeforePrices(json: unknown): unknown {
   whole(settle, 'settle', 'pursePermille', 0, 1_000);
   whole(settle, 'settle', 'sitSeconds', 5, 600);
   const { warnedMinutes, dearerPermille, manyADay } = numbers(law['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 });
-  return { ...law, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
+  return { ...law, noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { ...current.settle, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
 }
 
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
   json = fromBeforePrices(fromBeforeAreas(json));
-  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'taking', 'guards', 'visits', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
+  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'noise', 'taking', 'guards', 'visits', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const edge = numbers(source['edge'], 'edge', { left: 4_095, top: 4_095, right: 4_095, bottom: 4_095 });
@@ -339,6 +354,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       closingSeconds: whole(trespass, 'trespass', 'closingSeconds', 10, 600), forgetMinutes: whole(trespass, 'trespass', 'forgetMinutes', 0, 1_440), newcomerMinutes: whole(trespass, 'trespass', 'newcomerMinutes', 0, 1_440), nearTiles: whole(trespass, 'trespass', 'nearTiles', 0, 8),
       strike: { damagePermille: whole(strike, 'trespass.strike', 'damagePermille', 1, 1_000), everyTenths: whole(strike, 'trespass.strike', 'everyTenths', 3, 100) },
     },
+    noise: numbers(source['noise'], 'noise', { nightFromHour: HOUR, nightUntilHour: HOUR, turnSeconds: 60, walkSeconds: 300, lookSeconds: 300, againSeconds: 3_600, wakeSeconds: 300 }),
     buyer: { npc: reference(buyer['npc'], 'buyer.npc', 'npc'), fromHour: whole(buyer, 'buyer', 'fromHour', 0, HOUR), untilHour: whole(buyer, 'buyer', 'untilHour', 0, HOUR), payPermille: whole(buyer, 'buyer', 'payPermille', 0, 1_000),
       fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24) },
     fences,

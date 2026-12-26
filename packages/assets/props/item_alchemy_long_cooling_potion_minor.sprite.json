@@ -1,0 +1,74 @@
+{
+  "name": "item_alchemy_long_cooling_potion_minor",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".........d6.....",
+        "........6dh6....",
+        ".......1cfg6....",
+        ".......197i6....",
+        "......12231.....",
+        "....9122221.....",
+        "...9c2c3371.....",
+        ".0000885331.....",
+        "0e44e055b81.....",
+        "0422a055j81.....",
+        "0422a05bb71.....",
+        "0444a03371......",
+        ".00000111.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "alchemy"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1c0d18",
+    "1": "#122a3e",
+    "2": "#2f6f80",
+    "3": "#1c4458",
+    "4": "#d8c08c",
+    "5": "#6c6ae0",
+    "6": "#2f1219",
+    "7": "#86ccc8",
+    "8": "#a0a4fa",
+    "9": "#7a5628",
+    "a": "#a3875a",
+    "b": "#dce0ff",
+    "c": "#ffffff",
+    "d": "#ffd9a0",
+    "e": "#f2e4bc",
+    "f": "#4a1e22",
+    "g": "#ab5c38",
+    "h": "#d5874e",
+    "i": "#4f9ea6",
+    "j": "#443fae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_alchemy_long_cooling_potion_minor.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_alchemy_long_cooling_potion_minor.hd2.png"
+}

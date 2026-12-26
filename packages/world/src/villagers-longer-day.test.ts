@@ -18,7 +18,7 @@ function village() {
   const save = (row: Row) => saves.set(row.key, row); let snapshot: string | undefined;
   const store = (row: { snapshot: string }) => { snapshot = row.snapshot; };
   const ctx = { db: {
-    area_pursuit: { npcId: { find: () => null } },
+    area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
     world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
     town_routine: { key: { find: (key: string) => saves.get(key) ?? null, update: save }, insert: save }, resident_routine: { role: { find: () => null } },
     active_dialogue: { by_npc: { filter: () => [] } },

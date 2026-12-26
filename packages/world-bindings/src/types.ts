@@ -155,6 +155,14 @@ export const AdminWorldValidationReport = __t.object("AdminWorldValidationReport
 });
 export type AdminWorldValidationReport = __Infer<typeof AdminWorldValidationReport>;
 
+export const AlchemyLore = __t.object("AlchemyLore", {
+  id: __t.u8(),
+  loreJson: __t.string(),
+  updatedBy: __t.identity(),
+  updatedAt: __t.timestamp(),
+});
+export type AlchemyLore = __Infer<typeof AlchemyLore>;
+
 export const AnimalFriend = __t.object("AnimalFriend", {
   npcId: __t.u64(),
   identity: __t.identity(),
@@ -1510,6 +1518,15 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
 
+export const OwnAlchemy = __t.object("OwnAlchemy", {});
+export type OwnAlchemy = __Infer<typeof OwnAlchemy>;
+
+export const OwnAlchemyRecord = __t.object("OwnAlchemyRecord", {
+  identity: __t.identity(),
+  alchemyJson: __t.string(),
+});
+export type OwnAlchemyRecord = __Infer<typeof OwnAlchemyRecord>;
+
 export const OwnAnimalFriends = __t.object("OwnAnimalFriends", {});
 export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 
@@ -2007,6 +2024,9 @@ export type OwnTravel = __Infer<typeof OwnTravel>;
 export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
 export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
 
+export const OwnUntoldRecipes = __t.object("OwnUntoldRecipes", {});
+export type OwnUntoldRecipes = __Infer<typeof OwnUntoldRecipes>;
+
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
 
@@ -2074,6 +2094,13 @@ export const PlantCare = __t.object("PlantCare", {
   prunedYear: __t.u32(),
 });
 export type PlantCare = __Infer<typeof PlantCare>;
+
+export const PlayerAlchemy = __t.object("PlayerAlchemy", {
+  identity: __t.identity(),
+  deskJson: __t.string(),
+  notesJson: __t.string(),
+});
+export type PlayerAlchemy = __Infer<typeof PlayerAlchemy>;
 
 export const PlayerAppearance = __t.object("PlayerAppearance", {
   identity: __t.identity(),
@@ -3356,6 +3383,16 @@ export const TownHand = __t.object("TownHand", {
 });
 export type TownHand = __Infer<typeof TownHand>;
 
+export const TownHeard = __t.object("TownHeard", {
+  npcId: __t.u64(),
+  stage: __t.string(),
+  dueTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type TownHeard = __Infer<typeof TownHeard>;
+
 export const TownLawView = __t.object("TownLawView", {
   takenGoods: __t.array(__t.string()),
   takenDays: __t.array(__t.u32()),
@@ -3564,6 +3601,18 @@ export const Trespass = __t.object("Trespass", {
   seenBy: __t.u64(),
 });
 export type Trespass = __Infer<typeof Trespass>;
+
+export const UntoldRecipe = __t.object("UntoldRecipe", {
+  id: __t.string(),
+  json: __t.string(),
+});
+export type UntoldRecipe = __Infer<typeof UntoldRecipe>;
+
+export const UntoldTry = __t.object("UntoldTry", {
+  identity: __t.identity(),
+  nextTick: __t.u64(),
+});
+export type UntoldTry = __Infer<typeof UntoldTry>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

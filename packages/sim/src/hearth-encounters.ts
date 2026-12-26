@@ -10,6 +10,7 @@ import type { EncounterArena, EnemyFightFields, EnemyRank } from './content/enem
 import type { FoeBody } from './foe-body.js';
 import type { CreatureSenses } from './content/senses-definition.js';
 import type { ContentRegistry } from './content/registry.js';
+import { drawingLabel } from './drawings.js';
 import type { EncounterRewardProfile } from './outdoor-encounters.js';
 import type { RogueEnemyArchetype } from './roguelike.js';
 
@@ -156,7 +157,7 @@ function runtimeReward(registry:ContentRegistry,definition:EncounterContentDefin
   const drops=[...definition.reward.drops,...definition.members.flatMap(member=>registry.enemies.get(member.enemy)?.drops??[])];
   return Object.freeze({revision:definition.reward.revision,combatExperience:definition.reward.combatExperience,
     drops:Object.freeze(drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),
-      minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints})))});
+      minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints,...(drop.recipe===undefined?{}:{label:drawingLabel(drop.recipe)})})))});
 }
 
 function projectEncounter(registry:ContentRegistry,definition:EncounterContentDefinition):HearthEncounterDefinition|null {

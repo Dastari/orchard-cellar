@@ -51,6 +51,7 @@ import {
   type ContentDraftOverlay,
   type LiveContentState,
 } from '../content/live-content.js';
+import { FoundRecipes } from '../content/found-recipes.js';
 import { clientErrorReporter } from '../client-error-reporter.js';
 import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
 import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
@@ -751,6 +752,7 @@ export class OverworldConnection {
   private readonly content: LiveContentRegistry;
   /** A draft of somebody at the desk, on their own screen only. The world, and what this client foretells of it, keep the live one. */
   private contentTrial: LiveContentState | null = null;
+  private readonly foundRecipes = new FoundRecipes();
   private contentRefreshQueued = false;
   private readonly recovery: ConnectionRecovery;
   private readonly connectionMonitorTimer: number;
@@ -1077,7 +1079,7 @@ export class OverworldConnection {
   view(): OverworldView {
     return { connected: this.connected, error: this.error,
       identityHex: this.identity === null ? null : identityHex(this.identity), region: this.region,
-      content: this.contentTrial ?? this.content.state,
+      content: this.foundRecipes.over(this.contentTrial ?? this.content.state, this.connection?.db.ownUntoldRecipes.iter() ?? []),
       profiles: this.profiles, appearances: this.appearances, players: this.visiblePlayers, playerJumps: this.playerJumps, fishingCasts: this.fishingCasts,
       resources: this.resources, soil: this.soil, crops: this.crops, worldItems: this.worldItems, projectiles: this.projectiles, combatTargets: this.combatTargets, chests: this.chests, placeables: this.placeables, campfires: this.campfires, npcs: this.npcsSeen, merchants: this.merchants,
       wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, enemyFights: this.enemyFights, enemyPatches: this.enemyPatches, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadLayouts: this.homesteadLayouts, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects, shopHunger: this.shopHunger, shopSpared: this.shopSpared,
@@ -1578,6 +1580,7 @@ export class OverworldConnection {
   craftInventoryRecipe(recipeId: string, craftAll = false): Promise<void> {
     return this.reducer((connection) => connection.reducers.craftInventoryRecipe({ recipeId, craftAll }));
   }
+  tryGoods(): Promise<void> { return this.reducer((connection) => connection.reducers.tryGoods({})); }
   makeAtStation(recipeId: string, count: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.makeAtStation({ recipeId, count }));
   }
@@ -1591,6 +1594,14 @@ export class OverworldConnection {
   stopWork(): Promise<void> { return this.reducer((connection) => connection.reducers.stopWork({})); }
   layHide(placeableId: bigint): Promise<void> { return this.reducer((connection) => connection.reducers.layHide({ placeableId })); }
   takeHide(placeableId: bigint, place: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeHide({ placeableId, place })); }
+  /** The Alchemy Bench (wiki: Roadmap/Chemistry). */
+  beginAlchemy(batch: { readonly first: string; readonly firstWay: string; readonly second: string; readonly secondWay: string; readonly base: string; readonly size: number; readonly again: boolean }): Promise<void> { return this.reducer((connection) => connection.reducers.beginAlchemy(batch)); }
+  handAlchemy(act: string, at: number): Promise<void> { return this.reducer((connection) => connection.reducers.handAlchemy({ act, at })); }
+  fillAlchemyVials(): Promise<void> { return this.reducer((connection) => connection.reducers.fillAlchemyVials({})); }
+  takeAlchemy(): Promise<void> { return this.reducer((connection) => connection.reducers.takeAlchemy({})); }
+  putAwayAlchemy(): Promise<void> { return this.reducer((connection) => connection.reducers.putAwayAlchemy({})); }
+  /** This character's work at the bench and what the notebook knows, or null in a world without it. */
+  get alchemyJson(): string | null { return this.connection?.db.ownAlchemy.iter().next().value?.alchemyJson ?? null; }
   /** What this character works on at a bench, or null. The row stays the same object until it changes. */
   get benchWork(): BenchWork | null { return this.connection?.db.ownBenchWork.iter().next().value ?? null; }
   /** The piece this character forges hot, or null. The row stays the same object until it changes. */
@@ -2213,6 +2224,7 @@ export class OverworldConnection {
       tables.delveWins,
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
+      tables.ownUntoldRecipes,
       tables.ownAnimalFriends,
       tables.ownFarmVisits,
       tables.ownFarmhands,
@@ -2222,6 +2234,7 @@ export class OverworldConnection {
       tables.ownPlayerIndustry,
       tables.ownHotWork,
       tables.ownBenchWork,
+      tables.ownAlchemy,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownBoardOrders,tables.villageWork,tables.villageThanks,tables.ownVillageGift,tables.ownParcels,tables.ownLetters,tables.ownMailChoice,tables.ownShutOut,tables.ownFishRecords,tables.fishBest,tables.ownRest,tables.ownTreasureSpot,tables.ownFriends,tables.ownParty,tables.ownPartyInvites,tables.ownShipHolds,tables.ownFilledContainerCells,tables.ownShipment,

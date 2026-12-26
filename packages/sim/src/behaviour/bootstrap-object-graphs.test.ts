@@ -69,7 +69,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:forge_hearth', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
-      'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:treadle_lathe', 'object:steam_box', 'object:joiners_bench', 'object:tailors_table', 'object:spinning_wheel', 'object:sieve', 'object:jewellers_bench', 'object:hand_loom', 'object:tanning_vat', 'object:quern', 'object:mixing_tub', 'object:fleshing_beam', 'object:saddlers_bench', 'object:dye_vats', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
+      'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:treadle_lathe', 'object:steam_box', 'object:joiners_bench', 'object:tailors_table', 'object:spinning_wheel', 'object:sieve', 'object:jewellers_bench', 'object:alchemy_bench', 'object:hand_loom', 'object:tanning_vat', 'object:quern', 'object:mixing_tub', 'object:fleshing_beam', 'object:saddlers_bench', 'object:dye_vats', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
       'object:standing_torch', 'object:workbench',
       // For the farm.
       'object:treading_tub', 'object:hay_rack', 'object:nest_box', 'object:farmhand_hut', 'object:farm_sign', 'object:union_sign',

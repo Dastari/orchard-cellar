@@ -16,7 +16,7 @@ describe('ways to learn a recipe', () => {
     expect(none.filter((id) => !RECIPES_WITHOUT_A_WAY.includes(id))).toEqual([]);
     // A recipe that got a way leaves the list.
     expect(RECIPES_WITHOUT_A_WAY.filter((id) => !none.includes(id))).toEqual([]);
-    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(180);
+    expect(RECIPES_WITHOUT_A_WAY.length).toBeLessThanOrEqual(51);
   });
 
   it('never names a book that does not teach the recipe', () => {
@@ -84,17 +84,21 @@ describe('what the workbench may show as something still to find', () => {
   });
 
   it('never names a recipe nobody can find', () => {
-    expect(found.filter((id) => ways.get(`recipe:${id}`)!.length === 0)).toEqual([]);
-    // In the same trade there are recipes without a way, and none of them is named.
-    const lost = RECIPES_WITHOUT_A_WAY.filter((id) => { const recipe = registry.compiled.recipes[id]; return recipe?.trade !== undefined && tradesBegun(registry, made).includes(recipe.trade) && recipeAtGrid(recipe.station); });
+    // Of somebody who has begun every trade, so that there are recipes without a way among them.
+    const all = new Set([...registry.recipes.values()].map(({ output }) => output.item.slice('item:'.length))), named = recipesToFind(registry, all, new Set());
+    expect(named.filter((id) => ways.get(`recipe:${id}`)!.length === 0)).toEqual([]);
+    const lost = RECIPES_WITHOUT_A_WAY.filter((id) => { const recipe = registry.compiled.recipes[id]; return recipe?.trade !== undefined && recipeAtGrid(recipe.station); });
     expect(lost.length).toBeGreaterThan(0);
-    expect(found.filter((id) => lost.includes(id))).toEqual([]);
+    expect(named.filter((id) => lost.includes(id))).toEqual([]);
   });
 
   it('gives a hint for a way that has one, and names the book with its seller', () => {
     expect(recipeWayHints(registry, 'pantry_lunch')).toEqual(['Fill orders from the village board.']);
     const [tent] = runtimeRecipeIdsUnlockedByBook(registry, 'tent_plans');
     expect(recipeWayHints(registry, tent!)[0]).toMatch(/^Read .+, sold by .+\.$/);
+    // A drawing: which chest may hold it, and the sea.
+    expect(recipeWayHints(registry, 'travellers_pack')).toEqual(['A drawing of it may lie in the Old Camp Chest.', 'Whoever makes similar things by hand may work it out.']);
+    expect(recipeWayHints(registry, 'wader_boots')).toEqual(['A drawing of it may drift in the open sea.', 'Whoever makes similar things by hand may work it out.']);
     expect(recipeWayHints(registry, 'no_such_recipe')).toEqual([]);
   });
 });
