@@ -94,7 +94,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], entries: [
     'Press C to open the crafting grid, or use a placed workbench with E. On the left stands everything you can make; a check marks what you have all goods for.',
     'Pick a recipe in the list and press Make, or Place to lay its pattern out from carried materials. You can also arrange items yourself.',
-    'Books and plans teach recipes once you read them; carrying one is not enough. Ordinary patterns laid out by hand work even before they stand in your list. A dark shape is something you do not know yet, with a hint where to look.',
+    'Books and plans teach recipes once you read them; carrying a book is not permission to craft. Ordinary patterns laid out by hand work even before they stand in your list. A dark shape is something you do not know yet, with a hint where to look.',
     'Some special recipes require learned knowledge or a skill. Their requirement still applies, as do nearby stations and materials.',
     'Take the result to craft one item. Shift-click the result repeats while materials and storage allow. If the result is unavailable, read the line under its name.',
     'New farmers begin with basic wooden-tool and workbench patterns in their list. Books, plans and discoveries add more patterns as you explore.',
