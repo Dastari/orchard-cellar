@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import {
-  AUTHORITY_HZ, bootstrapContentRegistry, hearthInteriorCollision, positionCollides, runtimeSpacePortalPlans,
+  AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, bootstrapContentRegistry, hearthInteriorCollision, positionCollides, runtimeSpacePortalPlans,
   type CollisionMap, type PlayerState, movePlayerAtSpeedPermille, SIM_STEPS_PER_AUTHORITY_TICK,
   hearthFerryApproachClear, hearthFerryLanding, runtimeHearthFerryNetwork,
 } from '@orchard/sim';
@@ -79,27 +79,29 @@ it.skipIf(!file)('walks the two freight directions with mature resources and rea
     let steps = 0;
     for (const [i, a] of legs.slice(0, -1).entries()) {
       for (const goal of route(ground, a, legs[i + 1]!)) {
+        // Follow each straight segment on the actual movement grid. A whole
+        // step can put a foot either side of the centre, especially on stairs.
+        // Search nearby inputs at a corner instead of snapping to the next tile.
+        const distance = ({ position: p }: PlayerState) => Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y);
+        const pending = [{ player, steps, score: distance(player) }];
+        const seen = new Set<string>();
         for (;;) {
-          const dx = goal.x - player.position.x, dy = goal.y - player.position.y;
-          if (Math.max(Math.abs(dx), Math.abs(dy)) <= 8) break;
-          const direction = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down';
-          let next = movePlayerAtSpeedPermille(player, direction, ground, plain);
-          // Whole steps can put a foot just off a turn. Walk round the corner
-          // with the same inputs a player has, without snapping to the route.
-          if (next.position.x === player.position.x && next.position.y === player.position.y) {
-            const sides = Math.abs(dx) > Math.abs(dy) ? ['up', 'down'] as const : ['left', 'right'] as const;
-            for (const side of sides) {
-              const step = movePlayerAtSpeedPermille(player, side, ground, plain);
-              const beyond = movePlayerAtSpeedPermille(step, direction, ground, plain);
-              if (step.position.x !== beyond.position.x || step.position.y !== beyond.position.y) {
-                next = step;
-                break;
-              }
-            }
+          const current = pending.pop();
+          if (!current || seen.size > 4096) throw Error('Cannot walk to ' + JSON.stringify(goal));
+          const { position: p, deck } = current.player;
+          const key = p.x + '/' + p.y + '/' + !!deck;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (Math.max(Math.abs(goal.x - p.x), Math.abs(goal.y - p.y)) <= FIXED_UNITS_PER_PIXEL) {
+            player = current.player;
+            steps = current.steps;
+            break;
           }
-          if (next.position.x === player.position.x && next.position.y === player.position.y || ++steps > 18000)
-            throw Error('Cannot reach ' + JSON.stringify(goal) + ' from ' + JSON.stringify(player.position));
-          player = next;
+          for (const direction of ['left', 'right', 'up', 'down'] as const) {
+            const next = movePlayerAtSpeedPermille(current.player, direction, ground, plain);
+            pending.push({ player: next, steps: current.steps + 1, score: distance(next) });
+          }
+          pending.sort((a, b) => b.score - a.score);
         }
       }
     }

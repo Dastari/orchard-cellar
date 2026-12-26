@@ -190,7 +190,11 @@ it.each(evening ? [500] : bench ? [30, 36, 50, 100, 250, 500] : [30, 36, 50])(
       const step = connect(rows, registry, second);
       const first = new Map<bigint, number>();
       // Optional sustained run follows the same 18:00 crowd through midnight.
-      const ticks = evening ? 4500 : bench ? Math.max(400, size * 2) : size * 2;
+      // Keep the later departure in the sample when calendar pacing changes.
+      const laterEnd = Math.min(...base.filter(p => p.end > start).map(p => p.end));
+      if (size === 500) expect(Number.isFinite(laterEnd)).toBe(true);
+      const throughShift = size === 500 ? laterEnd - start + 250 : 0;
+      const ticks = evening ? Math.max(4500, throughShift) : bench ? Math.max(400, size * 2, throughShift) : size * 2;
       const times: number[] = [];
       const queues = new Map<string, { maxAge: number; waitingTicks: number; stillWaiting: number }>();
       let peakQueued = 0,
