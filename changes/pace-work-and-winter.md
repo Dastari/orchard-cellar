@@ -1,4 +1,0 @@
-- Leek, cabbage and garlic grow outdoors in winter too, as rye does. All else waits for spring or stands under glass.
-- On a longer day a meal at the inn sees a boat every quarter of an hour, and its guests ask players for fish: 30 bronze each time. The fish of the village are not touched. A meal of today's length is too short for it.
-- A quest that waits for the evening says how long that still is: "after nine in the evening (in about 40 minutes)".
-- Harvest Moon shines once a night on a longer day, and once a season while a day lasts 46 minutes.

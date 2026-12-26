@@ -1789,7 +1789,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -2555,7 +2555,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       },
@@ -4693,7 +4693,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -5116,7 +5116,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -6594,7 +6594,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -8230,7 +8230,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
@@ -10020,7 +10020,7 @@
     "offerWhen": [
       {
         "timeOfDay": {
-          "fromMinute": 900,
+          "fromMinute": 480,
           "toMinute": 1200
         }
       }
