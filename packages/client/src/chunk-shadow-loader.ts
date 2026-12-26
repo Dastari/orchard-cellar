@@ -15,7 +15,7 @@ export class ChunkShadowLoader {
   /** Called after each install (chunk mode `on`: the first serve waits only for the spawn ring, S4f). */
   onInstall: (() => void) | undefined;
   constructor(manifest: WorldChunkManifest, readonly fetchBlob: (path: string, maxBytes: number) => Promise<Uint8Array>, readonly cache?: ChunkBlobCache) {
-    // Steinseng's heaviest 25-square view weighs 18,565,433 bytes. Keep the island budget unchanged.
+    // Steinseng needs just under 18 MiB for its heaviest 25-square view. Keep the island budget unchanged.
     this.store = new BoundedChunkTerrainStore(manifest, manifest.spaceId === 1 ? { maxBytes: 18 * 1024 * 1024 } : {});
   }
   dispose(): void { this.#disposed = true; this.#generation++; }

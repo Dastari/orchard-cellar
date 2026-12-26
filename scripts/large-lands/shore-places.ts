@@ -114,7 +114,7 @@ export const thresholds = [
   [631, 892],
   [633, 899],
   [751, 869],
-  [744, 867],
+  [744, 868], // First clear step south of the barn. The path runs under its sill.
   [425, 873],
   [887, 985],
   [899, 988],

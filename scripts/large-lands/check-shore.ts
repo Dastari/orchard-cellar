@@ -17,6 +17,10 @@ export function checkShore(ground: CollisionMap): void {
   };
   for (const [x, y] of thresholds) spot(x, y);
   for (const { out } of areas) spot(out.tileX, out.tileY);
+  // Neither the barn nor the mooring has a resident whose rounds test the approach.
+  for (const [x, y, yardX, yardY] of [[744, 868, 751, 869], [425, 873, 433, 878], [426, 873, 433, 878]] as const) {
+    if (!route(ground, spot(yardX, yardY), spot(x, y)).length) throw Error(`No walk to shore stop ${x},${y}`);
+  }
   for (const person of shorePeople) {
     const stops = person.rounds.flatMap((round) => {
       if (round.spaceId === undefined) return round.stops.map((stop) => spot(stop.tileX, stop.tileY));
