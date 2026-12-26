@@ -62,7 +62,7 @@ const context2d = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
 /** NaN for a canvas that may be painted again without saying so. */
 const revisionOf = (image: CanvasImageSource): number => 'getContext' in image ? canvasRevision(image) : 0;
 /** A picture that was given back since it was seen has no size any more, and a browser refuses to draw it. */
-const gone = (image: CanvasImageSource): boolean => Number((image as HTMLCanvasElement).width) === 0;
+const gone = (image: CanvasImageSource | undefined): boolean => image === undefined || Number((image as HTMLCanvasElement).width) === 0;
 const words = new WeakMap<Uint8ClampedArray, Uint32Array>();
 function texels(pixels: Uint8ClampedArray): Uint32Array {
   let view = words.get(pixels);
@@ -125,7 +125,8 @@ export class LitGround {
         strip.checked = now;
         if (light === 'same' && copied) continue;
         if (!copied) {
-          if (gone(strip.art?.image ?? strip.source.image)) { forget(strip); continue; }
+          // copyArt uses the selected band even if its image was evicted since the previous frame.
+          if (gone(strip.art === null ? strip.source.image : strip.art.image)) { forget(strip); continue; }
           this.#copy(strip); strip.revision = revision; strip.artImage = strip.art?.image ?? null; strip.artY = strip.art?.y ?? 0;
         }
         const list = work.get(strip.sheet!);
