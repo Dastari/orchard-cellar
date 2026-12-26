@@ -31868,6 +31868,9 @@ export const stepWorld = spacetimedb.reducer(
           tickRegistrySnapshot,
         );
         rememberRoom(ctx, contentRegistry(ctx), row.identity, row, nextPosition);
+        discoverPlayerRegion(ctx, row.identity, row, nextPosition,
+          medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
+        if (medium === 'water') rememberSea(ctx, seaServices, wildlifeRegistry, row.identity, row, nextPosition);
         const spot = drawingNearby(wildlifeRegistry, nextPosition);
         if (spot && !triesScene(ctx, row.identity)) {
           const yesterday = calendarTick - BigInt(AUTHORITY_TICKS_PER_DAY);
@@ -31876,9 +31879,6 @@ export const stepWorld = spacetimedb.reducer(
           const sheet = ready && sheetFor(wildlifeRegistry, spot.recipe);
           if (sheet && firstFind(ctx.db, row.identity, spot.recipe)) stashOverflow(ctx, row.identity, sheet);
         }
-        discoverPlayerRegion(ctx, row.identity, row, nextPosition,
-          medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
-        if (medium === 'water') rememberSea(ctx, seaServices, wildlifeRegistry, row.identity, row, nextPosition);
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'deck', 'chunkX', 'chunkY', 'facing', 'moving',
