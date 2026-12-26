@@ -8505,7 +8505,9 @@ function renderFrame(alpha = 1): void {
     contentRegistry: snapshot.content.registry,
   });
   if (!npcWasActive && npcInteractionUi.active) npcInteractionUi.focus();
-  overworldUi.coverFrom(npcInteractionUi.windowTop);
+  // Leave the speaker visible between the transient notice and the dialogue ribbon.
+  const talkTop = npcInteractionUi.windowTop;
+  overworldUi.coverFrom(talkTop === null ? null : Math.min(talkTop, uiHeight / 3));
   if (workOpen || workBoard.open) updateWorkBoard();
   questTracker.update({
     width: uiWidth,

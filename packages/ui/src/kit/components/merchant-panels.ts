@@ -16,7 +16,6 @@ export interface UiMerchantPanelModel {
         readonly id: string;
         readonly label: string;
         readonly detail: string;
-        readonly disabled?: boolean;
     }[];
     readonly notice: string;
     readonly pending: boolean;
@@ -95,13 +94,13 @@ export function uiMerchantPanel(options: UiMerchantPanelOptions): UiMerchantPane
             else
                 for (const line of lines) content.append(line);
             for (const row of model.rows) {
-                const button = uiChoiceButton({ id: `merchant.panel.offer:${row.id}`, label: row.label, disabled: model.pending || !!row.disabled, onPress: () => { if (!model.pending && model.rows.some(current => current.id === row.id && !current.disabled))
+                const button = uiChoiceButton({ id: `merchant.panel.offer:${row.id}`, label: row.label, disabled: model.pending, onPress: () => { if (!model.pending && model.rows.some(current => current.id === row.id))
                         options.select(row.id); }, layout: { width: 'grow' } });
                 content.append(uiFlex({ width: 'grow', gap: 2, shrink: 0 }, [uiTooltip(row.label, button, { width: 'grow', height: uiFixed(20) }), uiText(row.detail, { role: 'caption', wrap: true, layout: { width: 'grow' } })]));
             }
         }
         const disable = (node: UiElement): void => { if (node.id.startsWith('merchant.panel.offer:'))
-            node.setDisabled(model.pending || !!model.rows.find(row => node.id === `merchant.panel.offer:${row.id}`)?.disabled); for (const child of node.children)
+            node.setDisabled(model.pending); for (const child of node.children)
             disable(child); };
         disable(content);
     };

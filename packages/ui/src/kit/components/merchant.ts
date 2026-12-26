@@ -17,7 +17,7 @@ import type { UiSurfaceStyle } from '../tokens.js';
 import { uiTooltip } from './tooltip.js';
 import { uiPurseLabel } from './purse.js';
 import { uiCurrency, uiCurrencyLabel } from './currency.js';
-import { uiItemFrame, uiSetSlotState } from './inventory.js';
+import { uiItemFrame, uiSetSlotState, uiSlot } from './inventory.js';
 import { UiInventoryFilter, uiPlayerHotbar, uiPlayerInventoryPane } from './inventory-panel.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { paintUiSkin } from './art.js';
@@ -32,6 +32,8 @@ export interface UiMerchantRow {
     readonly ownedQuantity?: number;
     /** How many of the picked ones sell below the full price, because the shops are getting full of them. */
     readonly reducedQuantity?: number;
+    /** A unique offer, even if two things use the same item art. */
+    readonly offerId?: string;
 }
 export interface UiMerchantModel {
     readonly speaker: string;
@@ -56,6 +58,8 @@ export interface UiMerchantModel {
     readonly sell?: UiMerchantSellInventory;
     /** What this merchant pays extra for. The Sell tab shows it as long as nothing is picked. */
     readonly wishes?: readonly UiMerchantWish[];
+    /** Goods held outside the bag, traded one at a time at the quoted price. */
+    readonly offers?: { readonly buy: string; readonly sell: string; readonly empty: string };
 }
 export interface UiMerchantWish { readonly itemKind: string; readonly title: string; readonly detail: string }
 /** A carried cell the Sell tab offers: a hotbar or open backpack cell, by container and index. */
@@ -88,6 +92,7 @@ export interface UiMerchantOptions {
     readonly onSellCell?: (cell: UiMerchantSellCell, one: boolean) => void;
     /** Sort the backpack from the Sell tab's pane (the sale is by item, so sorting never breaks it). */
     readonly onSortBackpack?: () => void;
+    readonly onOffer?: (id: string) => void;
     readonly onCommit: () => void;
     readonly onBack: () => void;
     readonly onClose: () => void;
@@ -226,6 +231,20 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const wishRow = (wish: UiMerchantWish): UiElement => uiFlex({ id: `merchant.wish:${wish.itemKind}`, direction: 'row', gap: 4, align: 'center', height: uiFixed(SELL_ROW_HEIGHT), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } }, [
         itemImage({ itemKind: wish.itemKind, name: wish.title }), uiFlex({ direction: 'column', grow: 1, gap: 0 }, [uiText(wish.title, { wrap: false, layout: { width: 'grow' } }), uiText(wish.detail, { wrap: false, layout: { width: 'grow' } }).setProps({ ink: WISH_INK })])]);
     const shopRow = (row: UiMerchantRow): UiElement => {
+        const offers = model.offers, id = row.offerId;
+        if (offers && id !== undefined) {
+            const disabled = !row.maximumQuantity || model.pending;
+            const slot = uiSlot({ id: `merchant.slot:${id}`, label: row.name, stack: { itemKind: row.itemKind, quantity: 1 },
+                ...(options.artwork ? { artwork: options.artwork } : {}), disabled });
+            const button = uiButton({ id: `merchant.offer:${id}`, label: offers[model.tab], tone: 'primary',
+                onPress: () => { if (!model.pending && model.rows.some(live => live.offerId === id && live.maximumQuantity > 0)) options.onOffer?.(id); },
+                layout: { height: uiFixed(model.touch ? 30 : 20) } }).setDisabled(disabled);
+            const name = uiText(row.name, { wrap: true, layout: { width: 'grow' } });
+            if (disabled) name.setProps({ ink: MUTED });
+            return uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0, height: uiFixed(38) }, [
+                uiTooltip(row.name, slot, { width: uiFixed(32), height: uiFixed(32) }), name, uiCurrency({ bronze: row.unitPrice }), button,
+            ]);
+        }
         const art = itemImage(row);
         const inspectable = model.tab === 'buy' && options.onInspect !== undefined && options.canInspect?.(row.itemKind) === true;
         const paintName = (element: UiElement, context: CanvasRenderingContext2D, pixel: Parameters<typeof drawPixelText>[1], lit: boolean) => {
@@ -272,11 +291,11 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             editor.setValue(next.filter);
         frame.setWindowTitle(sentenceCase(next.title ?? `${next.speaker}'s wares`));
         // Folder tabs carry ids merchant.buy and merchant.sell; they rebuild only when the open tab changes.
-        if (tabsHost.props['tab'] !== next.tab) {
+        if (tabsHost.props['tab'] !== next.tab || tabsHost.props['buy'] !== next.offers?.buy || tabsHost.props['sell'] !== next.offers?.sell) {
             const focused = tabsHost.children.flatMap(child => child.children).some(tab => tab.props['focused']);
             for (const child of [...tabsHost.children]) child.dispose();
-            const tabs = uiFolderTabs({ id: 'merchant', tabs: [{ id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }], active: next.tab, onSelect: id => options.onTab(id as 'buy' | 'sell') });
-            tabsHost.append(tabs); tabsHost.setProps({ tab: next.tab });
+            const tabs = uiFolderTabs({ id: 'merchant', tabs: [{ id: 'buy', label: next.offers?.buy ?? 'Buy' }, { id: 'sell', label: next.offers?.sell ?? 'Sell' }], active: next.tab, onSelect: id => options.onTab(id as 'buy' | 'sell') });
+            tabsHost.append(tabs); tabsHost.setProps({ tab: next.tab, buy: next.offers?.buy, sell: next.offers?.sell });
             if (focused) tabs.children.find(tab => tab.props['selected'])?.requestFocus();
         }
         const wishes = next.rows.length === 0 && next.wishes?.length ? next.wishes : null, words = next.notice || (wishes ? 'Pick items from your bag to sell.' : '');
@@ -286,8 +305,11 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         if (selling) notice.setStyle({ visible: true });
         notice.setStyle({ minHeight: uiFixed(selling ? SELL_NOTE_HEIGHT : 0) });
         // Selling filters with the pane's own filter; the search field stays with the Buy tab's wares.
-        inputHost.setStyle({ display: selling ? 'none' : 'flex' }); sellPurse.setStyle({ display: selling ? 'flex' : 'none' }); buyPurse.setStyle({ display: selling ? 'none' : 'flex' });
-        input.setStyle({ visible: !selling }); sellHost.setStyle({ visible: selling, display: selling ? 'flex' : 'none' });
+        const purseOnTop = selling || !!next.offers;
+        totals.setStyle({ display: next.offers ? 'none' : 'flex' });
+        commit.setStyle({ display: next.offers ? 'none' : 'flex' });
+        inputHost.setStyle({ display: purseOnTop ? 'none' : 'flex' }); sellPurse.setStyle({ display: purseOnTop ? 'flex' : 'none' }); buyPurse.setStyle({ display: selling ? 'none' : 'flex' });
+        input.setStyle({ visible: !purseOnTop }); sellHost.setStyle({ visible: selling, display: selling ? 'flex' : 'none' });
         footerHost.parent?.setStyle({ display: selling ? 'flex' : 'none' });
         // Selling, the ledger narrows so it and the pane fit side by side; on an upright phone the pane goes below it.
         const beside = selling && !sellsStacked(next);
@@ -305,7 +327,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         const items = next.rows.reduce((sum, row) => sum + row.quantity, 0), verb = next.tab === 'buy' ? 'Buy' : 'Sell';
         commit.setProps({ label: next.pending ? 'Processing' : items > 0 ? `${verb} ${items} item${items === 1 ? '' : 's'}` : verb }).setDisabled(!next.canCommit || next.pending);
         // Owned counts and quantities paint live, so only the set of wares rebuilds the list (keeping focus and held steppers).
-        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.touch, next.rows.map(row => [row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined]), next.wishes]);
+        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.touch, next.offers, next.offers && next.pending, next.rows.map(row => [row.offerId, row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined]), next.wishes]);
         if (nextKey !== key) {
             key = nextKey;
             if (reset) { list.scroll.y = 0; list.scroll.x = 0; }
@@ -313,8 +335,8 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
                 child.dispose();
             controls.clear();
             list.replaceChildren(next.rows.length ? next.rows.map(shopRow)
-                : wishes ? wishes.map(wishRow) : [uiText(next.filter ? `Nothing matches "${next.filter}".` : next.tab === 'buy' ? 'Nothing for sale.'
-                    : next.sell ? 'Pick items from your bag to sell.' : 'Nothing to sell.', { align: 'center', wrap: true, layout: { width: 'grow' } })]);
+                : wishes ? wishes.map(wishRow) : [uiText(next.offers?.empty ?? (next.filter ? `Nothing matches "${next.filter}".` : next.tab === 'buy' ? 'Nothing for sale.'
+                    : next.sell ? 'Pick items from your bag to sell.' : 'Nothing to sell.'), { align: 'center', wrap: true, layout: { width: 'grow' } })]);
         }
         for (const row of next.rows) {
             const control = controls.get(row.itemKind);

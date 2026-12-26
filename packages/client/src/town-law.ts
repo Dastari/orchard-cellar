@@ -133,7 +133,7 @@ export function buyerModel(law: TownLawDefinition, record: TownRecord | undefine
   const things = record === undefined ? [] : carried(law, record, view).filter(({ good }) => good.opens === undefined), name = nameToday({ ...GOOD_NAME, ...record }, view.micros), cleared = name.clearedToday >= law.buyer.clearedADay, trust = record?.trust ?? 0, sold = soldTo(record, buyerId, realDay(view.micros)), full = sold >= (buyerTerms(law, buyerId, trade ?? undefined, trust)?.fullBronzeADay ?? 0);
   return { title: buyer, words: things.length === 0 ? 'Nothing for me? Come back when you have something nice. I do not ask where it is from.' : full ? 'I have bought a lot tonight. I can only pay little now.' : trade === null ? 'Let me see. I do not ask where it is from.' : `Let me see. I pay well for ${TRADES[trade]}, and little for the rest.`,
     rows: things.map(({ good, name: thing, worth }) => { const terms = buyerTerms(law, buyerId, good.trade, trust), gives = terms === null ? 0 : buyerGives(terms, worth, sold), cost = clearingCosts(law, worth);
-      return { id: good.id, name: thing, gives, cost, blocked: cleared ? 'You kept something today already.' : view.purse < BigInt(cost) ? 'Not enough bronze.' : '' };
+      return { id: good.id, itemKind: kindOf(good), name: thing, gives, cost, blocked: cleared ? 'You kept something today already.' : view.purse < BigInt(cost) ? 'Not enough bronze.' : '' };
     }),
     notice: things.length === 0 ? '' : cleared ? 'You kept something today already. One thing a day.' : 'What you keep goes into your bag and is honestly yours. One thing a day.' };
 }
@@ -147,12 +147,14 @@ function buyerTalk(model: ReturnType<typeof buyerModel>, page: BuyerPage): NpcQu
     { id: 'buyer:clear', label: 'Can you make this mine?', lacks: none ?? (rows.every(row => row.blocked) ? rows[0]?.blocked : undefined), final: false },
     { id: 'buyer:bye', label: 'Goodbye.', final: false },
   ];
-  const panel = page === 'hello' ? undefined : {
-    id: `buyer:${page}`, title, lines: [sell ? 'What would you like to sell?' : 'What do you want to keep?'],
-    rows: rows.map(row => ({ id: `good:${row.id}`, label: row.name, disabled: !sell && !!row.blocked, detail: sell ? `Sell for ${money(row.gives)}` : `Pay ${money(row.cost)}. ${row.blocked}`.trim() })),
-    notice: empty ? words : sell ? '' : notice, pending: false, backLabel: 'Back',
+  const shop = page === 'hello' ? undefined : {
+    tab: sell ? 'buy' as const : 'sell' as const,
+    offers: { buy: 'Sell', sell: 'Keep', empty: words },
+    rows: rows.map(row => ({ offerId: `good:${page}:${row.id}`, itemKind: row.itemKind, name: row.name,
+      unitPrice: sell ? row.gives : row.cost, maximumQuantity: sell || !row.blocked ? 1 : 0, quantity: 0 })),
+    notice: sell ? '' : notice,
   };
-  return { nodeId: `buyer:${page}`, menu: [], page: { speaker: title, body: words, answers, ...(panel ? { panel } : {}) } };
+  return { nodeId: shop ? 'buyer:shop' : 'buyer:hello', menu: [], page: { speaker: title, body: words, answers, ...(shop ? { shop } : {}) } };
 }
 
 /** The lock one works at, as its window shows it. */
@@ -194,9 +196,10 @@ export class TownLawClient {
     if (this.open === 'buyer') {
       if (id === 'buyer:bye') this.closeWindow();
       else if (id === 'back') this.buyerPage = 'hello';
+      else if (id === 'shop:buy' || id === 'shop:sell') this.buyerPage = id === 'shop:buy' ? 'sell' : 'clear';
       else if (id === 'buyer:sell' || id === 'buyer:clear') this.buyerPage = id === 'buyer:sell' ? 'sell' : 'clear';
       else {
-        const row = this.goods?.rows.find(row => id === `good:${row.id}`);
+        const row = this.goods?.rows.find(row => id === `good:${this.buyerPage}:${row.id}`);
         if (row && this.buyerPage === 'sell') this.host.calls.sell(row.id);
         if (row && this.buyerPage === 'clear' && !row.blocked) this.host.calls.clear(row.id);
       }

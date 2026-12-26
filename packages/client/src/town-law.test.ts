@@ -129,11 +129,24 @@ describe('the one who buys at night', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.client.talk).not.toBeNull();
     expect(it.client.talk?.talk.page?.answers.map(a => a.id)).toEqual(['buyer:sell', 'buyer:clear', 'buyer:bye']);
     it.client.answer('buyer:sell'); it.client.update(night, [buyer], there.position);
-    expect(it.client.talk?.talk.page?.panel?.rows[0]).toMatchObject({ id: 'good:smith_goblet', detail: 'Sell for 4 silver 20 bronze' });
-    it.client.answer('good:smith_goblet'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet');
+    expect(it.client.talk?.talk.page?.shop?.rows[0]).toMatchObject({ offerId: 'good:sell:smith_goblet', unitPrice: 420, itemKind: 'gold_goblet' });
+    it.client.answer('good:sell:smith_goblet'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet');
     it.client.answer('back'); it.client.answer('buyer:clear'); it.client.update(night, [buyer], there.position);
-    it.client.answer('good:smith_goblet'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
+    it.client.answer('good:clear:smith_goblet'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
     it.client.update(night, [buyer], there.position); expect(it.client.talk).not.toBeNull(); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.client.talk).toBeNull();
+  });
+  it('switches tabs, ignores an old sale and shows why nothing else may be kept today', () => {
+    const it = screen(record({ carriedGoods: ['smith_goblet', 'inn_cutlery'], clearedToday: 1 }));
+    it.offers(there, night, [buyer])[0]!.activate();
+    it.client.answer('buyer:sell'); it.client.update(night, [buyer], there.position);
+    expect(it.client.talk?.talk.page?.shop?.offers.buy).toBe('Sell');
+    it.client.answer('shop:sell'); it.client.update(night, [buyer], there.position);
+    const shop = it.client.talk?.talk.page?.shop;
+    expect(shop?.offers.sell).toBe('Keep');
+    expect(shop?.notice).toContain('One thing a day');
+    expect(shop?.rows.map(row => row.maximumQuantity)).toEqual([0, 0]);
+    it.client.answer('good:sell:smith_goblet'); it.client.answer('good:clear:smith_goblet');
+    expect(it.calls.sell).not.toHaveBeenCalled(); expect(it.calls.clear).not.toHaveBeenCalled();
   });
   it('knows about one kind only for whoever is trusted, and only in their hours', () => {
     const fences = law.fences.map(fence => fence.trade === 'jewellery' ? { ...fence, npc: 'npc:willow_smith' as const } : fence), met = { ...registry, townLaws: new Map([[law.id, { ...law, fences }]]) }, late = { ...night, registry: met };
