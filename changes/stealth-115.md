@@ -1,0 +1,1 @@
+Enemies in camps remember where they last saw you. Get behind a tree or rock and slip away while they look. Your footsteps now tell you how far their sound carries. Away from town, mind the warnings at private doors and the mark on a locked shelf.

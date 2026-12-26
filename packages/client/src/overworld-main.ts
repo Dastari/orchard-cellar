@@ -18,7 +18,7 @@ import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
 import { QUIET_FAILURES, QuietTools } from './quiet-tools.js';
 import { joinArrivals, zoneIsDangerous, ZoneWalk } from './zone-walk.js';
-import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import { TOWER_SHELF, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { RoomSight, type RoomsShown } from './room-sight.js';
 import { LineOfSight, ShutDoors, type InSight } from './line-of-sight.js';
@@ -1329,7 +1329,7 @@ function nightDearer(snapshot: OverworldView, npcId: bigint): number {
   return nightDearerPermille(snapshot.content.registry, npcId, hour, Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarAt(cropCalendarOffsetForSnapshot(snapshot), before > 0n ? before : 0n))) / 60));
 }
 function townView(snapshot: OverworldView): TownView {
-  return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
+  return { readsMark: snapshot.content.registry.spaces.get(TOWER_SHELF.space)?.spaceId === activeSpaceDefinition.spaceId && Array.from(network.ownSpells()).length > 0, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
     carries: kind => itemsWithMe(snapshot).get(kind) ?? 0, inHand: (snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex))?.equippedKind ?? 'empty' };
 }
@@ -5418,6 +5418,7 @@ function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStati
 /** The ground as the footstep sounds and the dust under the feet know it. */
 function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number, up = false): { readonly biome: string; readonly ground: string } {
   const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
+  if (activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined) return { biome, ground: 'stone' };
   const tile = terrainIndexAt(terrain, tileX, tileY);
   return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? floorOf(snapshot.content.registry, activeSpaceDefinition.spaceId, tileX, tileY)
     // Below a deck one walks on the ground, whatever the deck is made of.

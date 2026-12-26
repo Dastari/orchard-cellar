@@ -1,6 +1,6 @@
 import { chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
-import { CELL_DOOR, easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLawOf, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
+import { CELL_DOOR, TOWER_SHELF, easingTicks, heldKey, heldLongEnough, lockedGoods, lockPin, lockTool, lockWear, PICK_WORN_OUT, pickFor, pickNoise, pinSets, realDay, slipWear, TENSION_IRON, townLawOf, townLock, wildChest, type TownLawDefinition, type TownPick } from '@orchard/sim';
 import { makeNoiseOf } from './noises.js';
 import { knowCrime } from './known-crimes.js';
 import { carriedBy, forgetOldDays, handsBefore, keepHand, nowOf, putUnderCoat, second, sentenceOver, takenId, tickOf, type TownServices } from './town-law.js';
@@ -34,7 +34,7 @@ export function beginLock(ctx: Context, services: TownServices, id: string): voi
   if (opened !== null && opened.day === realDay(nowOf(ctx))) throw new SenderError('town_lock_open_today');
   const key = heldKey(law, id, mine.map(({ good }) => good));
   // The key itself leaves the coat, so it makes room for one thing.
-  if (!wildChest(lock) && mine.length - (key === null ? 0 : 1) >= law.taking.mostCarried) throw new SenderError('town_coat_full');
+  if (!wildChest(lock) && id !== TOWER_SHELF.id && mine.length - (key === null ? 0 : 1) >= law.taking.mostCarried) throw new SenderError('town_coat_full');
   if (key !== null) { ctx.db.town_taken.id.update({ ...mine.find(({ good }) => good === key.id)!, carried: false }); openLock(ctx, services, law, ctx.sender, id); return; }
   if (lock.key !== undefined && services.has(ctx, lockTool(lock.key))) { openLock(ctx, services, law, ctx.sender, id); return; }
   const before = ctx.db.town_lock.identity.find(ctx.sender), { oil } = law.picking;
@@ -88,6 +88,14 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
   const lock = townLock(law, id), work = ctx.db.town_lock.identity.find(identity);
   if (work !== null) keep(ctx, { ...work, lock: '', pin: 0 });
   ctx.db.town_hand.identity.delete(identity);
+  if (id === TOWER_SHELF.id) {
+    // The mark lights for its opener. The tower answers after they have seen it.
+    const one = ctx.db.player_position.identity.find(identity), tick = tickOf(ctx);
+    if (one === null || services.registry(ctx).spaces.get(TOWER_SHELF.space)?.spaceId !== one.spaceId) return;
+    const guest = services.areas.guest(ctx, identity);
+    if (!guest.everywhere && !guest.newcomer) keepHand(ctx, { identity, good: id, stage: 'marked', sinceTick: tick, dueTick: tick + second(1), x: one.x, y: one.y, seenBy: 0n });
+    return;
+  }
   if (id === CELL_DOOR) {
     const sentence = ctx.db.town_sought.identity.find(identity);
     if (sentence?.stage !== 'sitting' || done?.how !== 'picked' || sentenceOver(ctx, sentence)) return;

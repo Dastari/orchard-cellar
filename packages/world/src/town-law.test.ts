@@ -3,7 +3,7 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { paperPresent, realDay, authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
+import { paperPresent, realDay, authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, TOWER_SHELF, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { LOOKS_ROUND, wake } from './sleep.js';
@@ -1223,5 +1223,45 @@ describe('local standing', () => {
     game.leaveGame(true, 2 * 86400);
     rememberLocal(ctx, registry, sender);
     expect(words()).toEqual(['Stranger', 'Stranger', 'Stranger']);
+  });
+});
+describe('away from the town watch', () => {
+  const place = (it: ReturnType<typeof town>) => it.db.player_position.held.get('me')!['spaceId'];
+  const farmhouse = bootstrap.spaces.get('space:bob_farmhouse')!.spaceId, bob = BigInt(bootstrap.npcs.get('npc:farmer_bob')!.runtimeId);
+  const observatory = bootstrap.spaces.get('space:mage_tower_observatory')!.spaceId, wizard = BigInt(bootstrap.npcs.get('npc:tower_observatory')!.runtimeId);
+  it('leaves the kitchen free and lets Bob see a visitor out of his bedroom after two requests', () => {
+    const it = town({ calendarTick: MIDNIGHT });
+    it.person(bob, farmhouse, 4, 7, 'down');
+    it.stand({ spaceId: farmhouse, x: tiles(10.5), y: tiles(8.5), low: false });
+    it.step(60); expect(it.inside()).toBeUndefined();
+    it.stand({ x: tiles(4.5) }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1, seenBy: bob });
+    expect(until(it, () => it.inside()?.['asked'] === 2)).toBe(true);
+    expect(until(it, () => place(it) === STREET)).toBe(true);
+    expect(it.name()).toMatchObject({ ledBy: bob, warnedUntil: 0n, dearerUntil: 0n });
+    expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+  });
+  it('lets the wizard cough once, then takes a lingering visitor outside', () => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(60);
+    expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+    expect(until(it, () => place(it) === STREET)).toBe(true);
+    expect(it.name()).toMatchObject({ ledBy: wizard }); expect(it.deeds()).toEqual([]);
+  });
+  it.each(['rank', 'quest', 'newcomer'])('keeps the observatory open by %s', reason => {
+    const it = town(); it.person(wizard, observatory, 13, 14, 'down');
+    it.welcome({ newcomer: reason === 'newcomer', business: new Set(reason === 'quest' ? [wizard] : []),
+      facts: () => ({ guildMembership: () => 'member', guildRankAtLeast: () => reason === 'rank', statistic: () => 0n, itemCount: () => 0 }) as never });
+    it.stand({ spaceId: observatory, x: tiles(13.5), y: tiles(15.5), low: false }); it.step(80); expect(it.inside()).toBeUndefined();
+  });
+  it.each([false, true])('answers the opened shelf privately, newcomer %s', newcomer => {
+    const it = town(), cellar = bootstrap.spaces.get(TOWER_SHELF.space)!.spaceId;
+    it.welcome({ newcomer }); it.stand({ spaceId: cellar, x: tiles(18.5), y: tiles(8.5), low: true });
+    openLock(it.ctx, it.services, law, it.ctx['sender'], TOWER_SHELF.id, { how: 'picked', seenBy: 0n });
+    letGoOfGood(it.ctx); it.step(10); expect(place(it)).toBe(cellar);
+    if (!newcomer) expect(it.hand()).toMatchObject({ stage: 'marked' });
+    it.step(15); expect(place(it)).toBe(newcomer ? cellar : STREET);
+    expect(it.hand()).toBeUndefined(); expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+    if (!newcomer) expect(it.name()).toMatchObject({ ledBy: BigInt(bootstrap.npcs.get(TOWER_SHELF.owner)!.runtimeId) });
   });
 });

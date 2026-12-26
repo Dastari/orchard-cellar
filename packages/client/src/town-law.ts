@@ -2,7 +2,7 @@ import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -14,6 +14,7 @@ import type { WorldInteraction } from './world-interactions.js';
 export type TownRecord = TownLawView;
 export type TownLockRecord = TownLockView;
 export interface TownView {
+  readonly readsMark?: boolean;
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
   readonly purse: bigint; /** How many of a kind are in the bag and in the pouches in it. */ readonly carries: (kind: string) => number; /** What the own hand holds. */ readonly inHand: string; readonly itemName: (kind: string) => string;
 }
@@ -285,12 +286,16 @@ export class TownLawClient {
     }
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
     const door = record?.soughtStage === 'sitting' && !record.cellOpen ? townLock(law, CELL_DOOR) : null;
-    for (const lock of door === null ? law.locked : [door]) {
+    const atShelf = spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId;
+    const locks: readonly TownLock[] = door ? [door] : atShelf && record?.handStage !== 'marked' ? [...law.locked, TOWER_SHELF] : law.locked;
+    for (const lock of locks) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
       const work = calls.lock(), oils = law.picking.oil !== undefined && !ownKey && key === null && view.inHand === lockTool(law.picking.oil.item) && !(work?.oiled === lock.id && Number(work.oiledTick) > view.tick);
       // Whoever has nothing to open it with only learns that it is locked.
-      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
+      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: lock.id === TOWER_SHELF.id && view.readsMark
+        ? `[E] ${oils ? 'Oil' : ready ? 'Pick' : 'Try'} the shelf lock. The mark will call a wizard.`
+        : `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
         activate: () => { if (key !== null || ownKey || oils || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
     if (!player.low) return found;
@@ -314,7 +319,9 @@ export class TownLawClient {
   }
   private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
     if (!npcId) return;
-    const body = where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
+    const wizard = [TOWER_SHELF.owner, 'npc:tower_observatory' as const].some(id => view.registry.npcs.get(id)?.runtimeId === String(npcId));
+    const body = where === 'outside' && wizard ? 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.'
+      : where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
       : where === 'outside' ? 'Here we are. Stay outside until you are welcome again.'
       : 'Your time is up. You are free to go.';
     this.closeWindow(); this.host.suspend(); this.open = 'notice';
@@ -392,6 +399,20 @@ export class TownLawClient {
     if (record?.soughtStage === 'sitting') {
       const door = this.cellDoor(view);
       if (door) scene.enqueue(door.x, door.y, { footY: door.y + .5, tie: CELL_DOOR, draw: () => drawCellGate(scene, door, record.cellOpen) });
+    }
+    if (spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId) {
+      const { x, y, id } = TOWER_SHELF, lit = record?.handGood === id && record.handStage === 'marked';
+      scene.enqueue(x, y + 6, { footY: y + 6, elevationLayer: 0, depthPhase: 'entity', tie: id, draw: () => {
+        const { context, scale } = scene, left = Math.round((x + 15 - scene.cameraX) * scale), top = Math.round((y - 15 - scene.cameraY) * scale);
+        // A brass lozenge in the wood. Only the opener sees it catch the light.
+        context.fillStyle = lit ? '#f2cb5e' : '#6b3d1c';
+        context.fillRect(left - 2 * scale, top - scale, 5 * scale, 3 * scale);
+        context.fillRect(left - scale, top - 2 * scale, 3 * scale, 5 * scale);
+        context.fillStyle = lit ? '#fff0ac' : '#d49c36';
+        const arm = lit ? 4 : 1;
+        context.fillRect(left - arm * scale, top, (arm * 2 + 1) * scale, scale);
+        context.fillRect(left, top - arm * scale, scale, (arm * 2 + 1) * scale);
+      } });
     }
     for (const good of law.goods) {
       if (!paperPresent(good.id, day) || good.inside !== undefined || spaceIdOf(view.registry, good) !== view.spaceId || today(record, good.id, day)) continue;

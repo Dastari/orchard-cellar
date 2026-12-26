@@ -72,8 +72,14 @@ describe('nothing that has to stay open is ever closed', () => {
     expect(places, 'the walk through the quests finds their places').toBeGreaterThan(15);
   });
   it('keeps the first hour of a new player without any line', () => {
-    for (const space of ['bob_farmhouse', 'fin_hut', 'marlow_tent']) expect(all.filter(({ places }) => places.some(place => 'space' in place && place.space === `space:${space}`)), space).toEqual([]);
+    for (const space of ['fin_hut', 'marlow_tent']) expect(all.filter(({ places }) => places.some(place => 'space' in place && place.space === `space:${space}`)), space).toEqual([]);
     const fresh: Welcome = { ...STRANGER, newcomer: true };
+    const house = spaceOf('bob_farmhouse');
+    for (const hour of hours) {
+      expect(closed(tile(house, 10, 8), hour)).toEqual([]);
+      expect(closed(tile(house, 4, 8), hour, fresh)).toEqual([]);
+      expect(closed(tile(house, 4, 8), hour)).toEqual(['bob_chamber']);
+    }
     for (const area of all) expect(area.answer, area.id).not.toBe('strike');
     for (const hour of hours) for (const [x, y] of [[194, 422], [125, 385], [104, 424]] as const) expect(closed(tile(LAND, x, y), hour, fresh)).toEqual([]);
   });
