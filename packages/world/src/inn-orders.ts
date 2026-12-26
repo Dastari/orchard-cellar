@@ -84,6 +84,8 @@ export interface InnState {
   farm: ProductionState;
   cooked: number;
   served: number;
+  /** Total served when a partial batch was left at the last closing. */
+  servedAtClosing?: number;
   fireStart: number | null;
   last: DeliveryReceipt | null;
 }
@@ -175,6 +177,18 @@ function ferryGuests(s: InnState, tick: number) {
   }).state;
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
+  // Keep the next sitting's stock. Only clear a partial batch at
+  // supper if nobody bought from it since the preceding closing.
+  const end = s.service?.window.serviceEndTick;
+  if (end !== undefined && s.fish.tick < end && tick >= end) {
+    const partial = s.cooked === 1 || s.cooked === 2;
+    if (partial && (s.service?.mealSlot ?? 2) === 2 && s.servedAtClosing === s.served) {
+      s.served += s.cooked;
+      s.cooked = 0;
+    }
+    if (partial && s.cooked > 0) s.servedAtClosing = s.served;
+    else delete s.servedAtClosing;
+  }
   for (const ledger of [s.fish, s.farm.ledger]) {
     compact(ledger);
     Object.assign(ledger, applyDelivery(ledger, tick, { town, kind: 'advance', request: 'clock' }).state);
