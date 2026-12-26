@@ -70,6 +70,11 @@ describe('the hours the Pocket Compass knows', () => {
     const quest = { giverNpcId: 7n, objectives: [there('late', 3, { from: 20, to: 22 }), there('any', 8)] } as unknown as QuestDefinition;
     expect([19, 20, 21, 22].map(hour => questGoalPlace(registry, quest, false, open, gone, at(hour))?.tileX)).toEqual([8, 3, 3, 8]);
   });
+  it('looks for somebody who works at night in the house where they sleep by day', () => {
+    const [id, buyer] = [...registry.npcs].find(([, { rounds }]) => rounds?.some(({ spaceId }) => spaceId !== undefined))!, day = buyer.rounds!.find(({ spaceId }) => spaceId !== undefined)!, night = buyer.rounds!.find(({ spaceId }) => spaceId === undefined)!;
+    const quest = { giverNpcId: BigInt(buyer.runtimeId), objectives: [] } as unknown as QuestDefinition, find = (hour: number) => questGoalPlace(registry, quest, true, open, gone, at(hour));
+    expect(find(12), id).toEqual(place(day.stops[0]!.tileX, day.stops[0]!.tileY, day.spaceId)); expect(find(23), id).toEqual(place(night.stops[0]!.tileX, night.stops[0]!.tileY));
+  });
   it('knows where each child plays in the afternoon, and that they are at home before and after', () => {
     for (const child of childrenOf(registry).values()) {
       const id = BigInt(child.runtimeId), dare = { giverNpcId: id, objectives: [] } as unknown as QuestDefinition, find = (clock: CompassClock) => questGoalPlace(registry, dare, true, open, gone, clock);
