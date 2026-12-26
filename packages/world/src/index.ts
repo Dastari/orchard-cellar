@@ -3702,7 +3702,6 @@ const world_wildlife_profile = table(
     name: 'world_wildlife_profile',
     public: true,
     indexes: [
-      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
   },
@@ -3720,7 +3719,6 @@ const world_wildlife_profile = table(
 
 /** Separate from Delve room/wave state. Rewards freeze per outdoor pack generation. */
 const outdoor_enemy_profile=table({name:'outdoor_enemy_profile',public:true,indexes:[
-  { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
   {accessor:'by_encounter',algorithm:'btree',columns:['encounterId']},
   {accessor:'by_chunk',algorithm:'btree',columns:['spaceId','chunkX','chunkY']},
 ]}, {npcId:t.u64().primaryKey(),encounterId:t.string(),generation:t.u64(),enemyKind:t.string(),
@@ -3758,7 +3756,6 @@ const rogue_enemy_profile = table(
     name: 'rogue_enemy_profile',
     public: true,
     indexes: [
-      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_run', algorithm: 'btree', columns: ['runId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],
@@ -3775,7 +3772,6 @@ const rogue_enemy_profile = table(
  * Spatial subscriptions expose only the nearby telegraph, not a client damage API. */
 const enemy_attack = table(
   { name: 'enemy_attack', public: true, indexes: [
-      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
     {accessor:'by_target',algorithm:'btree',columns:['targetIdentity']},
     {accessor:'by_chunk',algorithm:'btree',columns:['spaceId','chunkX','chunkY']},
   ]},
@@ -4271,18 +4267,64 @@ const spacetimedb = schema({
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
 playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldReducerContext, ctx.sender)) throw new SenderError('scene_trial_runs'); });
 
-// These spatial subscriptions already use keyed tables. Keep their keys and chunk queries,
-// giving a visitor the rows of a private space only for the duration of that visit.
-export const ownVisit = spacetimedb.view(
-  { name: 'own_visit', public: true }, t.array(t.row('Visit', { account: t.identity(), spaceId: t.u16().primaryKey() })),
-  accountOnly(ctx => { const visit = ctx.db.private_visit.account.find(ctx.sender); return visit === null ? [] : [visit]; }),
-);
-export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.flatMap(name => [
-  [`${name}_open`, spacetimedb.clientVisibilityFilter.sql(
-    `SELECT * FROM ${name} WHERE space_id < ${PRIVATE_SPACES.first} OR space_id > ${PRIVATE_SPACES.last}`)],
-  [`${name}_visiting`, spacetimedb.clientVisibilityFilter.sql(
-    `SELECT p.* FROM ${name} p JOIN own_visit v ON p.space_id = v.space_id WHERE v.account = :sender`)],
+// Ordinary chunk subscriptions share the same predicate for every connection.
+export const roomVisibility = spacetimedb.exportGroup(Object.fromEntries(spatialFilters.map(name => [
+  `${name}_open`, spacetimedb.clientVisibilityFilter.sql(
+    `SELECT * FROM ${name} WHERE space_id < ${PRIVATE_SPACES.first} OR space_id > ${PRIVATE_SPACES.last}`),
 ])));
+
+// The visit belongs to the signed-in account. With no visit we depend only on its single key.
+function visiting<Row>(ctx: { sender: Identity; db: { private_visit: { account: { find(account: Identity): { spaceId: number } | null } } } },
+  table: { by_space: { filter(spaceId: number): Iterable<Row> } }): Row[] {
+  const visit = ctx.db.private_visit.account.find(ctx.sender);
+  return visit === null ? [] : [...table.by_space.filter(visit.spaceId)];
+}
+
+export const roomPlayerPosition = spacetimedb.view(
+  { name: 'room_player_position', public: true }, t.array(player_position.rowType), accountOnly(ctx => visiting(ctx, ctx.db.player_position)),
+);
+export const roomPlayerJumpState = spacetimedb.view(
+  { name: 'room_player_jump_state', public: true }, t.array(player_jump_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.player_jump_state)),
+);
+export const roomWorldItem = spacetimedb.view(
+  { name: 'room_world_item', public: true }, t.array(world_item.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_item)),
+);
+export const roomWorldProjectile = spacetimedb.view(
+  { name: 'room_world_projectile', public: true }, t.array(world_projectile.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_projectile)),
+);
+export const roomWorldPlaceable = spacetimedb.view(
+  { name: 'room_world_placeable', public: true }, t.array(world_placeable.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_placeable)),
+);
+export const roomWorldChest = spacetimedb.view(
+  { name: 'room_world_chest', public: true }, t.array(world_chest.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_chest)),
+);
+export const roomWorldCombatTarget = spacetimedb.view(
+  { name: 'room_world_combat_target', public: true }, t.array(world_combat_target.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_combat_target)),
+);
+export const roomWorldNpc = spacetimedb.view(
+  { name: 'room_world_npc', public: true }, t.array(world_npc.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_npc)),
+);
+export const roomMagicCast = spacetimedb.view(
+  { name: 'room_magic_cast', public: true }, t.array(magic_cast.rowType), accountOnly(ctx => visiting(ctx, ctx.db.magic_cast)),
+);
+export const roomSpellState = spacetimedb.view(
+  { name: 'room_spell_state', public: true }, t.array(spell_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.spell_state)),
+);
+export const roomTravelCast = spacetimedb.view(
+  { name: 'room_travel_cast', public: true }, t.array(travel_cast.rowType), accountOnly(ctx => visiting(ctx, ctx.db.travel_cast)),
+);
+export const roomTravelPassage = spacetimedb.view(
+  { name: 'room_travel_passage', public: true }, t.array(travel_passage.rowType), accountOnly(ctx => visiting(ctx, ctx.db.travel_passage)),
+);
+export const roomSpyglassLook = spacetimedb.view(
+  { name: 'room_spyglass_look', public: true }, t.array(spyglass_look.rowType), accountOnly(ctx => visiting(ctx, ctx.db.spyglass_look)),
+);
+export const roomClimbingRope = spacetimedb.view(
+  { name: 'room_climbing_rope', public: true }, t.array(climbing_rope.rowType), accountOnly(ctx => visiting(ctx, ctx.db.climbing_rope)),
+);
+export const roomWorldCampfireState = spacetimedb.view(
+  { name: 'room_world_campfire_state', public: true }, t.array(world_campfire_state.rowType), accountOnly(ctx => visiting(ctx, ctx.db.world_campfire_state)),
+);
 
 export default spacetimedb;
 
@@ -6456,8 +6498,13 @@ function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean
 function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
   // Nothing ever happens to a child, whoever asks for it.
   const row = keptWhole(contentRegistry(ctx), asked);
-  ctx.db.world_npc.id.update(row);
   const profile = ctx.db.world_wildlife_profile.npcId.find(row.id);
+  const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(row.id);
+  const outdoorProfile = ctx.db.outdoor_enemy_profile.npcId.find(row.id);
+  if (isPrivateSpace(row.spaceId) && (profile !== null || rogueProfile !== null || outdoorProfile !== null)) {
+    throw new SenderError('invalid_space');
+  }
+  ctx.db.world_npc.id.update(row);
   if (profile !== null && (profile.chunkX !== row.chunkX || profile.chunkY !== row.chunkY
     || profile.spaceId !== row.spaceId)) {
     ctx.db.world_wildlife_profile.npcId.update({
@@ -6467,7 +6514,6 @@ function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
       spaceId: row.spaceId,
     });
   }
-  const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(row.id);
   if (rogueProfile !== null && (rogueProfile.chunkX !== row.chunkX || rogueProfile.chunkY !== row.chunkY
     || rogueProfile.spaceId !== row.spaceId)) {
     ctx.db.rogue_enemy_profile.npcId.update({
@@ -6477,7 +6523,6 @@ function updateWorldNpc(ctx: WorldReducerContext, asked: WorldNpcRow): void {
       spaceId: row.spaceId,
     });
   }
-  const outdoorProfile = ctx.db.outdoor_enemy_profile.npcId.find(row.id);
   if (outdoorProfile !== null && (outdoorProfile.chunkX !== row.chunkX || outdoorProfile.chunkY !== row.chunkY
     || outdoorProfile.spaceId !== row.spaceId)) {
     ctx.db.outdoor_enemy_profile.npcId.update({

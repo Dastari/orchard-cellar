@@ -543,7 +543,6 @@ import OwnTreasureSpotRow from "./own_treasure_spot_table";
 import OwnUntoldRecipesRow from "./own_untold_recipes_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
-import OwnVisitRow from "./own_visit_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
 import PassageRiderRow from "./passage_rider_table";
@@ -555,6 +554,21 @@ import PlayerPartyMemberRow from "./player_party_member_table";
 import PlayerPositionRow from "./player_position_table";
 import PlayerPublicRow from "./player_public_table";
 import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
+import RoomClimbingRopeRow from "./room_climbing_rope_table";
+import RoomMagicCastRow from "./room_magic_cast_table";
+import RoomPlayerJumpStateRow from "./room_player_jump_state_table";
+import RoomPlayerPositionRow from "./room_player_position_table";
+import RoomSpellStateRow from "./room_spell_state_table";
+import RoomSpyglassLookRow from "./room_spyglass_look_table";
+import RoomTravelCastRow from "./room_travel_cast_table";
+import RoomTravelPassageRow from "./room_travel_passage_table";
+import RoomWorldCampfireStateRow from "./room_world_campfire_state_table";
+import RoomWorldChestRow from "./room_world_chest_table";
+import RoomWorldCombatTargetRow from "./room_world_combat_target_table";
+import RoomWorldItemRow from "./room_world_item_table";
+import RoomWorldNpcRow from "./room_world_npc_table";
+import RoomWorldPlaceableRow from "./room_world_placeable_table";
+import RoomWorldProjectileRow from "./room_world_projectile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
 import SeaDriftRow from "./sea_drift_table";
 import SeaHuntRow from "./sea_hunt_table";
@@ -700,9 +714,6 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
-      { accessor: 'by_space', name: 'enemy_attack_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-      ] },
       { accessor: 'by_target', name: 'enemy_attack_target_identity_idx_btree', algorithm: 'btree', columns: [
         'targetIdentity',
       ] },
@@ -722,9 +733,6 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
-      { accessor: 'by_space', name: 'enemy_fight_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-      ] },
     ],
     constraints: [
       { name: 'enemy_fight_npc_id_key', constraint: 'unique', columns: ['npcId'] },
@@ -743,9 +751,6 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
-      ] },
-      { accessor: 'by_space', name: 'enemy_patch_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
       ] },
     ],
     constraints: [
@@ -950,9 +955,6 @@ const tablesSchema = __schema({
         'chunkX',
         'chunkY',
       ] },
-      { accessor: 'by_space', name: 'outdoor_enemy_profile_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-      ] },
     ],
     constraints: [
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
@@ -1089,9 +1091,6 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
-      ] },
-      { accessor: 'by_space', name: 'rogue_enemy_profile_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
       ] },
     ],
     constraints: [
@@ -1672,9 +1671,6 @@ const tablesSchema = __schema({
         'spaceId',
         'chunkX',
         'chunkY',
-      ] },
-      { accessor: 'by_space', name: 'world_wildlife_profile_space_id_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
       ] },
     ],
     constraints: [
@@ -2546,13 +2542,6 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnVillageOrdersRow),
-  ownVisit: __table({
-    name: 'own_visit',
-    indexes: [
-    ],
-    constraints: [
-    ],
-  }, OwnVisitRow),
   ownWallet: __table({
     name: 'own_wallet',
     indexes: [
@@ -2567,6 +2556,111 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnWorkshopRow),
+  roomClimbingRope: __table({
+    name: 'room_climbing_rope',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomClimbingRopeRow),
+  roomMagicCast: __table({
+    name: 'room_magic_cast',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomMagicCastRow),
+  roomPlayerJumpState: __table({
+    name: 'room_player_jump_state',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomPlayerJumpStateRow),
+  roomPlayerPosition: __table({
+    name: 'room_player_position',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomPlayerPositionRow),
+  roomSpellState: __table({
+    name: 'room_spell_state',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomSpellStateRow),
+  roomSpyglassLook: __table({
+    name: 'room_spyglass_look',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomSpyglassLookRow),
+  roomTravelCast: __table({
+    name: 'room_travel_cast',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomTravelCastRow),
+  roomTravelPassage: __table({
+    name: 'room_travel_passage',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomTravelPassageRow),
+  roomWorldCampfireState: __table({
+    name: 'room_world_campfire_state',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldCampfireStateRow),
+  roomWorldChest: __table({
+    name: 'room_world_chest',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldChestRow),
+  roomWorldCombatTarget: __table({
+    name: 'room_world_combat_target',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldCombatTargetRow),
+  roomWorldItem: __table({
+    name: 'room_world_item',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldItemRow),
+  roomWorldNpc: __table({
+    name: 'room_world_npc',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldNpcRow),
+  roomWorldPlaceable: __table({
+    name: 'room_world_placeable',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldPlaceableRow),
+  roomWorldProjectile: __table({
+    name: 'room_world_projectile',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, RoomWorldProjectileRow),
   runtimeContentDefinitions: __table({
     name: 'runtime_content_definitions',
     indexes: [

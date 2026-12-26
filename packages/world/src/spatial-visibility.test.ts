@@ -9,6 +9,10 @@ const schema = JSON.parse(readFileSync(new URL('../client-receives.json', import
 
 /** Only tables whose writers cannot produce a row in a planned room outside the published world. */
 const fixedSpaces = [
+  // Only peaceful room plans are accepted. Profiled creatures cannot move in or be spawned by an admin.
+  // Attacks, fights and patches originate at the enemy, and flags require an admin-addressable space.
+  'enemy_attack.space_id', 'enemy_fight.space_id', 'enemy_patch.space_id', 'rogue_enemy_profile.space_id',
+  'outdoor_enemy_profile.space_id', 'world_wildlife_profile.space_id', 'space_admin_flag.space_id',
   // Homestead allocation reserves its own numbers. The cellar, plots, stock and workers all require a farm.
   'homestead.space_id', 'homestead.residence_space_id', 'homestead_layout.space_id', 'cellar_excavation.space_id',
   'farm_plot.space_id', 'farm_stair.space_id', 'farm_animal.space_id', 'farmhand.space_id',

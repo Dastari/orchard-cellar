@@ -15,7 +15,7 @@ import { npcSubject, spellState } from './spell-state.js';
 
 /** How an enemy stands in its fight. No row: it has not begun one. */
 export const enemy_fight = table(
-  { name: 'enemy_fight', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }, { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  { name: 'enemy_fight', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
   {
     npcId: t.u64().primaryKey(),
     phase: t.u8(), phaseSince: t.u64(),
@@ -39,7 +39,6 @@ export const enemy_fight = table(
 export const enemy_patch = table(
   {
     name: 'enemy_patch', public: true, indexes: [
-      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_encounter', algorithm: 'btree', columns: ['encounterId'] },
       { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
     ],

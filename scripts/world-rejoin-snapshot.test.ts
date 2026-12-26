@@ -299,7 +299,12 @@ describe('world rejoin snapshot normalization', () => {
       'ownTownLock',
       'ownPrivateAreas', 'ownNightShop', 'nearDarts',
       'nearLures', 'ownLockCrack',
-      'ownUntoldRecipes', 'ownPrivatePlaces', 'ownVisit',
+      'ownUntoldRecipes', 'ownPrivatePlaces',
+      'roomPlayerPosition', 'roomPlayerJumpState', 'roomWorldItem',
+      'roomWorldProjectile', 'roomWorldPlaceable', 'roomWorldChest',
+      'roomWorldCombatTarget', 'roomWorldNpc', 'roomMagicCast',
+      'roomSpellState', 'roomTravelCast', 'roomTravelPassage',
+      'roomSpyglassLook', 'roomClimbingRope', 'roomWorldCampfireState',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [

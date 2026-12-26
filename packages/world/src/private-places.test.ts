@@ -25,6 +25,15 @@ function world() {
 }
 
 describe('private places in the world', () => {
+  it.each(['enemies', 'wildlife', 'worldWildlifeProfile', 'spaceAdminFlag', 'runEntrances', 'surfaces'])(
+    'refuses %s in a quiet room before replacing the existing plans', field => {
+      const w = world();
+      w.put(both);
+      const before = privatePlacesHash(w.ctx);
+      expect(() => w.put(JSON.stringify([{ ...sample(at), [field]: [{}] }, second()]))).toThrow(/^private_places_unreadable$/u);
+      expect(privatePlacesHash(w.ctx)).toBe(before);
+    },
+  );
   it('are sent only to a character who has found a door', () => {
     const w = world(); w.put(both);
     expect(w.sent(w.me)).toEqual([]);

@@ -22,7 +22,10 @@ export interface PrivateDoor {
 }
 
 export function parsePrivatePlace(json: string | object): SpaceContentDefinition {
-  const definition = parseContentDefinition('space', json);
+  const raw: unknown = typeof json === 'string' ? JSON.parse(json) : json;
+  // Check before parsing, since the general content parser can discard unknown fields.
+  if (raw === null || typeof raw !== 'object' || !roomFieldsOnly(raw)) throw new Error('expected_a_quiet_room_plan');
+  const definition = parseContentDefinition('space', raw);
   if (definition.kind !== 'space') throw new Error('private_place_is_not_a_space');
   return definition;
 }
@@ -71,7 +74,13 @@ export const placeWithDoors = (place: SpaceContentDefinition, known: ReadonlySet
   ({ ...place, portals: (place.portals ?? []).filter(({ runtimeId }) => known.has(Number(runtimeId))) });
 
 /** Fields that the world copies into tables everybody can read, or that belong to other kinds of spaces. */
-const OPEN_FIELDS = ['surfaces', 'landmarks', 'ferry', 'lodestones', 'supplyCache', 'runEntrances', 'decorationGenerator', 'hearthLobby', 'hearthInterior', 'hearthInteriorCatalog'] as const;
+const ROOM_FIELDS = new Set<string>([
+  'id', 'kind', 'schemaVersion', 'retired', 'replacement', 'spaceId', 'name', 'sizeTiles', 'generator', 'environment',
+  'ambient', 'weather', 'audioBed', 'ownerOnly', 'roomPlan', 'sight', 'portals',
+] satisfies (keyof SpaceContentDefinition)[]);
+function roomFieldsOnly(raw: object): boolean {
+  return Object.entries(raw).every(([key, value]) => value === undefined || ROOM_FIELDS.has(key));
+}
 
 /** Everything that is wrong with the places, for the content as it would be. An empty list means that they fit. */
 export function privatePlaceProblems(registry: ContentRegistry, places: readonly SpaceContentDefinition[]): readonly string[] {
@@ -84,7 +93,7 @@ export function privatePlaceProblems(registry: ContentRegistry, places: readonly
     if (!isPrivateSpace(place.spaceId)) wrong(`the space number must be ${PRIVATE_SPACES.first} to ${PRIVATE_SPACES.last}`);
     if (place.generator !== 'room_plan' || place.roomPlan === undefined) wrong('it must be a room plan');
     if (place.retired === true) wrong('take the file away instead of retiring it');
-    for (const field of OPEN_FIELDS) if (place[field] !== undefined) wrong(`${field} would be sent to everybody`);
+    if (!roomFieldsOnly(place)) wrong('only a quiet room plan and its doors are allowed');
     ids.add(place.id); spaces.add(place.spaceId);
     for (const door of place.portals ?? []) {
       const number = Number(door.runtimeId);
