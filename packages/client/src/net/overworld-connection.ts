@@ -1591,6 +1591,14 @@ export class OverworldConnection {
   stopWork(): Promise<void> { return this.reducer((connection) => connection.reducers.stopWork({})); }
   layHide(placeableId: bigint): Promise<void> { return this.reducer((connection) => connection.reducers.layHide({ placeableId })); }
   takeHide(placeableId: bigint, place: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeHide({ placeableId, place })); }
+  /** The Alchemy Bench (wiki: Roadmap/Chemistry). */
+  beginAlchemy(batch: { readonly first: string; readonly firstWay: string; readonly second: string; readonly secondWay: string; readonly base: string; readonly size: number; readonly again: boolean }): Promise<void> { return this.reducer((connection) => connection.reducers.beginAlchemy(batch)); }
+  handAlchemy(act: string, at: number): Promise<void> { return this.reducer((connection) => connection.reducers.handAlchemy({ act, at })); }
+  fillAlchemyVials(): Promise<void> { return this.reducer((connection) => connection.reducers.fillAlchemyVials({})); }
+  takeAlchemy(): Promise<void> { return this.reducer((connection) => connection.reducers.takeAlchemy({})); }
+  putAwayAlchemy(): Promise<void> { return this.reducer((connection) => connection.reducers.putAwayAlchemy({})); }
+  /** This character's work at the bench and what the notebook knows, or null in a world without it. */
+  get alchemyJson(): string | null { return this.connection?.db.ownAlchemy.iter().next().value?.alchemyJson ?? null; }
   /** What this character works on at a bench, or null. The row stays the same object until it changes. */
   get benchWork(): BenchWork | null { return this.connection?.db.ownBenchWork.iter().next().value ?? null; }
   /** The piece this character forges hot, or null. The row stays the same object until it changes. */
@@ -2222,6 +2230,7 @@ export class OverworldConnection {
       tables.ownPlayerIndustry,
       tables.ownHotWork,
       tables.ownBenchWork,
+      tables.ownAlchemy,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownBoardOrders,tables.villageWork,tables.villageThanks,tables.ownVillageGift,tables.ownParcels,tables.ownLetters,tables.ownMailChoice,tables.ownShutOut,tables.ownFishRecords,tables.fishBest,tables.ownRest,tables.ownTreasureSpot,tables.ownFriends,tables.ownParty,tables.ownPartyInvites,tables.ownShipHolds,tables.ownFilledContainerCells,tables.ownShipment,

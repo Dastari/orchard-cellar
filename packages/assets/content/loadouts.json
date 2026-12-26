@@ -44,7 +44,8 @@
       "recipe:pickaxe",
       "recipe:hoe",
       "recipe:shovel",
-      "recipe:workbench"
+      "recipe:workbench",
+      "recipe:compost_from_dregs"
     ],
     "start": "place:first_steps",
     "appearance": {

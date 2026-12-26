@@ -42,6 +42,7 @@ function effect(written: QuestEffectContent): QuestEffect {
     case 'setGuildRank': return { kind: written.kind, guildId: written.guild, rank: written.rank };
     case 'learnSpell': return { kind: written.kind, spellId: written.spell };
     case 'learnRecipe': return { kind: written.kind, recipeId: written.recipe };
+    case 'learnMixture': return written;
     default: return written;
   }
 }

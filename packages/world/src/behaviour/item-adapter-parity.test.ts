@@ -97,7 +97,9 @@ describe('item world-adapter row-write parity', () => {
     expect(writer).toContain("definition.kind !== 'recipe' && definition.kind !== 'process'");
     expect(writer).toContain('ctx.db.player_known_recipe.insert({');
     expect(writer).toContain("'recipe_books_read', 1n, authorityTick, selected.itemKind");
-    expect(writer).toContain("'recipes_learned', BigInt(newRecipeIds.length), authorityTick");
+    expect(writer).toContain('const newRecipeIds = [...new Set(recipeIds)].filter');
+    expect(writer).toContain('teachMixtures(ctx, ctx.sender, mixtures)');
+    expect(writer).toContain("'recipes_learned', BigInt(newRecipeIds.length + learntMixtures), authorityTick");
   });
 
   it('matches atomic repair material, bronze, durability, and statistics writes', () => {

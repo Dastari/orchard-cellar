@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(49);
-    expect(items).toHaveLength(1598);
-    expect(callbackIds).toHaveLength(354);
-    expect(inertIds).toHaveLength(469);
+    expect(lifecycleSource.revision).toBe(50);
+    expect(items).toHaveLength(1633);
+    expect(callbackIds).toHaveLength(355);
+    expect(inertIds).toHaveLength(471);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1598,
-      dataGraphItemCount: 221,
+      bootstrapItemCount: 1633,
+      dataGraphItemCount: 253,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
-      lifecycleRevision: 49,
+      lifecycleRevision: 50,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 354,
-      inertItemCount: 469,
+      authoredCallbackCount: 355,
+      inertItemCount: 471,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(221);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(253);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(526);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains, the houses of the village, the bakery and the school, and the family beds teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
@@ -207,7 +207,7 @@ it('proves the additional action owners against the actual registry and resolved
   for(const id of actionOwners.dataGraph.itemIds) {
     const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish'), food=!dish&&item.tags.includes('item.food');
     expect(item.retired,id).not.toBe(true);
-    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':food?'item.food':'item.document');
+    expect(item.tags,id).toContain(item.tags.includes('item.potion')?'alchemy.mixture':styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':food?'item.food':'item.document');
     const selected={kind:id.slice(5),definitionId:id,tags:item.tags,count:1,containerId:'hotbar',slot:0};
     const tile={spaceId:'0',x:2,y:3,tags:[]};
     const result=raiseEvent(runtime,{type:'secondary',actor:{entityType:'player',id:'alice'},selectedItem:selected},createReadOnlySnapshot({
@@ -215,6 +215,10 @@ it('proves the additional action owners against the actual registry and resolved
       space:{id:'0',kind:'overworld',tags:[]},calendar:{minuteOfDay:360,season:'spring'},selectedItem:selected,
       actor:{entityType:'player',id:'alice',tags:[],tile,bronze:0n,vitals:{hunger:5000,vigour:5000},inventory:[],worldRoles:[],homesteadRoles:{},questStates:{},statistics:{},skillRanks:{}},nearbyObjects:[],
     }));
+    // A potion or a draught from the Alchemy Bench: its effect, one vial less, one more in the count.
+    if(item.tags.includes('item.potion')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'potions_drunk',subject:kind}}]}); continue; }
+    // A leaflet of alchemy names one mixture, and a book is used up.
+    if(item.tags.includes('alchemy.leaflet')){ expect(result,id).toEqual({effects:[{learnRecipes:[expect.stringMatching(/^mixture:/u)]},{consumeSelected:1}]}); continue; }
     // A glass of wine: its effect, one bottle less, one more in the count of drunk wines.
     if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
     // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
