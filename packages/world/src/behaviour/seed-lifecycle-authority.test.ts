@@ -20,14 +20,21 @@ function between(source: string, startAnchor: string, endAnchor: string): string
 describe('authored seed lifecycle authority', () => {
   it('keeps planting behind a complete authority preflight and atomic effect batch', () => {
     const writer = between(worldSource, 'function worldBehaviourEffectWriter(', '\nfunction applyWorldBehaviourEffects(');
-    expect(writer).toContain("if (kind === 'plantSeed')");
-    expect(writer).toContain("throw new SenderError('hands_occupied')");
-    expect(writer).toContain('mutableFarmTileAuthorized(ctx, position, tileX, tileY)');
-    expect(writer).toContain("throw new SenderError('mounted_action_forbidden')");
-    expect(writer).toContain('3 * TILE_SIZE_FIXED');
-    expect(writer).toContain("throw new SenderError('not_tilled')");
-    expect(writer).toContain("throw new SenderError('crop_occupies_tile')");
-    expect(writer).toContain('runtimeCropDefinitionForSeed(contentRegistry(ctx), selected.itemKind)');
+    const preflightEnd = writer.indexOf('return createBehaviourEffectWriter({');
+    const plantValidate = between(writer, "if (kind === 'plantSeed')", "if (kind === 'farmTool')");
+    expect(writer.indexOf("if (kind === 'plantSeed')")).toBeLessThan(preflightEnd);
+    expect(plantValidate).toContain("throw new SenderError('hands_occupied')");
+    expect(plantValidate).toContain('checkSpaceLandAction(contentRegistry(ctx), {');
+    expect(plantValidate).toContain("action: 'plant',");
+    expect(plantValidate).toContain('if (!plantDecision.allowed) throw new SenderError(plantDecision.code)');
+    expect(plantValidate).toContain("mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'plant')");
+    expect(plantValidate).toContain("throw new SenderError('mounted_action_forbidden')");
+    expect(plantValidate).toContain('3 * TILE_SIZE_FIXED');
+    expect(plantValidate).toContain("throw new SenderError('not_tilled')");
+    expect(plantValidate).toContain("throw new SenderError('crop_occupies_tile')");
+    expect(plantValidate).toContain('runtimeCropDefinitionForSeed(contentRegistry(ctx), selected.itemKind)');
+    expect(plantValidate).not.toContain('ctx.db.world_crop.insert');
+    expect(plantValidate).not.toContain('ctx.db.world_resource.insert');
     expect(writer).toContain('plannedSelectedConsumption !== 1');
     expect(writer).toContain('cropStoredKindForSeed(planned.seedItemKind, definition)');
     expect(writer).toContain("definition.harvestItemKind");

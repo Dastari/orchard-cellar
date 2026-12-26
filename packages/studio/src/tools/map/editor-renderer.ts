@@ -11,7 +11,8 @@ import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
-import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex } from '@orchard/sim';
+import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, deckLayer,
+} from '@orchard/sim';
 import { drawConnectedObject } from '@orchard/engine/connected-objects';
 import {
   FIXED_UNITS_PER_PIXEL,
@@ -26,6 +27,7 @@ import {
   isWildlifeSpecies,
   mapLandmarkDecoration,
   mapObjectCollisionObstacles,
+  runtimeCreaturePresentation,
   treeGrowthStageName,
   runtimeResourceDefinition,
   type CollisionObstacle,
@@ -76,6 +78,7 @@ import {
   type TerrainArray,
   type WorldDepthItem,
 } from '@orchard/engine';
+import { deckFloorItems, deckLyingMapY, deckShadeItems, deckView, pieceOnDeck } from '@orchard/engine/deck-view';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import { watchWorldArt, withRedrawnArt } from '@orchard/engine/world-detail';
 import {
@@ -123,7 +126,7 @@ import {
   type TerrainAuthoringPalette,
 } from './terrain-authoring-palette.js';
 import { resolveStudioLiveMarkerPresentation } from './live-marker-presentation.js';
-import { resolveMapLampPresentation } from './lamp-presentation.js';
+import { liveCoveredLandmarkIds, resolveMapLampPresentation } from './lamp-presentation.js';
 
 function liveObjectAnimation(marker: MapEditorLiveMarker, animationByState: Readonly<Record<string, string>> | undefined): string {
   const stateAnimation = animationByState === undefined ? undefined
@@ -923,6 +926,7 @@ export class MapEditorRenderer {
         : selection.kind === 'entity' && live.entityKind === selection.entityKind
           && live.id === selection.id && live.spaceId === selection.spaceId;
       if ((!wantsObjectSprites && !selectedAtOverview && !mapEditorOverviewLiveMarkerVisible(live))
+        || (artworkVisible && this.liveMarkerHidden(live))
         || !model.isLayerVisible(live.layer)
         || live.tileX < range.minimumX || live.tileX >= range.maximumX
         || live.tileY < range.minimumY || live.tileY >= range.maximumY) continue;
@@ -1324,13 +1328,15 @@ export class MapEditorRenderer {
       if (model.isLayerVisible('canopy')) enqueueWoodPictures(queue, detailedTerrain.terrain, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom,
         visible: { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight } });
     }
-    const enqueueProjected = (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
-      const projection = terrainProjectedDepthAtFoot(terrain, worldX, worldFootY);
-      const elevation = terrainProjectedElevationAtFoot(terrain, worldX, worldFootY);
+    // Whatever stands on a deck is lifted and sorted by the ground with the decks laid on it, as in the game.
+    const decks = deckView(terrain, deckLayer(mapDocument.decks));
+    const enqueueOn = (ground: TerrainArray) => (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
+      const projection = terrainProjectedDepthAtFoot(ground, worldX, worldFootY);
+      const elevation = terrainProjectedElevationAtFoot(ground, worldX, worldFootY);
       queue.push({
         ...item,
         footY: item.footY - projection,
-        mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
+        mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? (decks !== undefined && ground === decks.terrain ? deckLyingMapY(decks, terrain, worldX, worldFootY) : undefined) ?? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
         depthOffset: item.depthOffset ?? terrainProjectedSortOffset(elevation),
         elevationLayer: item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
         draw: () => {
@@ -1341,6 +1347,9 @@ export class MapEditorRenderer {
         },
       });
     };
+
+    const enqueueProjected = enqueueOn(terrain), enqueueOnDeck = decks === undefined ? enqueueProjected : enqueueOn(decks.terrain);
+    if (decks !== undefined && drawPrefabs) for (const { x, footY, item } of deckShadeItems(decks, terrain, { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight }, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueProjected(x, footY, item);
 
     const lamps = resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
     const replacements = new Map([...lamps.replacements].filter(([, marker]) => (
@@ -1360,12 +1369,28 @@ export class MapEditorRenderer {
         scale: camera.zoom,
         timeMs: performance.now(),
         visible: (worldX, worldY) => pointInsideCull(cull, worldX, worldY),
-        enqueue: enqueueProjected,
+        ...(decks === undefined ? { enqueue: enqueueProjected } : {
+          deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
+          enqueue: (worldX, worldFootY, item, piece) => {
+            if (piece === undefined || !pieceOnDeck(decks, piece.elevation, worldX, worldFootY)) enqueueProjected(worldX, worldFootY, item);
+            else if (item.depthPhase !== 'surface') enqueueOnDeck(worldX, worldFootY, item);
+            else for (const row of deckFloorItems(decks, terrain, item, piece, worldX, worldFootY, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueOnDeck(worldX, worldFootY, row);
+          },
+        }),
       });
     }
 
+    const coveredLandmarks = drawLiveArtwork
+      ? liveCoveredLandmarkIds(
+        mapDocument,
+        this.#liveRegistry,
+        lamps.liveMarkers,
+        (marker) => this.liveMarkerHasArtwork(marker),
+        (layer) => model.isLayerVisible(layer),
+      )
+      : new Set<string>();
     for (const landmark of mapDocument.landmarks) {
-      if (!landmark.enabled || !model.isLayerVisible(landmark.layer)) continue;
+      if (!landmark.enabled || !model.isLayerVisible(landmark.layer) || coveredLandmarks.has(landmark.id)) continue;
       const decoration = mapLandmarkDecoration(landmark);
       const worldX = decoration.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
       const worldY = (decoration.tileY + 1) * TILE_SIZE_PIXELS;
@@ -1465,13 +1490,18 @@ export class MapEditorRenderer {
     return path;
   }
 
+  private liveMarkerHidden(marker: MapEditorLiveMarker): boolean {
+    if (marker.entityKind !== 'npc' || marker.species === undefined || marker.activity === undefined) return false;
+    if (marker.species === 'bee' && marker.activity === 'inside_hive') return true;
+    const presentation = this.#liveRegistry === null ? null
+      : runtimeCreaturePresentation(this.#liveRegistry, marker.species);
+    return presentation?.hiddenActivities.includes(marker.activity) === true;
+  }
+
   private liveMarkerHasArtwork(marker: MapEditorLiveMarker): boolean {
     if(marker.entityKind==='resource'&&this.#liveRegistry!==null)return runtimeResourceDefinition(this.#liveRegistry,marker)!==null;
     if (marker.entityKind !== 'placeable' && marker.entityKind !== 'chest'
       && marker.entityKind !== 'combat-target' && marker.entityKind !== 'npc') return true;
-    if (marker.entityKind === 'npc' && marker.species === 'bee' && marker.activity === 'inside_hive') {
-      return false;
-    }
     const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
     if (presentation.kind === 'neutral') return false;
     if (presentation.kind === 'object') {
@@ -1577,7 +1607,7 @@ export class MapEditorRenderer {
     animationFrameBase: number,
     connection?: {family:NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>;mask:number},
   ): void {
-    if (!this.liveMarkerHasArtwork(marker)) return;
+    if (this.liveMarkerHidden(marker) || !this.liveMarkerHasArtwork(marker)) return;
     const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
     const animationFrame = animationFrameBase + (marker.animationPhase ?? marker.id.length % 19);
     const draw = (): void => {

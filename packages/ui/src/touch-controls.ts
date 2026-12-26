@@ -47,9 +47,13 @@ export class TouchControls {
   }
   private show(): void { this.view.setStyle({ visible: this.visible && this.helmModel === null }); this.helm.root.setStyle({ visible: this.visible && this.helmModel !== null }); }
   get blockHeld(): boolean { return this.visible && this.view.isHeld('block'); }
+  /** A thumb rests on the attack button: a blow is gathered. */
+  get attackHeld(): boolean { return this.visible && this.view.isHeld('secondary'); }
   setPreferences(preferences: TouchControlPreferences): void {
     const next = normalizeTouchControlPreferences(preferences);
-    if (next.swapped === this.preferences.swapped && next.bottomOffset === this.preferences.bottomOffset) return;
+    if (next.swapped === this.preferences.swapped
+      && next.bottomOffset === this.preferences.bottomOffset
+      && next.shortcuts === this.preferences.shortcuts) return;
     this.reset(); this.preferences = next; this.view.setPreferences(next); this.helm.root.invalidate(); this.root.arrange();
   }
   setBlocked(blocked: boolean): void {

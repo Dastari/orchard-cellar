@@ -17,7 +17,8 @@ ops/orchard-runtime/bin/backup-world.sh \
 
 The script refuses an existing or non-absolute destination, resolves the one canonical
 data directory, stops only `orchard-world.service`, verifies the authority process has
-exited, writes and verifies `SHA256SUMS`, and restarts the world even after an error.
+exited, packs the data with `zstd`, unpacks it again and compares every file with the
+original, writes and verifies `SHA256SUMS`, and restarts the world even after an error.
 It also writes a separately verified `rollback-artifacts.tar.gz`,
 `ROLLBACK-SHA256SUMS`, and `DEPLOYED-PROGRAMS.sha256`. The bundle contains the exact
 game and Studio static output, the installed world/frontend/Studio unit fragments and
@@ -295,7 +296,10 @@ and are served by the `orchard-world-chunk-serving` plugin
 The same server sends `Cache-Control: public, max-age=31536000, immutable` for built files whose
 name holds a hash of their contents (`/assets/*-<hash>.js|css`, `/generated/atlas-<hash>.png`,
 `/generated/pack-<hash>.json`; `packages/client/hashed-file-serving.ts`). Everything else, and any
-missing file, keeps `no-cache`.
+missing file, keeps `no-cache`. After a start it compresses the hashed `.js`, `.css` and `.json` files
+once with the best Brotli setting, one after the other and beside the serving (about a minute of one
+core), and keeps them in memory. Until a file is ready, and for browsers without Brotli, it is sent as
+before.
 
 The directory is enabled in production. The repository unit
 (`ops/orchard-runtime/systemd/orchard-frontend.service`) carries the line below. On the host

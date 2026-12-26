@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_wand_ember",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............00.",
+        "............0110",
+        ".........222310.",
+        "........245670..",
+        ".......2485872..",
+        ".......256772...",
+        "......2757772...",
+        "......297722....",
+        ".....29522......",
+        "....a772........",
+        "...abc2.........",
+        "..abca..........",
+        ".2bca...........",
+        "2972............",
+        ".d2.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1610",
+    "1": "#fbb01e",
+    "2": "#160916",
+    "3": "#5c2410",
+    "4": "#552a30",
+    "5": "#381a28",
+    "6": "#fff2a0",
+    "7": "#1e0d1c",
+    "8": "#ffd84f",
+    "9": "#995a44",
+    "a": "#260d1a",
+    "b": "#e99d52",
+    "c": "#6b2c26",
+    "d": "#763f38"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wand_ember.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wand_ember.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

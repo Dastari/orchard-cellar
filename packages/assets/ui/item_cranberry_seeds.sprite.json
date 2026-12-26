@@ -1,0 +1,70 @@
+{
+  "name": "item_cranberry_seeds",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..355555555553..",
+        "..346646464643..",
+        "..346646464643..",
+        "..377777777773..",
+        "..089922a29910..",
+        "..0892dd2d2910..",
+        "..08b2eff2eh10..",
+        "..08agg2542a10..",
+        "..0ba542cc2a10..",
+        "..08a4ci4c4210..",
+        "..08ba244c6210..",
+        "..089a22222910..",
+        "..0811bbbb1110..",
+        "..081111111110..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#d2a26c",
+    "2": "#5a4550",
+    "3": "#2c0a1e",
+    "4": "#e04a4c",
+    "5": "#ffd4c0",
+    "6": "#bc2438",
+    "7": "#86142e",
+    "8": "#fff4da",
+    "9": "#f8e2b8",
+    "a": "#fffaee",
+    "b": "#bfa28e",
+    "c": "#4c0c24",
+    "d": "#86d64c",
+    "e": "#cdf27a",
+    "f": "#0d3340",
+    "g": "#1f8449",
+    "h": "#6a3a2c",
+    "i": "#f48a78"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_cranberry_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_cranberry_seeds.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -52,7 +52,7 @@ export function uiText(value: string, options: UiTextOptions = {}): UiElement {
     },
   });
 }
-export function uiRichText(value: string, options: UiTextOptions & { readonly onLink?: (target: UiTextLinkTarget) => void } = {}): UiElement {
+export function uiRichText(value: string, options: UiTextOptions & { readonly linkPadding?: number; readonly onLink?: (target: UiTextLinkTarget) => void } = {}): UiElement {
   const metrics = UI_TEXT_METRICS[options.role ?? 'body'];
   const runs = parseUiRichText(value).map(run => ({ ...run, font: metrics.font })), links = runs.flatMap(run => run.link ? [run.link] : []);
   let selected = 0; let painted: UiRichTextLayout | undefined;
@@ -83,7 +83,11 @@ export function uiRichText(value: string, options: UiTextOptions & { readonly on
     },
     onPointer(event) {
       if (event.type !== 'up') return false;
-      const fragment = painted?.fragments.find(part => part.link && containsPoint(part.rect, event.point));
+      const padding = options.linkPadding ?? 0;
+      const fragment = painted?.fragments.find(part => part.link && containsPoint(part.rect, event.point))
+        ?? painted?.fragments.find(({ rect, link }) => link && padding > 0 && containsPoint({
+          x: rect.x - padding, y: rect.y - padding, width: rect.width + 2 * padding, height: rect.height + 2 * padding,
+        }, event.point));
       if (!fragment?.link) return false; options.onLink?.(fragment.link); return true;
     },
     onKey(event) {

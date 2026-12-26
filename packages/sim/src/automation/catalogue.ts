@@ -7,7 +7,7 @@ import { directions, type Direction, type Stack } from './model.js';
 /** A footprint tile, turned the way the machine faces. */
 export interface SpecCell { readonly x: number; readonly y: number; readonly water: boolean }
 /** A side of a footprint tile, turned the way the machine faces. */
-export interface SpecPort { readonly x: number; readonly y: number; readonly side: Direction }
+export interface SpecPort { readonly x: number; readonly y: number; readonly side: Direction; readonly liquid?: true }
 export interface SpecFacing {
   readonly cells: readonly SpecCell[];
   readonly goodsIn: readonly SpecPort[];
@@ -34,6 +34,10 @@ export interface MachineSpec {
   /** Paid to place it and given back when it is taken down. */
   readonly cost: readonly Stack[];
   readonly room: Readonly<Record<MachineStore['role'], number>>;
+  /** The same for what comes and goes through pipes. */
+  readonly tank: Readonly<Record<MachineStore['role'], number>>;
+  /** What a boiler takes from a pipe. */
+  readonly boils?: string;
   /** The default process first, then by id. Empty unless the engine runs processes. */
   readonly processes: readonly SpecProcess[];
   readonly power: number;
@@ -54,9 +58,26 @@ export interface MachineCatalogue {
   readonly awayTicks: number;
   /** Whether belts and stores take this kind: any item that stacks and may be put down. */
   carries(kind: string): boolean;
+  /** Whether this kind only goes through pipes. */
+  liquid(kind: string): boolean;
+  /** Whether a kind is what a sorter was told: the kind itself, or `tag:` and one of its tags. */
+  sorted(kind: string, pick: readonly string[]): boolean;
+  /** The tag of the goods a kind belongs with, such as every metal, and its name. */
+  groupOf(kind: string): { readonly tag: string; readonly name: string } | null;
+  /** A kind that stands for what a sorter was told, to show it. */
+  sample(told: string): string;
   itemName(kind: string): string;
 }
+/** The groups a sorter offers, the closest first. */
+const GROUPS: Readonly<Record<string, string>> = {
+  'goods.packed': 'packed goods', 'material.ore': 'ore', 'material.ore_piece': 'ore pieces', 'material.gem': 'gems', 'material.gem_dust': 'gem dust', 'material.bar': 'bars',
+  'material.metal': 'metal', 'material.metalwork': 'metal parts', 'material.wood': 'wood', 'material.stone': 'stone', 'material.earth': 'earth', 'material.glass': 'glass',
+  'material.crystal': 'crystals', 'material.herb': 'herbs', 'material.fiber': 'fibre', 'material.textile': 'cloth and rope', 'material.animal': 'animal goods',
+  'item.seed': 'seeds', 'item.crop': 'crops', 'item.food': 'food', 'item.tool': 'tools',
+};
 
+/** The tag of an item that only goes through pipes. */
+export const LIQUID = 'material.liquid';
 const slug = (id: string) => id.slice(id.indexOf(':') + 1);
 const stacks = (entries: readonly ItemQuantity[]): readonly Stack[] =>
   entries.map(({ item, count }) => ({ kind: slug(item), count }));
@@ -68,9 +89,9 @@ function turn({ x, y }: { readonly x: number; readonly y: number }, turns: numbe
 function facing(definition: MachineContentDefinition, direction: Direction): SpecFacing {
   const turns = (directions.indexOf(direction) + 3) % 4; // rows are written facing east
   const side = (s: MachineSide) => directions[(directions.indexOf(s) + turns) % 4]!;
-  const ports = (list: readonly { readonly x: number; readonly y: number; readonly side: MachineSide; readonly flow: string }[], flow: string) =>
-    list.filter((port) => port.flow === flow).map((port) => ({ ...turn(port, turns), side: side(port.side) }));
-  const goods = definition.ports.filter(({ medium }) => medium === 'item');
+  const ports = (list: readonly { readonly x: number; readonly y: number; readonly side: MachineSide; readonly flow: string; readonly medium?: string }[], flow: string) =>
+    list.filter((port) => port.flow === flow).map((port): SpecPort => ({ ...turn(port, turns), side: side(port.side), ...(port.medium === 'liquid' ? { liquid: true } : {}) }));
+  const goods = definition.ports;
   return {
     cells: definition.footprint.map((cell) => ({ ...turn(cell, turns), water: cell.ground === 'water' })),
     goodsIn: ports(goods, 'in'), goodsOut: ports(goods, 'out'),
@@ -80,9 +101,9 @@ function facing(definition: MachineContentDefinition, direction: Direction): Spe
 
 function specFor(definition: MachineContentDefinition, registry: ContentRegistry): MachineSpec {
   const { engine, span } = definition;
-  const room = (role: MachineStore['role']) =>
-    definition.stores.find((store) => store.role === role && store.medium === 'item')?.room ?? 0;
-  const processes = engine.type !== 'process' ? [] : [...registry.processes.values()]
+  const room = (role: MachineStore['role'], medium: MachineStore['medium'] = 'item') =>
+    definition.stores.find((store) => store.role === role && store.medium === medium)?.room ?? 0;
+  const processes = engine.type === 'pump' ? [{ id: `process:${slug(definition.id)}`, inputs: [], outputs: [{ kind: slug(engine.makes), count: 1 }], made: 1, ticks: engine.ticksPerUnit }] : engine.type !== 'process' ? [] : [...registry.processes.values()]
     .filter((process) => process.retired !== true && process.stationTag === engine.stationTag)
     .sort((a, b) => Number(b.id === engine.defaultProcess) - Number(a.id === engine.defaultProcess) || (a.id < b.id ? -1 : 1))
     .map((process): SpecProcess => ({
@@ -95,6 +116,8 @@ function specFor(definition: MachineContentDefinition, registry: ContentRegistry
     at: Object.fromEntries(directions.map((d) => [d, facing(definition, d)])) as Record<Direction, SpecFacing>,
     cost: definition.item === undefined ? stacks(definition.cost ?? []) : [{ kind: slug(definition.item), count: 1 }],
     room: { input: room('input'), output: room('output'), fuel: room('fuel') },
+    tank: { input: room('input', 'liquid'), output: room('output', 'liquid'), fuel: 0 },
+    ...(engine.type === 'boiler' && engine.boils !== undefined ? { boils: slug(engine.boils) } : {}),
     processes, power: definition.power?.need ?? 0,
     burns: definition.fuel?.accepts.map(slug) ?? [], burnPermille: definition.fuel?.burnPermille ?? 0,
     throughShaft: definition.shaft?.through === true,
@@ -123,8 +146,15 @@ function compile(registry: ContentRegistry): MachineCatalogue {
     belts: { straight: run('straight'), corner: run('corner') },
     carries(kind) {
       const item = registry.items.get(`item:${kind}`);
-      return item !== undefined && item.maxStack > 1 && item.droppable !== false && item.durability === undefined;
+      return item !== undefined && item.maxStack > 1 && item.droppable !== false && item.durability === undefined && !item.tags.includes(LIQUID);
     },
+    liquid: (kind) => registry.items.get(`item:${kind}`)?.tags.includes(LIQUID) === true,
+    sorted: (kind, pick) => pick.some((told) => (told.startsWith('tag:') ? registry.items.get(`item:${kind}`)?.tags.includes(told.slice(4)) === true : told === kind)),
+    groupOf(kind) {
+      const tags = registry.items.get(`item:${kind}`)?.tags ?? [], tag = Object.keys(GROUPS).find((name) => tags.includes(name));
+      return tag === undefined ? null : { tag, name: GROUPS[tag]! };
+    },
+    sample: (told) => (told.startsWith('tag:') ? slug([...registry.items.values()].find(({ tags }) => tags.includes(told.slice(4)))?.id ?? told) : told),
     itemName: (kind) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
   };
 }

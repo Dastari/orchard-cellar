@@ -1,6 +1,7 @@
-import type { PwaUpdateStatus } from '@orchard/ui';
+import { GAME_NAME } from '@orchard/sim/game-name';
+import type { PwaUpdateStatus } from '@orchard/ui/pwa-update';
 
-export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui';
+export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui/pwa-update';
 
 export const PWA_UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1_000;
 const PWA_HISTORY_GUARD_KEY = '__orchardPwaHistoryGuard';
@@ -110,11 +111,13 @@ export class PwaClient {
   private async register(): Promise<void> {
     this.setStatus('checking');
     try {
-      this.registration = await navigator.serviceWorker.register('/service-worker.js', {
+      const registration = await navigator.serviceWorker.register('/service-worker.js', {
         scope: '/',
         updateViaCache: 'none',
       });
-      this.observeRegistration(this.registration);
+      // A browser that blocks workers may answer with nothing: this throws, and nothing is kept to ask later.
+      this.observeRegistration(registration);
+      this.registration = registration;
       const controllerAtStart = navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (this.reloadForUpdate) {
@@ -122,7 +125,7 @@ export class PwaClient {
           location.reload();
           return;
         }
-        // Another open Orchard window may have activated the worker. Do not
+        // Another open window of the game may have activated the worker. Do not
         // reload this live session without consent; offer the same refresh UI.
         if (controllerAtStart !== null) {
           this.activatedUpdate = true;
@@ -199,8 +202,8 @@ export class PwaClient {
     this.updateStatus = status;
     const announcement = document.querySelector<HTMLElement>('#pwa-update-status');
     if (announcement !== null) announcement.textContent = status === 'available'
-      ? 'A new Orchard and Cellar version is ready. Refresh now or continue this session.'
-      : status === 'updating' ? 'Updating Orchard and Cellar.' : '';
+      ? `A new version of ${GAME_NAME} is ready. Refresh now or continue this session.`
+      : status === 'updating' ? `Updating ${GAME_NAME}.` : '';
     for (const listener of this.listeners) listener(status);
   }
 }

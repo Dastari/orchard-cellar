@@ -11,19 +11,19 @@ export interface SkillRoadPlaces {
 }
 export const SKILL_ROAD_PLACES = {
   combat: { track: 'combat', lanes: ['bow', 'blade', 'guard'], small: false, width: 1180, height: 410,
-    columns: [[1, 124, 232], [3, 232, 339], [4, 339, 447], [5, 447, 582], [6, 582, 690], [9, 690, 825], [10, 825, 1003], [15, 1003, 1180]],
+    columns: [[1, 124, 232], [3, 232, 384], [4, 384, 489], [5, 489, 617], [6, 617, 723], [9, 723, 850], [10, 850, 1015], [15, 1015, 1180]],
     at: {
-      combat_root: [62, 205, 'b'], archery_basics: [142, 308, 'b'], blade_training: [134, 101, 't'], battle_conditioning: [200, 220, 't'],
-      steady_draw: [273, 350, 'b'], critical_eye: [371, 299, 't'], quick_recovery: [326, 147, 't'], power_swing: [474, 88, 't'],
-      shield_discipline: [479, 245, 't'], battle_hardened: [655, 162, 'b'], piercing_shot: [806, 353, 't'], multishot: [981, 214, 'b'],
-      blade_dancer: [838, 108, 'b'], perfect_volley: [1111, 325, 'b'],
+      combat_root: [61, 206, 't'], archery_basics: [140, 325, 'b'], blade_training: [134, 101, 't'], battle_conditioning: [200, 220, 'b'],
+      steady_draw: [290, 350, 'b'], critical_eye: [412, 317, 'b'], quick_recovery: [366, 147, 't'], power_swing: [515, 88, 't'], weapon_arts: [321, 275, 't'],
+      shield_discipline: [521, 242, 't'], battle_hardened: [689, 162, 'b'], piercing_shot: [832, 353, 't'], multishot: [995, 214, 'b'],
+      blade_dancer: [862, 108, 'b'], perfect_volley: [1116, 325, 'b'], hunters_stride: [602, 278, 'b'], soft_step: [263, 172, 't'],
     },
     bend: {
-      'archery_basics|combat_root': 4, 'blade_training|combat_root': 1, 'battle_conditioning|combat_root': 4,
-      'archery_basics|steady_draw': 4, 'archery_basics|critical_eye': 3, 'blade_training|quick_recovery': 1,
-      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 3, 'battle_conditioning|battle_hardened': 1,
-      'piercing_shot|steady_draw': 3, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 1, 'battle_hardened|blade_dancer': 3,
-      'multishot|perfect_volley': 2,
+      'archery_basics|combat_root': 2, 'blade_training|combat_root': 2, 'battle_conditioning|combat_root': 3,
+      'archery_basics|steady_draw': 2, 'archery_basics|critical_eye': 1, 'blade_training|quick_recovery': 2,
+      'blade_training|power_swing': 1, 'battle_conditioning|shield_discipline': 4, 'battle_conditioning|battle_hardened': 1, 'battle_conditioning|weapon_arts': 0,
+      'piercing_shot|steady_draw': 2, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 3, 'battle_hardened|blade_dancer': 0,
+      'multishot|perfect_volley': 2, 'critical_eye|hunters_stride': 2, 'battle_conditioning|soft_step': 2,
     } },
   elements: { track: 'magic', lanes: ['fire', 'storm', 'rain'], land: 'magic', spans: true, small: true, width: 1180, height: 410,
     columns: [[1, 100, 204], [3, 204, 420], [7, 420, 622], [12, 622, 806], [16, 806, 906], [20, 906, 1006], [24, 1006, 1180]],
@@ -96,6 +96,7 @@ export const SKILL_ROAD_PLACES = {
       pathfinder: [335, 187, 'b'], surefooted: [545, 68, 'b'], cliff_climber: [842, 77, 't'], second_wind: [391, 371, 't'],
       night_eyes: [304, 317, 't'], cave_whisperer: [625, 310, 't'], field_notes: [514, 247, 't'], steeplechase: [920, 123, 't'],
       horizon_chaser: [1045, 344, 'b'], cartographer: [1125, 222, 't'], deep_pockets: [994, 173, 'b'],
+      horsemanship: [1038, 72, 't'],
     },
     bend: {
       'explorer_root|measured_stride': 2, 'pathfinder|trailblazer': 4, 'surefooted|trailblazer': 2, 'measured_stride|second_wind': 1,
@@ -114,6 +115,49 @@ export const SKILL_ROAD_PLACES = {
       'explorer_root|sail_legs': 2, 'sail_legs|sail_trim': 4, 'sail_caulker|sail_legs': 1, 'sail_legs|sail_pilot': 1,
       'sail_headwind|sail_trim': 1, 'sail_deep|sail_lantern': 2, 'sail_headwind|sail_storm': 1, 'sail_deep|sail_paddle': 1,
       'sail_captain|sail_storm': 4, 'sail_captain|sail_deep': 2,
+    } },
+  smithing: { track: 'explorer', lanes: ['smithing'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 290], [5, 290, 440], [10, 440, 610], [15, 610, 770], [20, 770, 940], [30, 940, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], smith_forgehand: [207, 205, 'b'], smith_alloying: [365, 120, 't'], smith_nailsmith: [365, 300, 'b'],
+      smith_weaponsmith: [525, 92, 't'], smith_armoursmith: [525, 205, 'b'], smith_thrifty_forge: [690, 310, 'b'], smith_tempering: [855, 140, 't'],
+      smith_masterwork: [1060, 205, 'b'],
+    },
+    bend: {
+    } },
+  leather: { track: 'explorer', lanes: ['leather'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], leather_tanner: [212, 205, 'b'], leather_supple_hides: [385, 104, 't'], leather_patterns: [555, 300, 'b'],
+      leather_sure_stitch: [725, 112, 't'], leather_quiver_satchel: [897, 316, 'b'], leather_nothing_wasted: [1082, 205, 'b'],
+    },
+    bend: {
+      'explorer_root|leather_tanner': 4, 'leather_supple_hides|leather_tanner': 2, 'leather_patterns|leather_tanner': 1, 'leather_supple_hides|leather_sure_stitch': 4,
+      'leather_patterns|leather_sure_stitch': 2, 'leather_patterns|leather_quiver_satchel': 4, 'leather_nothing_wasted|leather_sure_stitch': 1, 'leather_nothing_wasted|leather_quiver_satchel': 1,
+    } },
+  tailor: { track: 'explorer', lanes: ['tailor'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [20, 810, 985], [35, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], tailor_spinner: [212, 205, 'b'], tailor_weaver: [385, 104, 't'], tailor_careful_cut: [555, 300, 'b'],
+      tailor_nimble_fingers: [725, 205, 'b'], tailor_silkcraft: [897, 104, 't'], tailor_fine_strings: [897, 316, 'b'], tailor_master_weaver: [1082, 180, 'b'],
+    },
+    bend: {
+    } },
+  wood: { track: 'explorer', lanes: ['wood'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [10, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], wood_carpenter: [212, 205, 'b'], wood_bowyer: [385, 110, 't'], wood_joinery: [555, 296, 'b'],
+      wood_builder: [725, 296, 'b'], wood_staffwright: [897, 118, 't'], wood_fine_grain: [1082, 205, 'b'],
+    },
+    bend: {
+    } },
+  jewel: { track: 'explorer', lanes: ['jewel'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [30, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], jewel_lapidary: [212, 205, 'b'], jewel_wirework: [385, 104, 't'], jewel_settings: [555, 300, 'b'],
+      jewel_goldsmith: [725, 150, 't'], jewel_sharp_eye: [897, 316, 'b'], jewel_brilliant_cut: [1082, 180, 'b'],
+    },
+    bend: {
     } },
   industry: { track: 'industry', lanes: ['works', 'rail', 'power', 'fire', 'liquids'], small: true, width: 1180, height: 410,
     columns: [[1, 112, 260], [4, 260, 380], [7, 380, 499], [10, 499, 617], [12, 617, 737], [15, 737, 885], [18, 885, 1032], [22, 1032, 1180]],

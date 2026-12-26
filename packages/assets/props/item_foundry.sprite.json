@@ -1,0 +1,84 @@
+{
+  "name": "item_foundry",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....022.........",
+        "...05cc22.......",
+        "...0599cc2......",
+        "..00mgg99c2.....",
+        ".050namg9992....",
+        ".oq5naaeee572...",
+        ".0573aa666ec2...",
+        ".05333a66650b2..",
+        ".0a333330060b2..",
+        ".05t033hp060b2..",
+        ".0rbbb7ll0577ff.",
+        ".4h77777h5ddddf.",
+        "08881111111j8880",
+        "0ii81111111j8kk0",
+        "0s64444444444660",
+        ".00..........00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#763f38",
+    "2": "#5a0814",
+    "3": "#ed7614",
+    "4": "#160916",
+    "5": "#17162a",
+    "6": "#44475f",
+    "7": "#7c0916",
+    "8": "#1e0d1c",
+    "9": "#ffc825",
+    "a": "#62677f",
+    "b": "#ffa214",
+    "c": "#fff1a0",
+    "d": "#0d0a16",
+    "e": "#dd7a42",
+    "f": "#08060f",
+    "g": "#3d1426",
+    "h": "#4a2a26",
+    "i": "#190e1c",
+    "j": "#552a30",
+    "k": "#ffcb3a",
+    "l": "#c48a4e",
+    "m": "#ffdca6",
+    "n": "#eef0ee",
+    "o": "#3a1018",
+    "p": "#32191c",
+    "q": "#f99c1c",
+    "r": "#f6dc9c",
+    "s": "#8b91a1",
+    "t": "#fff2c8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_foundry.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_foundry.hd2.png"
+}

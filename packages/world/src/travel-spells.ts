@@ -1,6 +1,7 @@
+import { isPrivateSpace } from '@orchard/sim/private-places';
 import {
   FIXED_UNITS_PER_PIXEL as U, RESIDENCE_BED_TILE, RESIDENCE_ENTRY_TILE, TILE_SIZE_FIXED as T, TRAVEL, anchorTile, blinkTarget, lodestoneNetwork, portalPlace, refusePortalPlace, runtimeResourceObstacle, survivalResourceObstacle, tileAnchor, travelLanding,
-  type CollisionObstacle, type Vec2Fixed,
+  type CollisionObstacle, type Standing, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import type { SpellBehaviour, SpellMoment } from './spell-kinds.js';
@@ -32,13 +33,13 @@ function blinkEnd(moment: SpellMoment): Vec2Fixed | null {
   const { cast, player, tick } = moment, of = [tick, player.spaceId, player.x, player.y, cast.aimX, cast.aimY, blinkTiles(moment)].join(), known = ENDS.get(player); if (known?.of === of) return known.end;
   const end = findBlinkEnd(moment); ENDS.set(player, { of, end }); return end;
 }
-function findBlinkEnd(moment: SpellMoment): Vec2Fixed | null {
+function findBlinkEnd(moment: SpellMoment): Standing | null {
   const { ctx, s, cast, player } = moment, tiles = blinkTiles(moment), aim = tileAnchor(Math.floor(cast.aimX / T), Math.floor(cast.aimY / T));
   return blinkTarget(player, aim, s.collisionForSpace(ctx, player.spaceId), tiles, wildObstacles(moment, (tiles + 2) * 16 * U));
 }
 /** A few steps in no time. It is no journey: it works in a fight and in a delve, and does not count as one. */
 export const blink: SpellBehaviour = {
-  refuse: moment => told(moment, moment.ctx.db.rail_rider.identity.find(moment.cast.owner) !== null ? 'Get off the cart first' : blinkEnd(moment) === null ? 'There is no way through' : null),
+  refuse: moment => told(moment, moment.ctx.db.rail_rider.identity.find(moment.cast.owner) !== null ? 'Get off the cart first' : (moment.ctx.db.passage_rider?.identity.find(moment.cast.owner) ?? null) !== null ? 'Wait until you are ashore' : blinkEnd(moment) === null ? 'There is no way through' : null),
   release(moment) {
     const { ctx, s, player, tick, practise } = moment, end = blinkEnd(moment);
     if (end !== null) { depart(ctx, s, player, 'blink', { spaceId: player.spaceId, ...end }, tick); practise(); }
@@ -88,6 +89,7 @@ function portalKeepsOff({ ctx, s, player }: SpellMoment): { tileX: number; tileY
 function portalGoal(moment: SpellMoment) {
   const { ctx, s, cast, player } = moment, network = lodestoneNetwork(s.contentRegistry(ctx)), stone = network?.byId.get(cast.subject);
   if (!network || !stone) return 'Choose a lodestone';
+  if (isPrivateSpace(player.spaceId)) return 'There is no free ground for a door here';
   if (s.spaceIsDelve(ctx, player.spaceId)) return 'No door leads out of a delve';
   if ([...ctx.db.player_lodestone.by_identity.filter(player.identity)].length < TRAVEL.portal.stones) return `Wake ${TRAVEL.portal.stones} lodestones first`;
   if (!hasWoken(ctx, player.identity, stone.id)) return `You have not woken the ${stone.name}`;

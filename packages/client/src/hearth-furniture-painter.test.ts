@@ -93,7 +93,7 @@ describe('actual furniture painter producers', () => {
       expect(vi.mocked(drawAuthoredOverworldObject).mock.calls.map(call => call[1].name)).toEqual(['prop_cf_furniture_rustic_woven_rug']);
     }
   });
-  it.each([[12, 'base'], [18, 'night'], [5, 'night'], [6, 'base']] as const)('a window somebody hung up at home shows at %i:00 its picture `%s`', async (hour, picture) => {
+  it.each([[12, 'base'], [19, 'base'], [20, 'night'], [4, 'night'], [7, 'base']] as const)('a window somebody hung up at home shows at %i:00 its picture `%s`', async (hour, picture) => {
     const f = await fixture(), row = { ...f.table, id: 5n, kind: 'furniture_old_house_window', definitionId: 'object:furniture_old_house_window', stateJson: '{}' };
     const frame = [{ x: 0, y: 0, width: 1, height: 1, durationTicks: 1 }], placeables = Object.assign([row], { get: () => row });
     const objectPresentations = new LiveObjectPresentationCache(() => {}, async name => ({ name, assetId: 1, image: {}, metadata: { animations: { base: frame, night: frame } }, anchor: [9, 34], frames: {} } as unknown as LoadedAsset));

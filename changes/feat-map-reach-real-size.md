@@ -1,1 +1,0 @@
-- For authors: publishing a map measures how far its things really reach, instead of counting each at double size. High ground with tall buildings no longer fails that check for no reason, and a picture that really is too tall is refused.

@@ -73,6 +73,7 @@ function connect(rows: Rows, registry: typeof content) {
         insert: save,
       },
       resident_routine: { role: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: { find: (id: number) => portals.get(id) ?? null } },
       inn_supply: {
@@ -114,16 +115,16 @@ function distribution(values: number[]) {
   };
 }
 
-it.each(evening ? [500] : bench ? [16, 50, 100, 250, 500] : [16, 50])(
+it.each(evening ? [500] : bench ? [30, 50, 100, 250, 500] : [30, 50])(
   'runs the shared town planner and inn for %i residents across restart',
   (size) => {
     const registry = { ...content };
     const base = roster(registry);
-    expect(base).toHaveLength(16);
+    expect(base).toHaveLength(30);
     // Preserve authored IDs and household assignments. Extras share physical sites,
     // not bank accounts. Expand every freight destination variant once.
     const expanded = new WeakMap<typeof base, typeof base>();
-    if (size > 16)
+    if (size > base.length)
       vi.spyOn(residents, 'residentRoster').mockImplementation((...args) => {
         const source = roster(...args);
         let plans = expanded.get(source);
@@ -298,7 +299,7 @@ it.each(evening ? [500] : bench ? [16, 50, 100, 250, 500] : [16, 50])(
       }
       if (evening) {
         expect(nonMovers).toEqual([]);
-        // Extra actors share just 16 beds. Bed queues are expected, whereas
+        // Extra actors share just 30 beds. Bed queues are expected, whereas
         // a remaining route or doorway wait at midnight signals a stall.
         for (const kind of ['door', 'route']) expect(queues.get(kind)?.stillWaiting ?? 0).toBe(0);
       }

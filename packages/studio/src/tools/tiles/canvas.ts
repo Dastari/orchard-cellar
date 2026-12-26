@@ -135,14 +135,20 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
   const fixtureColumns=Math.max(1,Math.min(4,Math.floor((context.workspaceBounds?.width??context.bounds.width)/480)));
   const fixtures=ui.scrollArea({id:'tiles-fixtures',width:'grow',height:'grow',padding:8},[
     ui.grid({columns:fixtureColumns,gap:8,rowHeight:uiFixed(84),width:'grow'},snapshot.fixtures.map(fixture=>{
-      const card=button(`fixture-${fixture.id}`,fixture.id.replaceAll('_',' '),()=>{state.selectedFixture=fixture.id;state.selectedAudition=null;context.invalidate();},false,state.selectedFixture===fixture.id?'success':'neutral');
-      card.setStyle({width:'grow',height:'grow'});
-      const label=card.label;card.setProps({label:''});card.label=label;
-      card.replaceChildren([ui.flex({width:'grow',height:'grow',gap:4},[
-        ui.stack({width:'grow',height:'grow'},fixture.layers.filter(layer=>layer.assetId).map(layer=>state.art.image(layer.assetId!,layer.frame??0,2))),
-        ui.text(fixture.id.replaceAll('_',' '),{wrap:true,align:'center',layout:{width:'grow',shrink:0}}),
-      ])]);
-      return ui.tooltip(`${fixture.id.replaceAll('_',' ')} · ${fixture.layers.length} layers · ${fixture.tileX}, ${fixture.tileY}`,card,{width:'grow',height:'grow'});
+      const label=fixture.id.replaceAll('_',' ');
+      const card=ui.button({
+        id:`tiles-fixture-${fixture.id}`,
+        label:'',
+        ariaLabel:label,
+        tone:state.selectedFixture===fixture.id?'success':'neutral',
+        layout:{width:'grow',height:'grow',padding:6},
+        onPress:()=>{try{state.selectedFixture=fixture.id;state.selectedAudition=null;context.invalidate();}catch(error){report(label,error);}},
+        children:[ui.flex({width:'grow',height:'grow',gap:4,align:'center'},[
+          ui.stack({width:'grow',height:'grow',minHeight:uiFixed(0)},fixture.layers.filter(layer=>layer.assetId).map(layer=>state.art.image(layer.assetId!,layer.frame??0,2))),
+          ui.text(label,{wrap:true,align:'center',layout:{width:'grow',shrink:0}}),
+        ])],
+      });
+      return ui.tooltip(`${label} · ${fixture.layers.length} layers · ${fixture.tileX}, ${fixture.tileY}`,card,{width:'grow',height:'grow'});
     })),
   ]);
   const workspace=ui.tabs({id:'tiles-tabs',label:'Tileset editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[

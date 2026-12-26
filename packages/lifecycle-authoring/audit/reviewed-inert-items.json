@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 903,
-    "lifecycleRevision": 31,
-    "lifecycleBundleSha256": "a3fc30d4eb8d243f7bf3443f68425f8dc4ef6f6dd0f2053017636a2695e19294",
-    "authoredCallbackCount": 244,
-    "inertItemCount": 233,
-    "dataGraphItemCount": 177,
-    "transactionItemCount": 249
+    "bootstrapItemCount": 1638,
+    "lifecycleRevision": 51,
+    "lifecycleBundleSha256": "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af",
+    "authoredCallbackCount": 356,
+    "inertItemCount": 471,
+    "dataGraphItemCount": 257,
+    "transactionItemCount": 554
   },
   "reattestation": {
-    "date": "2026-12-24",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them."
+    "date": "2026-12-26",
+    "note": "Four kinds of drawing are read to learn the recipe on the sheet. The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is. The kinds of weapons: every new hand weapon uses the callback of the Broadsword and every new bow, crossbow and belt of knives that of the Vine Bow, for the plain use and for mending; the wind-up of a blow is a request of its own. Blades, shafts, handles and grips are goods to craft with, throwing knives are used up as arrows are, and shields act only by being worn. The Alchemy Bench is placed as the Jeweller's Bench is; Dregs are a good to craft with. The pry bar uses the standard anvil repair action."
   },
   "groups": [
     {
@@ -49,24 +49,36 @@
       "advertisedCapabilities": [],
       "reason": "Inventory materials are consumed by recipes, processors, or fuel systems rather than direct use.",
       "itemIds": [
+        "item:alchemy_dregs",
         "item:ashwood",
         "item:basalt",
         "item:beam",
         "item:bellows",
+        "item:bent_wood",
+        "item:blue_dye",
         "item:bolts",
         "item:bottled_storm",
+        "item:bowstring",
         "item:brick",
+        "item:brilliant_ruby",
         "item:bronze_bar",
+        "item:bronze_blade",
+        "item:buckle",
         "item:cactus",
         "item:candle",
+        "item:canvas",
+        "item:cap_silk",
         "item:chain_links",
         "item:charged_dust",
         "item:cinder_heart",
         "item:cinder_ore",
         "item:clay",
+        "item:clean_hide",
+        "item:clear_spirit",
         "item:coal",
         "item:copper_pipe",
         "item:copper_plate",
+        "item:crown_shard",
         "item:crystal_shard",
         "item:cut_amethyst",
         "item:cut_emerald",
@@ -74,53 +86,85 @@
         "item:cut_sapphire",
         "item:cut_stone",
         "item:cut_topaz",
+        "item:desert_glass",
         "item:dough",
         "item:ember_phial",
         "item:emberglass",
         "item:fiber",
+        "item:fine_chain",
         "item:fire_salt",
         "item:fireleaf",
         "item:flour",
         "item:full_moon_draught",
+        "item:gate_bronze",
         "item:glass_pane",
         "item:glass_tube",
+        "item:glue",
         "item:gold_filigree",
         "item:grave_dust",
         "item:graveroot",
         "item:guardian_seal",
         "item:hedge_cutting",
         "item:ink",
+        "item:iron_blade",
         "item:iron_fittings",
         "item:iron_plate",
         "item:iron_rod",
+        "item:lantern_spore",
         "item:leather",
+        "item:leather_grip",
+        "item:leather_strip",
         "item:linen_cloth",
+        "item:linen_thread",
+        "item:long_shaft",
         "item:moon_oil",
         "item:moon_powder",
         "item:moonwort",
         "item:nails",
+        "item:paper",
         "item:parchment",
-        "item:pebble",
         "item:plank",
         "item:quartz",
+        "item:quilted_lining",
+        "item:red_dye",
+        "item:rice",
+        "item:rime_antler",
+        "item:rime_crystal",
+        "item:river_heart",
+        "item:river_pearl",
+        "item:root_amber",
         "item:rope",
         "item:ruby_dust",
+        "item:rye",
+        "item:saffron",
         "item:sand",
+        "item:silk_cloth",
         "item:silk_thread",
+        "item:silver_blade",
         "item:silver_filigree",
+        "item:soft_leather",
+        "item:sole_leather",
         "item:steel_bar",
+        "item:steel_blade",
         "item:stick",
         "item:stone",
         "item:stone_foundation",
         "item:storm_glass",
+        "item:storm_plume",
         "item:string",
+        "item:tan_liquor",
+        "item:tannin",
         "item:timber_frame",
         "item:tin_bar",
         "item:tin_ore",
+        "item:turned_handle",
+        "item:valerian",
+        "item:weapon_handle",
         "item:wood",
         "item:wool",
         "item:wool_cloth",
-        "item:yarn"
+        "item:yarn",
+        "item:yellow_dye"
       ]
     },
     {
@@ -130,8 +174,24 @@
       "reason": "Cellar intermediates participate in station-owned processing and have no direct item action.",
       "itemIds": [
         "item:bottles",
+        "item:golden_grape_must",
         "item:must",
-        "item:pomace"
+        "item:pomace",
+        "item:white_grape_must"
+      ]
+    },
+    {
+      "classification": "farm_animals_and_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Young animals move into a barn or coop, hay goes into a rack and eggs and fleece into recipes; the building, the rack and the recipe own those actions.",
+      "itemIds": [
+        "item:calf",
+        "item:chick",
+        "item:egg",
+        "item:fleece",
+        "item:hay",
+        "item:lamb"
       ]
     },
     {
@@ -142,11 +202,19 @@
       ],
       "reason": "Raw meat and fish are cooking inputs and intentionally have no direct consumption action.",
       "itemIds": [
+        "item:bream",
+        "item:burbot",
+        "item:carp",
+        "item:eel",
+        "item:perch",
+        "item:pike",
         "item:raw_beef",
         "item:raw_chicken",
         "item:raw_fish",
         "item:raw_mutton",
-        "item:raw_pork"
+        "item:raw_pork",
+        "item:sturgeon",
+        "item:trout"
       ]
     },
     {
@@ -194,9 +262,10 @@
       "classification": "ammunition_payload",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Arrows are consumed by the bow lifecycle and have no standalone use action.",
+      "reason": "Arrows and throwing knives are used up by the weapon that sends them and have no standalone use action.",
       "itemIds": [
-        "item:arrow"
+        "item:arrow",
+        "item:throwing_knife"
       ]
     },
     {
@@ -290,12 +359,93 @@
       ]
     },
     {
+      "classification": "thrown_lure",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Thrown to draw others away by the world's own action throwLure, which takes one out of the bag. It is still a good to craft and build with, and a shot for a sling.",
+      "itemIds": [
+        "item:pebble"
+      ]
+    },
+    {
+      "classification": "treasure_map",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and dug up by the world's own action useTreasureMap, which takes the map out of the bag.",
+      "itemIds": [
+        "item:treasure_map"
+      ]
+    },
+    {
+      "classification": "inventory-worn-view",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, it lets its owner see how well they are hidden. It has no direct item action.",
+      "itemIds": [
+        "item:smoked_glass"
+      ]
+    },
+    {
+      "classification": "lock-tools-and-keys",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, a lock pick and a tension iron let their owner work at a lock, a key opens its own chest, and oil hushes a lock. Found keys only lie under a coat. None of them has a direct item action.",
+      "itemIds": [
+        "item:fork_pick",
+        "item:found_keys",
+        "item:hook_pick",
+        "item:key_camp",
+        "item:key_giants",
+        "item:key_hill",
+        "item:key_lagoon",
+        "item:key_moor",
+        "item:key_ring",
+        "item:key_ruin",
+        "item:key_wreck",
+        "item:lock_rake",
+        "item:oil_flask",
+        "item:pick_roll",
+        "item:tension_iron",
+        "item:whisper_pick"
+      ]
+    },
+    {
+      "classification": "quiet-tools-and-darts",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A blowpipe, a cosh and a cloth work on somebody who is close enough, through the reducer for quiet tools. Darts go into the pipe, and vials onto darts and cloth. None of them has a direct item action.",
+      "itemIds": [
+        "item:blowpipe",
+        "item:cosh",
+        "item:dart_plain",
+        "item:dart_poison",
+        "item:dart_sleep",
+        "item:sleeping_cloth",
+        "item:vial_poison",
+        "item:vial_sleep"
+      ]
+    },
+    {
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Opens the client map without changing inventory or world state.",
+      "reason": "Opens the client map or a list of the player's own catches without changing inventory or world state.",
       "itemIds": [
-        "item:field_map"
+        "item:anglers_notebook",
+        "item:field_map",
+        "item:sea_chart"
+      ]
+    },
+    {
+      "classification": "fitted_ship_part",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Fitted to a ship by its own request at the helm; using it on land does nothing.",
+      "itemIds": [
+        "item:broad_rudder",
+        "item:copper_sheathing",
+        "item:stern_lantern",
+        "item:storm_sail"
       ]
     },
     {
@@ -305,6 +455,15 @@
       "reason": "Looking is a request of its own that the world grants by place and item. The glass itself is never changed or used up.",
       "itemIds": [
         "item:spyglass"
+      ]
+    },
+    {
+      "classification": "carried_reference",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried to show how many stars a plant will give. The screen reads it from the bag; using it from the hand does nothing.",
+      "itemIds": [
+        "item:growers_notebook"
       ]
     },
     {
@@ -323,13 +482,20 @@
       "advertisedCapabilities": [
         "component:equip"
       ],
-      "reason": "Armour, clothes, cloaks and quivers act only by being worn.",
+      "reason": "Armour, clothes, cloaks, quivers and orbs act only by being worn.",
       "itemIds": [
+        "item:archer_gloves",
         "item:bandana",
+        "item:boater",
         "item:bobble_hat",
         "item:breeches",
         "item:brigandine",
         "item:bronze_mail",
+        "item:bulwark_boots",
+        "item:bulwark_fists",
+        "item:bulwark_helm",
+        "item:bulwark_legs",
+        "item:bulwark_plate",
         "item:chef_jacket",
         "item:chefs_hat",
         "item:clogs",
@@ -337,53 +503,265 @@
         "item:cook_apron",
         "item:cooks_headscarf",
         "item:crown",
+        "item:crystal_cuirass",
+        "item:crystal_gauntlets",
+        "item:crystal_greaves",
+        "item:crystal_helm",
+        "item:crystal_mantle",
+        "item:crystal_sabatons",
+        "item:curled_boots",
+        "item:dance_shoes",
+        "item:dune_hauberk",
         "item:dungarees",
+        "item:feast_coat",
+        "item:feast_dress",
+        "item:feast_shawl",
         "item:felt_cap",
+        "item:felt_hat",
+        "item:field_basket",
         "item:fingerless_gloves",
         "item:flannel",
+        "item:flat_cap",
         "item:flower_garland",
         "item:fur_boots",
+        "item:fur_hood",
+        "item:fur_mitts",
+        "item:fur_parka",
         "item:gauntlets",
+        "item:greatcoat",
         "item:greathelm",
         "item:greaves",
         "item:gumboots",
+        "item:hide_trousers",
         "item:hooded_cloak",
         "item:iron_cuirass",
         "item:kettle_hat",
         "item:kilt",
+        "item:knit_jumper",
+        "item:knit_mittens",
+        "item:lace_boots",
+        "item:lace_gloves",
+        "item:layered_skirt",
+        "item:leaf_cloak",
         "item:leather_bracers",
         "item:leather_cap",
         "item:leather_leggings",
         "item:linen_tunic",
         "item:long_robe",
+        "item:long_scarf",
         "item:long_skirt",
         "item:mail_chausses",
         "item:mail_coif",
         "item:mail_mittens",
         "item:miners_helmet",
+        "item:oil_gloves",
+        "item:oilskin_coat",
+        "item:orb_ember",
+        "item:orb_glass",
+        "item:orb_moon",
+        "item:orb_storm",
         "item:overalls",
+        "item:plumed_beret",
         "item:quiver_basket",
         "item:quiver_bolts",
         "item:quiver_hunter",
         "item:ragged_mantle",
+        "item:ranger_boots",
+        "item:ranger_coat",
+        "item:ranger_hood",
+        "item:ranger_leggings",
+        "item:raven_boots",
+        "item:raven_cape",
+        "item:raven_gloves",
+        "item:raven_hood",
+        "item:raven_robe",
+        "item:raven_wraps",
+        "item:reed_pack",
         "item:riding_boots",
         "item:sabatons",
         "item:sallet",
+        "item:sand_cloak",
         "item:sandals",
+        "item:satchel",
+        "item:scale_gloves",
+        "item:scale_helm",
+        "item:shawl_blouse",
         "item:short_cape",
+        "item:sirwal",
         "item:smith_apron",
+        "item:snow_boots",
         "item:soft_shoes",
+        "item:souwester",
+        "item:star_gloves",
+        "item:star_hat",
+        "item:star_mantle",
+        "item:star_robe",
+        "item:star_slippers",
+        "item:star_trousers",
         "item:steel_cuirass",
         "item:straw_hat",
         "item:studded_jerkin",
+        "item:summer_dress",
+        "item:summer_shirt",
+        "item:summer_shorts",
+        "item:sun_bonnet",
+        "item:swamp_waders",
+        "item:tool_belt",
         "item:tricorn",
         "item:trousers",
         "item:vest",
+        "item:wader_boots",
+        "item:war_cape",
         "item:wizard_hat",
+        "item:wolf_pelt",
         "item:work_boots",
         "item:work_gloves",
         "item:wrap_coat",
         "item:wrist_wraps"
+      ]
+    },
+    {
+      "classification": "inventory_pouches",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Opened as a small container beside the backpack; spells draw ingredients from carried pouches automatically.",
+      "itemIds": [
+        "item:field_grimoire",
+        "item:spell_pouch"
+      ]
+    },
+    {
+      "classification": "valuable",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Fine things are carried, kept and sold. They have no direct item action.",
+      "itemIds": [
+        "item:blue_vase",
+        "item:brass_candlestick",
+        "item:crystal_decanter",
+        "item:fat_purse",
+        "item:fine_brooch",
+        "item:fine_saddle",
+        "item:gold_goblet",
+        "item:harbour_seal",
+        "item:house_signet",
+        "item:jade_owl",
+        "item:jewel_box",
+        "item:mantel_clock",
+        "item:marble_bust",
+        "item:masters_saddle",
+        "item:oval_portrait",
+        "item:pearl_string",
+        "item:pin_cushion",
+        "item:red_ledger",
+        "item:ruby_ring",
+        "item:saddle",
+        "item:sapphire_brooch",
+        "item:ship_in_a_bottle",
+        "item:silver_branch_light",
+        "item:silver_cutlery",
+        "item:silver_goblet",
+        "item:silver_mirror",
+        "item:silver_teapot",
+        "item:small_sea_painting",
+        "item:snuff_box",
+        "item:stitched_purse",
+        "item:wire_ring"
+      ]
+    },
+    {
+      "classification": "weapon_kind_shields",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [
+        "component:equip"
+      ],
+      "reason": "Shields act by being worn. Holding one up and pushing with it are requests of combat authority, never an item callback.",
+      "itemIds": [
+        "item:oak_buckler",
+        "item:steel_buckler",
+        "item:silver_buckler",
+        "item:scaled_buckler",
+        "item:mirror_buckler",
+        "item:tall_oak_shield",
+        "item:tall_iron_shield",
+        "item:painted_shield",
+        "item:cinder_shield",
+        "item:dawn_shield"
+      ]
+    },
+    {
+      "classification": "cart_frame",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [
+        "tag:item.vehicle"
+      ],
+      "reason": "Set down as the first step of a horse cart by the world's own action cartAction, which takes the frame. Using it from the hand does nothing else.",
+      "itemIds": [
+        "item:dray_frame",
+        "item:farm_cart_frame",
+        "item:pedlar_cart_frame"
+      ]
+    },
+    {
+      "classification": "piped_liquid",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A liquid stands in tanks and runs through pipes. The world refuses to put one into a bag, so there is no action for a hand.",
+      "itemIds": [
+        "item:fruit_juice",
+        "item:herb_essence",
+        "item:sunflower_oil",
+        "item:water"
+      ]
+    },
+    {
+      "classification": "packed_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Sacks, crates and full barrels are goods to carry and sell. A crate is opened by a recipe; none has an action of its own.",
+      "itemIds": [
+        "item:apple_crate",
+        "item:barrel_of_essence",
+        "item:barrel_of_juice",
+        "item:barrel_of_oil",
+        "item:barrel_of_water",
+        "item:brick_crate",
+        "item:flour_sack",
+        "item:plank_crate"
+      ]
+    },
+    {
+      "classification": "delve_chart",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and used up by the world when its owner goes down into the Delve. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:delve_chart_caps",
+        "item:delve_chart_sands",
+        "item:delve_chart_cave",
+        "item:delve_chart_drowned",
+        "item:delve_chart_dungeon",
+        "item:delve_chart_ice",
+        "item:delve_chart_roots",
+        "item:delve_chart_volcanic"
+      ]
+    },
+    {
+      "classification": "keepsake",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Remembers a small deed. It is carried, and it does nothing.",
+      "itemIds": [
+        "item:button"
+      ]
+    },
+    {
+      "classification": "bed_cover",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Bed straw goes over the bed of a growing crop; the action for that bed owns it.",
+      "itemIds": [
+        "item:bed_straw"
       ]
     }
   ]

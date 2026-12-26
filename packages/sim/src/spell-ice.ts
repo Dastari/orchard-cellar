@@ -1,5 +1,5 @@
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED as T, type CollisionMap, type CollisionObstacle } from './state.js';
-import { collisionCellIndex, playerHitboxBounds, positionCollides } from './movement.js';
+import { collisionCellIndex, PLAYER_HITBOX_FOOT_OFFSET, playerHitboxBounds, positionCollides } from './movement.js';
 
 /** A tile of a frozen path, in world tiles. */
 export interface IceTile { readonly x: number; readonly y: number }
@@ -60,10 +60,10 @@ export function standsByIce(at: Point, tiles: readonly IceTile[]): boolean {
 }
 /** The nearest middle of a tile within nine where that person can stand. */
 export function nearestBank(map: CollisionMap, at: Point): Point | null {
-  const tileX = Math.floor(at.x / T), tileY = Math.floor(at.y / T);
+  const tileX = Math.floor(at.x / T), tileY = Math.floor((at.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / T);
   let best: Point | null = null, near = Infinity;
   for (let y = tileY - 9; y <= tileY + 9; y += 1) for (let x = tileX - 9; x <= tileX + 9; x += 1) {
-    const spot = { x: (x + 0.5) * T, y: (y + 0.5) * T }, away = Math.hypot(spot.x - at.x, spot.y - at.y);
+    const spot = { x: (x + 0.5) * T, y: (y + 0.5) * T + PLAYER_HITBOX_FOOT_OFFSET }, away = Math.hypot(spot.x - at.x, spot.y - at.y);
     if (away < near && !positionCollides(spot, map)) { best = spot; near = away; }
   }
   return best;

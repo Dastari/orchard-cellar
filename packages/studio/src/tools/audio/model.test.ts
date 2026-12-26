@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '@orchard/engine/audio/audio-bus';
-import { AUDIO_PREVIEW_SFX, AUDIO_PREVIEW_SONGS, AudioPreviewModel, audioCueNames } from './model.js';
+import { AUDIO_PREVIEW_SFX, AUDIO_PREVIEW_SONGS, AUDIO_RECORDED_SONGS, AudioPreviewModel, audioCueNames } from './model.js';
 
 function fakeAudio() {
   return {
@@ -24,7 +24,11 @@ describe('Audio Preview model', () => {
 
   it('lists every authored song and sound effect from the shared asset sources', () => {
     expect(AUDIO_PREVIEW_SONGS[0]).toBe('audition_camp');
-    expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['the_well_star', 'audition_day', 'air_open_land_1', 'draft_pursuit', 'chairs_on_tables']));
+    expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['title', 'full_sail', 'the_well_star', 'audition_day', 'air_open_land_1', 'draft_pursuit', 'chairs_on_tables']));
+    expect([...AUDIO_RECORDED_SONGS].sort()).toEqual([
+      'audition_camp', 'audition_day', 'draft_cavern', 'draft_delve_cavern',
+      'draft_farm', 'draft_willowharbour', 'full_sail', 'hearth_thread', 'the_well_star', 'title',
+    ]);
     expect(AUDIO_PREVIEW_SFX).toContain('footstep_cellar'); expect(AUDIO_PREVIEW_SFX).toContain('wind_gust');
     expect(AUDIO_PREVIEW_SFX).toContain('tool_swing');
     for (const file of readdirSync(new URL('../../../../assets/sfx/recordings/', import.meta.url))) {

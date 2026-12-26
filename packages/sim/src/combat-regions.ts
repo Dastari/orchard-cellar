@@ -79,11 +79,16 @@ function segmentTouchesRegion(from: CombatPosition, to: CombatPosition, region: 
 
 export class CombatRegionPolicy {
   readonly #regions: readonly CombatRegion[];
+  /** The space whose map these regions belong to. One map holds the regions of one space. */
+  readonly spaceId: number;
   constructor(regions: readonly CombatRegion[]) {
     const errors = validateCombatRegions(regions);
     if (errors.length > 0) throw new Error(errors.join(';'));
+    this.spaceId = regions[0]?.spaceId ?? 0;
     this.#regions = Object.freeze(regions.map((region) => Object.freeze({ ...region })));
   }
+
+  get regions(): readonly CombatRegion[] { return this.#regions; }
 
   regionAt(point: CombatPosition): CombatRegion | null {
     let hostile: CombatRegion | null = null;

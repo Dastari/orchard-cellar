@@ -49,6 +49,14 @@ export interface ObjectSpriteComponent {
   readonly variants?: readonly string[];
   readonly fenceJoin?: boolean;
   readonly parts?: readonly ObjectSpritePart[];
+  readonly posts?: readonly ObjectSpritePost[];
+}
+
+/** An object of a family that joins, standing some tiles beside this one and belonging to it, such as a pier of a gate: walls
+ * and fences run up to it, it is drawn and blocks as it does by itself, and stays when the gate opens. */
+export interface ObjectSpritePost {
+  readonly object: ObjectDefinitionId;
+  readonly tilesEast: number;
 }
 
 /** A further picture of the same thing. Its foot line lies some rows further back, such as the rear columns of a pavilion:
@@ -97,10 +105,21 @@ export interface ObjectPlacementComponent {
   readonly footprint?: readonly (readonly number[])[];
   readonly requiresRole?: string;
   readonly connectsTo?: readonly string[];
+  /** Removing this placed build always returns the whole item instead of half-material salvage after the undo grace. */
+  readonly returnsWholeOnRemoval?: boolean;
 }
 
 /** Shared with every kind embedding the stateful component contract. */
 export type ObjectStateDefinition = StateDeclaration;
+
+/** A place to sit on something that stands outside a house, facing the viewer. In pixels: `east` from the middle of the
+ * object's own tile, `down` how far below its foot line the figure is drawn, so that it sits on the wood and not on the grass. */
+export interface ObjectSeat {
+  readonly east: number;
+  readonly down: number;
+}
+/** As many as one thing can have: the place is part of the number a sitting player holds. */
+export const MAX_OBJECT_SEATS = 4;
 
 export interface ObjectLightComponent {
   /** Radiance multiplier; independent of propagation radius. Default 1000. */
@@ -174,6 +193,18 @@ export interface ObjectFarmingComponent {
   readonly beehive?: { readonly produce: ItemDefinitionId; readonly ticksPerComb: number; readonly capacity: number };
   /** Stands in a cellar and grows one piece per interval until it is full. Nobody has to learn anything for it. */
   readonly crystalBed?: { readonly produce: ItemDefinitionId; readonly ticksPerPiece: number; readonly capacity: number };
+  /** A vat to stand in: whoever treads there presses the fruit in the hand with the feet. */
+  readonly treadingTub?: { readonly fruitPerTread: number; readonly restTicks: number; readonly vigourCenti: number };
+  /** A home for animals of the farm. */
+  readonly stable?: { readonly kind: 'barn' | 'coop'; readonly room: number };
+  /** The home of one hired hand. */
+  readonly hut?: true;
+  /** A sign that says who may come in, and at which the owner changes it. */
+  readonly visitSign?: true;
+  /** A rack the animals eat from in winter. */
+  readonly feeder?: { readonly item: ItemDefinitionId; readonly capacity: number };
+  /** Hens lay in it. */
+  readonly nest?: { readonly hens: number };
 }
 
 interface ObjectDamageableRewards {
@@ -238,6 +269,7 @@ export interface ObjectContentComponents extends StatefulComponentSet<ObjectOver
   readonly damageable?: ObjectDamageableComponent;
   readonly carry?: ObjectCarryComponent;
   readonly furniture?: ObjectFurnitureComponent;
+  readonly seats?: readonly ObjectSeat[];
   /** Global lighting, shadow, and occlusion participation. */
   readonly lighting?: ObjectLightingComponent;
   /** Pixel interaction target rectangle relative to the anchor. */
@@ -256,6 +288,8 @@ export interface ObjectContentDefinition {
   readonly schemaVersion: typeof CONTENT_SCHEMA_VERSION;
   readonly displayName: string;
   readonly components: ObjectContentComponents;
+  /** Optional cap on spell-trail page count that a `station.bookbinding` bench can bind (e.g. 3 for an apprentice press). */
+  readonly maxBindPages?: number;
   readonly retired?: boolean;
   readonly replacement?: ObjectDefinitionId;
 }
@@ -619,10 +653,13 @@ export function parseDataGraphEffect(value: unknown, path = '$'): Effect {
         ...(effect.stacks === undefined ? {} : { stacks: integer(effect.stacks, `${path}.applyEffect.stacks`, 1) }),
       } };
     }
+    case 'learnDrawing':
+      if (source.learnDrawing !== true) fail(`${path}.learnDrawing`, 'expected true');
+      return { learnDrawing: true };
     case 'learnRecipes': {
       const recipes = array(source.learnRecipes, `${path}.learnRecipes`).map((entry, index) => {
         const id = stringValue(entry, `${path}.learnRecipes[${index}]`);
-        if (!/^(?:recipe|process):[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) {
+        if (!/^(?:recipe|process|mixture):[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) {
           fail(`${path}.learnRecipes[${index}]`, `invalid recipe or process definition id ${id}`);
         }
         return id;
@@ -850,6 +887,22 @@ function spriteParts(value: unknown, path: string): readonly ObjectSpritePart[] 
   });
 }
 
+function spritePosts(value: unknown, path: string): readonly ObjectSpritePost[] {
+  return array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, post = record(entry, at), object = stringValue(post.object, `${at}.object`);
+    if (!object.startsWith('object:')) return fail(`${at}.object`, 'expected an object definition id');
+    return { object: object as ObjectDefinitionId, tilesEast: integer(post.tilesEast, `${at}.tilesEast`, -8, 8) };
+  });
+}
+
+function seats(value: unknown, path: string): readonly ObjectSeat[] {
+  const places = array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, seat = record(entry, at);
+    return { east: integer(seat.east, `${at}.east`, -64, 64), down: integer(seat.down, `${at}.down`, -64, 64) };
+  });
+  return places.length >= 1 && places.length <= MAX_OBJECT_SEATS ? places : fail(path, `expected 1 to ${MAX_OBJECT_SEATS} seats`);
+}
+
 function decoded(value: string | unknown): unknown {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value) as unknown; } catch (error) {
@@ -871,7 +924,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const supportedComponents = new Set([
     'identity', 'sprite', 'collision', 'placement', 'states', 'light',
     'container', 'processor', 'interactions', 'frame', 'farming',
-    'damageable', 'carry', 'furniture',
+    'damageable', 'carry', 'furniture', 'seats',
     'lighting', 'target', 'overrides', 'transitions', 'growth',
   ]);
   const unknownComponent = Object.keys(components).find((key) => !supportedComponents.has(key));
@@ -895,9 +948,15 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const irrigation = farming?.irrigation === undefined ? undefined : record(farming.irrigation, '$.components.farming.irrigation');
   const beehive = farming?.beehive === undefined ? undefined : record(farming.beehive, '$.components.farming.beehive');
   const crystalBed = farming?.crystalBed === undefined ? undefined : record(farming.crystalBed, '$.components.farming.crystalBed');
+  const treadingTub = farming?.treadingTub === undefined ? undefined : record(farming.treadingTub, '$.components.farming.treadingTub');
+  const stable = farming?.stable === undefined ? undefined : record(farming.stable, '$.components.farming.stable');
+  const feeder = farming?.feeder === undefined ? undefined : record(farming.feeder, '$.components.farming.feeder');
+  const nest = farming?.nest === undefined ? undefined : record(farming.nest, '$.components.farming.nest');
   if (farming !== undefined) {
-    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
-      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined)) {
+    if (stable !== undefined && stable.kind !== 'barn' && stable.kind !== 'coop') fail('$.components.farming.stable.kind', 'unknown home for animals');
+    if (Object.keys(farming).some((key) => key !== 'treadingTub' && key !== 'stable' && key !== 'hut' && key !== 'visitSign' && key !== 'feeder' && key !== 'nest' && key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
+      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined && treadingTub === undefined
+        && stable === undefined && farming.hut === undefined && farming.visitSign === undefined && feeder === undefined && nest === undefined)) {
       fail('$.components.farming', 'expected a supported farming capability');
     }
     if (farming.seasonProtection !== undefined && farming.seasonProtection !== 'homestead') {
@@ -1012,6 +1071,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(sprite.variants === undefined ? {} : { variants: strings(sprite.variants, '$.components.sprite.variants') }),
         ...(sprite.fenceJoin === undefined ? {} : { fenceJoin: booleanValue(sprite.fenceJoin, '$.components.sprite.fenceJoin') }),
         ...(sprite.parts === undefined ? {} : { parts: spriteParts(sprite.parts, '$.components.sprite.parts') }),
+        ...(sprite.posts === undefined ? {} : { posts: spritePosts(sprite.posts, '$.components.sprite.posts') }),
       } }),
       ...(collision === undefined ? {} : { collision: {
         footprint: footprint(collision.footprint, '$.components.collision.footprint'),
@@ -1036,9 +1096,13 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(placement.footprint === undefined ? {} : { footprint: footprint(placement.footprint, '$.components.placement.footprint') }),
         ...(placement.requiresRole === undefined ? {} : { requiresRole: stableName(placement.requiresRole, '$.components.placement.requiresRole') }),
         ...(placement.connectsTo === undefined ? {} : { connectsTo: strings(placement.connectsTo, '$.components.placement.connectsTo') }),
+        ...(placement.returnsWholeOnRemoval === undefined ? {} : {
+          returnsWholeOnRemoval: booleanValue(placement.returnsWholeOnRemoval, '$.components.placement.returnsWholeOnRemoval'),
+        }),
       } }),
       ...(components.states === undefined ? {} : { states: states(components.states, '$.components.states') }),
       ...(parsedFurniture === undefined ? {} : { furniture: parsedFurniture }),
+      ...(components.seats === undefined ? {} : { seats: seats(components.seats, '$.components.seats') }),
       ...(light === undefined || lightColor === undefined ? {} : { light: {
         ...(lightWhen === undefined ? {} : { when: {
           state: stableName(lightWhen.state, '$.components.light.when.state'),
@@ -1156,6 +1220,16 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           ticksPerComb: integer(beehive.ticksPerComb, '$.components.farming.beehive.ticksPerComb', 1, 1_000_000),
           capacity: integer(beehive.capacity, '$.components.farming.beehive.capacity', 1, 32),
         } }),
+        ...(treadingTub === undefined ? {} : { treadingTub: {
+          fruitPerTread: integer(treadingTub.fruitPerTread, '$.components.farming.treadingTub.fruitPerTread', 1, 99),
+          restTicks: integer(treadingTub.restTicks, '$.components.farming.treadingTub.restTicks', 1, 10_000),
+          vigourCenti: integer(treadingTub.vigourCenti, '$.components.farming.treadingTub.vigourCenti', 0, 10_000),
+        } }),
+        ...(farming.hut === undefined ? {} : { hut: true as const }),
+        ...(farming.visitSign === undefined ? {} : { visitSign: true as const }),
+        ...(stable === undefined ? {} : { stable: { kind: stable.kind as 'barn' | 'coop', room: integer(stable.room, '$.components.farming.stable.room', 1, 64) } }),
+        ...(feeder === undefined ? {} : { feeder: { item: itemId(feeder.item, '$.components.farming.feeder.item'), capacity: integer(feeder.capacity, '$.components.farming.feeder.capacity', 1, 999) } }),
+        ...(nest === undefined ? {} : { nest: { hens: integer(nest.hens, '$.components.farming.nest.hens', 1, 16) } }),
         ...(crystalBed === undefined ? {} : { crystalBed: {
           produce: itemId(crystalBed.produce, '$.components.farming.crystalBed.produce'),
           ticksPerPiece: integer(crystalBed.ticksPerPiece, '$.components.farming.crystalBed.ticksPerPiece', 1, 1_000_000),
@@ -1256,6 +1330,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           item: itemId(carry.item, '$.components.carry.item'),
         } }),
     },
+    ...(source.maxBindPages === undefined ? {} : { maxBindPages: integer(source.maxBindPages, '$.maxBindPages', 1, 12) }),
     ...(source.retired === undefined ? {} : { retired: booleanValue(source.retired, '$.retired') }),
     ...(source.replacement === undefined ? {} : { replacement: (() => {
       const replacement = stringValue(source.replacement, '$.replacement');

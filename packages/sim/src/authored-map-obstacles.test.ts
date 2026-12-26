@@ -50,4 +50,25 @@ describe('painted trunks and walls on open tiles', () => {
     expect(combatSegmentObstructed(place(3.5, 4.3), place(5, 4.3), map)).toBe(true);
     expect(combatSegmentObstructed(place(3.5, 4.8), place(5, 4.8), map)).toBe(false);
   });
+
+  it('blocks boats on water for map objects marked water in object-bounds.json, and leaves land objects out of water', () => {
+    const base = migrateMapDocumentV2(createEmptyMapDocument({ id: 'lake', title: 'Lake', width: 20, height: 20 }));
+    const ferryPrefab = {
+      schemaVersion: 2 as const, kind: 'map_prefab' as const, id: 'isle-ferry', title: 'prop_isle_ferry', width: 1, height: 1, tileSize: 16,
+      pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: 'art', tags: ['authored.scenery'],
+      collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' as const }],
+      placements: [{ id: 'visual', assetId: 1, assetName: 'prop_isle_ferry', visual: { kind: 'state' as const, name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: 'object' as const, quarterTurns: 0 as const, flipX: false }],
+      cells: [{ id: 'solid-0-0', tileX: 0, tileY: 0, elevation: 0, collisionMask: 65535 }],
+    };
+    const cratePrefab = { ...ferryPrefab, id: 'isle-crate', title: 'prop_isle_crate', placements: [{ ...ferryPrefab.placements[0]!, assetId: 2, assetName: 'prop_isle_crate' }] };
+    const doc = parseMapDocumentV3(JSON.stringify({
+      ...base, prefabs: [ferryPrefab, cratePrefab],
+      objects: [
+        { id: 'ferry-1', prefabId: 'isle-ferry', prefabRevision: 1, tileX: 10, tileY: 10, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true },
+        { id: 'crate-1', prefabId: 'isle-crate', prefabRevision: 1, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true },
+      ],
+    }))!;
+    expect(authoredMapObstacles(doc, 'water').map(({ sourceId }) => sourceId)).toEqual(['object:ferry-1']);
+    expect(authoredMapObstacles(doc, 'ground').map(({ sourceId }) => sourceId)).toEqual(['object:crate-1', 'object:ferry-1']);
+  });
 });

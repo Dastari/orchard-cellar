@@ -1,0 +1,71 @@
+{
+  "name": "icon_skill_wood_carpenter",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0022222444222220",
+        "0200004004444220",
+        "0077110080b00422",
+        "077000a080033022",
+        "07044b0080033042",
+        "01144ba080033042",
+        "001a0a0080000042",
+        "0200000005555502",
+        "0220555555559900",
+        "0220555990000066",
+        "0000000006611133",
+        "0666611111131111",
+        "1113111311113331",
+        "3311133113311000",
+        "3333311000000000",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#f4c07a",
+    "2": "#381a20",
+    "3": "#aa5e34",
+    "4": "#612e28",
+    "5": "#7a3a2a",
+    "6": "#fbd08c",
+    "7": "#fff0c8",
+    "8": "#b4cbe2",
+    "9": "#4c2024",
+    "a": "#c88848",
+    "b": "#90492c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    0,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_carpenter",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

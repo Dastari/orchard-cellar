@@ -9,6 +9,14 @@ const sourcePalette = JSON.parse(
   ),
 ) as Record<string, string>;
 export const surf = "prop_cf_cinder_skerry_surf";
+/** Foam and shallows round a rock in the painted sea of this land, from the dark water to the brightest line. */
+const SURF_COLOURS: Record<string, string> = {
+  r: "#26394eff",
+  w: "#395264ff",
+  x: "#4e6c7aff",
+  y: "#76949eff",
+  z: "#bed0d3ff",
+};
 export const cliff = "tile_cf_cinder_escarpment",
   tile = "tile_cf_cinder_geology",
   patch = "prop_cf_cinder_swell",
@@ -335,7 +343,10 @@ export function geologyAssets() {
       frames: { base },
       frameKinds: { base: "variant" },
       sourcePalette: Object.fromEntries(
-        Object.entries(sourcePalette).filter(([k]) => used.has(k)),
+        Object.entries({
+          ...sourcePalette,
+          ...(name === surf ? SURF_COLOURS : {}),
+        }).filter(([k]) => used.has(k)),
       ),
       importedFrom: "cinderwake.palette.json",
       sourcePath: "art/custom/cinderwake.palette.json",

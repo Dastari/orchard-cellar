@@ -1,4 +1,0 @@
-- Enemies of a camp look and listen now. They see ahead of them and hear all round, and they turn their heads: listen for the foot that scrapes just before. A `?` stands over whoever wonders, a `!` over whoever has noticed you. The guardian of the brazier is awake as ever.
-- Whoever notices you calls out, and those near enough to hear it come as well. Hide, and they search where they lost you; after a minute they give up.
-- The first blow from behind, out of the low walk and at somebody who has not noticed you, does three times the damage, twice to leaders and animals, half as much again to a boss. An arrow out of hiding does half as much again. A quiet kill wakes nobody. None of this ever counts against players.
-- The fight music waits until somebody has noticed you.

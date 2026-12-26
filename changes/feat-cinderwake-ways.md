@@ -1,2 +1,0 @@
-- Cinderwake has a new path of old basalt slabs and trodden ash in place of the bright paving. The slabs lie near stairs, bridges and the dock and thin out in between.
-- The map editor has three new path brushes: trodden ash, broken old road and old basalt slabs. They lie on any ground, and over lava they make a bridge.

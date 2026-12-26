@@ -1,0 +1,65 @@
+{
+  "name": "item_brick_crate",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....333333.....",
+        "....34444493....",
+        "....34444493....",
+        "..333444449333..",
+        "..3aa663666aa3..",
+        "..344493444493..",
+        "1116666266666711",
+        "1772200000000771",
+        "1220220000000871",
+        "1225522055555881",
+        "1220000200000881",
+        "1220000022000881",
+        "1225555552255881",
+        "1770000000020771",
+        "1770000000002771",
+        ".11111111111111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#b06436",
+    "1": "#260f1c",
+    "2": "#f3bb6b",
+    "3": "#280d1c",
+    "4": "#c4573a",
+    "5": "#5a2726",
+    "6": "#3a1322",
+    "7": "#331522",
+    "8": "#86412b",
+    "9": "#9c3a2c",
+    "a": "#f5b083"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_brick_crate.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_brick_crate.hd2.png"
+}

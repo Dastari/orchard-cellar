@@ -21,8 +21,10 @@ import {
   trimServiceLogs,
   type CreateInnServiceOptions,
   type InnDish,
+  type InnMealKind,
   type InnMealProvenance,
   type InnMealReceipt,
+  type InnMealSlot,
   type InnPantryStockSnapshot,
   type InnSeat,
   type InnServiceProjection,
@@ -193,6 +195,8 @@ function resolveGuestLabel(registry: ContentRegistry, guestKind: 'npc' | 'player
 
 export interface OpenEveningOptions {
   spaceId?: number;
+  mealSlot?: InnMealSlot;
+  meal?: InnMealKind;
   targetBookings?: number;
   openingReady?: number;
   openingInbound?: number;
@@ -215,6 +219,8 @@ export function initEveningService(
     interior,
     tick,
     carryoverFromYesterday: previousCarryover,
+    ...(options.mealSlot !== undefined ? { mealSlot: options.mealSlot } : {}),
+    ...(options.meal !== undefined ? { meal: options.meal } : {}),
     ...(options.targetBookings !== undefined ? { targetBookings: options.targetBookings } : {}),
     ...(options.openingReady !== undefined ? { openingReady: options.openingReady } : {}),
     ...(options.openingInbound !== undefined ? { openingInbound: options.openingInbound } : {}),

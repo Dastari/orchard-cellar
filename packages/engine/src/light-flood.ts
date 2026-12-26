@@ -1,6 +1,10 @@
 /** Effectively continuous 8-bit falloff after the light-only layer is
  * bilinear composited. The flood itself remains integer and allocation-free. */
 export const LIGHT_BANDS = 255;
+/** Fraction of direct streetlamp light reflected into a prop's shadow (BUG-277). */
+const STREETLAMP_REFLECTED_SHARE = 1 / 5;
+const REFLECTED_BANDS = Uint8Array.from({ length: LIGHT_BANDS + 1 },
+  (_, band) => Math.round(band * STREETLAMP_REFLECTED_SHARE));
 export const LIGHT_OPEN = 0;
 export const LIGHT_HARD_BLOCKER = 1;
 export const LIGHT_SOFT_ATTENUATOR = 2;
@@ -17,7 +21,7 @@ export const TRUNK_SHADOW_LENGTH_TEXELS = 64;
 const TRUNK_SHADOW_MAX_OPACITY = 1000;
 
 export type LightFacing = 'up' | 'right' | 'down' | 'left';
-export type LightProfile = 'steady' | 'flame' | 'pulse';
+export type LightProfile = 'steady' | 'flame' | 'pulse' | 'streetlamp';
 
 export interface FloodLight {
   readonly centerX: number;
@@ -166,10 +170,15 @@ export class QuantizedLightFlood {
       occlusion, trunkOwners, trunkCellIndices, trunkCellCount,
     );
     if ((hasDirectionalBlockers || hasTrunkBlockers) && !hasSoftAttenuators) {
+      // Only soften prop shadows. Keep the existing blackout for terrain
+      // and cliffs when a lamp's visibility mask includes either.
+      const reflect = light.profile === 'streetlamp'
+        && (occlusionKinds & ((1 << LIGHT_HARD_BLOCKER) | (1 << LIGHT_CLIFF_FACE_BLOCKER))) === 0;
       this.applyOpen(
         pixels, width, centerX, centerY,
         minX, minY, maxX, maxY, radiusCost, initialStrength,
         hasDirectionalBlockers, receiverOwners, occlusion, relitReceiverOwners, trunkOwners, hasTrunkBlockers,
+        reflect ? Math.round(LIGHT_BANDS * STREETLAMP_REFLECTED_SHARE * 1000 / (light.intensityPerMille ?? 1000)) : 0,
       );
       return;
     }
@@ -479,6 +488,7 @@ export class QuantizedLightFlood {
     relitReceiverOwners: Uint16Array | null = null,
     casterOwners: Uint16Array | null = null,
     hasTrunkBlockers = false,
+    reflectedPeakBand = 0,
   ): void {
     const centerSubtexelX = Math.round(centerX * 16);
     const centerSubtexelY = Math.round(centerY * 16);
@@ -510,6 +520,7 @@ export class QuantizedLightFlood {
       const rowIndex = y * width;
       const southDy = southSourceY - y;
       const absSouthDy = Math.abs(southDy);
+      const southNearRow = absSouthDy <= 0.5;
       const southInBand = absSouthDy >= 0.25;
       const southConeLimit = 2.5 * absSouthDy;
       for (let x = rowMinX; x <= rowMaxX; x += 1) {
@@ -520,6 +531,13 @@ export class QuantizedLightFlood {
         if (band === 0) continue;
         const index = rowIndex + x;
         if (visibilityRequired && visibleEpoch[index] !== epoch) {
+          // Classic has only one RGB target. Where another lamp already
+          // wins even against direct light, skip both relighting and shade.
+          if (reflectedPeakBand > 0 && !hasSouthFace) {
+            const offset = index * 4;
+            if (pixels[offset]! >= bandRed[band]! && pixels[offset + 1]! >= bandGreen[band]!
+              && pixels[offset + 2]! >= bandBlue[band]!) continue;
+          }
           const receiverOwner = relitOwners === null ? 0 : relitOwners[index]!;
           const elevatedReceiverIsVisible = receiverOwner !== 0
             && visibleReceiverOwnerEpoch[receiverOwner] === epoch
@@ -532,7 +550,12 @@ export class QuantizedLightFlood {
             && this.frontFaceHasClearLine(
               occlusion, width, roundCenterX, roundCenterY, x, y,
             );
-          if (!elevatedReceiverIsVisible && !frontFaceReceivesLight) continue;
+          if (!elevatedReceiverIsVisible && !frontFaceReceivesLight) {
+            if (reflectedPeakBand === 0) continue;
+            // Cap the reflection at the same distance where direct light
+            // saturates. Near the rim it follows the lamp's normal falloff.
+            band = Math.min(REFLECTED_BANDS[band]!, reflectedPeakBand);
+          }
         }
         if (hasTrunkBlockers && trunkShadowEpoch[index] === epoch
           && (receiverOwners === null ? 0 : receiverOwners[index]!) !== trunkShadowOwner[index]!) {
@@ -548,7 +571,17 @@ export class QuantizedLightFlood {
         if (blue > pixels[offset + 2]!) pixels[offset + 2] = blue;
         if (hasSouthFace) {
           const southDx = southSourceX - x;
-          if (southInBand && Math.abs(southDx) <= southConeLimit) {
+          if (southNearRow && Math.abs(southDx) <= 0.5) {
+            if (southFacePixels !== null) {
+              const luma = bandLuma[band]!;
+              if (luma > southFacePixels[index]!) southFacePixels[index] = luma;
+            }
+            if (southFaceRgbPixels !== null) {
+              if (red > southFaceRgbPixels[offset]!) southFaceRgbPixels[offset] = red;
+              if (green > southFaceRgbPixels[offset + 1]!) southFaceRgbPixels[offset + 1] = green;
+              if (blue > southFaceRgbPixels[offset + 2]!) southFaceRgbPixels[offset + 2] = blue;
+            }
+          } else if (southInBand && Math.abs(southDx) <= southConeLimit) {
             if (southDy >= 0) {
               if (southFacePixels !== null) {
                 const luma = bandLuma[band]!;
@@ -844,10 +877,13 @@ export class QuantizedLightFlood {
       const dx = this.southFaceSourceX - x;
       const dy = this.southFaceSourceY - y;
       // Inside this cone |dy| / distance >= 1 / sqrt(1 + 2.5²) > 0.35,
-      // so the gate is saturated. Preserve the near-source exception and
-      // original rounding throughout the transition.
+      // so the gate is saturated. Preserve full self-lighting across the
+      // emitter's own half-texel bilinear footprint, and original rounding
+      // throughout the transition.
       let gate = 1;
-      if (Math.abs(dy) >= 0.25 && Math.abs(dx) <= 2.5 * Math.abs(dy)) {
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) {
+        gate = 1;
+      } else if (Math.abs(dy) >= 0.25 && Math.abs(dx) <= 2.5 * Math.abs(dy)) {
         if (dy < 0) return;
       } else {
         const distance = Math.hypot(dx, dy);

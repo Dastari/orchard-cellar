@@ -16,17 +16,17 @@ describe('cave floor rocky transition autotile', () => {
     expect(plan([1, 0]).transitionFrame).toBe(9);
     expect(plan([0, 1]).transitionFrame).toBe(7);
     expect(plan([-1, 0]).transitionFrame).toBe(11);
-    expect(plan([0, -1], [-1, 0]).transitionFrame).toBe(14);
-    expect(plan([0, -1], [1, 0]).transitionFrame).toBe(12);
-    expect(plan([0, 1], [-1, 0]).transitionFrame).toBe(8);
-    expect(plan([0, 1], [1, 0]).transitionFrame).toBe(6);
+    expect(plan([0, -1], [-1, 0]).transitionFrame).toBe(0);
+    expect(plan([0, -1], [1, 0]).transitionFrame).toBe(1);
+    expect(plan([0, 1], [-1, 0]).transitionFrame).toBe(3);
+    expect(plan([0, 1], [1, 0]).transitionFrame).toBe(4);
   });
 
-  it('adds the four diagonal inset overlays without replacing plain floor', () => {
-    expect(plan([-1, -1])).toEqual({ transitionFrame: null, insetFrames: [4] });
-    expect(plan([1, -1])).toEqual({ transitionFrame: null, insetFrames: [3] });
-    expect(plan([-1, 1])).toEqual({ transitionFrame: null, insetFrames: [1] });
-    expect(plan([1, 1])).toEqual({ transitionFrame: null, insetFrames: [0] });
+  it('adds the four diagonal outer-corner overlays without replacing plain floor (BUG-136)', () => {
+    expect(plan([-1, -1])).toEqual({ transitionFrame: null, insetFrames: [14] });
+    expect(plan([1, -1])).toEqual({ transitionFrame: null, insetFrames: [12] });
+    expect(plan([-1, 1])).toEqual({ transitionFrame: null, insetFrames: [8] });
+    expect(plan([1, 1])).toEqual({ transitionFrame: null, insetFrames: [6] });
   });
 
   it('generates deterministic connected patches in both supplied floor variants', () => {

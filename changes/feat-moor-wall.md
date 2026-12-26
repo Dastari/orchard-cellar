@@ -1,1 +1,0 @@
-- The open moor on the main island can get its landmark, as a map change of its own: a head of rock and grass, five steps high, with one winding way up that turns once. Everybody can walk to the top.

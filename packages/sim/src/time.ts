@@ -1,16 +1,22 @@
 import { SIM_TICKS_PER_SECOND } from './state.js';
 import { SIM_STEPS_PER_AUTHORITY_TICK } from './net-timing.js';
 
-export const REAL_MINUTES_PER_GAME_DAY = 15;
+export const REAL_MINUTES_PER_GAME_DAY = 46;
 export const TICKS_PER_DAY = SIM_TICKS_PER_SECOND * 60 * REAL_MINUTES_PER_GAME_DAY;
 export const AUTHORITY_TICKS_PER_DAY = TICKS_PER_DAY / SIM_STEPS_PER_AUTHORITY_TICK;
+/** Fifteen real minutes. Growth, watering, fruit, brewing, machines and all that a player may do "once in a while" count
+ * in these, never in game days: a change of the length of the day must not change them (World-D4). */
+export const REAL_QUARTER_SIM_TICKS = SIM_TICKS_PER_SECOND * 60 * 15;
+export const REAL_QUARTER_TICKS = REAL_QUARTER_SIM_TICKS / SIM_STEPS_PER_AUTHORITY_TICK;
+export const LEGACY_AUTHORITY_TICKS_PER_DAY = REAL_QUARTER_TICKS;
+export const LEGACY_DAYS_PER_SEASON = 7;
 export const GAME_DAY_START_HOUR = 6;
 export const GAME_HOURS_PER_DAY = 24;
-export const DAYS_PER_SEASON = 7;
+export const DAYS_PER_SEASON = 3;
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
 
-export const LUNAR_CYCLE_DAYS_NUMERATOR = 59;
+export const LUNAR_CYCLE_DAYS_NUMERATOR = 19;
 export const LUNAR_CYCLE_DAYS_DENOMINATOR = 2;
 export const MOON_PHASES = [
   'full_moon',
@@ -55,6 +61,11 @@ export function dayProgressAtClockTime(hour: number, minute = 0): number {
   return sinceDayStart / minutesPerDay;
 }
 
+/** Hours on the clock at a tick of the calendar, counted on over the days: 33 is nine in the morning of the second day.
+ * The first day begins at `GAME_DAY_START_HOUR`, not at midnight. Take the rest by 24 for the hour people see. */
+export const clockHoursAtCalendarTick = (calendarTick: bigint): number =>
+  GAME_DAY_START_HOUR + Number(calendarTick > 0n ? calendarTick : 0n) * GAME_HOURS_PER_DAY / AUTHORITY_TICKS_PER_DAY;
+
 export function calendarAtTick(tick: number): CalendarTime {
   const safeTick = Math.max(0, Math.floor(tick));
   const totalDay = Math.floor(safeTick / TICKS_PER_DAY);
@@ -72,6 +83,11 @@ export function calendarAtTick(tick: number): CalendarTime {
     hour: Math.floor(gameMinutes / 60),
     minute: gameMinutes % 60,
   };
+}
+
+/** The calendar of a tick as the world counts and stores them, which are fewer than the steps of the simulation. */
+export function calendarAtAuthorityTick(tick: bigint): CalendarTime {
+  return calendarAtTick(Number(tick) * SIM_STEPS_PER_AUTHORITY_TICK);
 }
 
 export function nextDayTick(tick: number): number {
@@ -144,4 +160,44 @@ export function shiftAuthorityDay(authorityTick: bigint, days: number): bigint {
 export function simTickOfDayAtAuthorityTick(authorityTick: bigint): number {
   const authorityTickOfDay = authorityTick % BigInt(AUTHORITY_TICKS_PER_DAY);
   return Number(authorityTickOfDay) * SIM_STEPS_PER_AUTHORITY_TICK;
+}
+
+/** Converts a legacy 15-minute / 7-day-season calendar tick to the new 46-minute / 3-day-season calendar,
+ * keeping the same year, season, relative position within the season, and time of day (World-D4). */
+export function mapLegacyCalendarTick(oldCalendarTick: bigint): {
+  readonly calendarTick: bigint;
+  readonly oldTotalDay: bigint;
+  readonly newTotalDay: bigint;
+} {
+  const safe = oldCalendarTick < 0n ? 0n : oldCalendarTick;
+  const oldDayTicks = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
+  const oldSeasonDays = BigInt(LEGACY_DAYS_PER_SEASON);
+  const oldYearDays = oldSeasonDays * BigInt(SEASONS.length);
+  const newDayTicks = BigInt(AUTHORITY_TICKS_PER_DAY);
+  const newSeasonDays = BigInt(DAYS_PER_SEASON);
+  const newYearDays = newSeasonDays * BigInt(SEASONS.length);
+  const oldTotalDay = safe / oldDayTicks;
+  const oldTickOfDay = safe % oldDayTicks;
+  const year = oldTotalDay / oldYearDays;
+  const season = (oldTotalDay / oldSeasonDays) % BigInt(SEASONS.length);
+  const oldDayOfSeason = oldTotalDay % oldSeasonDays;
+  const newDayOfSeason = (oldDayOfSeason * newSeasonDays) / oldSeasonDays;
+  const newTotalDay = year * newYearDays + season * newSeasonDays + newDayOfSeason;
+  const newTickOfDay = (oldTickOfDay * newDayTicks) / oldDayTicks;
+  return { calendarTick: newTotalDay * newDayTicks + newTickOfDay, oldTotalDay, newTotalDay };
+}
+
+/** Scales an intra-day authority tick (such as a shift start or end) from the legacy 15-minute day to the 46-minute day,
+ * preserving its exact wall-clock hour and minute. */
+export function scaleLegacyTickOfDay(oldTickOfDay: number): number {
+  const clamped = Math.max(0, Math.min(LEGACY_AUTHORITY_TICKS_PER_DAY, Math.round(oldTickOfDay)));
+  return Math.round((clamped * AUTHORITY_TICKS_PER_DAY) / LEGACY_AUTHORITY_TICKS_PER_DAY);
+}
+
+/** Maps a stored "last done on day N" watermark across the calendar cutover so anything already done today stays done
+ * today (never paid twice) and anything done before today remains eligible today (never skipped). */
+export function mapLegacyDoneDay(storedDay: number, oldCurrentDay: number, newCurrentDay: number): number {
+  if (storedDay < 0) return storedDay;
+  if (storedDay >= oldCurrentDay) return newCurrentDay + (storedDay - oldCurrentDay);
+  return newCurrentDay - 1;
 }

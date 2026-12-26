@@ -1,0 +1,90 @@
+{
+  "name": "prop_north_wayside_tar_barrel",
+  "category": "props",
+  "size": [
+    29,
+    26
+  ],
+  "anchor": [
+    12,
+    23
+  ],
+  "frames": {
+    "base": [
+      [
+        "........bbbbbbbb.............",
+        "......bb1111e111bb...........",
+        ".....b11e111e111e1b..........",
+        ".....b11e111e111e1b..........",
+        ".....311e111e111e18..........",
+        "....3061e111e111ekf8.........",
+        "....30666161e224449h.........",
+        "....h6969662922444kh.........",
+        "....hg669662922444dh.........",
+        "....hgggg6629224dddh.........",
+        "....86ggggg55555ddk8.........",
+        "....8966gg555555d448.........",
+        "....80069622f22ff4i8.........",
+        "....80000222f249f4i8.........",
+        "....80000002f249f4i8SSS......",
+        "....h0000002f449k4i3SSSS.....",
+        "....hg000002f449k4mhSSSS.....",
+        "....h5500002f449ddm3SSSS.....",
+        ".....85555555dddddiSjSSS.....",
+        "j....8f05555jddj4iiSj7S7.....",
+        ".j..7827f22227997ij373373....",
+        ".7..7.87722297973370aaa0033..",
+        "..7.aa7a8a78aa7a3a0000000003.",
+        "..a.a.cccac.aaac0c0cc00000003",
+        "...ccc...clcclcc330000000033.",
+        "..................33333333..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#20202a",
+    "1": "#ac8866",
+    "2": "#7a3f2c",
+    "3": "#050508",
+    "4": "#12121a",
+    "5": "#535968",
+    "6": "#a05e3e",
+    "7": "#4c8240",
+    "8": "#150a14",
+    "9": "#58291f",
+    "a": "#2e6238",
+    "b": "#171019",
+    "c": "#1e4430",
+    "d": "#363a48",
+    "e": "#8c6a50",
+    "f": "#38191f",
+    "g": "#7a8290",
+    "h": "#0c0c18",
+    "i": "#08080c",
+    "j": "#7aa44c",
+    "k": "#1c0d18",
+    "l": "#142a22",
+    "m": "#20222f",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_tar_barrel.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_tar_barrel.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

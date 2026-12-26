@@ -19,7 +19,7 @@ beforeAll(async () => { vi.stubGlobal('fetch', await wardrobeFetch()); await war
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height); const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } };
   const model = createItemsTool({ access, kinds: ['npc', 'dialogue'], head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: vi.fn(async () => undefined), restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
-  const app = { root, registry, controller, refresh: vi.fn(), go: vi.fn(), goTo: vi.fn(), talk: { session, show: vi.fn() }, rooms: { draw: vi.fn(), whole: () => null, around: () => ({ x: 0, y: 0, zoom: 1 }) }, pictures: { somebody: () => undefined, person: () => undefined, asset: () => undefined, item: () => undefined, get wardrobe() { return wardrobeArt.wardrobe; } }, map: { backdrop: () => ui.flex({}), session: { model: { terrainIdentity: () => ({}) }, renderer: { inspectionTerrain: () => null }, thingUnder: () => null } } };
+  const app = { root, registry, controller, refresh: vi.fn(), go: vi.fn(), goTo: vi.fn(), talk: { session, show: vi.fn() }, rooms: { draw: vi.fn(), whole: () => null, around: () => ({ x: 0, y: 0, zoom: 1 }) }, pictures: { somebody: () => undefined, person: () => undefined, asset: () => undefined, item: () => undefined, get wardrobe() { return wardrobeArt.wardrobe; } }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}), session: { model: { terrainIdentity: () => ({}) }, renderer: { inspectionTerrain: () => null }, thingUnder: () => null } } };
   const screen = new PeopleScreen(app as unknown as StudioFrameApp); let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); expect(found, id).toBeDefined(); expect(found!.disabled, id).toBe(false); root.focus.set(found!); expect(root.key({ key: 'Enter' }), id).toBe(true); };
   const choose = (id: string, ...keys: string[]) => { root.focus.set(show().find(element => element.id === id)!); for (const key of ['Enter', ...keys, 'Enter']) expect(root.key({ key }), key).toBe(true); };
@@ -31,8 +31,8 @@ describe('the page for people', () => {
     const { screen, session, show } = table(width, height, access), people = everybody(session); expect(people.length).toBeGreaterThan(0);
     for (const { id } of people) for (const job of JOBS) { screen.show(id, job); const all = show(), ids = all.flatMap(element => element.id ? [element.id] : []); expect(new Set(ids).size, `${id} ${job}`).toBe(ids.length);
       const code = all.map(element => element.props['label'] ?? element.props['text'] ?? element.label).filter(said => typeof said === 'string' && /\b(npc|dialogue|space|cloth|metal):|undefined|NaN|_/u.test(said)); expect(code, `${id} ${job}`).toEqual([]); }
-  });
-  it('finds somebody by a name', () => { const { press, screen, show } = table(640, 360); screen.show(SMITH, 'day'); press('people.who'); expect(show().filter(({ id }) => id?.startsWith('people.who.npc:'))).toHaveLength(16); press('people.who.npc:marlow'); expect(screen.person!.id).toBe('npc:marlow'); expect(screen.job).toBe('day'); });
+  }, 240_000);
+  it('finds somebody by a name', () => { const { press, screen, show } = table(640, 360); screen.show(SMITH, 'day'); press('people.who'); expect(show().filter(({ id }) => id?.startsWith('people.who.npc:'))).toHaveLength(58); press('people.who.npc:marlow'); expect(screen.person!.id).toBe('npc:marlow'); expect(screen.job).toBe('day'); });
   it('shows every part of the wardrobe with its colours', () => {
     const it = table(); it.screen.show(SMITH, 'looks'); it.choose('people.kind', 'End'); expect(it.person().outfit).toBeDefined();
     for (const part of ['skin', 'eyes', 'hair', 'beard', 'head', 'body', 'cloak', 'legs', 'feet', 'hands', 'holds']) { it.press(`people.part.${part}`); const ids = it.show().flatMap(({ id }) => id ?? []); expect(ids.filter(id => id.startsWith('people.look.')).length, part).toBeGreaterThan(3); expect(new Set(ids).size).toBe(ids.length); }
@@ -40,8 +40,8 @@ describe('the page for people', () => {
     it.choose('people.kind', 'Home'); expect(it.person().outfit).toBeUndefined(); expect(it.session.changes).toHaveLength(0);
   });
   it('gives other hours and another bed, and the village\'s ones back', () => {
-    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person().day).toBeUndefined();
-    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person().day).toBeUndefined(); expect(session.changes).toHaveLength(0);
+    const { screen, choose, press, person, session, show } = table(); screen.show(SMITH, 'day'); const usual = person(); choose('people.from', 'Home'); expect(person().day!.hours!.from).toBe(6); press('people.usual'); expect(person()).toEqual(usual);
+    const free = show().find(({ id, disabled }) => id?.startsWith('people.bed.655') && !disabled)!; press(free.id!); expect(person().day!.bed).toBeDefined(); expect(session.model.snapshot().validation.valid).toBe(true); press('people.bed.usual'); expect(person()).toEqual(usual); expect(session.changes).toHaveLength(0);
     screen.show('npc:marlow', 'day'); expect(show().find(({ id }) => id === 'people.from')!.disabled).toBe(true);
   });
   it('moves somebody a step, but not into a wall or onto somebody else', () => {

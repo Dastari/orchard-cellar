@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createResident, stepResident, type DecisionContext, type Opportunity } from './intentions.js';
-import { hourTicks, needs, type Needs } from './needs.js';
+import { calendarHourTicks, hourTicks, needs, type Needs } from './needs.js';
 import { derivePersonality } from './social.js';
 
 const fish: Opportunity = { id: 'pier', activity: 'fish', durationTicks: 30 };
@@ -71,20 +71,22 @@ describe('offline resident decisions', () => {
     for (let i = 0; i < hourTicks; i++) {
       state = stepResident(state, { day, offers: [], experiences: 0 }).resident;
     }
-    expect(state.levels).toMatchObject({ satiety: 758, energy: 752, toilet: 710, hydration: 735 });
+    // Bodily needs drain per real hour (hourTicks=750); energy drains per calendar hour (calendarHourTicks=2300, World-D4).
+    const expectedEnergy = 800 - Math.trunc((48 * hourTicks) / calendarHourTicks);
+    expect(state.levels).toMatchObject({ satiety: 758, energy: expectedEnergy, toilet: 710, hydration: 735 });
     expect(state.mood).toBeLessThan(60);
     expect(state.happiness).toBeGreaterThan(79);
     expect(state.happiness).toBeLessThan(80);
   });
 
   it('sleeps by elapsed ticks and holds relief through 350', () => {
-    const bed: Opportunity = { id: 'bed', activity: 'sleep', durationTicks: hourTicks };
+    const bed: Opportunity = { id: 'bed', activity: 'sleep', durationTicks: calendarHourTicks };
     let state = createResident(1, { energy: 100 });
-    for (let i = 0; i <= hourTicks; i++) {
+    for (let i = 0; i <= calendarHourTicks; i++) {
       state = stepResident(state, { day, offers: [bed, shift] }).resident;
     }
     // The first tick was awake, before selecting sleep.
-    expect(state.levels.energy * hourTicks + state.remainder.energy).toBe(225 * hourTicks - 48);
+    expect(state.levels.energy * calendarHourTicks + state.remainder.energy).toBe(225 * calendarHourTicks - 48);
     const edge = stepResident(state, { day, offers: [shift], events: { energy: 125 } });
     expect(edge.resident.current).toBeNull();
     expect(

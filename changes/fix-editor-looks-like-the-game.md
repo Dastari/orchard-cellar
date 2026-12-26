@@ -1,5 +1,0 @@
-- Studio's map editor shows the same art as the game: things, houses, trees and ground are drawn from the redrawn pictures at every zoom, near and far, and so are the rooms and people on the people page.
-- A picture that is slow to arrive is asked for again with more time, in the game and in Studio. When it comes after all, it takes the place of the pink question mark by itself; before, the question mark stayed until the page was loaded again.
-- The map editor also shows the small plants that the island grows by itself, such as flowers, mushrooms and lilies. Water, paths and cliffs that are painted over them take them away in the same step, and undo brings them back. Before, they stood in the new river.
-- The map editor paints ground, cliffs and sea only where players see them painted, so a place looks the same in both. A land that somebody paints is always shown painted.
-- The ground of the jungle is calmer: fewer patches of red earth.

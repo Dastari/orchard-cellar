@@ -5,7 +5,7 @@
  * or the game client.
  */
 import {
-  activeSpaceGroundWalkableTiles, activeSurvivalLandmarks, authoredMapObstacles, cellFlagsWhere, CombatRegionPolicy, compileMapDocument,
+  activeSpaceGroundWalkableTiles, activeSurvivalLandmarks, authoredMapObstacles, cellFlagsWhere, CombatRegionPolicy, deckLayer, compileMapDocument,
   compiledMapTerrainPlaneCollisionBytes, createLiveIslandMapDocument, generateSurvivalDecorations, generateSurvivalLandmarkDecorations,
   generateSurvivalProceduralDecorations, generateSurvivalResources,
   mapDocumentUsesSurvivalIslandBase, mapTraversalChannels, parseMapDocumentV3,
@@ -99,6 +99,7 @@ export function compiledLiveIslandRuntime(row: CompiledIslandRow | null, registr
       Math.floor(index / compiled.width),
     ))
   ));
+  const decks = deckLayer(document.decks);
   let minimumElevation = 0;
   for (const elevation of compiled.elevations) minimumElevation = Math.min(minimumElevation, elevation);
   const groundWalkableTiles = new Set(activeSpaceGroundWalkableTiles(
@@ -119,6 +120,7 @@ export function compiledLiveIslandRuntime(row: CompiledIslandRow | null, registr
     terrainPlaneBlocked: compiledMapTerrainPlaneCollisionBytes(compiled),
     horseJumpableTerrain,
     obstacles: authoredMapCollisionObstacles(document, 'ground', registry),
+    ...(decks === undefined ? {} : { decks }),
   };
   const water: CollisionMap = {
     ...(traversalChannels === undefined ? {} : { traversalChannels }),
@@ -127,6 +129,7 @@ export function compiledLiveIslandRuntime(row: CompiledIslandRow | null, registr
     blocked: cellFlagsWhere(length, (index) => compiled.surfaces[index] !== 'water'),
     horseJumpableTerrain: new Uint8Array(length),
     obstacles: authoredMapCollisionObstacles(document, 'water', registry),
+    ...(decks === undefined ? {} : { overhead: decks }),
   };
   const generatedSuppressions = new Set(document.generatedSuppressions);
   const suppressedDecorationObstacleKeys = {

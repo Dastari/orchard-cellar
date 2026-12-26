@@ -2,14 +2,18 @@ import {
   buildDenseContainer,
   containerCellStack,
   diffDenseContainer,
+  GRIMOIRE_CHAPTER_TAG,
+  insertItemStackPartial,
   isVacantCellStack,
   runtimeItemContainerSize,
+  runtimeItemDefinition,
   runtimeItemHolds,
   runtimeStoredStackCodec,
   type ContainerCellRow,
   type ContainerCellStack,
   type ContainerSnapshot,
   type ContentRegistry,
+  type ItemContainerContentResolver,
   type ItemHolds,
   type ItemStack,
   type SparseContainerBuild,
@@ -224,6 +228,20 @@ export function settlePouches(
   return next;
 }
 
+/** The first pouch in these containers that gathers such goods by itself and has room, and what lies in it then. */
+export function gatheringPouch(
+  db: Pick<Db, 'placeable_container_cell'>, containers: Readonly<Record<string, ContainerSnapshot>>, registry: ContentRegistry, stack: ItemStack, content: ItemContainerContentResolver,
+): { readonly pouch: OpenPouch; readonly after: ContainerSnapshot; readonly taken: number } | null {
+  if (stack.contents !== undefined) return null;
+  for (const [id, { slots }] of Object.entries(containers)) for (const [index, holder] of slots.entries()) {
+    if (holder === null || runtimeItemHolds(registry, holder.itemKind)?.gathers !== true) continue;
+    const pouch = loadPouch(db, pouchAddress(id, index), containers, registry);
+    const put = pouch === null ? null : insertItemStackPartial(pouch.container, stack, content);
+    if (pouch !== null && put?.ok === true) return { pouch, after: put.container, taken: put.insertedQuantity };
+  }
+  return null;
+}
+
 /** The goods in the pouches among `rows`, pouch by pouch, of one kind or of every kind: what somebody can use up without
  * opening them, such as the arrows for a bow. */
 export function pouchGoods<Row extends { readonly itemKind: string; readonly contents?: bigint | undefined }>(
@@ -236,6 +254,19 @@ export function pouchGoods<Row extends { readonly itemKind: string; readonly con
     for (const cell of cells) if ((itemKind === undefined || cell.itemKind === itemKind) && cell.quantity > 0) goods.push({ pouch, cell });
   }
   return goods;
+}
+
+/** True when a filled pouch/grimoire holds any bound chapter (`spell.chapter`): it cannot be traded until taken out. */
+export function containerHoldsSpellChapter(
+  db: Pick<Db, 'placeable_container_cell'>, registry: ContentRegistry, contents: bigint | undefined,
+): boolean {
+  if (contents === undefined) return false;
+  for (const cell of db.placeable_container_cell.by_placeable.filter(contents)) {
+    if (cell.quantity > 0 && runtimeItemDefinition(registry, cell.itemKind)?.tags.includes(GRIMOIRE_CHAPTER_TAG) === true) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Uses up some of the goods in a pouch. True when that was the last of them: then the number is gone, and the caller
@@ -276,8 +307,8 @@ export function readHoldCells(db: Pick<Db, 'placeable_container_cell'>, hold: Ho
 }
 
 function toOverflow(db: Pick<HoldDb, 'inventory_overflow' | 'inventory_overflow_retry'>, owner: Identity, cells: readonly ContainerCellStack[]): void {
-  for (const { itemKind, quantity, durability, lit, contents } of cells) {
-    db.inventory_overflow.insert({ id: 0n, identity: owner, itemKind, quantity, durability, lit, contents });
+  for (const { itemKind, quantity, durability, lit, contents, label } of cells) {
+    db.inventory_overflow.insert({ id: 0n, identity: owner, itemKind, quantity, durability, lit, contents, label });
   }
   if (cells.length > 0 && db.inventory_overflow_retry.identity.find(owner) !== null) db.inventory_overflow_retry.identity.delete(owner);
 }

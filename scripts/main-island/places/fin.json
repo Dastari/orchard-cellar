@@ -1,0 +1,110 @@
+{
+ "id": "fin",
+ "label": "Fin's dock",
+ "window": [388, 292, 428, 335],
+ "heights": [
+  [302, 396, 399, 1], [302, 400, 407, 2],
+  [303, 396, 399, 1], [303, 400, 407, 2], [303, 408, 409, 1],
+  [304, 396, 399, 1], [304, 400, 407, 2], [304, 408, 409, 1],
+  [305, 396, 399, 1], [305, 400, 405, 2], [305, 406, 409, 1],
+  [306, 396, 399, 1], [306, 400, 405, 2], [306, 406, 409, 1],
+  [307, 396, 407, 1],
+  [308, 396, 407, 1],
+  [309, 396, 405, 1]
+ ],
+ "stairs": [
+  { "level": 1, "left": 398, "width": 2, "upper": 309 },
+  { "level": 2, "left": 402, "width": 2, "upper": 306 }
+ ],
+ "water": [],
+ "falls": [],
+ "planks": [],
+ "deck": [
+  [316, 406, 415],
+  [317, 406, 415],
+  [318, 413, 415],
+  [319, 413, 415]
+ ],
+ "grass": [],
+ "paths": [
+  [299, 395, 415], [300, 394, 417], [301, 388, 395], [301, 412, 421], [302, 388, 395], [302, 416, 425], [303, 393, 395], [303, 419, 428], [304, 393, 394], [304, 426, 428],
+  [305, 393, 394], [306, 393, 394], [307, 393, 394], [308, 393, 394], [309, 393, 394], [310, 393, 395], [311, 394, 399], [312, 394, 399], [313, 394, 397],
+  [314, 394, 396], [315, 395, 396], [316, 395, 397], [316, 402, 405], [317, 396, 405], [318, 397, 404], [319, 397, 404], [320, 398, 405], [321, 399, 405], [322, 400, 406],
+  [323, 402, 406], [324, 404, 406], [325, 404, 406], [326, 404, 406], [327, 405, 407], [327, 426, 428], [328, 405, 407], [328, 426, 428], [329, 405, 407], [329, 425, 428], [330, 406, 408],
+  [330, 425, 427], [331, 406, 408], [331, 424, 427], [332, 406, 408], [332, 424, 426], [333, 406, 408], [334, 407, 409], [335, 407, 409]
+ ],
+ "tracks": [
+  [[404, 322], [404, 325], [405, 325], [405, 328], [406, 328], [406, 332], [407, 332], [407, 334]]
+ ],
+ "wood": [
+  [294, 404, 405], [295, 398, 407], [295, 426, 428], [296, 388, 428], [297, 388, 428], [308, 388, 392], [309, 388, 392], [310, 388, 392], [311, 388, 391], [312, 388, 391], [313, 388, 392],
+  [314, 388, 393], [315, 388, 392], [316, 388, 392], [317, 388, 391], [318, 388, 391], [319, 388, 391], [320, 388, 391], [321, 388, 391], [322, 388, 392], [323, 388, 392], [324, 388, 392],
+  [325, 388, 392], [325, 424, 427], [326, 388, 392], [326, 424, 427], [327, 389, 392], [327, 424, 426], [328, 390, 392], [328, 424, 426], [329, 390, 391], [329, 424, 425], [330, 391, 391],
+  [330, 424, 424], [331, 391, 391], [332, 390, 391], [333, 389, 392], [334, 388, 392], [335, 388, 392]
+ ],
+ "things": [
+  { "art": "prop_isle_fin_hut", "at": [403, 315] },
+  { "art": "prop_isle_lake_finds", "at": [414, 316] },
+  { "art": "prop_isle_ferry_bell", "at": [406, 319] },
+  { "art": "prop_isle_bell_frame", "at": [403, 304] },
+  { "art": "prop_cf_camp_bench", "at": [406, 303] },
+  { "art": "prop_isle_ruin_3", "at": [401, 303] },
+  { "art": "prop_isle_ruin_2", "at": [402, 309] },
+  { "art": "prop_isle_boundary_stone_2", "at": [400, 308] },
+  { "art": "prop_willow_fish_rack", "at": [399, 316] },
+  { "art": "prop_willow_fish_rack", "at": [399, 318] },
+  { "art": "prop_isle_upturned", "at": [398, 324] },
+  { "art": "prop_cf_barrel", "at": [400, 315], "look": "closed" },
+  { "art": "prop_cf_barrel", "at": [406, 321], "look": "closed" },
+  { "art": "prop_willow_coil", "at": [414, 318] },
+  { "art": "prop_isle_crate", "at": [400, 314] },
+  { "art": "prop_willow_quay_lamp", "at": [412, 316] },
+  { "art": "prop_willow_quay_lamp", "at": [415, 319] },
+  { "art": "prop_willow_dolphin", "at": [410, 317] },
+  { "art": "prop_willow_dolphin", "at": [413, 319] },
+  { "art": "prop_isle_ferry", "at": [410, 321], "water": true },
+  { "art": "prop_village_rowboat_blue", "at": [418, 318], "look": "idle", "ground": true, "water": true },
+  { "art": "prop_isle_spire", "at": [423, 311], "water": true },
+  { "art": "prop_isle_lake_stones", "at": [414, 309], "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_01", "at": [410, 313], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_02", "at": [409, 323], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_03", "at": [417, 325], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_04", "at": [424, 319], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_05", "at": [413, 307], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_lily_pad_06", "at": [422, 306], "look": "sway", "ground": true, "water": true },
+  { "art": "nature_cf_cattail_01", "at": [409, 309], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_02", "at": [408, 313], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_03", "at": [412, 306], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_04", "at": [416, 306], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_05", "at": [411, 325], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_01", "at": [415, 327], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_02", "at": [418, 328], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_03", "at": [424, 324], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_04", "at": [422, 326], "look": "sway", "open": true, "water": true },
+  { "art": "nature_cf_cattail_05", "at": [416, 332], "look": "sway", "open": true, "water": true },
+  { "art": "prop_isle_bush", "at": [401, 314] },
+  { "art": "prop_isle_bush_violet", "at": [406, 315] },
+  { "art": "prop_isle_bush", "at": [396, 319] },
+  { "art": "prop_isle_bush_red", "at": [401, 324] },
+  { "art": "prop_isle_bush_wide", "at": [412, 303] },
+  { "art": "prop_isle_bush_wide_violet", "at": [394, 303] },
+  { "art": "prop_isle_bush_violet", "at": [405, 309] },
+  { "art": "prop_isle_bush_wide", "at": [412, 331] },
+  { "art": "prop_isle_bush", "at": [398, 334] },
+  { "art": "prop_isle_bush", "at": [404, 330] },
+  { "art": "prop_isle_bush", "at": [424, 302] }
+ ],
+ "landmarksGone": [3200000001, 3200000002, 3200000007, 3200000011, 3200000013, 3200000014],
+ "landmarksMoved": [
+  [3200000008, 406, 312], [3200000012, 400, 318], [3200000010, 407, 322]
+ ],
+ "trees": [
+  ["tree_oak", "medium", 408, 304],
+  ["tree_birch", "medium", 397, 304],
+  ["tree_birch", "big", 400, 328],
+  ["tree_oak", "big", 395, 332],
+  ["tree_birch", "medium", 414, 334],
+  ["tree_oak", "medium", 402, 335],
+  ["tree_birch", "medium", 420, 300]
+ ]
+}

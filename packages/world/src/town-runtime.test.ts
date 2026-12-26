@@ -61,6 +61,7 @@ function setup() {
       town_routine: { key: absent, insert: () => {} },
       town_payroll: { town: absent, insert: (r: { town: string }) => payroll.push(r.town) },
       inn_supply: { town: absent, insert: (r: { town: string }) => inns.push(r.town) },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: absent },
     },
@@ -87,7 +88,7 @@ it('runs the two staged staff alongside Willowharbour with separate pay and coll
     false,
     compiled,
   );
-  expect(owned.size).toBe(18);
+  expect(owned.size).toBe(32);
   expect(payroll).toEqual([target]);
   expect(inns).toEqual(['willowharbour']);
   Object.assign(actors.get(street.id)!, { spaceId: 0, chunkX: 10, chunkY: 2 });

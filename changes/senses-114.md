@@ -1,0 +1,4 @@
+- You can hear nearby players walk, ride and fight. Walk low to soften your steps. Smoked Glass shows how well you are hidden and how far the sound carries.
+- Enemies and shy animals hear fights, spells, doors, ropes and work at a lock, an anvil or a saw. Walls and rain muffle the sound.
+- Hold a pebble and press F or click to throw it. The dots show where it will land. A watcher may go to look, but the same trick wears thin.
+- Beside an old chest in the wild, press F with a great hammer for each blow. You need Strength 12 for iron, 15 for brass and 18 for steel. Each blow costs Vigour and can bring company.

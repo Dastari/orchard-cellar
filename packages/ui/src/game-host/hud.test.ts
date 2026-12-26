@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
+import { fullName } from '@orchard/sim/content/name-references';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT } from '@orchard/sim';
 import { GameHud, gameHudArrangement, gameHudCharacterTop, gameHudFramesTop, type GameHudModel, type GameHudSurface } from './hud.js';
 import { uiArrivalStrength } from '../kit/components/hud-chrome.js';
@@ -12,7 +13,8 @@ import { scrollUiElement } from '../kit/layout/scroll.js';
 import { GameUiRuntime } from './runtime.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
-import type { UiUnitFrameElement } from '../kit/components/unit-frame.js';
+import { UI_UNIT_HEIGHT, uiUnitNameRoom, uiUnitNameRows, type UiUnitFrameElement } from '../kit/components/unit-frame.js';
+import { measurePixelText } from '../pixel-ui.js';
 import type { UiElement } from '../kit/runtime/element.js';
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); });
@@ -78,6 +80,14 @@ describe('production shared HUD compositions', () => {
     const show = (target: Partial<NonNullable<GameHudModel['target']>>): boolean => { f.host.update({ ...model(), target: { id: 'other', name: 'Fin', values: { health: 100, maxHealth: 100 }, ...target } }); return health(); };
     expect(show({})).toBe(true); expect(show({ kind: 'thing' })).toBe(true); expect(show({ kind: 'person', healthHidden: true, values: { health: 40, maxHealth: 100 } })).toBe(false);
     for (const kind of ['person', 'animal'] as const) { expect(show({ kind })).toBe(false); expect(show({ kind, values: { health: 99, maxHealth: 100 } })).toBe(true); }
+  });
+  it('has room for the full name of everybody with a family, on every screen, hurt or not', () => {
+    const people = [...bootstrapContentRegistry().npcs.values()].filter(({ familyName }) => familyName !== undefined); expect(people.length).toBeGreaterThan(10);
+    for (const [width, height, touch] of [[320, 180, false], [360, 640, true], [390, 844, true], [740, 360, true], [844, 390, true], [400, 300, false], [480, 270, false], [640, 360, false], [960, 540, false], [1280, 720, false]] as const) for (const person of people) for (const health of [100, 60]) {
+      const f = fixture(width, height), name = fullName(person); f.host.update({ ...model(), target: { id: person.id, name, kind: 'person', values: { health, maxHealth: 100 } }, ...(touch ? { touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0 } } } : {}) });
+      const { frame } = f.target(), room = uiUnitNameRoom(frame.width, frame.height === UI_UNIT_HEIGHT.small), rows = uiUnitNameRows({ name, kind: 'person' }, room);
+      expect(rows.join(' ')).toBe(name); for (const row of rows) expect(measurePixelText(row!), `${name} at ${width} x ${height}`).toBeLessThanOrEqual(room); hosts.splice(hosts.indexOf(f.host), 1); f.host.dispose();
+    }
   });
   it('never moves the player\'s frame when a target or an effect comes and goes', () => {
     for (const [width, height, touch] of [[390, 844, true], [360, 740, true], [400, 300, false], [640, 360, false]] as const) {
@@ -151,21 +161,22 @@ describe('production shared HUD compositions', () => {
     const live = { ...bootstrap, items: new Map(bootstrap.items) };
     live.items.set('item:studio_blade', { ...source, id: 'item:studio_blade', durability: { ...source.durability!, max: 100 } });
     expect(bootstrap.items.has('item:studio_blade')).toBe(false);
-    const tracks = (registry?: typeof live) => {
+    const slotPixels = (registry?: typeof live) => {
       const callbacks = { selectHotbar: vi.fn(), toggleInventory: vi.fn(), toggleCrafting: vi.fn(), toggleBuild: vi.fn(), openSystem: vi.fn(), openOnlinePlayers: vi.fn(), clearTarget: vi.fn(), focusSurface: vi.fn() };
       const painters = { itemLabel: () => 'Blade', drawItem: vi.fn(), drawPlayerHead: vi.fn(), drawTargetPortrait: vi.fn(), drawMinimap: vi.fn(), drawMoon: vi.fn(), drawEffect: vi.fn(),
         ...(registry ? { contentRegistry: () => registry } : {}) };
       const host = new GameHud(art, callbacks, painters); hosts.push(host); host.resize(320, 180);
       const base = model(); host.update({ ...base, inventory: { ...base.inventory, hotbar: [{ index: 1, stack: { itemKind: 'studio_blade', quantity: 1, durability: 25 } }] } });
-      const context = createCanvas(320, 180).getContext('2d'), fill = vi.spyOn(context, 'fillRect');
+      const context = createCanvas(320, 180).getContext('2d');
       host.draw(context as unknown as CanvasRenderingContext2D);
       host.roots.hotbarVitals.arrange();
       const slot = host.roots.hotbarVitals.entries().find(row => row.element.id === 'game.hud.hotbar.slot.1')!.element.rect;
-      return fill.mock.calls.filter(([x, y, , height]) => x === slot.x + 5 && y === slot.y + slot.height - 8 && height === 3).length;
+      return Buffer.from(context.getImageData(slot.x, slot.y, slot.width, slot.height).data).toString('hex');
     };
     // The bootstrap fallback knows nothing of the Studio-only blade; the live registry gives it a wear bar.
-    expect(tracks()).toBe(0);
-    expect(tracks(live)).toBe(1);
+    expect(slotPixels(live)).not.toBe(slotPixels());
+    const spent = { ...live, items: new Map(live.items) }; spent.items.set('item:studio_blade', { ...source, id: 'item:studio_blade', durability: undefined } as never);
+    expect(slotPixels(spent)).toBe(slotPixels());
   });
   it('uses actual item, portrait, moon, map and effect painters once, preserving stack metadata and authoritative time', () => {
     vi.useFakeTimers(); const f = fixture(), context = createCanvas(320, 180).getContext('2d') as unknown as CanvasRenderingContext2D;
@@ -351,6 +362,18 @@ describe('buttons of a homestead in the shortcut row', () => {
         expect(disc.rect.x + disc.rect.width).toBeLessThanOrEqual(width);
       }
       expect(discs).toHaveLength(6);
+    }
+  });
+  // BUG-207: on a phone the button of the work panel covered the round map.
+  it('offer the work of a town without touching the round map or the thumbs', () => {
+    for (const [width, height, touch] of [[640, 360, false], [360, 780, true], [390, 797, true], [844, 390, true], [320, 640, true]] as const) {
+      const f = fixture(width, height), original = model(), toggleMenu = vi.fn(); Object.assign(f.callbacks, { toggleMenu });
+      f.host.update({ ...original, ...(touch ? { touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0, shortcuts: 5 } } } : {}), controls: { ...original.controls, work: { name: 'Work', open: false } } }); f.host.roots.hotbarVitals.arrange();
+      const disc = f.node('hotbarVitals', 'game.hud.work'), map = f.host.minimapBounds, where = `${width}x${height}`;
+      expect(disc.rect.width, where).toBeGreaterThan(0); expect(clash(disc.rect, map), where).toBe(false);
+      f.click('hotbarVitals', 'game.hud.work'); expect(toggleMenu.mock.calls, where).toEqual([['work']]);
+      f.host.update(original); f.host.roots.hotbarVitals.arrange();
+      expect(f.host.roots.hotbarVitals.entries().some(({ element }) => element.id === 'game.hud.work'), where).toBe(false);
     }
   });
   it('have a picture, a name and a press of their own, and are gone where there is nothing to open', () => {

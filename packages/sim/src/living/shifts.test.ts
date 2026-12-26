@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../time.js';
 import { rehearseShifts, whoCanServe, willowharbourShifts, type WorkplaceShift } from './shifts.js';
 
 const tile = (tileX: number, spaceId = 0) => ({ spaceId, tileX, tileY: 3 });
@@ -101,9 +102,12 @@ describe('offline staffed shifts', () => {
       courier: { position: tile(4), path: [1, 2, 3, 4].map(x => tile(x)) },
       kitchen: { position: tile(4, 1), path: [tile(3, 1), tile(4, 1)] },
     });
-    const run = rehearseShifts(plan, [], 9010);
+    const atHour = (hour: number) => Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY);
+    const run = rehearseShifts(plan, [], atHour(21) + 10);
     const names = new Map([...registry.npcs.values()].map(actor => [actor.runtimeId, actor.displayName]));
-    expect(plan.map(s => names.get(whoCanServe(run, s.town, s.id, 6000)!))).toEqual(['Otto', 'Wren', 'Nell']);
+    // Verify each registry worker serves their station at shift start (13:00 Otto, 14:00 Wren, 07:00 Nell);
+    // Nell's 07:00-21:00 kitchen shift spans 26.8 real minutes, so uninterrupted rehearsal leaves early on urgent needs.
+    expect(plan.map(s => names.get(whoCanServe(run, s.town, s.id, s.start)!))).toEqual(['Otto', 'Wren', 'Nell']);
     expect(run.transitions.filter(e => e.kind === 'returned')).toHaveLength(3);
   });
 });

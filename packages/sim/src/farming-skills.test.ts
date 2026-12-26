@@ -3,7 +3,7 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { farmingSkillEffects } from './skill-effects.js';
 import { farmingBarrelTicks, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay } from './farming-skills.js';
 import { CROP_DEFINITIONS, CROP_WATERING_TICKS, cropGrowthAt } from './crops.js';
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS } from './time.js';
 import { runtimeSkillPurchaseRejection, skillExperienceForLevel } from './skill-trees.js';
 
 const registry = bootstrapContentRegistry();
@@ -39,13 +39,13 @@ describe('harvest and cellar skill effects', () => {
     expect(seeds / 10_000).toBeCloseTo(0.3, 1);
   });
 
-  it('awards the daily bonus only across forward game-day boundaries', () => {
-    const day = BigInt(AUTHORITY_TICKS_PER_DAY);
+  it('awards the bonus only across forward real quarter-hour boundaries (15 real min, World-D4)', () => {
+    const quarter = BigInt(REAL_QUARTER_TICKS);
     expect(firstHarvestOfDay(0n, undefined)).toBe(true);
-    expect(firstHarvestOfDay(day - 1n, 0n)).toBe(false);
-    expect(firstHarvestOfDay(day, day - 1n)).toBe(true);
-    expect(firstHarvestOfDay(day, day)).toBe(false);
-    expect(firstHarvestOfDay(0n, day)).toBe(false);
+    expect(firstHarvestOfDay(quarter - 1n, 0n)).toBe(false);
+    expect(firstHarvestOfDay(quarter, quarter - 1n)).toBe(true);
+    expect(firstHarvestOfDay(quarter, quarter)).toBe(false);
+    expect(firstHarvestOfDay(0n, quarter)).toBe(false);
   });
 
   it('extends real watered growth and allows Master Grower through winter', () => {

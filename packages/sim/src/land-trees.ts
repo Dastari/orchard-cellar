@@ -33,7 +33,7 @@ export const LAND_TREES: Readonly<Record<string, LandTrees>> = {
   swamp: { trees: [{ kind: 'tree_birch', picture: BIRCH, share: 1 }], standIn: true },
   jungle: { trees: [{ kind: 'tree_palm', picture: PALM, share: 1 }], standIn: true },
   mushroom: { trees: [] },
-  desert: { trees: [{ kind: 'tree_palm', picture: PALM, share: 7 }, { kind: 'tree_acacia', picture: ACACIA, share: 3 }] },
+  desert: { trees: [{ kind: 'tree_palm', picture: PALM, share: 7 }, { kind: 'tree_acacia', picture: ACACIA, share: 3 }], also: ['tree_date'] },
   volcanic: { trees: [{ kind: 'tree_ashwood', share: 1 }] },
 };
 
@@ -63,7 +63,7 @@ export interface LandTreesInput {
 
 /** The kind of a drawn tree. The big pines of the villages are spruces, and all fruit trees belong together. */
 const SPECIES: readonly (readonly [RegExp, string])[] = [
-  [/^tree_cf_(oak|birch|spruce|palm|acacia|apple|pear|peach|cherry|ashwood)_/u, ''], [/^tree_(apple|pear|peach|cherry)_/u, ''], [/^tree_cf_fruit_/u, 'tree_apple'], [/^scenery_village_pine/u, 'tree_spruce'],
+  [/^tree_cf_(oak|birch|spruce|palm|date|acacia|apple|pear|peach|cherry|ashwood)_/u, ''], [/^tree_(apple|pear|peach|cherry)_/u, ''], [/^tree_cf_fruit_/u, 'tree_apple'], [/^scenery_village_pine/u, 'tree_spruce'],
 ];
 function speciesOf(assetName: string): string {
   for (const [name, kind] of SPECIES) { const found = name.exec(assetName); if (found) return kind || `tree_${found[1]!}`; }

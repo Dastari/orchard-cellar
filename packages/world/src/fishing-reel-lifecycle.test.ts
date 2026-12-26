@@ -21,6 +21,7 @@ import {
   type LootDrop,
   type Modifier,
 } from '@orchard/sim';
+import { chance, type ChanceKey } from './chance.js';
 import { legacySlotCellTable, playerCellDependencies, type LegacySlotRow } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -37,6 +38,8 @@ const javascript = ts.transpileModule(`${selectedHelper.getText(source)}\n${impl
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText;
 
+const HOUR = { season: 'autumn', night: true, rain: false } as const;
+
 /** Execute the actual authority primitive with in-memory custody and reward
  * dependencies, including its non-mutating preflight and subsequent apply. */
 function fixture(options: {
@@ -44,6 +47,7 @@ function fixture(options: {
   readonly drops?: readonly LootDrop[];
   readonly personal?: boolean;
   readonly masterAngler?: number;
+  readonly key?: ChanceKey;
 } = {}) {
   const sender = { toHexString: () => 'fishing-player' };
   let cast: { poolId: bigint; startedTick: bigint; targetTileX: number; targetTileY: number } | null = {
@@ -56,6 +60,7 @@ function fixture(options: {
   const state = { authorized: true, ready: true, usable: true, occupied: false, mounted: false };
   const writes: string[] = [];
   const catchModifiers: Modifier[] = [];
+  const hours: unknown[] = [], seeds: (readonly unknown[])[] = [], weighed: (readonly unknown[])[] = [];
   const experience: Array<{track: string; amount: bigint}> = [];
   const statistics: Array<{ kind: string; delta: bigint; subject?: string }> = [];
   let fish = 0;
@@ -71,9 +76,11 @@ function fixture(options: {
     world_clock: { id: { find: () => clock } },
     player_container_cell: legacySlotCellTable(new Map([[0, selected]]), sender),
     world_resource: { id: { find: () => pool, update: () => { writes.push('pool'); } } },
+    chance_key: { id: { find: () => options.key ?? null } },
     world_seed: { id: { find: () => ({ seed: 123 }) } },
   } };
   const dependencies = {
+    chance,
     ...playerCellDependencies, selectedSlotCell,
     SenderError: Error,
     requireAuthorizedSender: () => { if (!state.authorized) throw new Error('unauthorized'); },
@@ -91,8 +98,9 @@ function fixture(options: {
     ensurePlayerStats: () => ({ str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }),
     activePlayerModifiers: () => [],
     resolveStats: () => ({ attributes: { dex: 1 } }), resolveStatsWithProfile,
+    fishingHour: () => HOUR, cropCalendarTick: () => 0n, calendarLead: () => 0n, dayMinutesOf: () => 46, weighCatch: (_ctx: unknown, _registry: unknown, _identity: unknown, _drops: unknown, seed: readonly unknown[]) => { weighed.push(seed); },
     resolveFishingLoot: (...input: Parameters<typeof resolveFishingLoot>) => {
-      catchModifiers.push(...input[4]!);
+      catchModifiers.push(...input[4]!); hours.push(input[7]); seeds.push(input[1]);
       return { drops: options.drops ?? [{ itemKind: 'raw_fish', quantity: 1 }] };
     },
     runtimeTaggedLootTotals,
@@ -117,7 +125,7 @@ function fixture(options: {
     ...Object.values(dependencies),
   ) as (context: typeof ctx, mutate?: boolean) => void;
   return {
-    state, selected, writes, catchModifiers, clock, statistics, experience, pool,
+    state, selected, writes, hours, seeds, weighed, catchModifiers, clock, statistics, experience, pool,
     fish: () => fish,
     cast: () => cast,
     startNewCast: () => { cast = { poolId: 7n, startedTick: clock.authorityTick, targetTileX: 3, targetTileY: 4 }; },
@@ -135,6 +143,27 @@ describe('fishing reel terminal completion', () => {
     early.complete();
     expect(early.fish()).toBe(1);
     expect(early.catchModifiers.map(({ target, value }) => [target, value])).toEqual(rank === 0 ? [] : [['checkBonus', rank]]);
+  });
+
+  it('fishes in the season and the hour of now, and weighs what was caught', () => {
+    const test = fixture(); test.complete();
+    expect(test.hours).toEqual([HOUR]); expect(test.weighed).toEqual([test.seeds[0]]);
+  });
+
+  it('uses the world key for the catch and the same roll for its weight', () => {
+    const key = { a: 1, b: 2, c: 3, d: 4 };
+    const first = fixture({ key }), other = fixture({ key: { ...key, d: 5 } });
+    first.complete(); other.complete();
+    expect(first.seeds).toHaveLength(1);
+    expect(other.seeds).toHaveLength(1);
+    expect(first.seeds[0]).not.toEqual(other.seeds[0]);
+    expect(first.weighed).toEqual(first.seeds);
+    expect(other.weighed).toEqual(other.seeds);
+  });
+
+  it('rolls anew when a pool has come back, although it keeps its number', () => {
+    const first = fixture(), again = fixture(); again.pool.activationOrdinal = 1; first.complete(); again.complete();
+    expect(again.seeds[0]).not.toEqual(first.seeds[0]);
   });
 
   it('trains the Farming fishing specialization once on catch and depletion', () => {

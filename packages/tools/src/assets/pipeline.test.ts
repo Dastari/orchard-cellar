@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '@orchard/sim';
 import { expandBlob47 } from '../build-atlas.js';
 import { loadAssets } from './load.js';
 import { blendPixel, decodePng, encodePng, hexToRgba } from './png.js';
@@ -65,7 +66,8 @@ describe('asset pipeline', () => {
   it('keeps the full 16x32 authored height for every crop growth stage', async () => {
     const assets = await loadAssets();
     const crops = assets.filter((asset) => asset.tags?.includes('crop.growing') === true);
-    expect(crops).toHaveLength(25);
+    // One picture for every crop of the content, and none for a crop nobody can sow.
+    expect(crops.map(({ name }) => name).sort()).toEqual([...new Set([...bootstrapContentRegistry().crops.values()].map(({ asset }) => asset))].sort());
     for (const crop of crops) {
       expect(crop.size).toEqual([16, 32]);
       expect(crop.anchor).toEqual([8, 31]);
@@ -90,12 +92,37 @@ describe('asset pipeline', () => {
       chop_down: expect.any(Array),
       water_down: expect.any(Array),
     });
-    expect(assets.find((asset) => asset.name === 'enemy_cf_skeleton_swordman')?.frames).toMatchObject({
-      attack_down: expect.any(Array),
-      special_down: expect.any(Array),
-      hurt_down: expect.any(Array),
-      defeat: expect.any(Array),
-    });
+    for (const name of ['actor_cf_orc_peon', 'actor_cf_orc_chief', 'actor_cf_orc_grunt', 'enemy_cf_skeleton_swordman'] as const) {
+      const sheet = assets.find((asset) => asset.name === name);
+      expect(sheet?.size, name).toEqual([64, 64]);
+      expect(sheet?.frames, name).toMatchObject({
+        idle_down: expect.any(Array),
+        walk_down: expect.any(Array),
+        attack_down: expect.any(Array),
+        attack_right: expect.any(Array),
+        attack_up: expect.any(Array),
+        hurt_down: expect.any(Array),
+        defeat: expect.any(Array),
+      });
+      expect(sheet?.frames, name).not.toHaveProperty('special');
+      expect(sheet?.frames, name).not.toHaveProperty('special_down');
+      // Each re-cut idle frame must hold one centered figure, not four 32x32 figures in quadrants (BUG-135).
+      const frame = sheet!.frames.idle_down![0]!;
+      expect(frame.slice(0, 16).every((row) => /^[. ]+$/.test(row)), `${name} top padding`).toBe(true);
+      expect(frame.slice(48).every((row) => /^[. ]+$/.test(row)), `${name} bottom padding`).toBe(true);
+    }
+    const capybaras = assets.filter((asset) => asset.name.startsWith('wildlife_cf_capybara_'));
+    expect(capybaras.length).toBeGreaterThanOrEqual(13);
+    // BUG-014: canonical wildlife_cf_capybara_01 resolves an atlas frame for wiki & UI icons.
+    expect(assets.find((asset) => asset.name === 'wildlife_cf_capybara_01')?.frames.base?.length).toBeGreaterThan(0);
+    for (const capybara of capybaras) {
+      // No swimming capybara frame may carry an opaque blue background square (BUG-215).
+      for (const frame of Object.values(capybara.frames).flat()) {
+        expect(/^[. ]+$/.test(frame[0]!), `${capybara.name} top edge`).toBe(true);
+        expect(/^[. ]+$/.test(frame[frame.length - 1]!), `${capybara.name} bottom edge`).toBe(true);
+        expect(frame.every((row) => row[0] === '.' && row[row.length - 1] === '.'), `${capybara.name} side edges`).toBe(true);
+      }
+    }
     expect(assets.find((asset) => asset.name === 'enemy_cf_shroomling_blue')?.frames).toHaveProperty('state_26');
   });
 });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ContentRegistry, SpaceContentDefinition } from '@orchard/sim';
-import spacesJson from '../../../assets/content/spaces.json';
+import { bootstrapContentRegistry, type ContentRegistry, type SpaceContentDefinition } from '@orchard/sim';
 import { authoredSpacePortalPrompt, type RuntimeSpacePortalReference } from './portal-interaction.js';
 
-const authoredSpaces = spacesJson as unknown as readonly SpaceContentDefinition[];
+// Read through the registry, as the game does: it puts the people's names into the texts.
+const authoredSpaces: readonly SpaceContentDefinition[] = [...bootstrapContentRegistry().spaces.values()];
 const base = {
   spaces: new Map(authoredSpaces.map((space) => [space.id, space])),
 } as unknown as ContentRegistry;
@@ -95,8 +95,9 @@ describe('authored space portal prompts', () => {
 
 
 it('labels every village building entrance and exit from its active authored name',()=>{
-  const interiors=authoredSpaces.filter(space=>space.generator==='village_interior');
-  expect(interiors).toHaveLength(13);
+  const interiors=authoredSpaces.filter(space=>space.id.startsWith('space:willow_'));
+  // Nineteen houses of the village, and the watch room.
+  expect(interiors).toHaveLength(20);
   for(const interior of interiors){
     for(const portal of interior.portals??[]){
       const entering=portal.toSpace===interior.id;
@@ -116,6 +117,52 @@ it('shows the cliff approach and underground return without accepting stale land
 });
 
 it('names the floor a stair leads to', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_enter'))).toEqual({ authored: true, prompt: 'Enter Mage Tower, Ground Floor' });
+  expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_exit'))).toEqual({ authored: true, prompt: 'Leave Mage Tower, Ground Floor' });
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_ground_up'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, First Floor' });
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_first_down'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, Ground Floor' });
+});
+
+it("labels the Farmers' Union entrance and exit", () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_enter')))
+    .toEqual({ authored: true, prompt: "Enter The Farmers' Union" });
+  expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_exit')))
+    .toEqual({ authored: true, prompt: "Leave The Farmers' Union" });
+});
+
+it('labels both sides of the door of the sunken court', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('sunken_court_enter'))).toEqual({ authored: true, prompt: 'Enter Sunken Court' });
+  expect(authoredSpacePortalPrompt(base, portalRow('sunken_court_exit'))).toEqual({ authored: true, prompt: 'Leave Sunken Court' });
+});
+
+it('labels both sides of the door of the wood lodge', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_enter'))).toEqual({ authored: true, prompt: 'Enter Wood Lodge' });
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_exit'))).toEqual({ authored: true, prompt: 'Leave Wood Lodge' });
+});
+
+it('labels both sides of the door of the old drains', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_enter'))).toEqual({ authored: true, prompt: 'Enter Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_exit'))).toEqual({ authored: true, prompt: 'Leave Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_green_enter'))).toEqual({ authored: true, prompt: 'Enter Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_green_exit'))).toEqual({ authored: true, prompt: 'Leave Old Drains' });
+});
+
+it('labels both sides of the door of the Ashguard hall', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_enter'))).toEqual({ authored: true, prompt: 'Enter Ashguard Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_exit'))).toEqual({ authored: true, prompt: 'Leave Ashguard Hall' });
+});
+
+it('labels the country house front door and every doorway between its rooms', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_enter'))).toEqual({ authored: true, prompt: 'Enter Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_exit'))).toEqual({ authored: true, prompt: 'Leave Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_entrance_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Great Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_great_hall_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_great_hall_north'))).toEqual({ authored: true, prompt: 'Go to Country House, Library' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_library_south'))).toEqual({ authored: true, prompt: 'Go to Country House, Great Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_entrance_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Dining Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_dining_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_dining_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Music Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_music_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Dining Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_music_north'))).toEqual({ authored: true, prompt: 'Go to Country House, Winter Garden' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_winter_garden_south'))).toEqual({ authored: true, prompt: 'Go to Country House, Music Room' });
 });

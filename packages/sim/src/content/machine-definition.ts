@@ -13,7 +13,7 @@ export type MachineDefinitionId = `machine:${string}`;
 export type MachineSide = 'north' | 'east' | 'south' | 'west';
 export const MACHINE_SIDES = ['north', 'east', 'south', 'west'] as const satisfies readonly MachineSide[];
 
-/** What a store holds, or a port passes. Only `item` can be used until pipes exist. */
+/** What a store holds, or a port passes. A liquid is an item with the tag `material.liquid`; it only goes through pipes. */
 export type MachineMedium = 'item' | 'liquid';
 
 export interface MachineCell {
@@ -63,6 +63,10 @@ export type MachineEngine =
     readonly travelTicks: number;
     /** Several in-ports take turns. */
     readonly takeTurns?: boolean;
+    /** Sends what somebody chose to its first out-port, and everything else to the others. */
+    readonly sorts?: boolean;
+    /** An arm: it also takes goods out of the machine behind it, and only what the one in front has room for. */
+    readonly grabs?: boolean;
     /** The piece a dragged run of belts is laid with. */
     readonly run?: 'straight' | 'corner';
   }
@@ -80,6 +84,8 @@ export type MachineEngine =
     readonly speed: number;
     /** The most turning power that passes through it at once. Left out, it carries everything. */
     readonly carries?: number;
+    /** Shows how much of the power on its line is used. */
+    readonly gauge?: boolean;
   }
   | {
     /** Turned by the water tiles of its own footprint. */
@@ -87,8 +93,40 @@ export type MachineEngine =
     readonly gives: number;
   }
   | {
+    /** Turned by the wind: between `least` and `gives`, by the hour (`wind.ts`). */
+    readonly type: 'windmill';
+    readonly gives: number;
+    readonly least: number;
+  }
+  | {
+    /** A horse that walks in a round. Its fuel is its feed; it eats only while something uses the power. */
+    readonly type: 'horse_walk';
+    readonly gives: number;
+  }
+  | {
+    /** Turned by hand. Every stroke keeps it going for a while. */
+    readonly type: 'hand_crank';
+    readonly gives: number;
+    /** What one stroke does, and the most it stores up, in authority ticks of work. */
+    readonly strokeTicks: number;
+    readonly holdsTicks: number;
+  }
+  | {
+    /** Lifts a liquid out of the water tiles of its own footprint: one measure after so many ticks. */
+    readonly type: 'pump';
+    readonly makes: ItemDefinitionId;
+    readonly ticksPerUnit: number;
+  }
+  | {
+    /** Joins the liquid ports beside it, and those beside every pipe it touches. A line of more than `longest` pipes carries nothing. */
+    readonly type: 'pipe';
+    readonly longest: number;
+  }
+  | {
     /** Burns fuel beside water and drives the steam engine in front of it. */
     readonly type: 'boiler';
+    /** What it may also get through a pipe, when no water is beside it. One of it boils away with every piece of fuel. */
+    readonly boils?: ItemDefinitionId;
   }
   | {
     /** Turned by the boiler behind it. */
@@ -109,8 +147,9 @@ export interface MachineSpan {
    * - `rope`: at any angle, over everything. Several ropes between the same two shaft lines carry together.
    * - `trestle`: straight ahead over water, from bank to bank. Nothing else can be built on that water.
    * - `cliff`: from the edge of a cliff to the ground right below it. It faces the side where the ground falls.
+   * - `bridge`: straight over one tile, on which a belt, a shaft or a pipe can lie. It is placed in one go and stepped over.
    */
-  readonly kind: 'rope' | 'trestle' | 'cliff';
+  readonly kind: 'rope' | 'trestle' | 'cliff' | 'bridge';
   /** Cliff, for a belt: its first foot stands below and faces the rock, and it lifts its goods. That takes turning power. */
   readonly up?: boolean;
   /** The furthest it goes, in tiles: for a rope from foot to foot, for a trestle the water between its feet. For a cliff its levels. */
@@ -207,7 +246,7 @@ const quantity = (value: unknown, path: string): ItemQuantity => {
 function parseEngine(value: unknown, path: string): MachineEngine {
   if (value === null || typeof value !== 'object') return fail(path, 'expected object');
   const type = choice((value as { type?: unknown }).type, `${path}.type`,
-    ['process', 'belt', 'store', 'shaft', 'wheel', 'boiler', 'steam_engine', 'jar'] as const);
+    ['process', 'belt', 'store', 'shaft', 'wheel', 'windmill', 'horse_walk', 'hand_crank', 'pump', 'pipe', 'boiler', 'steam_engine', 'jar'] as const);
   const fields = (...names: string[]) => record(value, path, ['type', ...names]);
   switch (type) {
     case 'process': {
@@ -220,10 +259,10 @@ function parseEngine(value: unknown, path: string): MachineEngine {
       };
     }
     case 'belt': {
-      const source = fields('travelTicks', 'takeTurns', 'run');
+      const source = fields('travelTicks', 'takeTurns', 'sorts', 'grabs', 'run');
       return {
         type, travelTicks: integer(source.travelTicks, `${path}.travelTicks`, 2),
-        ...optional(source, 'takeTurns', path, flag),
+        ...optional(source, 'takeTurns', path, flag), ...optional(source, 'sorts', path, flag), ...optional(source, 'grabs', path, flag),
         ...optional(source, 'run', path, (v, p) => choice(v, p, ['straight', 'corner'] as const)),
       };
     }
@@ -235,11 +274,25 @@ function parseEngine(value: unknown, path: string): MachineEngine {
       };
     }
     case 'shaft': {
-      const source = fields('speed', 'carries');
-      return { type, speed: integer(source.speed, `${path}.speed`, 1, 16), ...optional(source, 'carries', path, (v, p) => integer(v, p, 1)) };
+      const source = fields('speed', 'carries', 'gauge');
+      return { type, speed: integer(source.speed, `${path}.speed`, 1, 16), ...optional(source, 'carries', path, (v, p) => integer(v, p, 1)), ...optional(source, 'gauge', path, flag) };
     }
     case 'wheel': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
-    case 'boiler': fields(); return { type };
+    case 'windmill': {
+      const source = fields('gives', 'least');
+      return { type, gives: integer(source.gives, `${path}.gives`, 1), least: integer(source.least, `${path}.least`, 1) };
+    }
+    case 'horse_walk': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
+    case 'hand_crank': {
+      const source = fields('gives', 'strokeTicks', 'holdsTicks');
+      return { type, gives: integer(source.gives, `${path}.gives`, 1), strokeTicks: integer(source.strokeTicks, `${path}.strokeTicks`, 2), holdsTicks: integer(source.holdsTicks, `${path}.holdsTicks`, 2) };
+    }
+    case 'pump': {
+      const source = fields('makes', 'ticksPerUnit');
+      return { type, makes: reference<ItemDefinitionId>(source.makes, `${path}.makes`, 'item'), ticksPerUnit: integer(source.ticksPerUnit, `${path}.ticksPerUnit`, 2) };
+    }
+    case 'pipe': return { type, longest: integer(fields('longest').longest, `${path}.longest`, 1, 64) };
+    case 'boiler': return { type, ...optional(fields('boils'), 'boils', path, (v, p) => reference<ItemDefinitionId>(v, p, 'item')) };
     case 'steam_engine': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
     case 'jar': {
       const source = fields('gives', 'holdsTicks');
@@ -302,7 +355,7 @@ export function parseMachineFields(source: Record<string, unknown>): Omit<Machin
     ...optional(source, 'span', '$', (value, path): MachineSpan => {
       const span = record(value, path, ['kind', 'up', 'reach', 'cost']);
       return {
-        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle', 'cliff'] as const), ...optional(span, 'up', path, flag), reach: integer(span.reach, `${path}.reach`, 1, 64),
+        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle', 'cliff', 'bridge'] as const), ...optional(span, 'up', path, flag), reach: integer(span.reach, `${path}.reach`, 1, 64),
         ...optional(span, 'cost', path, (entry, at) => {
           const cost = record(entry, at, ['tiles', 'items']);
           return { tiles: integer(cost.tiles, `${at}.tiles`, 1, 64), items: list(cost.items, `${at}.items`, quantity) };
@@ -353,7 +406,7 @@ export function machineDefinitionIssues(
   for (const machine of live) {
     const add = (path: string, message: string) => issues.push({ id: machine.id, path, message });
     const { engine, footprint, stores } = machine;
-    const store = (role: MachineStore['role']) => stores.find((entry) => entry.role === role && entry.medium === 'item');
+    const store = (role: MachineStore['role'], held: MachineMedium = 'item') => stores.find((entry) => entry.role === role && entry.medium === held);
     if ((machine.item === undefined) === ((machine.cost?.length ?? 0) === 0)) {
       add('item', 'a machine is placed from an item or built for a cost, exactly one of them');
     }
@@ -368,24 +421,27 @@ export function machineDefinitionIssues(
       const [dx, dy] = STEP[port.side];
       if (!cells.has(`${port.x},${port.y}`)) add(`${path}[${index}]`, 'the port is not on a tile of the machine');
       else if (cells.has(`${port.x + dx},${port.y + dy}`)) add(`${path}[${index}]`, 'the port faces another tile of the machine');
-      if (ports.some((other, at) => at < index && other.side === port.side && other.x === port.x && other.y === port.y && other.flow === port.flow)) {
+      if (ports.some((other, at) => at < index && other.side === port.side && other.x === port.x && other.y === port.y && other.flow === port.flow
+        && (other as MachinePort).medium === (port as MachinePort).medium)) {
         add(`${path}[${index}]`, 'the port is listed twice');
       }
     });
     checkPorts(machine.ports, 'ports');
     checkPorts(machine.shaft?.ports ?? [], 'shaft.ports');
-    if (machine.ports.some((port) => port.medium === 'liquid') || stores.some((entry) => entry.medium === 'liquid')) {
-      add('ports', 'nothing can carry a liquid yet; pipes and tanks come later');
+    const pipes = (flow: MachinePort['flow']) => machine.ports.some((port) => port.medium === 'liquid' && port.flow === flow);
+    if (engine.type !== 'pipe' && (pipes('in') !== (store('input', 'liquid') !== undefined) || engine.type !== 'store' && pipes('out') !== (store('output', 'liquid') !== undefined))) {
+      add('ports', 'a store for a liquid needs a port for a pipe, and the other way round');
     }
+    if (engine.type === 'belt' && (pipes('in') || pipes('out'))) add('ports', 'a belt carries no liquid');
     if (new Set(stores.map(({ role, medium: held }) => `${role}/${held}`)).size !== stores.length) add('stores', 'two stores have the same role');
     const shaftIn = machine.shaft?.ports.some((port) => port.flow === 'in') === true;
     const shaftOut = machine.shaft?.ports.some((port) => port.flow === 'out') === true;
-    const lifts = engine.type === 'belt' && machine.span?.up === true;
-    if (machine.power !== undefined && ((engine.type !== 'process' && !lifts) || !shaftIn)) add('power', 'only a machine that runs processes or lifts goods, and has a shaft port, can need turning power');
+    const lifts = engine.type === 'belt' && (machine.span?.up === true || engine.grabs === true);
+    if (machine.power !== undefined && ((engine.type !== 'process' && engine.type !== 'pump' && !lifts) || !shaftIn)) add('power', 'only a machine that runs processes or lifts goods, and has a shaft port, can need turning power');
     if (machine.shaft?.through === true && machine.power === undefined) add('shaft.through', 'only a machine that uses turning power can pass it on');
     if ((machine.fuel !== undefined) !== (store('fuel') !== undefined)) add('fuel', 'fuel needs a fuel store, and a fuel store needs fuel');
     if (machine.fuel?.accepts.length === 0) add('fuel.accepts', 'names no fuel');
-    if (machine.fuel !== undefined && engine.type !== 'process' && engine.type !== 'boiler') add('fuel', 'only processes and boilers burn fuel');
+    if (machine.fuel !== undefined && engine.type !== 'process' && engine.type !== 'boiler' && engine.type !== 'horse_walk') add('fuel', 'only processes, boilers and horses take fuel');
     if (machine.span !== undefined) {
       if (footprint.length !== 1) add('span', 'each foot stands on one tile');
       if (engine.type === 'shaft') {
@@ -398,6 +454,7 @@ export function machineDefinitionIssues(
         if (engine.run !== undefined) add('engine.run', 'a dragged run of belts is laid with single ones');
         if (machine.span.reach > LONG_BELT_REACH) add('span.reach', `a belt reaches ${LONG_BELT_REACH} tiles at most`);
       } else add('span', 'only a shaft or a belt can stand in two places');
+      if (machine.span.kind === 'bridge' && (engine.type !== 'belt' || machine.span.reach !== 1 || machine.ports.some(({ side }) => side === 'north' || side === 'south'))) add('span', 'a bridge is a belt over one tile, with its goods going straight on');
       if (machine.item !== undefined && machine.span.cost !== undefined) add('span.cost', 'a machine placed from an item costs nothing for its length');
       if (machine.span.up !== undefined && (engine.type !== 'belt' || machine.span.kind !== 'cliff')) add('span.up', 'only a belt on a cliff goes one way, up or down');
       if (machine.span.kind !== 'rope' && machine.shaft?.ports.some((port) => port.side === 'east') === true) add('shaft.ports', 'it goes on to the east, where no shaft can meet it');
@@ -406,7 +463,7 @@ export function machineDefinitionIssues(
     switch (engine.type) {
       case 'process': {
         const runs = active.filter((process) => process.stationTag === engine.stationTag);
-        const input = store('input'), output = store('output');
+        const input = store('input') ?? store('input', 'liquid'), output = store('output') ?? store('output', 'liquid');
         if (runs.length === 0) add('engine.stationTag', `no process belongs to ${engine.stationTag}`);
         if (input === undefined || output === undefined) add('stores', 'a machine that runs processes needs an input and an output store');
         if (engine.defaultProcess !== undefined && !runs.some(({ id }) => id === engine.defaultProcess)) {
@@ -426,7 +483,7 @@ export function machineDefinitionIssues(
         if (engine.travelTicks % 2 !== 0) add('engine.travelTicks', 'the workshop moves every two ticks; use an even number');
         break;
       case 'store':
-        if (store('input') === undefined) add('stores', 'needs an input store');
+        if (store('input') === undefined && store('input', 'liquid') === undefined) add('stores', 'needs an input store');
         if (engine.passesOn === true && !machine.ports.some(({ flow }) => flow === 'out')) add('ports', 'needs a way out');
         break;
       case 'shaft': if (!shaftIn || !shaftOut) add('shaft', 'needs a port where power comes in and one where it goes out'); break;
@@ -434,7 +491,21 @@ export function machineDefinitionIssues(
         if (!shaftOut) add('shaft', 'needs a port where power goes out');
         if (!water) add('footprint', 'needs a tile in water');
         break;
-      case 'boiler': if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel'); break;
+      case 'windmill': case 'hand_crank': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
+      case 'horse_walk':
+        if (!shaftOut) add('shaft', 'needs a port where power goes out');
+        if (machine.fuel === undefined) add('fuel', 'a horse eats');
+        break;
+      case 'pump':
+        if (!water) add('footprint', 'needs a tile in water');
+        if (machine.power === undefined) add('power', 'a pump is turned');
+        if (store('output', 'liquid') === undefined) add('stores', 'needs a store for what it lifts');
+        break;
+      case 'pipe': if (!pipes('in') || !pipes('out')) add('ports', 'a pipe takes and gives a liquid'); break;
+      case 'boiler':
+        if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel');
+        if ((engine.boils !== undefined) !== pipes('in')) add('engine.boils', 'what a boiler boils comes through a pipe, and a pipe brings what it boils');
+        break;
       case 'steam_engine': case 'jar': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
     }
   }

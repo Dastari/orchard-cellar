@@ -6,6 +6,6 @@ export const developerModeEnabled = (json: string | null | undefined): boolean =
   parseSpaceFlagsJson(json)[DEVELOPER_FLAG] === true;
 export const EDITOR_CAMP = 'developer-mode:';
 
-// Keep drafts and inspection available until the release includes the full
-// repaint path for sea, painted lands and forest. Applies only to game visits.
-export const DEVELOPER_MAP_PUBLISHING = false;
+// Developer Mode may publish the map, name it and bring a former one back. With false, drafts and
+// inspection stay, the frame says "Draft only" and the world refuses. Applies only to game visits.
+export const DEVELOPER_MAP_PUBLISHING = true;

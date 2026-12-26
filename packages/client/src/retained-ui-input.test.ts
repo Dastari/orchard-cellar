@@ -2,7 +2,7 @@ import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS } from './world-touch-input.
 import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { insetCanvasViewport } from '@orchard/engine/display';
-import { interfaceScale } from '@orchard/ui/interface-size';
+import { createAutoInterfaceScale, interfaceScale } from '@orchard/ui/interface-size';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS, spellBook } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
@@ -365,7 +365,7 @@ function viewportFixture(width: number, height: number, touch: boolean) {
     : { top: 47, right: 0, bottom: 34, left: 0 };
   const visualViewport = { offsetTop: 0, height };
   const scope = { renderer: { cssWidth: width, cssHeight: height, dpr: 1 }, safeAreaInsets, heldUiScale: null, readInterfaceSize: () => null,
-    touchControls: { available: touch }, interfaceScale, insetCanvasViewport, chatOverlay: { isOpen: true },
+    touchControls: { available: touch }, interfaceScale, autoUiScale: createAutoInterfaceScale(), insetCanvasViewport, chatOverlay: { isOpen: true },
     window: { visualViewport, innerHeight: height } };
   const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
     && ['hudBottomInset', 'hudViewportCss', 'interfaceView', 'currentUiScale', 'touchControlViewport', 'softwareKeyboardInset'].includes(node.name?.text ?? ''))
@@ -488,6 +488,7 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     gesture(system, 'game-menu.skills');
     expect(ui.openWindow).toBe('skills');
     gesture(skills, 'skills.track.magic');
+    gesture(skills, 'skills.view');
     skills.arrange();
     const row = skills.entries().find(e => e.element.id === 'skills.row.magic_storm_spark')!.element;
     for (let i = 0; i < 30 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -40); skills.arrange(); }
@@ -497,7 +498,6 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     gesture(skills, 'skills.learn');
     expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_storm_spark');
     rotate();
-    if (skills.entries().some(e => e.element.id === 'skills.sheet.close')) gesture(skills, 'skills.sheet.close');
     gesture(skills, 'game.skills.close');
     expect(ui.openWindow).toBeNull();
     gesture(hud.hotbarVitals, 'game.hud.system');

@@ -1,5 +1,0 @@
-- You carry your things in a new way. Tools, staffs, spears and bows are on your back, blades, short tools and wands at your belt, and both arms hang down. A thing comes to your hand when you use it or aim with it, and goes back four seconds after the last use. Lanterns, torches and buckets stay in your hand, close to you. You see the same on every other player.
-- Bows are held in front, upright, by the middle. The string goes back to the cheek, the bow bends and the arrow lies on it, in eight directions, also on horseback and in a boat.
-- Seeds, food, potions and other small things show in your closed hand, and furniture, chests and machines in both arms. Before, most of them were not seen, or floated over your head.
-- Shield, quiver, cloak and a long thing on the back no longer fight for one place. While both hands work the shield is on your back.
-- The fishing rod stays over the water as long as the line is out, and a lantern shines on while you sit.

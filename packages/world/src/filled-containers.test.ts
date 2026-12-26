@@ -4,7 +4,7 @@ import { FREIGHT_PLACES, type Car } from '@orchard/sim/railway';
 import { CONTAINER_NUMBER_BASE, filledCellsInSight, stowInWagon, takeFromWagon } from './filled-containers.js';
 import { alice, BOAT, bob, CHEST, row, storageWorld, type Row, type Stack, type StorageWorld } from './storage-world.fixture.js';
 import { registryWithBook } from '@orchard/sim/content/book-fixture';
-vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /** What moves with something inside (Craft-D5, step 2). After every step the world is asked the same question: is every
  * number on exactly one stack, and does every row of goods belong to somebody? */
@@ -47,6 +47,18 @@ describe('a pouch', () => {
     expect(() => w.call(alice, 'quickMoveMenuItem', at(5))).toThrow('slot_rejects_item');
     expect(w.faults()).toEqual([]);
   });
+  it('that gathers takes its goods by itself, all of them or none, and any other pouch never does', () => {
+    const w = storageWorld(), give = (itemKind: string, quantity = 1) => w.call(alice, 'insertPlayerCarriedItem', itemKind, quantity);
+    w.give(alice, 'hotbar', 0, { itemKind: 'quiver_hunter' }); give('arrow', 5); give('key_camp'); expect(w.goods()).toEqual(['arrowx5', 'key_campx1', 'quiver_hunterx1']);
+    w.give(alice, 'backpack', 3, { itemKind: 'key_ring' }); give('key_moor'); give('key_moor', 2); give('key_wreck'); give('iron_bar');
+    const number = w.db.container.all()[0]!['number'] as bigint; expect(inside(w, number)).toEqual(['0:key_moorx3', '1:key_wreckx1']); expect(w.goods()).toContain('iron_barx1'); expect(w.faults()).toEqual([]);
+    const has = (kind: string) => (w.call(alice, 'itemsWithPlayer', alice) as Map<string, number>).get(kind); expect([has('key_camp'), has('key_moor')]).toEqual([1, 3]);
+    w.call(alice, 'removePlayerCarriedItem', 'key_moor', 3); w.call(alice, 'removePlayerCarriedItem', 'key_wreck', 1); expect([w.db.container.all(), w.faults()]).toEqual([[], []]);
+  });
+  it('that is full leaves its goods to the bag', () => {
+    const w = storageWorld(), keys = Array.from({ length: 24 }, () => ({ itemKind: 'key_moor', quantity: 9 })); w.give(alice, 'hotbar', 0, w.filled('key_ring', 940n, keys)); w.call(alice, 'insertPlayerCarriedItem', 'key_moor', 1);
+    expect(inside(w, 940n)).toHaveLength(24); expect(w.goods()).toContain('key_moorx1'); expect(w.faults()).toEqual([]);
+  });
   it('is no pouch when nothing says what it takes', () => {
     const w = storageWorld(); w.give(alice, 'hotbar', 0, { itemKind: 'backpack' }); w.give(alice, 'hotbar', 1, arrows(3)); w.give(alice, 'hotbar', 2, { itemKind: 'chest' });
     for (const [index, address] of [[0, 'pouch:hotbar:0'], [2, 'pouch:hotbar:2'], [7, 'pouch:hotbar:7'], [0, 'pouch:nowhere:0'], [0, 'pouch:pouch:hotbar:0:0']] as const) {
@@ -70,6 +82,17 @@ describe('a pouch', () => {
     w.call(alice, 'moveOpenMenuItem', move('hotbar', 0, 'backpack', 5));
     w.rest.now = true; w.call(alice, 'moveOpenMenuItem', move('pouch:backpack:5', 0, 'hotbar', 7));
     expect([w.db.container.all(), w.faults(), w.count()]).toEqual([[], [], before]);
+  });
+  it('refuses trading a bound chapter or a grimoire holding a chapter, while allowing a grimoire with loose pages alone', () => {
+    const w = storageWorld({ content: registryWithBook(sim.bootstrapContentRegistry()) });
+    w.give(alice, 'hotbar', 0, { itemKind: 'test_chapter_ice' });
+    w.give(alice, 'hotbar', 1, w.filled('test_book', 1n, [{ itemKind: 'test_chapter_ice', quantity: 1 }]));
+    w.give(alice, 'hotbar', 2, w.filled('test_book', 2n, [{ itemKind: 'test_page_1', quantity: 1 }]));
+    expect(() => w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 0, tradeSlot: 0, quantity: 1 })).toThrow('item_not_tradeable');
+    expect(() => w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 1, tradeSlot: 0, quantity: 1 })).toThrow('grimoire_has_chapter');
+    w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 2, tradeSlot: 0, quantity: 1 });
+    expect(w.db.player_trade_offer.all()).toHaveLength(1);
+    expect(w.faults()).toEqual([]);
   });
   it('goes everywhere in one piece: chest, stash, worn slot, cursor, sorting, trade, custody', () => {
     const w = storageWorld(); w.open(alice, CHEST);
@@ -148,6 +171,15 @@ describe('a pouch', () => {
     expect(before).toEqual(['arrowx1', 'quiver_basketx1', 'quiver_hunterx1']);
     expect(() => w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1)).toThrow('recipe_inputs_missing');
     expect([w.goods(), w.faults()]).toEqual([before, []]);
+  });
+  it('takes what lies in the nine places last, and never puts what is made there', () => {
+    const w = storageWorld(), registry = sim.bootstrapContentRegistry(), made = { ...registry.compiled.recipes['arming_sword']!, kind: 'shapeless' as const, inputs: { arrow: 3 }, output: { itemKind: 'chest', quantity: 1 } };
+    w.give(alice, 'hotbar', 0, arrows(4)); w.give(alice, 'crafting', 0, arrows(3));
+    const laid = () => [...w.db.player_container_cell.all()].filter(({ container, itemKind }) => container === 'crafting' && itemKind !== 'empty').map(({ itemKind }) => itemKind);
+    w.call(alice, 'makeFromBag', registry, made, 1); expect([laid(), w.goods(), w.faults()]).toEqual([['arrow'], ['arrowx1', 'arrowx3', 'chestx1'], []]);
+    w.call(alice, 'makeFromBag', registry, made, 1); expect([w.goods(), w.faults()]).toEqual([['arrowx1', 'chestx2'], []]);
+    expect(laid()).not.toContain('chest');
+    expect(() => w.call(alice, 'makeFromBag', registry, made, 1)).toThrow('recipe_inputs_missing');
   });
   it('that has moved away in the meantime is not filled by mistake', () => {
     const w = storageWorld(); w.open(alice, CHEST); w.open(bob, CHEST);

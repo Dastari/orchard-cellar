@@ -3,7 +3,7 @@ import { type OrchardTreeState } from './economy-state.js';
 import { applyOffline as applyOfflineRuntime } from './offline.js';
 import { createInitialState as createInitialStateRuntime, SIM_TICKS_PER_SECOND,
   type FarmState } from './state.js';
-import { TICKS_PER_DAY } from './time.js';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from './time.js';
 import { LEGACY_ECONOMY_CATALOG as CATALOG } from './legacy-economy-catalog.test-support.js';
 
 const OFFLINE_CAP_SECONDS = CATALOG.offlineCapSeconds;
@@ -48,7 +48,7 @@ describe('deterministic offline progress', () => {
   });
 
   it('splits production exactly across a season boundary', () => {
-    const summerStart = TICKS_PER_DAY * 7;
+    const summerStart = TICKS_PER_DAY * DAYS_PER_SEASON;
     const state = {
       ...matureState({ species: 'fig' }),
       tick: summerStart - 30 * SIM_TICKS_PER_SECOND,

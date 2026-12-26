@@ -1,0 +1,60 @@
+{
+  "name": "item_paper",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......1111111...",
+        "..11112000021...",
+        ".112000000001...",
+        ".10000000000211.",
+        ".100000000002231",
+        ".10000000004221.",
+        ".10000000522221.",
+        "..100005220021..",
+        "..100005200231..",
+        "..100005200331..",
+        "..1000452023331.",
+        "...104442233331.",
+        "...144222220111.",
+        "...111111111....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#ffffff",
+    "1": "#2c2438",
+    "2": "#54476a",
+    "3": "#e0dbd8",
+    "4": "#f8f5ec",
+    "5": "#b9b1bc"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_paper.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_paper.hd2.png"
+}

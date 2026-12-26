@@ -8,13 +8,13 @@ const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts'
 const registry = sim.bootstrapContentRegistry(), FARM = sim.FIRST_HOMESTEAD_SPACE_ID, SIZE = 24, TILE = sim.TILE_SIZE_FIXED;
 type Placed = { kind: string; tileX: number; tileY: number; open: boolean };
 function farm(standing: readonly Placed[], person: { tileX: number; tileY: number }, seated = false, door?: { tileX: number; tileY: number }) {
-  const code = ['canOpen', 'closesLastWayOut', 'requireWayOut'].map((name) =>
+  const code = ['closesLastWayOut', 'requireWayOut'].map((name) =>
     source.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   const deps: Record<string, unknown> = {
     ...sim, SenderError: Error, contentRegistry: () => registry, homesteadForSpace: () => ({ spaceId: FARM }), activeSpaceDefinition: () => ({ sizeTiles: SIZE }),
     homesteadPlotBounds: () => ({ minimumX: 1, minimumY: 1, maximumX: SIZE - 2, maximumY: SIZE - 2 }),
     collisionForSpace: () => ({ width: SIZE, height: SIZE, blocked: new Uint8Array(SIZE * SIZE),
-      obstacles: sim.placedObjectObstacles(registry, standing.filter(({ kind }) => kind !== 'fence_gate')).flat() }),
+      obstacles: sim.placedObjectObstacles(registry, standing.map((row) => sim.openedGate(registry, row) ?? row)).flat() }),
   };
   const run = new Function(...Object.keys(deps), ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + '\nreturn requireWayOut;')(...Object.values(deps)) as
     (ctx: unknown, spaceId: number, tileX: number, tileY: number, reference?: { kind: string }) => void;
@@ -44,6 +44,17 @@ describe('chests, fences and stations never close somebody’s last way out', ()
     // Somebody who is shut in already is not kept from building, and who sits stands up elsewhere.
     expect(farm([...pen(), { kind: 'wood_fence', tileX: 10, tileY: 12, open: false }], inside)(9, 9, 'furnace')).not.toThrow();
     expect(farm(pen(), inside, true)(10, 12, 'wood_fence')).not.toThrow();
+  });
+  it('counts a garden gate as open too, but not its piers', () => {
+    // A room of garden wall round (10, 8) with a hole of five tiles in its south side.
+    const wall = (width: number): Placed[] => Array.from({ length: 11 * 7 }, (_, i) => ({ kind: 'garden_wall', tileX: 5 + i % 11, tileY: 5 + Math.floor(i / 11), open: false }))
+      .filter(({ tileX, tileY }) => (tileX === 5 || tileX === 15 || tileY === 5 || tileY === 11) && !(tileY === 11 && Math.abs(tileX - 10) <= width));
+    const within = { tileX: 10, tileY: 8 }, gate = { kind: 'garden_gate', tileX: 10, tileY: 11, open: false };
+    expect(farm(wall(2), within)(10, 11, 'garden_gate')).not.toThrow();
+    expect(farm([...wall(2), gate], within)(18, 18, 'garden_wall')).not.toThrow();
+    // Straight before the open gate: the last way out again.
+    expect(farm([...wall(2), gate, ...[8, 9, 11, 12].map((tileX) => ({ kind: 'garden_wall', tileX, tileY: 13, open: false })),
+      ...[8, 12].map((tileX) => ({ kind: 'garden_wall', tileX, tileY: 12, open: false }))], within)(10, 13, 'garden_wall')).toThrow('closes_way_out');
   });
   it('does not take the house door for a way out, and keeps one for whoever is in the house', () => {
     expect(farm(pen(), inside, false, { tileX: 10, tileY: 9 })(10, 12, 'wood_fence')).toThrow('closes_way_out');

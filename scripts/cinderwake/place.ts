@@ -1,6 +1,6 @@
 /**
  * Works out the Founders' gate, the ash shore, the timber dock, the ways and the burnt forest on the map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,path,forest [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
+ *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,path,forest,shores,stacks,ashguard [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
  * off, when a goal of the place cannot be reached, when the map reaches further than publishing allows, when a new pocket appears that nobody can get into, and when a fight
@@ -12,17 +12,21 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, liveMapHeadSource, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { assertMapRecordsReach } from '../../packages/studio/src/world-chunks/materialize.js';
+import { islandDoorTiles, wayBackFrom } from '../map-change-make.js';
 import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } from '../ground-pictures/forest.js';
 import { terrainOf } from '../ground-pictures/paint.js';
 import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
+import { ASHGUARD_GOALS, buildAshguard } from './ashguard.js';
 import { inIsland, ISLAND, readCinderGround, type Tile } from './ground.js';
 import { buildHarbour } from './harbour.js';
 import type { ArtEntry } from './mend.js';
-import { guardsAway, misplacedFights, newPockets, onFoot } from './on-foot.js';
+import { guardsAway, misplacedFights, newPockets, onFoot, onFootFromBoatShores } from './on-foot.js';
 import { buildPath } from './path.js';
 import { ashShore, buildPlace, type CinderPlace, foundersGate } from './places.js';
+import { buildShores, SHORE_GOALS } from './shores.js';
+import { buildStacks } from './stacks.js';
 import { cliffSheet, surveyCinderwake } from './survey.js';
 import { growWood, KIND, woodGoals } from './woods.js';
 
@@ -53,15 +57,22 @@ async function forest(map: MapDocumentV3): Promise<Built> {
 const harbour = (map: MapDocumentV3): Built => ({ ...buildHarbour(map, artOf, art.revision), label: 'the charred timber dock', goals: [{ at: [ISLAND.arrival.tileX, ISLAND.arrival.tileY], what: 'the landing' }, { at: [644, 207], what: 'the ferry' }, { at: [650, 204], what: 'the supply chest' }, { at: [648, 215], what: 'the stair into the water' }, { at: [657, 210], what: 'the timber deck in the cove' }, { at: [660, 204], what: 'the road' }, { at: [652, 199], what: 'the stairs' }] });
 /** The trodden track and the old road in place of the bright paving. They lay nothing on the quay, neither the old one nor the new. */
 const path = (map: MapDocumentV3): Built => ({ ...buildPath(map), label: 'the ways of basalt and ash', things: 0 });
-const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest }, names = need('--place').split(',');
+/** Two flat shores of black sand at the height of the water. */
+const shores = (map: MapDocumentV3): Built => ({ ...buildShores(map, artOf, art.assets, art.revision), label: 'the black sand shores', goals: SHORE_GOALS });
+/** Grey basalt sea stacks in place of the old brown skerries and their blue surf rings. */
+const stacks = (map: MapDocumentV3): Built => { const built = buildStacks(map, artOf, art.revision); return { label: 'the basalt sea stacks', document: built.document, cells: built.cells, things: built.replaced, dropped: built.dropped, goals: [] }; };
+/** The hall of the Ashguard with its yard and ring, and the safe ground up to the upper gate. */
+const ashguard = (map: MapDocumentV3): Built => ({ ...buildAshguard(map, tables, registry, name => { const known = art.assets.find(one => one.name === name); if (known === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`); return known; }, art.revision), label: 'the Ashguard hall', goals: ASHGUARD_GOALS });
+const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest, shores, stacks, ashguard }, names = need('--place').split(',');
 let document = base; const built: Built[] = []; for (const name of names) { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = await make(document); document = next.document; built.push(next); }
-const target = parseMapDocumentV3(JSON.stringify(document), landmarks), wrong: string[] = [];
+const target = parseMapDocumentV3(JSON.stringify(document), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces), tables), wrong: string[] = [];
 if (names.includes('forest')) { const open = await openGround(target); if (open.size > 0) wrong.push(`${open.size} tiles are not closed as the ${KIND} forest is painted, such as ${[...open.keys()].slice(0, 8).join('; ')}`); }
-for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) wrong.push(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 300)}`); }
+for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) wrong.push(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 300)}`); }
 
 const across = ISLAND.maxX - ISLAND.minX + 1, every = Array.from({ length: across * (ISLAND.maxY - ISLAND.minY + 1) }, (_, i) => ({ id: `ground-${i}`, tileX: ISLAND.minX + i % across, tileY: ISLAND.minY + Math.floor(i / across) }));
 const all = rowsUnderMapChange(base, target, { ...tables, world_chest: [...tables.world_chest ?? [], ...every] }, ISLAND, landing).rows, isGround = (row: { key: string }) => row.key.startsWith('ground-');
-const after = onFoot(target), cut = all.filter(row => isGround(row) && row.fate === 'cut-off' && after.stand(row.tileX, row.tileY)); if (cut.length > 0) wrong.push(`${cut.length} tiles can no longer be reached, such as ${cut.slice(0, 40).map(row => `${row.tileX},${row.tileY}`).join('; ')}`);
+const after = onFoot(target), boatReached = onFootFromBoatShores(target).reached;
+const cut = all.filter(row => isGround(row) && row.fate === 'cut-off' && after.stand(row.tileX, row.tileY) && !boatReached.has(`${row.tileX},${row.tileY}`)); if (cut.length > 0) wrong.push(`${cut.length} tiles can no longer be reached, such as ${cut.slice(0, 40).map(row => `${row.tileX},${row.tileY}`).join('; ')}`);
 const lost = all.filter(row => !isGround(row) && row.fate !== 'stays' && !(words.includes('--walkers-later') && WALKERS.has(row.table))); if (lost.length > 0) wrong.push(`${lost.length} rows of the world need a decision first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 // A fight belongs to one height. The content that is live has to fit the new ground already: content first, then the map.
 const ground = readCinderGround(target), fights = misplacedFights(registry.encounters.values(), (x, y) => ground.level(x, y)); if (fights.length > 0) (draft ? console.log : (line: string) => wrong.push(line))(`publish the content first, ${fights.join('; ')}`);
@@ -69,9 +80,9 @@ const old = readCinderGround(base), raised = [...registry.encounters.values()].f
 // The same check as in publishing: nothing may reach further than the ground a player has loaded. High ground costs reach too.
 try { const revision = Number(state.mapRow.revision) + 1; assertMapRecordsReach({ mapId: target.id, revision, ...liveMapHeadSource(target, revision) }, registry); } catch (error) { (draft ? console.log : (line: string) => wrong.push(line))(String(error)); }
 const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) wrong.push(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
-const pockets = newPockets(onFoot(base), after); if (pockets.length > 0) wrong.push(`${pockets.length} tiles are pockets nobody can get into, such as ${pockets.slice(0, 40).join('; ')}`);
+const pockets = newPockets(onFoot(base), after, boatReached); if (pockets.length > 0) wrong.push(`${pockets.length} tiles are pockets nobody can get into, such as ${pockets.slice(0, 40).join('; ')}`);
 for (const { goals } of built) for (const { at, what } of goals) if (!after.reached.has(at.join())) wrong.push(`nobody gets to ${what} (${at.join()})`);
 const faults = [...surveyCinderwake(target, cliffSheet()), ...surveyMapDocument(target, ISLAND)]; if (faults.length > 0) wrong.push(`the ground would have ${faults.length} faults: ${faults.slice(0, 12).map(({ kind, detail, tiles }) => `${kind} (${detail}) at ${tiles[0]!.join()}`).join('; ')}`);
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) wrong.push('the change does not lead to the same map');
 console.log(`map ${mapDocumentSemanticHash(base)} + ${built.map(({ label }) => label).join(' + ')} -> ${mapDocumentSemanticHash(target)}\n${built.map(({ label, cells, things, dropped, goals }) => `${label}: ${cells} tiles change, ${things} things are placed, ${dropped.length} old things go, ${goals.length} goals`).join('\n')}\n${after.reached.size} tiles can be reached; ${all.length - every.length} rows of the world stand on the island`);
-if (wrong.length > 0) { console.error(wrong.join('\n')); process.exitCode = 1; } else for (const [name, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', base]] as const) writeFileSync(join(directory, name), JSON.stringify(value));
+if (wrong.length > 0) { console.error(wrong.join('\n')); process.exitCode = 1; } else for (const [name, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', back]] as const) writeFileSync(join(directory, name), JSON.stringify(value));

@@ -1,0 +1,4 @@
+- Willowharbour hears you now. A loud noise, such as a shout or a hook thrown at a wall, makes heads turn, and one of the guards comes to have a look round. By night a guard in the street turns for a door as well.
+- Whoever sleeps close by wakes from a loud noise, sits up for a while and lies down again. Children sleep on.
+- A noise is never a crime. What counts is what they see when they look.
+- A pebble works in town too. The guard who hears it goes and looks. The second one at the same place only turns heads, and after the third they look to where it came from.

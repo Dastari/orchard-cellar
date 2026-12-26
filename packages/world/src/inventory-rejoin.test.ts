@@ -89,7 +89,7 @@ function runInventoryConnection(
     inventory_overflow: { insert: (row: Row) => { overflow.push(row); writes.push(`overflow:${String(row['itemKind'])}`); return row; } },
     inventory_overflow_retry: table(),
     account_character: table(),
-    world_resource: table(), world_chest: table(), world_npc: table(), world_clock: table([], 'id'),
+    world_resource: table(), world_chest: table(), world_npc: table(), world_clock: table([], 'id'), world_chunk_shadow: { spaceId: { find: () => null } },
   } };
   const enterWorld = source.statements.find((statement): statement is ts.FunctionDeclaration => ts.isFunctionDeclaration(statement)
     && statement.name?.text === 'enterWorld');
@@ -103,7 +103,7 @@ function runInventoryConnection(
   const dryRun = migrationBefore === null ? null : containerCells.planLegacyPlayerContainerMove(ctx.db as never, sender as never, migrationBefore as never);
   const plans: (PlayerContainerMigrationPlan | null)[] = [];
   const dependencies = {
-    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION, pauseScenes: () => undefined,
+    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION, pauseScenes: () => undefined, offerScenes: () => undefined, magicServices: {}, questServices: {},
     movePlayerToContainerCells: (...args: Parameters<typeof containerCells.movePlayerToContainerCells>) => {
       const plan = containerCells.movePlayerToContainerCells(...args);
       plans.push(plan);
@@ -205,7 +205,7 @@ describe('inventory preservation on reconnect', () => {
     if (!plan.ok || !plan.apply) throw new Error('bootstrap starter kit was not planned');
     const { rows, survival, knownRecipes, secondConnectWrites } = runInventoryConnection(true, false, undefined, plan);
     expect(knownRecipes.map(row => row['recipeId'])).toEqual(plan.knownRecipeIds);
-    expect(knownRecipes).toHaveLength(7);
+    expect(knownRecipes).toHaveLength(8);
     expect(secondConnectWrites).toEqual([]);
     expect(survival).toMatchObject({ selectedSlot: 0 });
     // The output before container addressing: legacy slots 0-5, each the hotbar cell of the same number.

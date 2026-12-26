@@ -1,13 +1,15 @@
+import { calendarAt, DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
 import { ensureLearnedSpells, FIRST_PRIMER, keepCasts, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
-import { endSpellStates } from './spell-state.js';
+import { stepElements } from './spell-elements.js';
+import { endSpellStates, type SpellState } from './spell-state.js';
 import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-targets.js';
 
 /**
@@ -29,7 +31,7 @@ export const magic_practice = table(
 );
 
 function firstToday(ctx: Context, id: string, tick: bigint, mark = true): boolean {
-  const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
+  const day = tick / BigInt(REAL_QUARTER_TICKS);
   const previous = ctx.db.magic_practice.id.find(id);
   if (previous && previous.day >= day) return false;
   if (!mark) return true;
@@ -119,11 +121,19 @@ function payment(ctx: Context, s: MagicServices, p: Player, items: readonly Item
 }
 /** What a cast takes of the ingredient its row names: nothing while the opened one still holds casts, else a new one,
  * from the pouch before the bag. A scroll and a delve ask for none. Null when there is none to open. */
-function ingredient(moment: SpellMoment, asked: boolean): { readonly cell: ReturnType<MagicServices['hotbarAndBackpackCells']>[number] | null; readonly left: number } | null {
+function ingredient(moment: SpellMoment, asked: boolean): {
+  readonly pouch?: string;
+  readonly cell: ReturnType<MagicServices['hotbarAndBackpackCells']>[number] | null;
+  readonly left: number;
+} | null {
   const { ctx, s, cast, player, row: { price } } = moment, left = spellRow(ctx.db, cast.owner, cast.spell)?.castsLeft ?? 0;
   if (!asked || price.ingredient === undefined) return { cell: null, left };
   if (left > 0) return { cell: null, left: left - 1 };
-  const cell = s.hotbarAndBackpackCells(ctx, player.identity).find(({ itemKind, quantity }) => quantity > 0 && `item:${itemKind}` === price.ingredient!.item);
+  const kind = price.ingredient.item.slice('item:'.length);
+  if (s.goodsInPouches(ctx, player.identity, kind).length > 0) {
+    return { pouch: kind, cell: null, left: price.ingredient.casts - 1 };
+  }
+  const cell = s.hotbarAndBackpackCells(ctx, player.identity).find(({ itemKind, quantity }) => quantity > 0 && itemKind === kind);
   return cell === undefined ? null : { cell, left: price.ingredient.casts - 1 };
 }
 function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
@@ -156,9 +166,9 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
     onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
     onceASeason(name, mark) {
-      // The row keeps the number of the season in place of the day.
-      const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
-      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(AUTHORITY_TICKS_PER_DAY), mark);
+      // The row keeps the day of the calendar on which the turn began: of the season, or of this very night where a day is long.
+      const lead = s.cropCalendarOffset(ctx), today = calendarAt(lead, tick) / BigInt(AUTHORITY_TICKS_PER_DAY), turn = dayMinutesOf(lead) > DAY_MINUTES ? today : today - today % BigInt(DAYS_PER_SEASON);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, turn * BigInt(REAL_QUARTER_TICKS), mark);
     },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
@@ -240,7 +250,11 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     if (!spell || !row) throw new SenderError('invalid_spell');
     if (!scroll) ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     const known = spellRow(ctx.db, owner, spell);
-    if (!scroll && !known?.learned) throw new SenderError('You have not learned this spell');
+    if (!scroll && !known?.learned) {
+      const grimoire = s.grimoireCastCheck?.(ctx, owner, spell) ?? 'none';
+      if (grimoire === 'none') throw new SenderError('You have not learned this spell');
+      if (grimoire !== 'ok') throw new SenderError(grimoire);
+    }
     const source = scroll ? slot : carriedFocus(ctx, s, p);
     if (!source) throw new SenderError(NO_FOCUS);
     if (tick < (known?.readyTick ?? 0n)) throw new SenderError('Spell cooling down');
@@ -272,7 +286,9 @@ function stepCharge(moment: SpellMoment): void {
   const scroll = spellBook(s.contentRegistry(ctx)).scrolls.has(cast.focus), selected = scroll ? held(ctx, s, player) : null;
   const slot = scroll ? (selected?.quantity && selected.itemKind === cast.focus ? selected : null) : carriedFocus(ctx, s, player, cast.focus);
   const stats = ctx.db.player_stats.identity.find(cast.owner), book = ctx.db.spell_book.identity.find(cast.owner);
-  if (!book || !slot || !stats || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
+  const stillAllowed = scroll || spellRow(ctx.db, cast.owner, cast.spell)?.learned === true
+    || s.grimoireCastCheck?.(ctx, cast.owner, cast.spell) === 'ok';
+  if (!book || !slot || !stats || !stillAllowed || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
     || player.actionStartedTick > cast.start || !available(ctx, s, player, tick)) {
     casts.id.delete(cast.id);
     return;
@@ -287,7 +303,8 @@ function stepCharge(moment: SpellMoment): void {
   }
   ctx.db.player_stats.identity.update({ ...vitals, manaCenti: vitals.manaCenti - numbers.manaCenti + numbers.refundCenti });
   for (const { cell, taken } of paid) consume(ctx, s, cell, taken);
-  if (opened.cell) consume(ctx, s, opened.cell);
+  if (opened.pouch !== undefined) s.takeFromPouches(ctx, cast.owner, opened.pouch, 1);
+  else if (opened.cell) consume(ctx, s, opened.cell);
   if (scroll) consume(ctx, s, slot);
   else if (!delve) s.wearInventoryTool(ctx, slot);
   startCooldown(ctx.db, cast.owner, cast.spell, tick, numbers.cooldownTicks);
@@ -301,9 +318,18 @@ function stepCharge(moment: SpellMoment): void {
   casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
   s.spellWasCast(ctx, cast.owner, cast.spell, tick);
 }
+/** A state acts in the name of whoever cast it, by the rules of a spell of theirs. `row` and `numbers` are those of Firebolt
+ * and are not read. Null when they have left the place. */
+function stateMoment(ctx: Context, s: MagicServices, state: SpellState, tick: bigint): SpellMoment | null {
+  const player = ctx.db.player_position.identity.find(state.owner);
+  if (!player || player.spaceId !== state.spaceId) return null;
+  return momentOf(ctx, s, player, { id: 0n, owner: state.owner, spaceId: state.spaceId, chunkX: player.chunkX, chunkY: player.chunkY, spell: 'fire', focus: '',
+    x: player.x, y: player.y, aimX: player.x, aimY: player.y, start: tick, release: tick, impact: tick, expires: tick, target: 0n, power: 0, cells: 0, subject: '' }, tick);
+}
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
   meltIce(ctx, s, tick);
+  stepElements(ctx, s, tick, row => stateMoment(ctx, s, row, tick));
   if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
   for (const { id } of [...casts.iter()]) {
     // An earlier cast of this tick may have ended this one.

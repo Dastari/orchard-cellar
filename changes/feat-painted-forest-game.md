@@ -1,1 +1,0 @@
-- The game can draw painted dense forest: people walk before and behind its trees, crowns over the player open like those of any other tree, and it takes the light of the hour and of lamps. No map has such forest yet, so nothing looks different.

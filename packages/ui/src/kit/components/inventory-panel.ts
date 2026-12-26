@@ -7,8 +7,8 @@ import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiInput } from './input.js';
 import { uiTooltip } from './tooltip.js';
-import { uiGlyph } from './window.js';
-import { uiButton, uiRoundFace } from './button.js';
+import { uiButton } from './button.js';
+import { UI_LOOK_BUTTON_SPILL, uiLookRoundFace } from './look-buttons.js';
 import { uiBindGridCell, uiHotbar, uiInventoryGrid, type UiInventoryCell, type UiInventoryGridOptions } from './inventory.js';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { uiFixed } from '../layout/box.js';
@@ -180,7 +180,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
   };
   const sortReason = () => options.sortDisabledReason?.() ?? null;
   const sortAllowed = () => options.sortEnabled?.() !== false && sortReason() === null;
-  const sortButton = options.onSort ? uiButton({ id: options.id ? `${options.id}.sort` : undefined, label: '', ariaLabel: 'Sort inventory', icon: 'sort', tone: 'primary', face: uiRoundFace,
+  const sortButton = options.onSort ? uiButton({ id: options.id ? `${options.id}.sort` : undefined, label: '', ariaLabel: 'Sort inventory', icon: 'sort', tone: 'primary', face: uiLookRoundFace, spill: UI_LOOK_BUTTON_SPILL,
     layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: () => { if (sortAllowed()) options.onSort?.(); } }) : null;
   const sort = sortButton && options.sortDisabledReason ? uiTooltip(() => sortReason() ?? 'Sort & stack', sortButton, { shrink: 0 }) : sortButton;
   // Without a controller there is no stacks revision: a filtered panel re-runs on every refresh.
@@ -214,7 +214,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     grid.children.forEach((child, index) => child.setStyle({ display: indexes.has(cells[index]!.index) ? 'stack' : 'none' }));
   };
   const filter = options.showFilter === false ? null : uiInput({ id: options.id ? `${options.id}.filter` : undefined, label: 'Filter items', placeholder: options.filterPlaceholder ?? 'Filter', editor,
-    clearable: true, size: 'md', leading: uiGlyph('glyph.search'), onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
+    clearable: true, size: 'md', search: true, onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
   });
   // Opening a window never parks the keyboard in its filter: the player clicks or tabs into it (BUG-064).
   filter?.setProps({ skipAutoFocus: true }, false);
@@ -222,7 +222,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
   let searching = heading === undefined || editor.snapshot().value !== '';
   const showSearch = () => { filter?.setStyle({ display: searching ? 'flex' : 'none' }); heading?.setStyle({ display: searching ? 'none' : 'flex' }); };
   // Closing the field also ends the search, so no item stays hidden behind a closed field.
-  const search = heading && filter ? uiButton({ id: options.id ? `${options.id}.search` : undefined, label: '', ariaLabel: 'Search', icon: 'search', tone: 'primary', face: uiRoundFace,
+  const search = heading && filter ? uiButton({ id: options.id ? `${options.id}.search` : undefined, label: '', ariaLabel: 'Search', icon: 'search', tone: 'primary', face: uiLookRoundFace, spill: UI_LOOK_BUTTON_SPILL,
     layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: () => {
       searching = !searching; showSearch();
       if (searching) { filter.requestFocus(); return; }
@@ -269,7 +269,7 @@ export function uiPlayerInventoryPane(options: UiPlayerInventoryPaneOptions): Ui
   const buttons = small ? Number(options.showFilter !== false) + Number(options.onSort !== undefined) + Number(options.onClose !== undefined) : 0;
   const width = small ? Math.min(options.maxWidth ?? Infinity, Math.max(slotsWidth, measurePixelText(options.label, 1, 'bold') + 20 + buttons * 22)) : slotsWidth;
   if (small || options.onClose) heading.setStyle({ grow: 1, shrink: 1 });
-  const close = options.onClose ? uiButton({ id: options.id ? `${options.id}.close` : undefined, label: '', ariaLabel: `Close ${options.label}`, icon: 'cross', tone: 'primary', face: uiRoundFace,
+  const close = options.onClose ? uiButton({ id: options.id ? `${options.id}.close` : undefined, label: '', ariaLabel: `Close ${options.label}`, icon: 'cross', tone: 'primary', face: uiLookRoundFace, spill: UI_LOOK_BUTTON_SPILL,
     layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: options.onClose }) : null;
   return uiFlex({ id: options.paneId ?? (options.id ? `pane:${options.id}` : undefined), direction: 'column', gap: 4, shrink: 0, width: uiFixed(width) }, [...(small ? [] : close ? [uiFlex({ direction: 'row', align: 'center', gap: 4, width: 'grow' }, [heading, close])] : [heading]),
     uiInventoryPanel({ ...options, columns, visibleRows: rows, ...(small ? { compactHeading: heading, gutter: 0, ...(close ? { compactClose: close } : {}) } : {}), layout: { width: uiFixed(width) } })]);

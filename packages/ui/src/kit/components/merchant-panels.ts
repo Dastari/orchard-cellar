@@ -45,7 +45,8 @@ const PANEL_WIDTH = 300;
 export function uiMerchantPanel(options: UiMerchantPanelOptions): UiMerchantPanelElement {
     let model = options.model, key = '';
     const content = uiFlex({ direction: 'column', gap: 6, width: uiFixed(PANEL_WIDTH), maxWidth: { mode: 'percent', fraction: 1 }, shrink: 0 });
-    const notice = uiText('', { wrap: true, layout: { width: 'grow' } });
+    // As wide as the lines above: a note that grows would pull the window over the whole screen.
+    const notice = uiText('', { wrap: true, layout: { width: uiFixed(PANEL_WIDTH), maxWidth: { mode: 'percent', fraction: 1 } } });
     const back = uiButton({ id: 'merchant.panel.back', label: model.backLabel, tone: 'primary', onPress: options.back });
     const previous = uiGlyphButton({ id: 'merchant.panel.previous', glyph: 'glyph.previous', label: 'Previous offers', chrome: 'none', onPress: () => options.page(-1) });
     const next = uiGlyphButton({ id: 'merchant.panel.next', glyph: 'glyph.next', label: 'Next offers', chrome: 'none', onPress: () => options.page(1) });

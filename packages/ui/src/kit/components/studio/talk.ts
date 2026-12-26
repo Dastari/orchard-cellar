@@ -1,10 +1,9 @@
-import type { UiElement } from '../../runtime/element.js';
 import { drawArt } from '../../../art-density.js';
-import { uiDialogue, type UiDialogueModel } from '../dialogue.js';
+import { uiDialogue, type UiDialogueElement, type UiDialogueModel } from '../dialogue.js';
 import { studioPicture, type UiStudioPictureSource } from './picture.js';
 
 /** The talk window of the game, with a picture of Studio for the face: trying a talk shows what players see. */
-export function uiStudioTalk(options: { readonly model: UiDialogueModel; readonly face: UiStudioPictureSource; readonly onChoose: (id: string) => void; readonly onClose: () => void }): UiElement {
+export function uiStudioTalk(options: { readonly model: UiDialogueModel; readonly face: UiStudioPictureSource; readonly onChoose: (id: string) => void; readonly onClose: () => void }): UiDialogueElement {
   return uiDialogue({ model: options.model, wrapChoices: true, choose: options.onChoose, onClose: options.onClose, portrait: (context, r) => {
     const picture = studioPicture(options.face); if (!picture || !('image' in picture)) return;
     // Head and shoulders, as large as the well lets them be.

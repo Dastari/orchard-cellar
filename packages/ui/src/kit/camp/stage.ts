@@ -1,9 +1,8 @@
 import { loadGeneratedAsset, type LoadedAsset } from '../../assets.js';
 import { loadUiKitArt, type UiKitArt } from '../components/art.js';
-import { uiSlotArtByNeed } from '../components/slot-art.js';
 import type { Backdrop } from './choose.js';
 import { warmWardrobe } from '../../wardrobe/index.js';
-import { bindCampCanvas, CampHost, type CampScreen } from './host.js';
+import { bindCampCanvas, CampHost, type CampScreen, type CampSlotMaker } from './host.js';
 import { campShape } from './model.js';
 import { CampPictures, type CampPictureName } from './pictures.js';
 import { campPicturesFor } from './scene.js';
@@ -31,11 +30,12 @@ export class CampStage {
   private binding: ReturnType<typeof bindCampCanvas> | null = null;
   private readonly art = new Map<string, LoadedAsset | null>();
   private kit: UiKitArt | undefined;
+  private slots: CampSlotMaker | undefined;
   private kitAsked: Promise<void> | null = null;
   private waiting = false;
   constructor(private readonly options: CampStageOptions = {}) {
     const pictures = options.pictures ?? new CampPictures(() => this.soon()), art = (name: string) => this.asset(name);
-    this.host = new CampHost({ art, pictures, kitArt: () => this.kit, slotArt: uiSlotArtByNeed(art), touch: options.touch ?? coarse,
+    this.host = new CampHost({ art, pictures, kitArt: () => this.kit, slots: () => this.slots, touch: options.touch ?? coarse,
       reducedMotion: options.reducedMotion, onWrite: () => this.refresh(), onInvalidate: () => this.binding?.request() });
     this.back = { scene: this.host.scene, pictures };
   }
@@ -71,9 +71,9 @@ export class CampStage {
     // Without anybody at the fire nothing has to be dressed.
     await Promise.all([this.back.pictures.prepare(wanted), names.empty === true ? undefined : (this.options.wardrobe ?? warmWardrobe)()]);
   }
-  /** Item slots need the kit's own frames; no other camp screen does. */
+  /** Item slots need the kit's own frames and the game's items; no other camp screen does. */
   wantSlots(): Promise<void> {
-    return this.kitAsked ??= (this.options.loadKit ?? loadUiKitArt)().then(kit => { this.kit = kit; this.soon(); }, () => { this.kitAsked = null; });
+    return this.kitAsked ??= Promise.all([import('./slots.js'), (this.options.loadKit ?? loadUiKitArt)()]).then(([{ campSlots }, kit]) => { this.slots = campSlots(name => this.asset(name)); this.kit = kit; this.soon(); }, () => { this.kitAsked = null; });
   }
   dispose(): void { this.unbind(); this.host.dispose(); this.make = null; }
 

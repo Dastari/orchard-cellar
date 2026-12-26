@@ -29,6 +29,7 @@ import {
   slotStackLabelPosition,
   slotDurabilityBarRect,
   timeIsShown,
+  watchFace,
   watchStatusLabel,
   lightingSettingsMode,
   type OverworldUiCallbacks,
@@ -180,7 +181,7 @@ describe('overworld retained UI layout', () => {
     ui.handleKeyDown('Enter',false);await Promise.resolve();expect(handlers.claimOutdoorReward).toHaveBeenCalledTimes(1);
   });
 
-  it('routes touch selection through the ferry window and closes after departure',async()=>{
+  it('routes a chosen shore through the ferry window and closes after departure',async()=>{
     const travelHearthFerry=vi.fn().mockResolvedValue(undefined);
     const ui=new OverworldUi({} as UiSkin,{} as PixelUi,{} as OverworldUiItemArt,{...callbacks(),travelHearthFerry});
     ui.update({width:480,height:270,connected:true,playerCount:1,selectedSlot:0,inventory:[],hasBackpack:false,
@@ -188,8 +189,8 @@ describe('overworld retained UI layout', () => {
       raining:false,weatherMode:'auto',prompt:null,toast:null,
       contentRegistry:buildContentRegistry(bootstrapContentRows()).registry});
     ui.openFerry('orchard');expect(ui.openWindow).toBe('ferry');
-    const frame=overworldUiLayout(480,270).progressionWindow;
-    ui.pointerDown({x:frame.x+30,y:frame.y+100},0,{pointerType:'touch'});
+    // The first shore on the board, by its number.
+    expect(ui.handleKeyDown('Digit1',false)).toBe(true);
     for(let i=0;i<6;i++)await Promise.resolve();
     expect(travelHearthFerry).toHaveBeenCalledWith('orchard','willowharbour');expect(ui.openWindow).toBeNull();
   });
@@ -743,6 +744,10 @@ describe('overworld retained UI layout', () => {
     ui.update({ ...model, clockInRoom: true });
     ui.pointerMove({ x: layout.watchStatus.x + 20, y: layout.watchStatus.y + 8 });
     expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · Waxing Crescent');
+    // While the day has another length on this screen only, the watch goes with that sun and says so.
+    ui.update({ ...model, clockInRoom: true, dayLook: { minutes: 450, sun: '18:40' } });
+    expect(ui.tooltipText()).toBe('Time 18:40 · Only a look · Waxing Crescent');
+    expect(watchFace({ ...model, dayLook: { minutes: null, sun: '14:35' } }).date).toBe('Spring 12');
     ui.update({ ...model, clockInRoom: false });
     expect(ui.tooltipText()).toBeNull();
     expect(timeIsShown({ inventory: [{ container: 'equipment', index: 2, itemKind: 'watch', quantity: 1 }] })).toBe(true);
@@ -2389,12 +2394,38 @@ describe('overworld inventory and system menu', () => {
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
-    expect(kitCraftResult(ui).hover()).toBe('Learn this recipe first');
+    expect(kitCraftResult(ui).hover()).toBe("Read Marlow's Book first");
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
     ui.update({ ...model, knownRecipeIds:['planks'] });
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).toHaveBeenCalledWith('planks', false);
+  });
+
+  it('names the plan book and seller on locked furniture recipes at the workbench', () => {
+    const registry = buildContentRegistry(bootstrapContentRows()).registry;
+    const handlers = callbacks();
+    const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, handlers);
+    ui.openWindow = 'crafting';
+    const model = {
+      width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
+      contentRegistry: registry, knownRecipeIds: [] as string[], nearbyCraftingStations: ['workbench'] as const,
+      inventory: [
+        ...[0, 1, 2, 3, 4, 5].map((index) => ({ container: 'crafting' as const, index, itemKind: 'plank', quantity: 1 })),
+        { container: 'crafting' as const, index: 6, itemKind: 'stick', quantity: 1 },
+        { container: 'crafting' as const, index: 8, itemKind: 'stick', quantity: 1 },
+      ], hasBackpack: false,
+      audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
+      raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
+    };
+    ui.update(model);
+    expect(kitCraftResult(ui).hover()).toBe('Read Timber Dining Table Plan (sold by Ada)');
+    kitCraftResult(ui).press();
+    expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
+    ui.update({ ...model, knownRecipeIds: ['furniture_rustic_dining_table'] });
+    kitCraftResult(ui).press();
+    expect(handlers.craftInventoryRecipe).toHaveBeenCalledWith('furniture_rustic_dining_table', false);
   });
 
   it('keeps an authored skill-gated result locked until the required rank arrives', () => {
@@ -2814,6 +2845,12 @@ describe('integrated Cinder danger status', () => {
       ui.pointerDown({x: layout.collapsedZoneTab.x + 5, y: layout.collapsedZoneTab.y + 5}, 0);
       expect(internals.zoneCollapsed).toBe(false);
     }
+    ui.update({...model, dangerNotice: 'hostile', dangerPlace: 'Hostile camp'});
+    internals.drawStatus({} as CanvasRenderingContext2D);
+    expect(stacked).toHaveBeenLastCalledWith({}, 'Hostile camp', 'Hostile', layout.status);
+    ui.update({...model, landName: 'High Moor', dangerNotice: 'hostile', dangerPlace: 'Hostile camp'});
+    internals.drawStatus({} as CanvasRenderingContext2D);
+    expect(stacked).toHaveBeenLastCalledWith({}, 'Hostile camp', 'Hostile', layout.status);
     ui.update({...model, dangerNotice: null});
     ui.pointerMove({x: layout.status.x + 45, y: layout.status.y + 12});
     expect(ui.tooltipText() ?? '').not.toMatch(/enem/i);

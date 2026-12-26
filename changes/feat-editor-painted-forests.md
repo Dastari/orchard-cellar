@@ -1,2 +1,0 @@
-- Studio's map editor shows the painted forests of the live map, with the same trees as in the game. They are loaded as one looks round, go when the forest is taken off the map, and come back with undo. They belong to the layer "Canopy / Foreground".
-- The map editor decides square by square what is shown painted: an island that players see painted is painted, and one they see as tiles stays tiles. A change is painted when it touches painted ground. Publishing a map goes by the same rule, so one hill no longer makes a painted patch on an island of tiles.

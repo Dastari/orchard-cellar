@@ -1,7 +1,7 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, CONTENT_FIELD_SCHEMAS, contentReferenceIndex, definitionSlug } from '@orchard/sim';
-import type { QuestContentDefinition } from '@orchard/sim/quest-engine';
+import { testScene, type QuestContentDefinition } from '@orchard/sim/quest-engine';
 import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
 import { ASKED } from '../quests/board.js';
@@ -20,7 +20,7 @@ const IDS = [...registry.quests.keys()], CODE = /\b(?:item|npc|quest|recipe|spel
 /** The page with a draft behind it, on a screen of this size, without a world. */
 function desk(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), kept = new Map<string, string>(), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
-  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
+  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
   const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest', 'place'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new QuestScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
@@ -97,7 +97,7 @@ describe('named places', () => {
     expect(session.definitions.get('place:willowharbour_landing')).toMatchObject({ radius: 9 }); expect(quest()).toEqual(was); expect(session.changes.map(({ id }) => id)).toEqual(['place:willowharbour_landing']);
   });
   it('can be asked for at a way: only while the player is there', () => {
-    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick('0');
+    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick(screen.desk.picking!.all.find(({ name }) => name === "Farmer Bob's farm")!.id);
     expect(pick).toHaveBeenCalledWith({ inPlace: 'place:bob_farm' }); expect(screen.desk.words.condition({ inPlace: 'place:bob_farm' })).toBe("is at Farmer Bob's farm");
   });
 });
@@ -107,7 +107,7 @@ describe('quests from "I am done" to "everybody has it"', () => {
     const { screen, session, publish, quest, model, show } = desk(); screen.show('quest:fisherman_first_catch'); const good = quest(); screen.desk.edit('way taken away', { ...good, stages: good.stages.map(stage => ({ ...stage, lines: [] })) }); expect(screen.unready()).toEqual([expect.objectContaining({ id: good.id })]);
     screen.toggle('publish'); expect(show().find(element => element.id === 'quest.publish.go')?.disabled).toBe(true); session.undo(); screen.desk.edit('name of the quest', { ...good, title: 'The First Fish' }); expect(show().find(element => element.id === 'quest.publish.go')?.disabled).toBe(false); expect(questChangeWords(session.changes[0]!)).toBe('Words');
     await screen.goLive.go(session, ''); expect(publish).toHaveBeenCalledWith(expect.objectContaining({ expectedRevision: 4n, note: 'The First Fish', deletes: '[]' })); expect(screen.goLive.sending).toBe(true); expect(screen.news).toBeNull();
-    model.receiveHead(createItemsContentHeadSnapshot(DEFINITIONS.map(entry => entry.id === good.id ? { ...good, title: 'The First Fish' } : entry), 5n)); screen.goLive.arrived(); expect(screen.goLive.sending).toBe(false); expect(screen.news?.title).toBe('It is live');
+    model.receiveHead(createItemsContentHeadSnapshot(DEFINITIONS.map(entry => entry.id === good.id ? { ...entry, title: 'The First Fish' } as typeof entry : entry), 5n)); screen.goLive.arrived(); expect(screen.goLive.sending).toBe(false); expect(screen.news?.title).toBe('It is live');
   });
   it('does not go live while nobody speaks of a quest, and says which one', () => {
     const { screen, session, show, quest } = desk(); screen.show('quest:fisherman_first_catch'); const giver = quest().giver, dialogue = session.person(giver)!.dialogue; expect(session.change('answer taken away', [removeTalk(session.talk(dialogue)!, quest().id)])).toBe(true);
@@ -138,5 +138,59 @@ describe('words typed while something else is changed', () => {
   it('are in the draft before a step is taken back and before a window opens', () => {
     const { screen, session, show, quest } = desk(); screen.show(was.id, 'facts'); show(); const editor = screen.desk.editor(`${was.id}.title`, was.title, title => { screen.desk.edit('name of the quest', { ...was, title }, true, was); }); editor.focus(); editor.setValue('Berries'); expect(quest().title).toBe(was.title);
     screen.toggle('publish'); expect(quest().title).toBe('Berries'); screen.key({ key: 'z', ctrlKey: true } as KeyboardEvent); expect(session.changes).toEqual([]);
+  });
+});
+
+describe('the page for the scenes of a quest', () => {
+  const ID = 'quest:marlow_first_bottle', scene = testScene(0, 20, 30), SPOTS = [{ at: 'scene' }, { at: 'cast', who: 'tester' }, { at: 'cast', who: 'lamp' }, { at: 'moment', step: 'good' }, { at: 'move', step: 'good', index: 0 }, { at: 'move', step: 'm6', index: -1 }] as const;
+  /** The page with the test scene in the first stage of a quest. */
+  function staged(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
+    const page = desk(width, height), { screen } = page, app = screen.app as unknown as Record<string, unknown>, frame = vi.fn(() => 1); vi.stubGlobal('requestAnimationFrame', frame); app['map'] = null; app['art'] = null; app['quests'] = screen; Object.assign(app['pictures'] as object, { somebody: () => undefined });
+    screen.show(ID); const quest = screen.quest()!; expect(screen.desk.edit('new scene', { ...quest, stages: quest.stages.map((stage, index) => index ? stage : { ...stage, scene }) })).toBe(true); if (access === 'read_only') vi.spyOn(screen, 'writable', 'get').mockReturnValue(false); screen.show(ID, 'scenes'); page.show();
+    const live = { tryScene: vi.fn<(scene: string, path: readonly number[]) => Promise<void>>(async () => undefined), view: () => ({}) }, controller = app['controller'] as Record<string, unknown>; controller['liveAdapter'] = () => live;
+    const kept = new Map<string, string>(), back = vi.fn(), game = { back, drafts: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } } };
+    return { ...page, app, live, back, kept, scenes: screen.scenes, inGame: () => { app['game'] = game; }, button: (id: string) => page.show().find(element => element.id === id) };
+  }
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.each([[640, 360], [960, 540], [1706, 610]])('opens everything of a scene at %i by %i and says no code', (width, height) => {
+    for (const access of ['write', 'read_only'] as const) {
+      const { scenes, show, button, root } = staged(width, height, access);
+      for (const spot of SPOTS) { scenes.go(spot); const page = show(), words = said(page); for (const text of words) expect(text, JSON.stringify(spot)).not.toMatch(CODE); expect(words).toContain('This is a test.'); expect(page.some(({ id }) => id === 'quest.side')).toBe(true); }
+      const line = button('scene.line')!; expect(line.rect.width).toBeGreaterThan(0); expect(line.rect.y + line.rect.height).toBeLessThanOrEqual(root.viewport.height);
+      scenes.play(); show(); expect(scenes.playing).toBe(true); expect(button('quest.side')).toBeUndefined(); scenes.stop(); expect(scenes.playing).toBe(false);
+    }
+  });
+  it('plays from the chosen moment, and folds the line away on a small page', () => {
+    const small = staged(640, 360), large = staged(960, 540); for (const page of [small, large]) { page.scenes.go({ at: 'moment', step: 'm5' }); page.show(); page.scenes.play(); } expect(small.button('scene.line')).toBeUndefined(); expect(large.button('scene.line')).toBeDefined(); expect(said(large.show()).join()).toContain('Stop');
+    large.scenes.stop(); expect(large.scenes.spot).toEqual({ at: 'moment', step: 'm5' });
+  });
+
+  it('tries the scene as it lies here, from the chosen moment, and goes back into the game', async () => {
+    const { scenes, live, back, kept, inGame, show, session, screen } = staged(); inGame(); scenes.go({ at: 'moment', step: 'bad' }); show(); const before = JSON.stringify([...session.definitions.values()]); await scenes.try();
+    expect(live.tryScene).toHaveBeenCalledOnce(); const [text, path] = live.tryScene.mock.calls[0]!; expect(JSON.parse(text)).toMatchObject({ tileX: 20, tileY: 30, cast: [{ id: 'lamp' }, { id: 'tester' }] }); expect(path).toEqual([0, 1, 2, 3, 4, 5, 7]); expect(back).toHaveBeenCalledOnce();
+    // The draft is untouched, and nothing goes live.
+    expect(JSON.stringify([...session.definitions.values()])).toBe(before); expect(screen.news).toBeNull();
+    // Whoever comes back finds it open as they left it.
+    scenes.stageId = null; screen.show('quest:fisherman_first_catch'); show(); (screen.app as unknown as { goTo: unknown }).goTo = vi.fn(); scenes.again(); show(); expect([screen.questId, screen.job, scenes.spot]).toEqual([ID, 'scenes', { at: 'moment', step: 'bad' }]); expect(kept.size).toBe(0);
+  });
+  it('stays in Studio and says why when it cannot be tried', async () => {
+    const outside = staged(); await outside.scenes.try(); expect(outside.live.tryScene).not.toHaveBeenCalled(); expect(outside.screen.news!.words).toContain('press F4');
+    const refused = staged(); refused.inGame(); for (const [error, words] of [['scene_place_blocked', 'free ground'], ['scene_place_not_there', 'not in the world'], ['Content changed. Reopen the map.', 'has changed'], ['developer_mode_disabled', 'did not let you']] as const) { refused.live.tryScene.mockRejectedValueOnce(new Error(error)); await refused.scenes.try(); expect(refused.screen.news!.words).toContain(words); expect(refused.screen.news!.words).not.toContain('_'); } expect(refused.back).not.toHaveBeenCalled();
+    const broken = staged(); broken.inGame(); const quest = broken.quest(); broken.screen.desk.edit('shorter', { ...quest, stages: quest.stages.map((stage, index) => index ? stage : { ...stage, scene: { ...scene, steps: scene.steps.slice(0, 3) } }) }); broken.show(); await broken.scenes.try(); expect(broken.live.tryScene).not.toHaveBeenCalled(); expect(broken.screen.news!.words).toContain('It ends in the dark');
+    const looks = staged(960, 540, 'read_only'); expect(looks.button('scene.try')!.disabled).toBe(true);
+  });
+  it('offers ready clothes when adding somebody even if no NPC has an outfit yet', () => {
+    const { scenes, screen, show } = staged();
+    scenes.go({ at: 'scene' }); show();
+    const before = scenes.current()!.scene.cast.length;
+    scenes.panels.addSomebody(scenes.current()!);
+    const pick = screen.desk.picking;
+    expect(pick).not.toBeNull();
+    expect(pick!.all.length).toBeGreaterThan(0);
+    pick!.pick(pick!.all[0]!.id);
+    show();
+    expect(scenes.current()!.scene.cast.length).toBe(before + 1);
+    expect(scenes.current()!.scene.cast.at(-1)!.kind).toBe('person');
   });
 });

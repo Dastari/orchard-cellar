@@ -8,13 +8,30 @@ export interface UiForecast {
   readonly sky: 'dry' | 'clouds' | 'rain';
   readonly rain: readonly [from: number, until: number] | null;
   readonly wind: number;
+  readonly showers?: boolean;
+  /** `winds` are the one of now and the next two; else those of tomorrow (06:00, 14:00, 22:00). */
+  readonly windsFromNow?: boolean;
+  readonly winds?: readonly [morning: number, afternoon: number, night: number];
 }
 const WINDS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], WIND_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const SKY = { dry: 'Dry', clouds: 'Clouds', rain: 'Rain' } as const;
 
+function forecastWinds(forecast: UiForecast): readonly number[] {
+  const list = forecast.winds;
+  if (!list) return [forecast.wind];
+  return list.every(w => w === list[0]) ? [list[0]] : list;
+}
+
 /** In words, for the tooltip and for screen readers. */
-export const forecastLabel = ({ sky, rain, wind }: UiForecast): string =>
-  `Tomorrow: ${SKY[sky].toLowerCase()}${rain ? ` from ${rain[0]} to ${rain[1]}` : sky === 'rain' ? ' all day' : ''}, wind to the ${WIND_WORDS[wind]}`;
+export const forecastLabel = (forecast: UiForecast): string => {
+  const { sky, rain } = forecast;
+  const turns = forecastWinds(forecast);
+  const windText = turns.length === 1
+    ? `wind to the ${WIND_WORDS[turns[0]!]}`
+    : `wind to the ${WIND_WORDS[turns[0]!]}, then ${WIND_WORDS[turns[1]!]}, then ${WIND_WORDS[turns[2]!]}`;
+  const tomorrow = `Tomorrow: ${forecast.showers ? 'showers' : SKY[sky].toLowerCase()}${rain ? ` from ${rain[0]} to ${rain[1]}` : sky === 'rain' ? ' all day' : ''}`;
+  return forecast.windsFromNow ? `${windText[0]!.toUpperCase()}${windText.slice(1)}. ${tomorrow}` : `${tomorrow}, ${windText}`;
+};
 
 /** Seven by seven pixels each, by the sky and by the way the wind blows: s sun, c cloud, d drop. */
 const SIGNS = {
@@ -38,16 +55,23 @@ export function paintForecastSign(context: CanvasRenderingContext2D, rows: reado
 export interface ForecastPart { readonly words?: string; readonly sign?: readonly string[]; readonly ink?: string; /** From the left end of the line. */ readonly at: number }
 /** `Tomorrow`, the sign of the sky, its word with the hours of rain, and an arrow the way the wind blows. Where the room
  * is narrow the first word goes, and then the hours. */
-export function forecastParts({ sky, rain, wind }: UiForecast, room: number, wide: (words: string) => number): { readonly width: number; readonly parts: readonly ForecastPart[] } {
-  const line = (lead: boolean, hours: boolean) => {
+export function forecastParts(forecast: UiForecast, room: number, wide: (words: string) => number): { readonly width: number; readonly parts: readonly ForecastPart[] } {
+  const { sky, rain } = forecast;
+  const turns = forecastWinds(forecast);
+  const line = (lead: boolean, hours: boolean, allWinds: boolean) => {
     const parts: ForecastPart[] = [], cream = UI_HUD_INK.cream; let x = 0;
     const put = (part: Omit<ForecastPart, 'at'>, width: number, gap: number) => { parts.push({ ...part, at: x }); x += width + gap; };
+    const wind = (after: number) => { const shown = allWinds ? turns : [turns[0]!];
+      shown.forEach((w, index) => { const way = WINDS[w]!; put({ sign: ARROWS[w]! }, 7, 2); put({ words: way, ink: cream }, wide(way), index < shown.length - 1 ? 4 : after); }); };
+    // What blows now stands before the word that speaks of tomorrow.
+    if (forecast.windsFromNow) wind(6);
     if (lead) put({ words: 'Tomorrow', ink: UI_HUD_INK.gold }, wide('Tomorrow'), 5);
-    const word = hours && rain ? `${SKY[sky]} ${rain[0]}-${rain[1]}` : SKY[sky], way = WINDS[wind]!;
-    put({ sign: SIGNS[sky] }, 7, 3); put({ words: word, ink: cream }, wide(word), 6); put({ sign: ARROWS[wind]! }, 7, 3); put({ words: way, ink: cream }, wide(way), 0);
+    const word = hours && rain ? `${SKY[sky]} ${rain[0]}-${rain[1]}` : SKY[sky];
+    put({ sign: SIGNS[sky] }, 7, 3); put({ words: word, ink: cream }, wide(word), forecast.windsFromNow ? 0 : 6);
+    if (!forecast.windsFromNow) wind(0);
     return { width: x, parts };
   };
-  return [line(true, true), line(false, true)].find(({ width }) => width <= room) ?? line(false, false);
+  return [line(true, true, true), line(false, true, true), line(false, false, true)].find(({ width }) => width <= room) ?? line(false, false, false);
 }
 export function paintForecast(context: CanvasRenderingContext2D, art: NonNullable<UiPaintContext['art']>, r: UiRect, forecast: UiForecast): void {
   for (const { words, sign, ink, at } of forecastParts(forecast, r.width - 2, text => measurePixelText(text, 1, art.pixel.font)).parts) {

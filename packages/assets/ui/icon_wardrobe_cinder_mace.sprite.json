@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_cinder_mace",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........00....",
+        "........0011022.",
+        ".......01134452.",
+        ".......06434140.",
+        ".......064474470",
+        ".......084143970",
+        ".......25844470.",
+        ".......0ab87770.",
+        "......0c020000..",
+        "....20c0........",
+        "....da0.........",
+        "...ded2.........",
+        "..dfd...........",
+        "228d............",
+        "2a2.............",
+        ".b2............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#c2cfde",
+    "2": "#241016",
+    "3": "#d97d0a",
+    "4": "#15162b",
+    "5": "#fbe08c",
+    "6": "#8493b0",
+    "7": "#3c4366",
+    "8": "#33171c",
+    "9": "#fbb01e",
+    "a": "#c57a2b",
+    "b": "#965022",
+    "c": "#5b6789",
+    "d": "#0b0913",
+    "e": "#262230",
+    "f": "#877d8a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cinder_mace.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cinder_mace.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

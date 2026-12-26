@@ -8,7 +8,21 @@
 import type { FarmLand, FarmTree } from './farm-land.js';
 import { TERRAIN_TRANSITION_DIRECTIONS, TERRAIN_TRANSITION_KINDS, type TerrainTransition } from './terrain-elevation.js';
 
-const VERSION = 1, LOW = 64, STAGES = ['mature', 'young', 'sapling'] as const, STEP = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] } as const;
+const VERSION = 2, LEGACY_VERSION = 1, LOW = 64, STAGES = ['mature', 'young', 'sapling'] as const, STEP = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] } as const;
+const WAY_STYLE: readonly Pick<TerrainTransition, 'look' | 'long'>[] = [
+  {},
+  { look: 'ramp' },
+  { look: 'trail' },
+  { look: 'trail', long: 2 },
+  { look: 'trail', long: 4 },
+  { look: 'trail', long: 6 },
+];
+function wayStyleCode({ look, long }: TerrainTransition): number {
+  if (look === undefined) return 0;
+  if (look === 'ramp') return 1;
+  const at = WAY_STYLE.findIndex(style => style.look === look && style.long === long);
+  return at < 0 ? 2 : at;
+}
 
 export function writeFarmLand(land: FarmLand): Uint8Array {
   const out: number[] = [VERSION];
@@ -31,7 +45,7 @@ export function writeFarmLand(land: FarmLand): Uint8Array {
   for (const run of runs) for (const part of run) number(part);
   number(land.stairs.length);
   // A stair may begin one tile outside the farm.
-  for (const s of land.stairs) for (const value of [s.contourLevel + LOW, TERRAIN_TRANSITION_KINDS.indexOf(s.kind), TERRAIN_TRANSITION_DIRECTIONS.indexOf(s.direction), s.lowerTileX - land.x + 1, s.lowerTileY - land.y + 1]) number(value);
+  for (const s of land.stairs) for (const value of [s.contourLevel + LOW, TERRAIN_TRANSITION_KINDS.indexOf(s.kind), TERRAIN_TRANSITION_DIRECTIONS.indexOf(s.direction), s.lowerTileX - land.x + 1, s.lowerTileY - land.y + 1, wayStyleCode(s)]) number(value);
   number(land.trees.length);
   let before = 0;
   for (const { kind, stage, x, y } of land.trees) { const at = (y - land.y) * land.width + x - land.x; number(at - before); number(treeKinds.indexOf(kind) * STAGES.length + STAGES.indexOf(stage)); before = at; }
@@ -40,7 +54,9 @@ export function writeFarmLand(land: FarmLand): Uint8Array {
 
 /** Null when the bytes are not a farm of a version this code knows. */
 export function readFarmLand(bytes: Uint8Array): FarmLand | null {
-  let at = 0, broken = bytes[at++] !== VERSION;
+  let at = 0;
+  const version = bytes[at++];
+  let broken = version !== VERSION && version !== LEGACY_VERSION;
   const number = (): number => { let value = 0, unit = 1; for (;;) { const byte = bytes[at++]; if (byte === undefined || unit > 2 ** 28) { broken = true; return 0; } value += (byte & 127) * unit; if (byte < 128) return value; unit *= 128; } };
   const count = (most: number): number => { const value = number(); if (value > most) broken = true; return broken ? 0 : value; };
   const list = <T>(length: number, one: () => T): T[] => { const found: T[] = []; for (let i = 0; i < length && !broken; i += 1) found.push(one()); return found; };
@@ -59,8 +75,8 @@ export function readFarmLand(bytes: Uint8Array): FarmLand | null {
   }
   if (filled !== size) broken = true;
   const stairs = list(count(65535), (): TerrainTransition => {
-    const contourLevel = number() - LOW, kind = pick(TERRAIN_TRANSITION_KINDS, number()), direction = pick(TERRAIN_TRANSITION_DIRECTIONS, number()), lowerTileX = number() + x - 1, lowerTileY = number() + y - 1, [dx, dy] = broken ? [0, 0] : STEP[direction];
-    return { contourLevel, kind, direction, lowerTileX, lowerTileY, upperTileX: lowerTileX + dx, upperTileY: lowerTileY + dy };
+    const contourLevel = number() - LOW, kind = pick(TERRAIN_TRANSITION_KINDS, number()), direction = pick(TERRAIN_TRANSITION_DIRECTIONS, number()), lowerTileX = number() + x - 1, lowerTileY = number() + y - 1, style = version === VERSION ? pick(WAY_STYLE, number()) : WAY_STYLE[0]!, [dx, dy] = broken ? [0, 0] : STEP[direction];
+    return { contourLevel, kind, direction, ...style, lowerTileX, lowerTileY, upperTileX: lowerTileX + dx, upperTileY: lowerTileY + dy };
   });
   let place = 0;
   const trees = list(count(size), (): FarmTree => { place += number(); const code = number(); if (place >= size) broken = true; return { kind: pick(treeKinds, Math.floor(code / STAGES.length)), stage: STAGES[code % STAGES.length]!, x: x + place % width, y: y + Math.floor(place / width) }; });

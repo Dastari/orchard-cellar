@@ -6,6 +6,7 @@ import {expect,it} from 'vitest';
 import {WILLOWHARBOUR_PLOTS} from './hearth-archipelago-authoring.js';
 import {decodePng,hexToRgba} from './assets/png.js';
 import type {AssetSource} from './assets/types.js';
+import {isOwnDrawing,ownDrawingFaults} from './own-drawing.js';
 const root=resolve(import.meta.dirname,'../../..');
 const entries=[{name:'prop_cf_willow_waterfall',category:'props',x:0,y:0,visual:'flow',count:6},...WILLOWHARBOUR_PLOTS.map(plot=>({name:`building_cf_hearth_${plot.id.replaceAll('-','_')}`,category:'buildings',x:0,y:0,visual:'base',count:1})),
   {name:'prop_cf_willow_cobble',category:'props',x:16,y:16,visual:'base',count:1},
@@ -19,6 +20,8 @@ it.each(entries)('preserves every native source pixel for $name',async entry=>{
   const source=decodePng(await readFile(resolve(root,asset.sourcePath!)));
   const frames=asset.frames[entry.visual]!;expect(frames).toHaveLength(entry.count);
   const [width,height]=asset.size;
+  // A house of our own drawing is no crop: it is the exact copy of its own sheet at half size.
+  if(isOwnDrawing(asset)){expect(ownDrawingFaults(asset,source).every(wrong=>wrong===0),`${ownDrawingFaults(asset,source)}`).toBe(true);return;}
   for(let frame=0;frame<entry.count;frame++) {
     const expected=new Uint8Array(width*height*4),actual=new Uint8Array(expected.length);
     expect(entry.x+(frame+1)*width).toBeLessThanOrEqual(source.width);

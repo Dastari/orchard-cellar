@@ -3,11 +3,15 @@ import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import { heightAt } from './decks.js';
+import * as enemyAbilities from './enemy-abilities.js';
+import * as enemyLevel from './enemy-level.js';
 import * as enemyWatch from './enemy-watch.js';
+import * as spellGuards from './spell-guards.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 import {currentContainerLayout,playerCellDependencies} from './player-cells.fixture.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
-function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','recordWhenKnown','recordDefeat','campWatchers','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
+function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','recordWhenKnown','recordDefeat','campWatchers','campLevel','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
   const definitions=names.map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
     if(fn)return fn.getText(source);
@@ -37,9 +41,9 @@ function scheduledAmbientNpcPass(ctx:unknown,occupiedNpcs:readonly unknown[]):vo
   };
   visit(source);if(loop===undefined)throw new Error('scheduled ambient NPC loop missing');
   const code=ts.transpileModule(loop.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
-  new Function('ctx','occupiedNpcs','residents','additional','collisionBySpace',code)(ctx,occupiedNpcs,new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}});
+  new Function('ctx','occupiedNpcs','residents','townPeople','additional','collisionBySpace','SERPENT',code)(ctx,occupiedNpcs,new Set(),new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}},'sea_serpent');
 }
-function fixture(contentMode:'active'|'missing'|'retired'='active',before=false){
+function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,more:object={}){
   const sender=Identity.fromString('a'.repeat(64)),other=Identity.fromString('b'.repeat(64));
   const encounters=records<{id:string;generation:bigint;phase:string;maximumHealthCenti:number;healthCenti:number;
     worldSeed:number;rewardJson:string;respawnAfterTick:bigint;respawnDelayTicks:bigint}>();
@@ -51,10 +55,11 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     respawnAfterTick:0n,respawnDelayTicks:6000n});
   const statistics:Array<{identity:string;kind:string;value:bigint;subject:string}>=[];
   const xpTracks=new Map<string,string>();
+  const shown:Identity[]=[];const skills=new Map<string,bigint>();enemyLevel.forgetLevels();
   const xp=new Map<string,bigint>();let locked=false;let recoveryAvailable=true;
   type Npc={id:bigint;kind:string;spaceId:number;health:number;x:number;y:number;facing:string;moving:boolean;wanderDirection:string;authorityTick:bigint;lastHitCritical:boolean};
   const npcs=new Map<bigint,Npc>();
-  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;maximumHealth?:number;role?:string;summonState?:string}>();
+  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;maximumHealth?:number;role?:string;summonState?:string;level:number;elite:string}>();
   const unit=sim.TILE_SIZE_FIXED;
   const player={spaceId:sim.TOPSIDE_SPACE_ID,x:unit*3,y:unit*4};
   const collision={width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]};
@@ -68,16 +73,16 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     outdoor_encounter_completion:completions,outdoor_reward_claim:claims,
     world_npc:{id:{find:(id:bigint)=>npcs.get(id)??null,delete:(id:bigint)=>npcs.delete(id)}},
     outdoor_enemy_profile:{by_encounter:{filter:(id:string)=>[...profiles.values()].filter(row=>row.encounterId===id)},npcId:{find:(id:bigint)=>profiles.get(id)??null,delete:(id:bigint)=>profiles.delete(id),update:(row:NonNullable<ReturnType<typeof profiles.get>>)=>profiles.set(row.npcId,row)}},player_position:{identity:{find:()=>player}},
-    enemy_attack:{npcId:{delete:()=>{}}},npc_doubt:doubts,enemy_alarm:alarms,world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
+    spell_state:{by_space:{filter:()=>[]},id:{find:()=>null,delete:()=>{},update:()=>{}}},enemy_attack:{npcId:{delete:()=>{}}},enemy_fight:{npcId:{find:()=>null,delete:()=>{}}},enemy_patch:{by_encounter:{filter:()=>[]}},player_skill_track:{by_identity:{filter:(who:Identity)=>[{track:'combat',experience:skills.get(who.toHexString())??0n}]}},player_container_cell:{by_identity:{filter:()=>[]}},npc_doubt:doubts,enemy_alarm:alarms,world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
   const campDefinition={id:'encounter:test_camp',kind:'encounter',schemaVersion:1,
       runtimeId:'camp',runtimeIndex:99,tileX:4,tileY:4,radiusTiles:6,elevation:0,activation:'proximity',
       respawnDelayTicks:6000,roles:[],members:[{enemy:'enemy:ember_slime',tileX:4,tileY:4}],
       reward:{revision:'test-v1',combatExperience:24,drops:[{item:'item:stone',minimum:2,maximum:2,chanceBasisPoints:10000}]},
-      ...(contentMode==='retired'?{retired:true,replacement:'encounter:cinder_ash_shore'}:{})};
+      ...more,...(contentMode==='retired'?{retired:true,replacement:'encounter:cinder_ash_shore'}:{})};
   // The content of before 0.103: the module is always a moment ahead of it.
   const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
-  const api=production({...sim,...enemyWatch,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
+  const api=production({...sim,heightAt,...enemyAbilities,...enemyLevel,showThemself:(_db:unknown,who:Identity)=>shown.push(who),isUnseen:()=>false,isAsleep:()=>false,SERPENT:'sea_serpent',...enemyWatch,...spellGuards,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,
@@ -88,12 +93,13 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     loadPlayerInventory:()=>({containers,builds:{}}),activeItemContainerContent:()=>sim.itemContainerContentResolver(registry),
     writePlayerInventory:(_ctx:unknown,_rows:unknown,_old:unknown,next:typeof containers)=>{containers=next;},
     updateEquippedForIdentity:()=>{},noteFight:()=>{},stashOverflow:()=>{throw new Error('unexpected_overflow');},
+    grantEnemySpellPageDrops:()=>[],grimoireServices:{},
   });
-  return {ctx,api,doubts,alarms,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
-    spawn:(id:bigint,health:number)=>{
+  return {ctx,api,shown,skilled:(who:Identity,level:number)=>{skills.set(who.toHexString(),sim.skillExperienceForLevel(level,sim.runtimeProgression(registry)));enemyLevel.forgetLevels();},doubts,alarms,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
+    spawn:(id:bigint,health:number,level=0)=>{
       const npc:Npc={id,kind:'slime_small_red',spaceId:sim.TOPSIDE_SPACE_ID,health,x:unit*4,y:unit*4,
         facing:'down',moving:false,wanderDirection:'idle',authorityTick:100n,lastHitCritical:false};
-      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime',maximumHealth:health});return npc;
+      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime',maximumHealth:health,level,elite:''});return npc;
     },
     blockRecovery:()=>{recoveryAvailable=false;},lock:()=>{locked=true;},inventory:()=>containers,fill:()=>{containers={...containers,
       hotbar:{id:'hotbar',capacity:1,slots:[{itemKind:'wood',quantity:99}]},backpack:{id:'backpack',capacity:1,slots:[{itemKind:'wood',quantity:99}]}};},
@@ -121,6 +127,14 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.statistics).toHaveLength(2);expect(f.claims.id.find(claim.id)!.claimed).toBe(false);
     f.empty();f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});
     expect(f.statistics).toHaveLength(2);
+  });
+  it('is not hurt from outside an arena, while a camp allows two tiles',()=>{
+    const arena={resetTicks:160,healthPermillePerPlayer:0,damagePermillePerPlayer:0,mostPlayers:6};
+    for(const [more,inside,outside] of [[{},5,5],[{arena},5,0]] as const){
+      const f=fixture('active',false,more),npc=f.spawn(1n,10);
+      f.player.x=sim.TILE_SIZE_FIXED*10;expect(f.api.damageOutdoorEnemy(f.ctx,npc,f.sender,500,false,101n)).toBe(inside);
+      f.player.x=sim.TILE_SIZE_FIXED*12;expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n)!,f.sender,500,false,102n)).toBe(outside);
+    }
   });
   it('credits a spell finisher to Magic without redirecting another contributor’s Combat award',()=>{
     const f=fixture();
@@ -157,7 +171,7 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.claims.rows.size).toBe(1);
   });
   it('moves outdoor combat metadata across regional boundaries with its NPC without redundant writes',()=>{
-    const api=production({},['updateWorldNpc']);
+    const api=production({contentRegistry:()=>sim.bootstrapContentRegistry(),keptWhole:sim.keptWhole},['updateWorldNpc']);
     let profile={npcId:1n,encounterId:'camp',generation:1n,enemyKind:'ember_slime',chunkX:2,chunkY:3,spaceId:0};
     const writes:typeof profile[]=[];
     const ctx={db:{world_npc:{id:{update:()=>{}}},
@@ -234,6 +248,15 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.inventory().hotbar!.slots[0]).toMatchObject({itemKind:'stone',quantity:2});
     expect(f.xp.get(f.sender.toHexString())).toBe(24n);expect(f.claims.id.find(claim.id)!.claimed).toBe(true);
   });
+  it('puts a drawing into the bag with what it teaches on it, and refuses a receipt that says nonsense there',()=>{
+    const f=fixture(),drop={itemKind:'drawing_uncommon',minimum:1,maximum:1,chanceBasisPoints:10000,label:'recipe:riding_boots'};
+    f.encounters.id.update({...f.encounters.id.find('camp')!,rewardJson:JSON.stringify({revision:'sheet',combatExperience:24,drops:[drop]})});
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,1000,100n);
+    const claim=[...f.claims.rows.values()][0]!;f.claims.id.update({...claim,itemsJson:'[{"itemKind":"drawing_uncommon","quantity":1,"label":7}]'});
+    expect(()=>f.api.claimOutdoorReward(f.ctx,{claimId:claim.id})).toThrow('reward_data_invalid');
+    f.claims.id.update(claim);f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});
+    expect(f.inventory().hotbar!.slots[0]).toMatchObject({itemKind:'drawing_uncommon',quantity:1,label:'recipe:riding_boots'});
+  });
   it('keeps an older unclaimed entitlement when the next generation completes',()=>{
     const f=fixture();f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,1000,100n);
     const first=[...f.claims.rows.values()][0]!;
@@ -283,19 +306,20 @@ describe('outdoor completion and reserved item authority',()=>{
 });
 describe('the first blow',()=>{
   const low=(f:ReturnType<typeof fixture>,y:number,more:object={})=>Object.assign(f.player,{x:f.npcs.get(1n)!.x,y:f.npcs.get(1n)!.y+y*sim.TILE_SIZE_FIXED,low:true,shroud:0,...more});
+  const noticed=(f:ReturnType<typeof fixture>)=>f.statistics.filter(({kind})=>kind==='times_noticed').length;
   it('from behind is worth three, and the others only hear something fall',()=>{
     const f=fixture();f.spawn(1n,30);f.spawn(2n,30);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n)).toBe(30);
-    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);
+    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);expect(noticed(f)).toBe(0);
     expect(f.npcs.get(1n)).toMatchObject({health:0,wanderDirection:'defeated',lastHitCritical:true});
   });
   it('wakes the camp when it does not kill, and the second blow is like any other',()=>{
     const f=fixture();f.spawn(1n,60);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:10000,healthCenti:10000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1500,true,101n)).toBe(30);
-    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);
-    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);
+    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);expect(noticed(f)).toBe(1);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);expect(noticed(f)).toBe(1);
   });
   it.each([['upright',-1,{low:false}],['in front',1,{}]] as const)('is a plain blow %s, and a kill is heard',(_name,y,more)=>{
     const f=fixture();f.spawn(1n,10);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:5000,healthCenti:5000});
@@ -310,5 +334,24 @@ describe('the first blow',()=>{
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n,from)).toBe(15);
     const g=fixture();g.spawn(1n,60);g.encounters.id.update({...g.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});low(g,-1,{shroud:3});
     expect(g.api.damageOutdoorEnemy(g.ctx,g.npcs.get(1n),g.sender,1000,false,101n,{x:g.player.x,y:g.player.y},'magic')).toBe(10);
+  });
+});
+describe('levels in a fight',()=>{
+  const meet=(enemy:number,own:number)=>{const f=fixture();f.spawn(1n,60,enemy);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});f.skilled(f.sender,own);return f;};
+  const blow=(f:ReturnType<typeof fixture>,damage=1000,tick=101n)=>f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,damage,false,tick);
+  it('a blow does little against one far above, and all of it against an equal, one below or one without a level',()=>{
+    expect([blow(meet(0,8)),blow(meet(9,8)),blow(meet(3,40)),blow(meet(12,8)),blow(meet(40,8),1000)]).toEqual([10,10,10,9,1]);
+  });
+  it('whoever strikes is seen again',()=>{const f=meet(9,8);blow(f);expect(f.shown).toHaveLength(1);});
+  it.each([['of equal level',20,20,24,1],['above',30,20,31,1],['a little below',14,20,14,1],['far below',5,20,0,0]] as const)('a camp %s pays by the difference',(_name,camp,own,experience,claims)=>{
+    const f=meet(camp,own);for(let tick=101n;Number(f.npcs.get(1n)!.health)>0;tick++)blow(f,5000,tick);
+    expect(f.xp.get(f.sender.toHexString())??0n).toBe(BigInt(experience));
+    // The die of a grey camp falls at a tenth of its chance: this one falls to nothing.
+    expect(JSON.parse([...f.claims.rows.values()][0]?.itemsJson??'[]')).toHaveLength(claims);
+  });
+  it('each is paid by their own level, not by that of a friend',()=>{
+    const f=meet(20,20);f.skilled(f.other,40);
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.other,3000,100n);f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,3000,101n);
+    expect(f.xp.get(f.sender.toHexString())).toBe(24n);expect(f.xp.get(f.other.toHexString())??0n).toBe(0n);
   });
 });

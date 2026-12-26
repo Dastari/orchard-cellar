@@ -44,6 +44,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_fine_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -110,6 +132,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_select_apple_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -143,6 +187,28 @@
     "outputs": [
       {
         "item": "item:select_cherry_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:age_select_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_golden_grape_wine",
         "count": 1
       }
     ],
@@ -220,6 +286,191 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_select_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:beat_chain_links",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:chain_links",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:beat_copper_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:copper_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_plate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:iron_plate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:beat_iron_rods",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_bar",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:iron_rod",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:beat_nails",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.trip_hammer",
+    "input": {
+      "item": "item:iron_piece",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:nails",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:burn_bricks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:clay",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:brick",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_panes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:sand",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_pane",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
+    "id": "process:burn_glass_tubes",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.tunnel_kiln",
+    "input": {
+      "item": "item:glass_pane",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:glass_tube",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 36
+  },
+  {
     "id": "process:cook_beef",
     "kind": "process",
     "schemaVersion": 1,
@@ -254,6 +505,126 @@
     "adapter": "campfire_cooking"
   },
   {
+    "id": "process:cook_bream",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:bream",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_burbot",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:burbot",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_carp",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:carp",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_eel",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:eel",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
     "id": "process:cook_fish",
     "kind": "process",
     "schemaVersion": 1,
@@ -270,6 +641,126 @@
       {
         "item": "item:cooked_fish",
         "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_perch",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:perch",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_pike",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:pike",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_sturgeon",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:sturgeon",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "farming",
+      "amount": 5
+    },
+    "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:cook_trout",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.campfire",
+    "input": {
+      "item": "item:trout",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:cooked_fish",
+        "count": 2
       }
     ],
     "ticksPerUnit": 800,
@@ -531,6 +1022,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:ferment_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:ferment_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -619,6 +1132,256 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:ferment_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:fill_barrel_of_essence",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_juice",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_oil",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:sunflower_oil",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_oil",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_water",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_water",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:grind_flour",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.mill",
+    "input": {
+      "item": "item:wheat",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:flour",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:grind_tannin",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.mill",
+    "input": {
+      "item": "item:bark",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:tannin",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 180
+  },
+  {
+    "id": "process:juice_apple",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:apple",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_cherry",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:cherry",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_peach",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:peach",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_pear",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:pear",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:mill_beams",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
     "id": "process:mill_planks",
     "kind": "process",
     "schemaVersion": 1,
@@ -635,6 +1398,184 @@
     ],
     "ticksPerUnit": 16,
     "machineExperience": 1
+  },
+  {
+    "id": "process:mix_blue_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:copper_piece",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:blue_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_red_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:beetroot",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:red_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_tan_liquor",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:tannin",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_yellow_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:sunflower",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:yellow_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_apple_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:apple",
+      "count": 20
+    },
+    "moreInputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:apple_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_brick_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:brick",
+      "count": 24
+    },
+    "moreInputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:brick_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_flour_sack",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:flour",
+      "count": 10
+    },
+    "moreInputs": [
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:flour_sack",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_plank_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:plank",
+      "count": 48
+    },
+    "moreInputs": [
+      {
+        "item": "item:rope",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:plank_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
   },
   {
     "id": "process:pour_bronze",
@@ -1099,6 +2040,29 @@
     }
   },
   {
+    "id": "process:press_cheese",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:milk",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:cheese",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 12000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press"
+  },
+  {
     "id": "process:press_cherry",
     "kind": "process",
     "schemaVersion": 1,
@@ -1126,6 +2090,36 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_cherry"
+    }
+  },
+  {
+    "id": "process:press_golden_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:golden_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_peach"
     }
   },
   {
@@ -1185,6 +2179,23 @@
     }
   },
   {
+    "id": "process:press_paper",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.paper_mill",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:paper",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
     "id": "process:press_peach",
     "kind": "process",
     "schemaVersion": 1,
@@ -1226,6 +2237,53 @@
     "outputs": [
       {
         "item": "item:must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_pear"
+    }
+  },
+  {
+    "id": "process:press_sunflower_oil",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:sunflower",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sunflower_oil",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:press_white_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:white_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_must",
         "count": 1
       },
       {
@@ -1614,6 +2672,149 @@
     "adapter": "smelting"
   },
   {
+    "id": "process:spin_linen_thread",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:linen_thread",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_string",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:spin_yarn",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.spinning_frame",
+    "input": {
+      "item": "item:wool",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:yarn",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 80
+  },
+  {
+    "id": "process:still_fireleaf",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:fireleaf",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:still_graveroot",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:graveroot",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:still_moonwort",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:moonwort",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:tan_four_hides",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.drum_tannery",
+    "input": {
+      "item": "item:raw_hide",
+      "count": 4
+    },
+    "moreInputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:leather",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 36000
+  },
+  {
     "id": "process:tan_hide",
     "kind": "process",
     "schemaVersion": 1,
@@ -1630,5 +2831,107 @@
     ],
     "ticksPerUnit": 36000,
     "adapter": "barrel"
+  },
+  {
+    "id": "process:turn_bowls",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:turned_bowl",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:turn_handles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:turned_handle",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 140
+  },
+  {
+    "id": "process:turn_poles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:long_shaft",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:weave_canvas",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:linen_thread",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:canvas",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:weave_linen",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:string",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
+  },
+  {
+    "id": "process:weave_wool",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:yarn",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:wool_cloth",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
   }
 ]

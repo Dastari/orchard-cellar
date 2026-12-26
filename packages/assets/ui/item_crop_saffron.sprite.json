@@ -1,0 +1,68 @@
+{
+  "name": "item_crop_saffron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........22......",
+        ".......282......",
+        "...22..282.22...",
+        "..2882.2e22992..",
+        "...239222093f2..",
+        "...043c11c370...",
+        "0000435114370000",
+        "6144335114335576",
+        "0614435114355760",
+        "0666435114355110",
+        ".06613511437110.",
+        "..066351143110..",
+        "...0663543110...",
+        "....000dd000....",
+        "......abba......",
+        "......abga......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c0c38",
+    "1": "#7a44b4",
+    "2": "#3a0c0c",
+    "3": "#2c1450",
+    "4": "#a474d8",
+    "5": "#ceaaf0",
+    "6": "#f0dcfc",
+    "7": "#4e2484",
+    "8": "#ffe49c",
+    "9": "#fcb858",
+    "a": "#0c2220",
+    "b": "#a4c878",
+    "c": "#5a140c",
+    "d": "#12302a",
+    "e": "#f4822c",
+    "f": "#d84c14",
+    "g": "#3a7a4c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "item_crop_saffron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crop_saffron.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

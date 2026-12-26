@@ -91,7 +91,8 @@ describe('UI skin loading boundaries', () => {
     await rejection;
 
     const retry = loadUiIconSet(['undo'] as const, 10);
-    await vi.advanceTimersByTimeAsync(30);
+    // The retry starts at once: any time that passed here would count against its own limit of 10 ms.
+    await vi.advanceTimersByTimeAsync(0);
     const retryImage = ControlledImage.instances[1]!;
     retryImage.naturalWidth = 24;
     retryImage.onload?.(new Event('load'));

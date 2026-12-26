@@ -1,82 +1,35 @@
-import { drawArt } from '../../art-density.js';
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { containsPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import type { LoadedAsset } from '../../assets.js';
+import { CampPictures } from '../camp/pictures.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_ITEM_INKS } from '../tokens.js';
 import { paintUiSkin } from './art.js';
 import { uiFlex, uiScrollArea } from './layout.js';
-import { uiItemFrame } from './inventory.js';
 import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
 
-const PLUM = '#3f2832', GOLD = '#feae34', GOLD_LIGHT = '#fee761', SHADOW = '#5c322d';
-type PaintArt = NonNullable<Parameters<NonNullable<UiElement['hooks']['paint']>>[1]['art']>;
-
-/** Draws text in the reading font at `scale` with a one-pixel plum outline, a drop shadow and a two-tone gold face. */
-function paintTitle(context: CanvasRenderingContext2D, art: PaintArt, text: string, x: number, y: number, scale: number): void {
-  const font = { font: 'header' as const, scale };
-  for (const [dx, dy] of [[0, scale + 1], [1, scale + 1]] as const) drawPixelText(context, art.pixel, text, x + dx, y + dy, { ...font, color: SHADOW });
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) drawPixelText(context, art.pixel, text, x + dx, y + dy, { ...font, color: PLUM });
-  drawPixelText(context, art.pixel, text, x, y, { ...font, color: GOLD });
-  // Upper half of each glyph lit a step warmer, the pack's highlight idiom.
-  context.save(); context.beginPath(); context.rect(x - 2, y - 2, measurePixelText(text, scale, 'header') + 4, Math.floor(6 * scale)); context.clip();
-  drawPixelText(context, art.pixel, text, x, y, { ...font, color: GOLD_LIGHT }); context.restore();
-}
-
-/** Logo sign sizes: `large` on desktop, `compact` on phones, `small` (1x lettering) only where nothing larger fits. */
-export type UiGameLogoSize = 'large' | 'compact' | 'small';
-const LOGO_TITLE = 'Orchard & Cellar';
-const LOGO_SPECS: Readonly<Record<UiGameLogoSize, { readonly scale: number; readonly ends: number; readonly board: number; readonly apple: number; readonly inset: number; readonly rope: number }>> = {
-  large: { scale: 3, ends: 128, board: 64, apple: 36, inset: 16, rope: 14 },
-  compact: { scale: 2, ends: 92, board: 52, apple: 24, inset: 8, rope: 14 },
-  small: { scale: 1, ends: 72, board: 32, apple: 24, inset: 6, rope: 10 },
-};
-/** Outer size of the logo sign, ropes included. */
+const PLUM = '#3f2832', GOLD = '#feae34', GOLD_LIGHT = '#fee761';
+/** Sizes of the game's name: `large`, and `small` where nothing larger fits. */
+export type UiGameLogoSize = 'large' | 'small';
+const LOGO = { large: { picture: 'wordmark', width: 344, height: 60 }, small: { picture: 'wordmark-small', width: 148, height: 24 } } as const;
+const LOGO_SIZES = ['large', 'small'] as const;
 export function uiGameLogoSize(size: UiGameLogoSize): { readonly width: number; readonly height: number } {
-  const spec = LOGO_SPECS[size];
-  return { width: measurePixelText(LOGO_TITLE, spec.scale, 'header') + spec.ends, height: spec.board + spec.rope };
+  const { width, height } = LOGO[size]; return { width, height };
 }
+/** Logos on their way: each is drawn as soon as its picture is there. */
+const waiting = new Set<UiElement>();
+const pictures = new CampPictures(() => { for (const logo of waiting) logo.invalidateRoot?.(false); waiting.clear(); });
 
-/** Draws one centred frame of a sprite, scaled to fit `size` by whole pixels. */
-function paintAssetIcon(context: CanvasRenderingContext2D, asset: LoadedAsset, x: number, y: number, size: number, mirror = false): void {
-  const frame = uiItemFrame(asset, 'closed'); if (!frame) return;
-  const scale = Math.max(1, Math.floor(size / Math.max(frame.width, frame.height))), w = frame.width * scale, h = frame.height * scale;
-  const dx = x + Math.floor((size - w) / 2), dy = y + Math.floor((size - h) / 2);
-  if (!mirror) { drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, dx, dy, w, h); return; }
-  context.save(); context.translate(dx + w, dy); context.scale(-1, 1);
-  drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, 0, 0, w, h); context.restore();
-}
-
-/** The Orchard & Cellar sign: a hanging timber board with the title in gold, the apple at one end and a cellar
- * barrel at the other. `apple` stands in when the skin's icon family is not loaded (startup), and without a
- * `cask` the apple is mirrored so the sign stays balanced. */
-export function uiGameLogo(options: { readonly cask?: LoadedAsset; readonly apple?: LoadedAsset; readonly compact?: boolean; readonly size?: UiGameLogoSize; readonly layout?: UiStyle }): UiElement {
-  const size = options.size ?? (options.compact ? 'compact' : 'large'), spec = LOGO_SPECS[size], outer = uiGameLogoSize(size);
-  const textWidth = measurePixelText(LOGO_TITLE, spec.scale, 'header');
-  return new UiElement({ kind: 'game-logo', label: LOGO_TITLE, style: { width: uiFixed(outer.width), height: uiFixed(outer.height), shrink: 0, ...options.layout },
-    paint(element, { context, art }) {
-      if (!art) return;
-      const r = element.rect, board = { x: r.x, y: r.y + spec.rope, width: r.width, height: spec.board };
-      // Two ropes run up from the board's shoulders to the top of the frame.
-      for (const x of [board.x + 24, board.x + board.width - 26]) { context.fillStyle = '#743f39'; context.fillRect(x, r.y, 2, spec.rope + 2); context.fillStyle = '#b86f50'; context.fillRect(x, r.y, 1, spec.rope + 2); }
-      paintUiSkin(context, art.skin.frame, 'crate', board);
-      const textX = board.x + Math.floor((board.width - textWidth) / 2), textY = board.y + Math.floor((board.height - 12 * spec.scale) / 2) - 1;
-      paintTitle(context, art, LOGO_TITLE, textX, textY, spec.scale);
-      // The brand apple (from the app icon) at one end, the cellar's barrel at the other.
-      const iconY = board.y + Math.floor((board.height - spec.apple) / 2), left = board.x + spec.inset, right = board.x + board.width - spec.inset - spec.apple;
-      const skinApple = art.skin.icon['logo.apple'] !== undefined;
-      if (skinApple) paintUiSkin(context, art.skin.icon, 'logo.apple', { x: left, y: iconY, width: spec.apple, height: spec.apple });
-      else if (options.apple) paintAssetIcon(context, options.apple, left, iconY, spec.apple);
-      const cask = options.cask, frame = cask && uiItemFrame(cask, 'closed');
-      if (cask && frame) {
-        const scale = Math.min(2, spec.scale), w = frame.width * scale, h = frame.height * scale;
-        drawArt(context, cask.image, frame.x, frame.y, frame.width, frame.height, board.x + board.width - spec.inset - w, board.y + Math.floor((board.height - h) / 2), w, h);
-      } else if (skinApple) {
-        context.save(); context.translate(right + spec.apple, iconY); context.scale(-1, 1);
-        paintUiSkin(context, art.skin.icon, 'logo.apple', { x: 0, y: 0, width: spec.apple, height: spec.apple }); context.restore();
-      } else if (options.apple) paintAssetIcon(context, options.apple, right, iconY, spec.apple, true);
+/** The game's name as it stands over the camp. */
+export function uiGameLogo(options: { readonly size?: UiGameLogoSize; readonly layout?: UiStyle } = {}): UiElement {
+  const { picture, width, height } = LOGO[options.size ?? 'large'];
+  return new UiElement({ kind: 'game-logo', label: GAME_NAME, style: { width: uiFixed(width), height: uiFixed(height), shrink: 0, ...options.layout },
+    paint(element, { context }) {
+      const image = pictures.get(picture), { rect } = element;
+      if (!image) { waiting.add(element); return; }
+      context.save(); context.imageSmoothingEnabled = false; context.drawImage(image, 0, 0, width, height, rect.x, rect.y, width, height); context.restore();
     } });
 }
 
@@ -186,7 +139,7 @@ export function uiLiveNameplate(options: { readonly name: () => string }): UiEle
 
 /** Full-bleed title backdrop: the island render, cover-cropped and dimmed 18% as on the sign-in pages. */
 export function uiTitleBackdrop(options: { readonly image?: () => CanvasImageSource & { readonly width: number; readonly height: number } | undefined; readonly children: readonly UiElement[] }): UiElement {
-  return new UiElement({ kind: 'title-backdrop', label: 'Orchard & Cellar', style: { display: 'stack', width: 'grow', height: 'grow' }, children: [uiFlex({ width: 'grow', height: 'grow', justify: 'center', align: 'center', direction: 'column', gap: 12 }, options.children)],
+  return new UiElement({ kind: 'title-backdrop', label: GAME_NAME, style: { display: 'stack', width: 'grow', height: 'grow' }, children: [uiFlex({ width: 'grow', height: 'grow', justify: 'center', align: 'center', direction: 'column', gap: 12 }, options.children)],
     paint(element, { context }) {
       const r = element.rect, image = options.image?.();
       if (image) {
@@ -216,7 +169,7 @@ export function uiTitleFrameLayout(width: number, height: number, reserveFooter 
   const room = Math.max(0, height - bottom - EDGE);
   const bodyHeight = Math.max(0, Math.min(UI_TITLE_BODY.height, room - WINDOW_CHROME.height));
   const windowWidth = bodyWidth + WINDOW_CHROME.width, windowHeight = bodyHeight + WINDOW_CHROME.height;
-  const logo = (['large', 'compact', 'small'] as const).find(size => {
+  const logo = LOGO_SIZES.find(size => {
     const outer = uiGameLogoSize(size); return outer.width <= width - EDGE && outer.height + LOGO_GAP + windowHeight <= room;
   }) ?? null;
   const logoSize = logo ? uiGameLogoSize(logo) : null;
@@ -230,7 +183,7 @@ export interface UiTitleFrameOptions {
   readonly id?: string; readonly title: string; readonly body: readonly UiElement[];
   /** Id of the body's scroll area. */
   readonly bodyId?: string;
-  readonly apple?: LoadedAsset; readonly cask?: LoadedAsset; readonly version?: string;
+  readonly version?: string;
   /** Light text link in the bottom-right corner (for example "Local preview"). */
   readonly corner?: UiElement;
   /** Title screens keep a footer band for the version and corner link; in-game prompts do not. */
@@ -243,11 +196,11 @@ export interface UiTitleFrameElement extends UiElement {
   /** Body width of the current viewport class, for hosts that size contents to it. */
   bodyWidth(): number;
 }
-/** The title flow's one constant frame: the logo sign above a fixed-size wood window, centred on the
+/** The title flow's one constant frame: the game's name above a fixed-size wood window, centred on the
  * world, with the version bottom-left. States change only the ribbon title and the body's contents. */
 export function uiTitleFrame(options: UiTitleFrameOptions): UiTitleFrameElement {
   const reserveFooter = options.reserveFooter ?? true;
-  const logos = (['large', 'compact', 'small'] as const).map(size => uiGameLogo({ size, apple: options.apple, cask: options.cask, layout: { visible: false } }));
+  const logos = LOGO_SIZES.map(size => uiGameLogo({ size, layout: { visible: false } }));
   const body = uiScrollArea({ id: options.bodyId, gap: 8, align: 'center', justify: 'center', padding: { left: 6, right: 6 },
     width: uiFixed(UI_TITLE_BODY.wide), height: uiFixed(UI_TITLE_BODY.height) }, options.body);
   body.setProps({ touchScroll: true });
@@ -262,7 +215,7 @@ export function uiTitleFrame(options: UiTitleFrameOptions): UiTitleFrameElement 
     onArrange(element) {
       const r = element.contentRect, layout = uiTitleFrameLayout(r.width, r.height, reserveFooter);
       const next = JSON.stringify(layout); if (next === key) return; key = next; bodyWidth = layout.body.width;
-      logos.forEach((logo, index) => logo.setStyle({ visible: layout.logo === (['large', 'compact', 'small'] as const)[index] }));
+      logos.forEach((logo, index) => logo.setStyle({ visible: layout.logo === LOGO_SIZES[index] }));
       body.setStyle({ width: uiFixed(layout.body.width), height: uiFixed(layout.body.height) });
       column.setStyle({ inset: { left: uiFixed(layout.column.x), top: uiFixed(layout.column.y) }, width: uiFixed(layout.column.width), height: uiFixed(layout.column.height) });
     } });

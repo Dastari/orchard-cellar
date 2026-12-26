@@ -5,6 +5,7 @@ import type { AuthoredNpcTickPlan } from './behaviour/npc.js';
 import { chunkAt } from './world-rules.js';
 import {
   AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY,
   TILE_SIZE_FIXED,
   type NpcContentDefinition,
   runtimeHearthFerryNetwork,
@@ -25,6 +26,7 @@ import { canBuyProvision } from './economy.js';
 import { atResidentStorage } from './resident-housing.js';
 import { fixtureAt } from './resident-autonomy.js';
 import { present } from './resident-route.js';
+import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { residentAttending, residentRoster, type ResidentHooks } from './residents.js';
 import { tickTownResidents, townServiceWorker } from './town-authority.js';
 
@@ -87,6 +89,9 @@ export function tickResidentEconomy(
   compiled?: Scheduler[7],
   climate?: ResidentHooks['climate'],
   enterpriseTarget?: ResidentHooks['enterpriseTarget'],
+  awaited?: ResidentHooks['awaited'],
+  lead: CalendarLead = calendar - authority,
+  called?: ResidentHooks['called'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -106,8 +111,12 @@ export function tickResidentEconomy(
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
+    taken: (id) => ctx.db.area_pursuit.npcId.find(id) !== null || ctx.db.town_heard.npcId.find(id)?.stage === 'woken',
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
+    ...(awaited && { awaited }),
+    ...(called && { called }),
+    ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,
       () => state,
@@ -120,15 +129,15 @@ export function tickResidentEconomy(
     staffing: () => {
       sample = true;
     },
-    canBuy: (id, activity) => {
+    canBuy: (id, activity, urgent) => {
       const household = member(id)?.household;
       return boards(id) || (
         !!household &&
-        (canBuyStaple(state.economy, household, activity) ||
+        (canBuyStaple(state.economy, household, activity, urgent) ||
           canBuyProvision(state, registry, household, activity))
       );
     },
-    consume: ({ npcId, tick: at, activity, destination }) => {
+    consume: ({ npcId, tick: at, activity, urgent, destination }) => {
       if (boards(npcId)) return { consumed: true, receipt: 'own table' };
       const assignment = member(npcId);
       const household = assignment?.household;
@@ -152,7 +161,7 @@ export function tickResidentEconomy(
         !atResidentStorage(homes, npc, storage.id)
       )
         return { consumed: false, reason: 'Private storage unavailable' };
-      const hasStaple = canBuyStaple(state.economy, household, activity);
+      const hasStaple = canBuyStaple(state.economy, household, activity, urgent);
       // Keep a basic staple reserve whenever the garden/cistern is stocked so
       // discretionary inn purchases never empty a household's wallet into
       // neighbour sponsorship. Above the reserve, buy inn kitchen/tea fare
@@ -199,7 +208,7 @@ export function tickResidentEconomy(
       }
       const staplePrice = account && account.bronze >= marketFareMinBronze ? 2 : 1;
       return (
-        buyStaple(state, household, activity, tick, staplePrice) ?? {
+        buyStaple(state, household, activity, tick, staplePrice, urgent) ?? {
           consumed: false,
           reason: 'No affordable supplies',
         }
@@ -217,9 +226,11 @@ export function tickResidentEconomy(
     compiled,
     hooks,
     'additional',
+    lead,
   );
   if (sample && state.economy?.lastTick !== tick) {
-    const attendance: EconomyAttendance = {};
+    // Days as the villagers lived them. A clock that somebody turned gives nobody a second day's work.
+    const attendance: EconomyAttendance = { day: Math.floor(Number(calendarStepsBetween(lead, 0n, authority)) / AUTHORITY_TICKS_PER_DAY) };
     const payroll = sampleResidentShifts(ctx, scheduled, calendar, islandAvailable);
     if (payroll.workers.size) attendance.payroll = payroll;
     const fin = payroll.workers.get('fisherman_fin');

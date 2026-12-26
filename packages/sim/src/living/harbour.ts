@@ -3,6 +3,7 @@ import type { ContentRegistry } from '../content/registry.js';
 import { runtimeLandmarkCampfirePlans } from '../campfire.js';
 import { HEARTH_ISLANDS } from '../hearth-archipelago.js';
 import { activeHearthInteriors } from '../hearth-interiors.js';
+import { roomPlanHomes } from './room-homes.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
 export const harbourHomes = [
@@ -20,7 +21,7 @@ export const harbourHomes = [
   ['resident_farmer', 'farmhouse', [9, 13, 11, 12]],
 ] as const;
 
-export const kitchenHours = [14, 18] as const;
+export const kitchenHours = [7, 21] as const;
 
 export interface WorkHours {
   readonly from: number;
@@ -30,17 +31,21 @@ export interface WorkHours {
   /** The fire this person looks after decides, whatever their own data says. */
   readonly fire: boolean;
 }
-/** When somebody is at their place: as their own data says, or as the village keeps it. */
+/** When somebody is at their place: as their own data says, or as the village keeps it.
+ * Shops and the inn kitchen run 7 to 21 across the longer day (World-D4). */
 export function workHours(registry: ContentRegistry, actor: NpcContentDefinition): WorkHours {
   if (runtimeLandmarkCampfirePlans(registry).some((fire) => fire.automation?.actor === actor.id)) return { from: 6, to: 19, rest: 9, fire: true };
   const own = actor.day?.hours;
   const [from, to]: readonly [number, number] = own ? [own.from, own.to]
-    : actor.id === 'npc:willow_cook' ? kitchenHours : actor.id === 'npc:willow_innkeeper' ? [7, 21] : [8, 18];
+    : actor.id === 'npc:willow_cook' ? kitchenHours
+      : actor.id === 'npc:willow_innkeeper' || actor.shop !== undefined ? [7, 21]
+        : [8, 18];
   return { from, to, rest: own?.rest ?? Math.floor((from + to) / 2), fire: false };
 }
 
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
-// Each rents a cottage of their own, or a private wing behind a two-way business door.
+// Each can rent a private wing behind a two-way business door. Whoever has a bed by their own data sleeps there and not over
+// the water. The two cottages belong to families now: older content still has the beds that are named here for them.
 export const rentedHomes = [
   ['npc:farmer_bob', 'river-cottage', [22, 13, 19, 12]],
   ['npc:fisherman_fin', 'river-hut', [9, 13, 11, 12]],
@@ -98,7 +103,7 @@ export const livesHere = (actor: NpcContentDefinition) =>
 // `others` have a bed by their own data and no part in that economy. A bed of someone's own data
 // goes before the bed the village keeps for them; if it is gone, the village's bed counts again.
 export function villageHousing(registry: ContentRegistry) {
-  const interiors = activeHearthInteriors(registry);
+  const interiors = [...activeHearthInteriors(registry), ...roomPlanHomes(registry)];
   const owners = new Map<string, string>();
   const beds = new Map<string, string>();
   const own = (actor: NpcContentDefinition) => {
@@ -132,7 +137,8 @@ export function villageHousing(registry: ContentRegistry) {
     const household = id === 'npc:willow_cook' ? 'nell' : id === 'npc:willow_innkeeper' ? 'mara' : id;
     const home = chosen.get(id);
     if (home) return [{ actor, runtimeId: actor.runtimeId, site: home.interior.kind, household, interior: home.interior, bed: home.bed, storage: home.storage! }];
-    const interior = interiors.find((i) => i.kind === site);
+    // Another town can have a barn or a store too: theirs is the one with this bed and this cupboard in it.
+    const interior = interiors.find((i) => i.kind === site && at(i, bx, by, isBed) && at(i, sx, sy, isStorage));
     const bed = at(interior, bx, by, isBed);
     const storage = at(interior, sx, sy, isStorage);
     if (!interior || !bed || !storage || !claim(actor, interior, bed, storage)) return [];

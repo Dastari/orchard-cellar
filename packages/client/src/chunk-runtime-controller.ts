@@ -1,6 +1,7 @@
-import { worldChunkHash, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { hashWorldChunkAhead, worldChunkHashAside, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { DbConnection, SubscriptionHandle } from '@orchard/world-bindings';
 import { chunkBlobPath, chunkKey, validateRuntimeManifest, verifyRuntimeChunk, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { atlasPackIdForAsset } from '@orchard/ui';
 import { releaseFile } from '@orchard/ui/release-file';
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { ChunkShadowLoader, fetchChunkBlob, withDatabaseBlobFallback } from './chunk-shadow-loader.js';
@@ -99,6 +100,8 @@ export interface ChunkRuntimeControllerOptions {
   /** `on` only, and only when atlas pack delivery is enabled: loads the pinned chunks'
    * atlas packs (ui loadAtlasPacks). A failure is counted, never fatal (S4f). */
   readonly loadAtlasPacks?: (ids: readonly string[]) => Promise<void>;
+  /** The pack of a picture in the art of this build; undefined when it has none, or its index is not here yet. */
+  readonly atlasPackOf?: (asset: string) => string | undefined;
 }
 
 interface ChunkBuffer { readonly revision: string; readonly spaceId: bigint; readonly manifest: WorldChunkManifest; readonly loader: ChunkShadowLoader }
@@ -192,6 +195,8 @@ export class ChunkRuntimeController {
    * space-wide, so a later pin change never hides it again). */
   #appliedSpace: bigint | undefined;
   readonly #loadAtlasPacks: ((ids: readonly string[]) => Promise<void>) | undefined;
+  readonly #atlasPackOf: (asset: string) => string | undefined;
+  readonly #packsOfChunk = new WeakMap<WorldChunk, readonly string[]>();
   #atlasPackKey = '';
   #busy = false;
   /** Bumped on every mode change or stop, so an in-flight refresh cannot report into a new mode. */
@@ -206,6 +211,7 @@ export class ChunkRuntimeController {
     this.#retryAuthority = options.retryAuthority;
     this.#fetchBlob = options.fetchBlob ?? fetchChunkBlob;
     this.#loadAtlasPacks = options.loadAtlasPacks;
+    this.#atlasPackOf = options.atlasPackOf ?? atlasPackIdForAsset;
     this.#ownedCache = options.cache === undefined ? browserChunkBlobCache() : undefined;
     this.#cache = options.cache === undefined ? this.#ownedCache : options.cache ?? undefined;
     this.status = idleStatus(effectiveChunkRuntimeMode(this.buildMode, undefined), 'idle');
@@ -334,7 +340,7 @@ export class ChunkRuntimeController {
     return { revision, spaceId, manifest, loader: new ChunkShadowLoader(manifest, fetchBlob, this.#cache) };
   }
   #assetRevision(): Promise<string> {
-    this.#assetHash ??= this.#fetchBlob(releaseFile('/generated/atlas.packs.json'), 1024 * 1024).then(worldChunkHash)
+    this.#assetHash ??= this.#fetchBlob(releaseFile('/generated/atlas.packs.json'), 1024 * 1024).then(bytes => worldChunkHashAside(bytes))
       .catch(error => { this.#assetHash = undefined; throw error; });
     return this.#assetHash;
   }
@@ -491,10 +497,22 @@ export class ChunkRuntimeController {
   async #follow(buffer: ChunkBuffer, bounds: ChunkView): Promise<void> {
     await buffer.loader.updateView(...bounds, true);
   }
+  /** The packs of the pictures a chunk names. The pack names it carries are those of the art it was published with, and packs can be cut
+   * differently since; they only count while the index of this build is not here. */
+  #packsOf(chunk: WorldChunk): readonly string[] {
+    const known = this.#packsOfChunk.get(chunk);
+    if (known !== undefined) return known;
+    const packs = new Set<string>();
+    for (const asset of chunk.assetIds) { const pack = this.#atlasPackOf(asset); if (pack !== undefined) packs.add(pack); }
+    if (packs.size === 0) return chunk.atlasPackIds;
+    const found = [...packs];
+    this.#packsOfChunk.set(chunk, found);
+    return found;
+  }
   /** Atlas packs for the serving store's pinned chunks, only when pack delivery is on. */
   #loadPinnedAtlasPacks(buffer: ChunkBuffer): void {
     if (this.#loadAtlasPacks === undefined || this.#active !== buffer) return;
-    const ids = buffer.loader.store.pinnedPackIds, key = ids.join(',');
+    const ids = [...new Set(buffer.loader.store.pinnedChunks.flatMap(chunk => this.#packsOf(chunk)))].sort(), key = ids.join(',');
     if (ids.length === 0 || key === this.#atlasPackKey) return;
     this.#atlasPackKey = key;
     const epoch = this.#epoch;
@@ -536,17 +554,29 @@ export class ChunkRuntimeController {
   }
   /** Travel magic: puts the chunk at a far tile and its ring into the persistent cache, before somebody arrives there,
    * and loads its art. Best effort: what fails here is fetched again on arrival. */
-  async prefetch(tileX: number, tileY: number): Promise<void> {
-    const cache = this.#cache, manifest = this.#active?.manifest; if (cache === undefined || manifest === undefined || this.status.mode !== 'on') return;
+  async prefetch(tileX: number, tileY: number, manifest = this.#active?.manifest): Promise<void> {
+    const cache = this.#cache; if (cache === undefined || manifest === undefined || this.status.mode !== 'on') return;
     const cx = Math.floor(tileX / 64), cy = Math.floor(tileY / 64);
     await Promise.all(manifest.chunks.filter(head => Math.abs(head.cx - cx) <= 1 && Math.abs(head.cy - cy) <= 1).map(async head => {
       try {
         const kept = await cache.get(head.contentHash), bytes = kept ?? await this.#fetchBlob(chunkBlobPath(manifest.spaceId, head.contentHash), head.byteLength);
+        await hashWorldChunkAhead(bytes);
         const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy); if (kept === undefined) await cache.put(head.contentHash, bytes, manifest.spaceId);
-        await this.#loadAtlasPacks?.(chunk.atlasPackIds);
+        await this.#loadAtlasPacks?.(this.#packsOf(chunk));
       } catch { /* the arrival asks again, with the world database behind it */ }
     }));
   }
+  /** The same for the sea of another space that somebody sails towards; its publication is asked for once, and `false` means it is not there yet. */
+  prefetchBeyond(connection: DbConnection, spaceId: number, tileX: number, tileY: number): boolean {
+    if (this.#beyond?.connection !== connection || this.#beyond.spaceId !== spaceId) {
+      this.#beyond = { connection, spaceId };
+      connection.subscriptionBuilder().subscribe([`SELECT * FROM world_chunk_shadow WHERE space_id = ${spaceId}`]);
+    }
+    const row = connection.db.worldChunkShadow.spaceId.find(BigInt(spaceId)); if (!row) return false;
+    try { void this.prefetch(tileX, tileY, validateRuntimeManifest(JSON.parse(row.manifestJson))); } catch { /* the arrival says what is wrong with it */ }
+    return true;
+  }
+  #beyond: { readonly connection: DbConnection; readonly spaceId: number } | undefined;
   sample(x: number, y: number): ChunkCollisionSample | undefined {
     return this.store?.sample(x, y);
   }

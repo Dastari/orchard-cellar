@@ -1,0 +1,3 @@
+- Take a pry bar to an old chest in the wild. Each pull takes two seconds and costs 15 Vigour. You can open an iron lock with your starting Strength. Brass takes 13 and steel takes 16.
+- Two old chests now stand closer to camp. A hammer can give you away there. Look for the drag marks in the ash.
+- Pebbles sound different on stone, boards and grass. Listen for muffled footsteps, splitting wood and the strain of the bar.

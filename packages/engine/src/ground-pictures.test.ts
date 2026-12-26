@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { groundGlowAt, groundPictureArrived, groundPictureAt, groundPicturesOn, groundPicturesVersion, PaintedGroundSquare, setGroundPictures, terrainPictureKey, waterUnder, type GroundPictureStore } from './ground-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
 import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { GroundChunkCache } from './ground-cache.js';
+import { groundTiles } from './map-painting/ground-pictures.js';
 import type { OverworldArt } from './overworld-art.js';
 import { canvasRevision } from './webgl/hooks.js';
 
@@ -25,6 +26,9 @@ describe('painted ground of a square', () => {
     expect(groundPictureAt(terrain, 2, 3)).toBeNull();
     setGroundPictures(store(image));
     expect(groundPictureAt(terrain, 2, 3)).toBeInstanceOf(PaintedGroundSquare);
+    // The store hears which square it is for, so that it can bring the nearest first.
+    const asked = vi.fn(() => image); setGroundPictures({ image: asked }); groundPictureAt(terrain, 2, 3);
+    expect(asked).toHaveBeenCalledWith(picture.images[0]!.hash, { squareX: 2, squareY: 3 });
   });
 
   it('draws each tile from its place in the packed picture, sharp at two pixels and averaged at one', () => {
@@ -106,6 +110,14 @@ describe('a chunk of painted ground', () => {
     setGroundPictures(store(image));
     const { sheets } = draw();
     expect([sheets.has(brook), sheets.has(tile)]).toEqual([true, false]);
+  });
+
+  it('lets a river run on under a bridge three rows wide, also in the middle row', () => {
+    const biomes = new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')), cellParts = new Map<number, readonly { slot: string; exact: { frame: number } }[]>();
+    for (let y = 0; y < 16; y += 1) for (let x = 4; x < 9; x += 1) { const boards = y >= 5 && y <= 7; biomes[y * 16 + x] = SURVIVAL_BIOMES.indexOf(boards ? 'paving' : 'freshwater'); if (boards) cellParts.set(y * 16 + x, [{ slot: 'water', exact: { frame: 4 } }]); }
+    const { kind } = groundTiles({ width: 16, height: 16, biomes, elevations: new Int16Array(256), dirtTerraces: new Uint8Array(256), authoredFarmland: new Uint8Array(256), cellParts } as never, false);
+    expect([5, 6, 7].map((y) => kind(6, y))).toEqual(Array(3).fill(kind(6, 2)));
+    expect(kind(6, 2)).not.toBe(kind(1, 1));
   });
 
   it('lays a field with its corners on the picture, and the same field on tiles', () => {

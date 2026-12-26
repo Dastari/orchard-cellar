@@ -39,13 +39,13 @@ export interface FarmPainting extends Pick<TerrainPicture, 'painter' | 'pieces' 
 
 const AROUND = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 /** Goes up when a farm tells the painters something else of the same land. Their own versions are part of a name already. */
-const READER_VERSION = 2;
+const READER_VERSION = 3;
 /** Grounds one painter keeps: a square and those around it. */
 const GROUNDS = 9;
 
-/** Flights that belong together: lanes side by side are one stair, and flights one above the other too. The island's own stairs from the side are of stone. */
+/** Flights that belong together: lanes side by side are one stair, and flights one above the other too. The island's own stairs from the side are of stone; natural side trails belong to the wall painter. */
 export function builtStairs(transitions: readonly TerrainTransition[]): readonly BuiltStair[] {
-  const flights = transitions.filter(({ kind, direction, made }) => (kind === 'stairs' || kind === 'slope') && direction !== 'down' && (made !== undefined || direction !== 'up'));
+  const flights = transitions.filter(({ kind, direction, look, made }) => (kind === 'stairs' || kind === 'slope') && direction !== 'down' && (made !== undefined || (direction !== 'up' && look !== 'trail')));
   const name = (kind: string, climb: string, level: number, x: number, y: number): string => `${kind} ${climb} ${level} ${x} ${y}`;
   const of = ({ made = 'stone', direction }: TerrainTransition) => ({ kind: made, climb: direction as BuiltStair['climb'] });
   const byFoot = new Set(flights.map(flight => name(of(flight).kind, flight.direction, flight.contourLevel, flight.lowerTileX, flight.lowerTileY)));
@@ -75,8 +75,8 @@ const lit = ({ width, height, data, glow }: Lit): readonly FarmSheet[] => [{ wid
 
 export function farmPainter(land: FarmPaintLand): FarmPainter {
   const tiles = groundTiles(land, true), readGround = groundSquareReader(land, true, tiles), built = builtStairs(land.terrainTransitions ?? []);
-  // Stairs that `built` holds are painted over the walls; the wall painter knows only those that lead north.
-  const island: WallTerrain = { ...land, terrainTransitions: (land.terrainTransitions ?? []).filter(({ direction, made }) => direction === 'up' && made === undefined) };
+  // Stairs that `built` holds are painted over the walls; the wall painter knows those that lead north (including ramps) and natural side trails.
+  const island: WallTerrain = { ...land, terrainTransitions: (land.terrainTransitions ?? []).filter(({ direction, look, made }) => made === undefined && (direction === 'up' || look === 'trail')) };
   const readWall = wallSquareReader(island, tiles), wholeGrounds = groundSheets(island, tiles), forest = woodTiles(land), readWood = woodSquareReader(land, forest);
   let readSea: ReturnType<typeof seaSquareReader> | null = null;
   /** The ground of a square, painted once for itself and for the walls that take their colours from it. */

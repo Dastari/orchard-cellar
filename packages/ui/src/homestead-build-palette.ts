@@ -57,13 +57,19 @@ export class HomesteadBuildPalette {
     this.root.mount(this.stage);
     this.palette = this.createPalette(); this.stage.append(this.palette); this.refresh();
   }
+  /** On a phone or a low window the open catalogue lies over the player and every tile within reach of them, so
+   * nothing could be built: there a choice folds the window, as it does indoors. A tall window stays open. */
+  private get catalogueCoversPlayer(): boolean {
+    const { y, height } = homesteadBuildPaletteBounds(this.model);
+    return y + height > this.model.height / 2;
+  }
   private createPalette(): ReturnType<typeof uiBuildPalette> {
     const palette = uiBuildPalette({ model: { ...this.model, selection: this.selected }, artwork: this.itemArt,
       onSelect: selection => {
         if (this.model.constructionPending || selection.kind === 'move' && !this.model.furnishing) return;
         if (selection.kind === 'place' && !this.model.entries.some(entry => entry.itemKind === selection.itemKind)) return;
         this.selected = selection; this.selectedConstruction = null;
-        if (this.model.furnishing) this.view = 'selection';
+        if (this.model.furnishing || this.catalogueCoversPlayer) this.view = 'selection';
         this.changed();
       },
       onPurchase: kind => {
@@ -134,7 +140,8 @@ export class HomesteadBuildPalette {
 
   private changed(): void { this.refresh(); this.onActionReady?.(); }
   private action(action: UiBuildPaletteAction): void {
-    if (!this.model.furnishing || this.model.constructionPending || this.root.disposed) return;
+    // "Change selection" also opens the folded window again outdoors; everything else here is for rooms.
+    if (!this.model.furnishing && action !== 'catalogue' || this.model.constructionPending || this.root.disposed) return;
     if (action === 'catalogue') { this.view = 'catalogue'; this.selectedConstruction = null; }
     else if (action === 'construction') this.view = 'construction';
     else if (action === 'expansion') { this.view = 'expansion'; this.selectedConstruction = null; }

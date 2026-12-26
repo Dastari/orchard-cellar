@@ -30,10 +30,9 @@ describe('materials foundation', () => {
     for (const process of registry.processes.values()) for (const input of [process.input, ...(process.moreInputs ?? [])]) used.add(input.item);
     for (const machine of registry.machines.values()) if (machine.item !== undefined) used.add(machine.item);
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
-    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees).
+    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the seal that nobody has found yet.
     expect(unused.sort()).toEqual([
-      'item:black_candle', 'item:chitin', 'item:ichor_vial', 'item:scale', 'item:shell', 'item:sinew',
-      'item:slime_gel', 'item:warden_heartstone',
+      'item:black_candle', 'item:chitin', 'item:harbour_seal', 'item:ichor_vial', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
   });
 
@@ -43,7 +42,9 @@ describe('materials foundation', () => {
     expect(dropsOf('loot:wildlife_cow')).toEqual(['item:raw_beef', 'item:raw_hide', 'item:animal_fat', 'item:bone']);
     for (const bird of ['chicken', 'rooster', 'duck', 'goose']) expect(dropsOf(`loot:wildlife_${bird}`)).toContain('item:feather');
     expect(dropsOf('loot:mining_rock_large')).toContain('item:coal');
+    expect(dropsOf('loot:mining_rock_large')).toContain('item:spider_silk');
     expect(dropsOf('loot:mining_ore_copper')).toContain('item:tin_ore');
+    expect(dropsOf('loot:fishing_pool')).toContain('item:scale');
     // Leather is tanned from raw hide, never found on an animal (Craft-D2).
     for (const id of registry.loots.keys()) if (id.startsWith('loot:wildlife_')) expect(dropsOf(id)).not.toContain('item:leather');
   });

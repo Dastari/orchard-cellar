@@ -69,6 +69,8 @@ export function authoredRoundTripRow(registry: ContentRegistry): LiveMapDocument
     regions: [{ id: 'isle', name: 'The Isle', kind: 'island', rows: [] },
       { id: 'long-field', name: 'The Long Field', kind: 'region', parentId: 'isle', color: '#88cc44', rows: [[400, 390, 420], [401, 390, 395, 400, 420]] },
       { id: 'old-well', name: 'The Old Well', kind: 'place', parentId: 'long-field', rows: [[401, 402, 404]] }],
+    decks: [{ id: 'gallery', tileX: 404, tileY: 406, height: 3, rows: ['....', '#..#'], ends: [{ tileX: 404, tileY: 406, side: 'w', way: 'stairs' }] },
+      { id: 'low-walk', tileX: 404, tileY: 410, height: 1, rows: ['...'], ends: [{ tileX: 406, tileY: 410, side: 'e', way: 'ladder' }] }],
     prefabs: [...base.prefabs, crate, orchard],
     objects: [...base.objects, { id: 'crate-1', prefabId: 'crate', prefabRevision: crate.revision, tileX: 402, tileY: 404, elevation: 0,
       layer: 'ground', enabled: true, quarterTurns: 0, flipX: false }],

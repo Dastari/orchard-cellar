@@ -121,7 +121,9 @@ export class WorldLightingRenderer {
       withGroundSpriteSource(context, (source, left, top,basis) => this.groundSource(source, left, top, level,basis), draw);
       return;
     }
-    const local = this.lightmap!.sampleReceiverLightInto(this.localScratch, x, this.mapper.projectedY(y, level), level, receiver);
+    const projectedY = this.mapper.projectedY(y, level);
+    const local = receiver === 'south' ? this.lightmap!.sampleStandingLightInto(this.localScratch, x, projectedY, level)
+      : this.lightmap!.sampleReceiverLightInto(this.localScratch, x, projectedY, level, receiver);
     const color = this.scene.sampleCombinedAt(x, y, this.mapper.heightAtLevel(level), receiver, lightingOwner(x, y), local);
     withWorldReceiverLight(context, this.frames, color, draw);
   }
@@ -308,6 +310,8 @@ export class WorldLightingRenderer {
     if (context === null) throw new Error('world_ground_surface_unavailable');
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
+    // On black, so that a see-through shadow stays dark: multiplying where nothing lies under it would fill it with the light itself.
+    context.fillStyle = '#000'; context.fillRect(0, 0, canvas.width, canvas.height);
     copyArt(context, source, art, source.width, source.height, 0, 0, density);
     context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
     context.save();

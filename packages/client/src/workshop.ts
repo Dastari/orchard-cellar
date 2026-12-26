@@ -46,6 +46,7 @@ export const reasons: Record<string, string> = {
   too_close: 'Too close to the other wheel.',
   crooked: 'A trestle goes straight across.',
   no_open_water: 'A trestle needs open water from bank to bank.',
+  under_bridge: 'Only belts, shafts and pipes fit under a belt bridge.',
   no_cliff: 'Point at the edge of a cliff, or at the ground right below it.',
   too_high: 'This cliff is too high for it.',
   dry: 'Place the back of the wheel in water.',
@@ -60,7 +61,7 @@ export const reasons: Record<string, string> = {
   closes_way_out: 'That would close somebody in.',
   too_fast: 'Slower. One turn after the other.',
   engineer_untrained: 'Learn Master Engineer first.',
-  engineer_used_today: 'You have used your double speed for today. It is back tomorrow.',
+  engineer_used_today: 'Not yet — your double speed is still cooling down.',
 };
 
 /** What the world says when it refuses, in words where there are any. */
@@ -240,6 +241,8 @@ export class Workshop {
   private manual = false;
   private selection: number | null = null;
   private owner: string | null = null;
+  /** Where the last part went. A finger stays "on" that tile, and the mouse too, and the part is no fault there. */
+  private built: string | null = null;
   constructor(
     readonly read: () => WorkshopSnapshot,
     private readonly send: WorkshopSend,
@@ -248,13 +251,13 @@ export class Workshop {
     const { works } = this.read();
     return works.owner === this.owner ? works.machines.find((m) => m.id === this.selection) : undefined;
   }
-  /** What the part has between its two feet, if it stands in two places. All but those on a cliff take two clicks. */
+  /** What the part has between its two feet, if it stands in two places. All but bridges and those on a cliff take two clicks. */
   get span() {
     return this.part === null ? undefined : this.read().site.machines.machines.get(this.part)?.span;
   }
   private get twoClicks() {
     const { span } = this;
-    return span !== undefined && span.kind !== 'cliff';
+    return span !== undefined && span.kind !== 'cliff' && span.kind !== 'bridge';
   }
   /** Whether the first foot is chosen and the second one is not. */
   get halfway() {
@@ -273,14 +276,14 @@ export class Workshop {
   rotate(turns = 1) {
     // Its two ends say how it lies.
     if (this.twoClicks) return;
-    if (this.part !== null && this.span) {
+    if (this.part !== null && this.span?.kind === 'cliff') {
       const ways = this.target ? cliffPlans(this.read(), this.part, this.target).map(({ direction }) => direction) : [];
       const at = ways.indexOf(this.ghost?.plan.direction ?? this.direction);
       this.direction = ways[(at + turns + ways.length) % ways.length] ?? this.direction;
       this.manual = true;
       return;
     }
-    this.direction = rotate(this.ghost?.plan.direction ?? this.direction, turns);
+    this.direction = rotate(this.plan(this.read())?.plan.direction ?? this.direction, turns);
     this.manual = true;
   }
   /** Forgets the first foot. False when there is none. */
@@ -290,8 +293,15 @@ export class Workshop {
     this.first = null;
     return true;
   }
+  /** The menu closes. A first foot stays: by touch one can only walk to the other end with the menu out of the way. */
+  putAway() {
+    if (!this.first) return this.choose(null);
+    this.drag = null;
+    this.target = null;
+  }
   hover(tile: Tile | null) {
     this.target = tile;
+    if (!tile || key(tile) !== this.built) this.built = null;
     if (tile && this.first && this.first.spaceId !== tile.spaceId) this.takeBack();
     if (tile && this.drag && !this.drag.firstAxis) {
       const { start } = this.drag;
@@ -302,6 +312,7 @@ export class Workshop {
     return this.ghost;
   }
   press(tile: Tile) {
+    this.built = null;
     if (this.twoClicks && !this.first) {
       this.hover(tile);
       const { ghost } = this;
@@ -333,13 +344,14 @@ export class Workshop {
     const ghost = this.hover(tile);
     this.drag = null;
     if (!ghost || ghost.error || revision !== this.read().works.revision) return false;
+    this.built = key(tile);
     this.send(ghost.run ?? { op: 'place', plan: ghost.plan }, revision);
     return true;
   }
   private plan(snapshot: WorkshopSnapshot): WorkshopPreview | null {
     if (this.part && this.span?.kind === 'cliff')
       return this.target ? onCliff(snapshot, this.part, this.target, this.manual ? this.direction : undefined) : null;
-    if (this.part && this.span) {
+    if (this.part && this.span && this.twoClicks) {
       const { first, target } = this;
       if (first && target && key(first) !== key(target)) return spanning(snapshot, this.part, first, target);
       return first || target ? firstFoot(snapshot, this.part, (first ?? target)!) : null;
@@ -393,7 +405,8 @@ export class Workshop {
       : null;
   }
   get ghost() {
-    return this.plan(this.read());
+    const plan = this.plan(this.read());
+    return plan?.error === 'occupied' && this.built !== null && this.target && key(this.target) === this.built ? null : plan;
   }
   select(tile: Tile) {
     this.choose(null);
@@ -414,6 +427,7 @@ export class Workshop {
       ghost = this.plan(snapshot);
     if (!ghost || ghost.error || (this.span && !ghost.plan.end)) return false;
     this.first = null;
+    this.built = key(tile);
     this.send({ op: 'place', plan: ghost.plan }, snapshot.works.revision);
     return true;
   }

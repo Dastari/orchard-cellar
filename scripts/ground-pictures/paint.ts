@@ -4,7 +4,7 @@
  *
  *   WORLD_CHUNKS_TOKEN_FILE=FILE [WORLD_CHUNKS_TOKEN_LABEL=LABEL] \
  *   npx tsx scripts/ground-pictures/paint.ts --host URL --database NAME --origin URL --out <directory> [--list] [--jobs 2]
- *   npx tsx scripts/ground-pictures/paint.ts --map map.json --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]
+ *   npx tsx scripts/ground-pictures/paint.ts --map map.json [--space 1 (a land)] --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]
  *
  * The first form reads the published map of a world, and the pictures it shows already; it changes nothing there. The second reads a file.
  * Writes `<hash>.png` for each picture, `pictures.json`, the list of what the map has to say about them, and `painted.json`, everything painted into this
@@ -31,13 +31,14 @@ import type { TerrainArray } from '@orchard/engine/terrain-array';
 import { publicationRegistry } from '../../packages/studio/src/world-chunks/publication-materialize.js';
 import { groundPicture, groundSquareReader, groundSquares, paintGround, type GroundSquare, type SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import { hasSeaPictures, hasWallPictures, mapPicturesIn } from '../../packages/studio/src/world-chunks/map-pictures.js';
-import { paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
+import { hasSeaPicture, paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
 import { WALL_PAINTER, wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 import { WOOD_PAINTER, woodSquares, type WoodSquare } from '@orchard/engine/map-painting/wood-pictures';
 import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../packages/studio/src/world-chunks/wood-room.js';
 import { connectWorld, EXIT, httpOrigin, readPublishedChunks, readTokenFile } from '../world-chunks-publish.js';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, woodToFiles, writeEdges, type WoodEdges } from './forest.js';
 import { pictureBytes } from './png.js';
+import { landTerrain } from '../large-lands/land-chunks.js';
 
 const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
 
@@ -46,6 +47,9 @@ const documentOf = (source: object, contentRows: readonly ContentDefinitionRow[]
 /** The terrain of a map: a row with `documentJson`, or the map itself. */
 export function terrainOf(source: object, contentRows: readonly ContentDefinitionRow[] | null): TerrainArray {
   const registry = publicationRegistry(contentRows), document = documentOf(source, contentRows);
+  // A land beside the island (`--space`, wiki: Architecture/Large Lands) is no island: its map file is all there is of it.
+  const space = Number(option('space') ?? TOPSIDE_SPACE_ID);
+  if (space !== TOPSIDE_SPACE_ID) return landTerrain(document, space, registry).terrain;
   const documentJson = serializeMapDocumentV3(document);
   const row: LiveMapDocumentRow = { mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, documentJson, contentHash: worldChunkHash(new TextEncoder().encode(documentJson)) };
   const terrain = liveIslandTerrain(row, registry);
@@ -172,7 +176,7 @@ async function main(): Promise<void> {
   // What the world shows already has its files there.
   for (const picture of shown) if (!known.has(picture.key)) known.set(picture.key, picture);
   if (process.argv.includes('--list')) {
-    const keys = shown.length > 0 ? new Set(shown.map(({ key }) => key)) : local, old = ground.filter(({ key }) => !keys.has(key)), oldWalls = walls.filter(({ key, certain }) => certain && !keys.has(key)), oldSeas = seas.filter(({ key }) => !keys.has(key)), oldWoods = woods.filter(({ key, certain }) => certain && !keys.has(key));
+    const keys = shown.length > 0 ? new Set(shown.map(({ key }) => key)) : local, old = ground.filter(({ key }) => !keys.has(key)), oldWalls = walls.filter(({ key, certain }) => certain && !keys.has(key)), oldSeas = seas.filter(square => !keys.has(square.key) && hasSeaPicture(square)), oldWoods = woods.filter(({ key, certain }) => certain && !keys.has(key));
     const say = (what: string, { squareX: x, squareY: y }: { readonly squareX: number; readonly squareY: number }): void => { console.log(`${what} ${x},${y}: tiles ${x * 16}..${x * 16 + 15}, ${y * 16}..${y * 16 + 15}`); };
     for (const square of old) say('square', square);
     for (const square of oldWalls) say('cliffs in square', square);

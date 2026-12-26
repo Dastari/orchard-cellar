@@ -5,7 +5,7 @@ const BASE: FarmActionPromptState = {
   targeted: true,
   selectedTool: 'water',
   seedSelected: false,
-  treeSeedSelected: false,
+  treePlanting: null,
   soilExists: true,
   soilWatered: false,
   cropName: null,
@@ -25,6 +25,18 @@ describe('farm action prompt', () => {
       soilWatered: true,
       cropWatered: true,
     })).toBe('Strawberry already watered');
+  });
+
+  it('offers straw for a bed, and says when it is not needed', () => {
+    const straw = { ...BASE, selectedTool: null, strawSelected: true, cropName: 'Tomato', cropWatered: true } as const;
+    expect(farmActionPrompt(straw)).toBe('[F] Cover Tomato with straw (grows at half speed in winter)');
+    expect(farmActionPrompt({ ...straw, strawRefusal: 'bed_already_covered' })).toBe('Tomato already lies under straw');
+    expect(farmActionPrompt({ ...straw, strawRefusal: 'crop_needs_no_straw' })).toBe('Tomato needs no straw here');
+    expect(farmActionPrompt({ ...straw, cropMature: true })).toBe('[E] Harvest Tomato');
+    expect(farmActionPrompt({ ...straw, cropName: null })).toBe('Target a growing crop');
+    const empty = { ...straw, strawSelected: false } as const;
+    expect(farmActionPrompt({ ...empty, cropWinter: 'waits' })).toBe('Tomato waits for spring. Straw over the bed keeps it growing');
+    expect(farmActionPrompt({ ...empty, cropWinter: 'straw' })).toBe('Tomato growing slowly under straw');
   });
 
   it('says where a herb wants to stand, and why a night crop waits', () => {
@@ -65,7 +77,7 @@ describe('farm action prompt', () => {
 it('offers tree-seed planting on grass and soil while crop seeds still need tilling', () => {
   const seed = { ...BASE, selectedTool: null, seedSelected: true };
   for (const soilExists of [false, true]) {
-    expect(farmActionPrompt({ ...seed, treeSeedSelected: true, soilExists })).toBe('[F] Plant tree seed');
+    expect(farmActionPrompt({ ...seed, treePlanting: '[F] Plant tree seed', soilExists })).toBe('[F] Plant tree seed');
   }
   expect(farmActionPrompt({ ...seed, soilExists: false })).toBe('Till soil before planting');
   expect(farmActionPrompt({ ...seed, soilExists: true })).toBe('[F] Plant seeds');
@@ -79,9 +91,16 @@ it('explains compost treatment and refuses misleading repeat prompts', () => {
   expect(farmActionPrompt({ ...compost, cropName: null })).toBe('Target a growing crop');
 });
 
+it('asks for a step closer when the tool does not reach, as the key would do nothing', () => {
+  const far = { ...BASE, cropName: 'Strawberry', outOfReach: true };
+  expect(farmActionPrompt(far)).toBe('Step closer to water Strawberry');
+  expect(farmActionPrompt({ ...far, selectedTool: 'cultivate', cropName: null })).toBe('Step closer to restore grass');
+  expect(farmActionPrompt({ ...far, soilWatered: true })).toBe('Strawberry already watered');
+});
+
 describe('shovel prompt', () => {
   const state = {
-    targeted: true, selectedTool: 'dig', seedSelected: false, treeSeedSelected: false,
+    targeted: true, selectedTool: 'dig', seedSelected: false, treePlanting: null,
     soilExists: false, soilWatered: false, cropName: null, cropMature: false, cropWatered: false,
   } as const;
   it('names what the ground holds and stays quiet elsewhere', () => {

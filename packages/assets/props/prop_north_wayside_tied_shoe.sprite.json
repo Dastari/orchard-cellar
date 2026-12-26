@@ -1,0 +1,83 @@
+{
+  "name": "prop_north_wayside_tied_shoe",
+  "category": "props",
+  "size": [
+    31,
+    15
+  ],
+  "anchor": [
+    12,
+    12
+  ],
+  "frames": {
+    "base": [
+      [
+        "........3333...................",
+        ".......377773..................",
+        "......3a7777a3.................",
+        "......3aaaaa13SSSSSSSSSSSSS....",
+        "......3aeee113o333SSSSSSSSSSSS.",
+        "......311122i1k11133SSSSSSSSSSS",
+        "....44n1m222i11111223SSSSSSSSSS",
+        "00444431122211k1hf1f9444400SSSS",
+        "0ch4..41122211122h22l344fq0SSSS",
+        "0c0004811222929622296009060SSSS",
+        "0g00c08jj2266d999977966S0p0SSS.",
+        ".000c0.88dd76856868.055S50S....",
+        "...0g0...8885.65.6b.050........",
+        "....g0.......55b55b50b.........",
+        "..............................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#171019",
+    "1": "#a05e3e",
+    "2": "#7a3f2c",
+    "3": "#150a14",
+    "4": "#1a1218",
+    "5": "#40306a",
+    "6": "#6a4c94",
+    "7": "#10141f",
+    "8": "#0b0e17",
+    "9": "#9a78b8",
+    "a": "#ecbc88",
+    "b": "#241a3c",
+    "c": "#82675a",
+    "d": "#1f2836",
+    "e": "#c98a5a",
+    "f": "#c7a97e",
+    "g": "#cbb092",
+    "h": "#e4cca0",
+    "i": "#58291f",
+    "j": "#36424f",
+    "k": "#ffffff",
+    "l": "#38191f",
+    "m": "#77594a",
+    "n": "#a38262",
+    "o": "#4c5068",
+    "p": "#a78a72",
+    "q": "#ead6b6",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_tied_shoe.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_tied_shoe.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

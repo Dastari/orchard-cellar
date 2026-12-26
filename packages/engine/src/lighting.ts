@@ -1,5 +1,6 @@
 import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
+import { daylightHoursAtTick } from '@orchard/sim/celestial-lighting';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
 import { TERRAIN_LEVEL_COUNT } from '@orchard/sim/terrain-elevation';
 import {
@@ -51,7 +52,9 @@ export type LightingModel = (typeof LIGHTING_MODELS)[number];
 /** Unified's directional correction belongs to upright artwork, not to
  * ground-plane decals. Keeping this semantic beside the lighting model makes
  * receiver intent explicit at painter-queue insertion sites. */
-export type UnifiedLightReceiver = 'flat' | 'south';
+/** Which light a thing takes: the ground its own pixels lie on, the side turned to the viewer, or, for something as
+ * small as an arrow, whatever falls on the place where it is. */
+export type UnifiedLightReceiver = 'flat' | 'south' | 'omni';
 
 export function unifiedDecorationLightReceiver(kind: string): UnifiedLightReceiver {
   if (kind === 'camp_pond' || kind === 'nature_fish_shadow' || kind === 'nature_lily_pad'
@@ -102,6 +105,11 @@ interface SteadyElevationCache {
   southFacePixels: Uint8Array | null;
 }
 
+function lightProfileKey(light: PointLight): number {
+  const profile = light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : light.profile === 'streetlamp' ? 3 : 0;
+  return profile + (light.open ? 4 : 0);
+}
+
 function quantizeLight(light: PointLight): QuantizedLight {
   const wx = Math.round(light.worldX * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
   const wy = Math.round(light.worldY * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
@@ -113,7 +121,7 @@ function quantizeLight(light: PointLight): QuantizedLight {
   const g = light.color.g;
   const b = light.color.b;
   const facing = light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0;
-  const profile = (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0);
+  const profile = lightProfileKey(light);
   const elevation = light.elevationLayer ?? 0;
   let hash = 2_166_136_261;
   hash = mixLightHash(hash, wx);
@@ -247,6 +255,12 @@ function perceivedLight(color: RgbColor): number {
   return color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
 }
 
+/** Left, right and in front of a foot, in light texels of 4 world pixels (x, y): just outside a thing of one tile. */
+const STANDING_LIGHT_POINTS = [-3.5, 1.5, 3.5, 1.5, 0, 3.5] as const;
+/** How much of the light on the ground a standing thing takes, wherever the lamp is. */
+const GROUND_GLOW = 0.65;
+const towardsLightAround = (foot: number, around: number): number => Math.round(foot + (around - foot) * (around > foot ? 0.5 : 0.25));
+
 function southFaceLightFactor(dx: number, dy: number): number {
   const distance = Math.hypot(dx, dy);
   if (distance < 0.25) return 1;
@@ -304,37 +318,77 @@ function mixLightHash(hash: number, value: number): number {
   return Math.imul(hash ^ value, 16_777_619) >>> 0;
 }
 
+export interface DaylightWindow {
+  readonly sunrise: number;
+  readonly sunset: number;
+}
+
+function seasonalAmbient(clockHours: number, { sunrise, sunset }: DaylightWindow): { readonly base: RgbColor; readonly lunarWeight: number } {
+  const DAWN: RgbColor = { r: 222, g: 174, b: 126 };
+  const DAY: RgbColor = { r: 255, g: 255, b: 255 };
+  const DUSK: RgbColor = { r: 166, g: 128, b: 157 };
+  const preDawn = sunrise - 0.5;
+  const fullDay = sunrise + 1.5;
+  const nightfall = sunset + 0.5;
+  const fullNight = sunset + 1;
+  const blend = (a: RgbColor, b: RgbColor, t: number): RgbColor => ({
+    r: lerp(a.r, b.r, t), g: lerp(a.g, b.g, t), b: lerp(a.b, b.b, t),
+  });
+  if (clockHours >= fullNight || clockHours <= preDawn) return { base: FULL_MOON_NIGHT_AMBIENT, lunarWeight: 1 };
+  if (clockHours < sunrise) {
+    const t = (clockHours - preDawn) / (sunrise - preDawn);
+    return { base: blend(FULL_MOON_NIGHT_AMBIENT, DAWN, t), lunarWeight: 1 - t };
+  }
+  if (clockHours < fullDay) {
+    return { base: blend(DAWN, DAY, (clockHours - sunrise) / (fullDay - sunrise)), lunarWeight: 0 };
+  }
+  if (clockHours <= sunset) return { base: DAY, lunarWeight: 0 };
+  if (clockHours < nightfall) {
+    return { base: blend(DAY, DUSK, (clockHours - sunset) / (nightfall - sunset)), lunarWeight: 0 };
+  }
+  const t = (clockHours - nightfall) / (fullNight - nightfall);
+  return { base: blend(DUSK, FULL_MOON_NIGHT_AMBIENT, t), lunarWeight: t };
+}
+
 export function ambientAtProgress(
   dayProgress: number,
   rainDarkening = 0,
   lunarIlluminationPerMille = 1000,
+  daylight?: DaylightWindow,
 ): RgbColor {
   const progress = Math.max(0, Math.min(1, dayProgress));
-  let left = AMBIENT_KEYFRAMES[0] ?? { progress: 0, color: { r: 255, g: 255, b: 255 } };
-  let right = AMBIENT_KEYFRAMES.at(-1) ?? left;
-  for (let index = 1; index < AMBIENT_KEYFRAMES.length; index += 1) {
-    const candidate = AMBIENT_KEYFRAMES[index];
-    if (candidate === undefined || candidate.progress < progress) {
-      if (candidate !== undefined) left = candidate;
-      continue;
+  let base: RgbColor;
+  let lunarWeight: number;
+  if (daylight !== undefined) {
+    const clockHours = (6 + progress * 24) % 24;
+    ({ base, lunarWeight } = seasonalAmbient(clockHours, daylight));
+  } else {
+    let left = AMBIENT_KEYFRAMES[0] ?? { progress: 0, color: { r: 255, g: 255, b: 255 } };
+    let right = AMBIENT_KEYFRAMES.at(-1) ?? left;
+    for (let index = 1; index < AMBIENT_KEYFRAMES.length; index += 1) {
+      const candidate = AMBIENT_KEYFRAMES[index];
+      if (candidate === undefined || candidate.progress < progress) {
+        if (candidate !== undefined) left = candidate;
+        continue;
+      }
+      right = candidate;
+      break;
     }
-    right = candidate;
-    break;
+    const span = Math.max(0.0001, right.progress - left.progress);
+    const amount = Math.max(0, Math.min(1, (progress - left.progress) / span));
+    base = {
+      r: lerp(left.color.r, right.color.r, amount),
+      g: lerp(left.color.g, right.color.g, amount),
+      b: lerp(left.color.b, right.color.b, amount),
+    };
+    lunarWeight = lunarNightWeightAtProgress(progress);
   }
-  const span = Math.max(0.0001, right.progress - left.progress);
-  const amount = Math.max(0, Math.min(1, (progress - left.progress) / span));
-  const base = {
-    r: lerp(left.color.r, right.color.r, amount),
-    g: lerp(left.color.g, right.color.g, amount),
-    b: lerp(left.color.b, right.color.b, amount),
-  };
   const moon = Math.max(0, Math.min(1000, lunarIlluminationPerMille)) / 1000;
   const lunarNight = {
     r: lerp(NEW_MOON_NIGHT_AMBIENT.r, FULL_MOON_NIGHT_AMBIENT.r, moon),
     g: lerp(NEW_MOON_NIGHT_AMBIENT.g, FULL_MOON_NIGHT_AMBIENT.g, moon),
     b: lerp(NEW_MOON_NIGHT_AMBIENT.b, FULL_MOON_NIGHT_AMBIENT.b, moon),
   };
-  const lunarWeight = lunarNightWeightAtProgress(progress);
   const weather = 1 - Math.max(0, Math.min(0.18, rainDarkening));
   return {
     r: Math.max(NEW_MOON_NIGHT_AMBIENT.r, Math.round(lerp(base.r, lunarNight.r, lunarWeight) * weather)),
@@ -348,6 +402,7 @@ export function ambientAtTick(authorityTick: bigint, rainDarkening = 0): RgbColo
     authorityDayProgress(authorityTick),
     rainDarkening,
     lunarIlluminationAtAuthorityTick(authorityTick),
+    daylightHoursAtTick(authorityTick),
   );
 }
 
@@ -532,7 +587,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.color.g);
       hash = mixLightHash(hash, light.color.b);
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
-      hash = mixLightHash(hash, (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0));
+      hash = mixLightHash(hash, lightProfileKey(light));
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
       hash = mixLightHash(hash, light.field?.id ?? 0);
     }
@@ -1114,6 +1169,32 @@ export class TileLightmap {
     out.r = Math.round((buffer[o00]! * ifx + buffer[o01]! * fx) * ify + (buffer[o10]! * ifx + buffer[o11]! * fx) * fy);
     out.g = Math.round((buffer[o00 + 1]! * ifx + buffer[o01 + 1]! * fx) * ify + (buffer[o10 + 1]! * ifx + buffer[o11 + 1]! * fx) * fy);
     out.b = Math.round((buffer[o00 + 2]! * ifx + buffer[o01 + 2]! * fx) * ify + (buffer[o10 + 2]! * ifx + buffer[o11 + 2]! * fx) * fy);
+    return out;
+  }
+
+  /** The light a thing standing here takes on its side to the viewer. Its foot alone will not do: that one point can lie
+   * in the thing's own shade, or beside a lamp instead of before it, and the whole picture would then be dark amid lit
+   * ground. So the light left, right and in front of the foot pulls it along: half way up to it, a quarter way down, so
+   * that a night as a whole stays as dark as it is. In real darkness all of these are dark, and so is the thing. */
+  sampleStandingLightInto(out: { r: number; g: number; b: number }, worldX: number, projectedWorldY: number, elevation: number): RgbColor {
+    this.sampleReceiverLightInto(out, worldX, projectedWorldY, elevation, 'south');
+    const face = this.receiverFaceRgbByElevation.get(elevation), ground = this.receiverPixelsByElevation.get(elevation);
+    if (face === undefined || ground === undefined || !this.retainedReceiverFields) return out;
+    const width = this.preparedTileWidth * LIGHT_TEXELS_PER_TILE, height = this.preparedTileHeight * LIGHT_TEXELS_PER_TILE;
+    const footX = lightmapCoordinate(worldX, this.preparedMinTileX, LIGHT_TEXELS_PER_TILE);
+    const footY = lightmapCoordinate(projectedWorldY, this.preparedMinTileY, LIGHT_TEXELS_PER_TILE);
+    let r = 0, g = 0, b = 0;
+    // One texel for each point: this runs for every standing thing of every frame.
+    for (let i = 0; i < STANDING_LIGHT_POINTS.length; i += 2) {
+      const x = Math.round(footX + STANDING_LIGHT_POINTS[i]!), y = Math.round(footY + STANDING_LIGHT_POINTS[i + 1]!);
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const at = (y * width + x) * 4;
+      r += Math.max(face[at]!, ground[at]! * GROUND_GLOW);
+      g += Math.max(face[at + 1]!, ground[at + 1]! * GROUND_GLOW);
+      b += Math.max(face[at + 2]!, ground[at + 2]! * GROUND_GLOW);
+    }
+    const points = STANDING_LIGHT_POINTS.length / 2;
+    out.r = towardsLightAround(out.r, r / points); out.g = towardsLightAround(out.g, g / points); out.b = towardsLightAround(out.b, b / points);
     return out;
   }
 

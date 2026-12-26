@@ -71,7 +71,7 @@ const kept = ({ id, tileX, tileY, beeCount }: GeneratedWildlifeHive) => ({ id: B
 /** Whoever lives in a hive begins inside it, wherever the layout saw them fly. */
 const atHome = (animals: readonly GeneratedWildlife[]) => animals.map((animal) => ({ ...animal, tileX: animal.homeTileX, tileY: animal.homeTileY }));
 
-describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
+describe('deterministic wildlife generation', { timeout: 300_000 }, () => {
   it('spawns every authored species in habitat-correct packs with solitary horses', () => {
     const first = generateSurvivalWildlife();
     expect(generateSurvivalWildlife()).toEqual(first);

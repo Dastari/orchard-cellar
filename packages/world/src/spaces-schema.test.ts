@@ -88,7 +88,7 @@ describe('World/Spaces & Interiors: additive spaces schema', () => {
       const start = source.indexOf(`export const ${reducerName} =`);
       const end = source.indexOf('\nexport const ', start + 1);
       expect(source.slice(start, end < 0 ? source.length : end), reducerName)
-        .toContain('mutableFarmTileAuthorized(ctx, position, tileX, tileY)');
+        .toContain("mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'harvest')");
     }
     expect(source).not.toContain('export const useFarmTile =');
   });

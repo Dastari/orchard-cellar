@@ -11,10 +11,11 @@ import { QuestTalkDesk } from '../quests/talk-desk.js';
 import { changeAnswer, changeLetter, questLetters, removeTalk, talkGaps, type LetterMoment, type QuestLetter } from '../quests/talk.js';
 import { stageTitle } from '../quests/words.js';
 import type { StudioFrameApp } from './app.js';
-import { contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { QuestScenes } from './quest-screen-scene.js';
+import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import type { TalkSession } from './talk-session.js';
 
-const JOBS = [['board', 'Board', 'swap'], ['facts', 'Who asks', 'info'], ['talk', 'Talk', 'list'], ['try', 'Try it', 'play'], ['check', 'Check', 'check']] as const;
+const JOBS = [['board', 'Board', 'swap'], ['facts', 'Who asks', 'info'], ['talk', 'Talk', 'list'], ['scenes', 'Scenes', 'eye'], ['try', 'Try it', 'play'], ['check', 'Check', 'check']] as const;
 type QuestJob = typeof JOBS[number][0];
 const TABS = [['goals', 'Goals'], ['talk', 'Talk'], ['happens', 'Happens'], ['ways', 'Ways']] as const;
 const LETTERS: Readonly<Record<LetterMoment, string>> = { asks: 'They ask', accepted: 'You said yes', reminds: 'It is not done yet', thanks: 'It is done' };
@@ -28,7 +29,7 @@ const nameOf = ({ dialogue, node }: QuestLetter): string => `${dialogue.id}.${no
 export class QuestScreen implements ContentPage {
   readonly name = 'quest'; readonly about = 'quests';
   job: QuestJob = 'board'; questId = ''; panel: 'publish' | 'before' | null = null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null = null;
-  readonly goLive: ContentGoLive; readonly note: CanvasTextEditor; readonly desk: QuestDesk; readonly talks: QuestTalkDesk;
+  readonly goLive: ContentGoLive; readonly note: CanvasTextEditor; readonly desk: QuestDesk; readonly talks: QuestTalkDesk; readonly scenes: QuestScenes;
   /** The card or the line that is open. */ chosen: string | null = null; tab: typeof TABS[number][0] = 'goals'; road: ReadonlySet<string> | null = null; making = false;
   readonly #name: CanvasTextEditor; #walk: { readonly quest: QuestContentDefinition; readonly walk: QuestWalk } | null = null; readonly #views = new Map<string, UiStudioBoardView>(); #letter: string | null = null; /** The draft that the page shows, for pictures that are asked for while it is drawn. */ #shown: TalkSession | null = null;
   readonly #played = new WeakMap<QuestContentDefinition, { readonly from: object; readonly value: QuestPlayedThrough }>();
@@ -39,6 +40,7 @@ export class QuestScreen implements ContentPage {
     this.desk = new QuestDesk({ refresh: () => app.refresh(), writable: () => this.writable, live: () => app.registry!, content: () => this.session!.definitions, change: (name, values, more) => this.session!.change(name, values, more ? { more } : {}), refuse: words => { this.session!.error = words; app.refresh(); },
       item: id => app.pictures.item(id), face: id => this.#face(id), places: () => this.#places() });
     this.talks = new QuestTalkDesk({ desk: this.desk, writable: () => this.writable, refresh: () => app.refresh(), change: (was, name, quest, more) => this.#edit(was, name, quest, more) });
+    this.scenes = new QuestScenes({ app, desk: this.desk, writable: () => this.writable, change: (was, name, quest, more) => this.#edit(was, name, quest, more), say: words => { this.news = { state: 'ready', title: 'Scenes', words }; app.refresh(); } });
   }
 
   // ---------- the draft ----------
@@ -69,13 +71,13 @@ export class QuestScreen implements ContentPage {
   show(id: string, job: QuestJob = 'board'): void { this.#calm(); if (id !== this.questId) this.#letter = null; this.talks.spot = null; if (id !== this.questId || job !== 'board') this.chosen = null; this.questId = id; this.job = job; this.panel = null; this.making = false; this.road = null; this.desk.picking = null; this.desk.open = null; this.app.refresh(); }
   toggle(panel: 'publish' | 'before'): void { this.settle(); this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   open(id: string | null, tab?: QuestScreen['tab']): void { this.#calm(); this.desk.picking = null; this.desk.open = null; this.making = false; this.talks.spot = null; this.job = id === ASKED ? 'facts' : 'board'; this.chosen = id; if (tab) this.tab = tab; this.app.refresh(); }
-  #go(job: QuestJob): void { this.#calm(); this.talks.spot = null; this.job = job; if (job !== 'board') this.chosen = null; this.making = false; this.road = null; this.desk.picking = null; this.desk.open = null; this.app.refresh(); }
+  #go(job: QuestJob): void { this.#calm(); this.scenes.leave(); this.talks.spot = null; this.job = job; if (job !== 'board') this.chosen = null; this.making = false; this.road = null; this.desk.picking = null; this.desk.open = null; this.app.refresh(); }
   /** One thing less lies open. */
-  back(): void { const { desk } = this; if (desk.stopPicking()) return; if (this.panel) this.panel = null; else if (this.making) this.making = false; else if (this.talks.back()) return; else { this.job = 'board'; this.chosen = null; this.road = null; } this.app.refresh(); }
+  back(): void { const { desk } = this; if (desk.stopPicking()) return; if (this.panel) this.panel = null; else if (this.making) this.making = false; else if (this.talks.back() || this.job === 'scenes' && this.scenes.back()) return; else { this.job = 'board'; this.chosen = null; this.road = null; } this.app.refresh(); }
   key(event: KeyboardEvent): boolean {
     const key = event.key.toLowerCase(), { session } = this; if (!session) return false;
     if (event.ctrlKey || event.metaKey) { if (key === 'z') { this.settle(); if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
-    if (event.key === 'Escape') { this.back(); return true; } if (/^[1-5]$/u.test(key)) { this.#go(JOBS[Number(key) - 1]![0]); return true; } return false;
+    if (event.key === 'Escape') { this.back(); return true; } if (/^[1-6]$/u.test(key)) { this.#go(JOBS[Number(key) - 1]![0]); return true; } return false;
   }
   #face(id: string): UiStudioPictureSource { return () => { const npc = this.#shown?.definitions.get(id); return npc?.kind === 'npc' ? this.app.pictures.person(npc.actorAsset) : undefined; }; }
   #places(): readonly NamedPlace[] {
@@ -91,22 +93,22 @@ export class QuestScreen implements ContentPage {
     this.questId = quest.id; this.#shown = session; const played = this.played(quest), { faults } = played, side = this.#side(session, quest, played), room = width - UI_STUDIO_JOBS, across = Math.min(310, Math.max(250, Math.round(room * .36))), wrong = new Map(faults.filter(({ at }) => at !== undefined).reverse().map(({ at, mark }) => [at!, mark]));
     const walked = this.job === 'try' ? this.#walking(quest).walked : this.road, drawn = questBoard(quest, desk.words, { ...(this.chosen ? { chosen: this.chosen } : this.job === 'facts' ? { chosen: ASKED } : this.job === 'try' ? { chosen: this.#walking(quest).here } : {}), ...(walked ? { walked } : {}), wrong });
     let view = this.#views.get(quest.id); if (!view) { view = { x: 0, y: 0 }; this.#views.set(quest.id, view); }
-    const narrow = room < 760, beside = side !== null || this.panel !== null;
+    const narrow = room < 760, beside = side !== null || this.panel !== null, playing = this.job === 'scenes', height = app.root.viewport.height - UI_STUDIO_SHELF - 26, under = playing ? this.scenes.under(quest, height) : 0;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
-      studio.band({ id: 'quest.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `quest.job.${id}`, label: name, picture: id === 'facts' ? this.#face(quest.giver) : { icon }, chosen: this.job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#go(id) })) }),
+      studio.band({ id: 'quest.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `quest.job.${id}`, label: name, picture: id === 'facts' ? this.#face(quest.giver) : icon === 'eye' ? { glyph: icon } : { icon }, chosen: this.job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#go(id) })) }),
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [
-        studio.board({ id: 'quest.board', label: `The drawing of ${quest.title}`, cards: drawn.cards, lines: drawn.lines, view, margin: { top: 40, bottom: 22, right: beside ? across + 16 : 0 }, onCard: id => this.open(id), onLine: id => { if (id === ASKED) this.open(ASKED); else this.open(id); }, onGround: () => { if (this.chosen) this.open(null); }, ...(this.writable ? { onJoin: (from: string, to: string | null) => this.#join(quest, from, to) } : {}) }),
+        ...(playing ? this.scenes.page(quest, beside ? across + 8 : 0, room, height) : [studio.board({ id: 'quest.board', label: `The drawing of ${quest.title}`, cards: drawn.cards, lines: drawn.lines, view, margin: { top: 40, bottom: 22, right: beside ? across + 16 : 0 }, onCard: id => this.open(id), onLine: id => { if (id === ASKED) this.open(ASKED); else this.open(id); }, onGround: () => { if (this.chosen) this.open(null); }, ...(this.writable ? { onJoin: (from: string, to: string | null) => this.#join(quest, from, to) } : {}) }),
         ui.flex({ position: 'absolute', inset: { left: uiFixed(6), top: uiFixed(6) } }, [ui.window({ id: 'quest.strip', title: quest.title, frame: 'glass', layout: { direction: 'row', gap: 4, align: 'center' }, children: [studio.quiet(narrow ? `${desk.words.person(quest.giver)} asks` : `${desk.words.person(quest.giver)} asks. ${count(quest.stages.length, 'stage')}, ${count(quest.endings.length, 'ending')}`), ui.button({ id: 'quest.all', label: 'All quests', icon: 'list', size: 'sm', onPress: () => this.#all() })] })]),
         ...(beside ? [] : [ui.flex({ position: 'absolute', inset: { right: uiFixed(6), top: uiFixed(8) }, direction: 'row', gap: 4 }, [ui.button({ id: 'quest.stage.new', label: 'New stage', icon: 'plus', size: 'lg', disabled: !this.writable, onPress: () => this.#newStage(quest) }), ui.button({ id: 'quest.play', label: 'Play through', icon: 'play', tone: 'success', size: 'lg', onPress: () => this.#go('check') })]),
-          ui.flex({ position: 'absolute', inset: { left: uiFixed(6), bottom: uiFixed(5) } }, [studio.slip({ parts: () => [count(drawn.cards.length, 'card'), 'Press a card to change it', ...(this.writable ? ['Pull a line from its right edge to join two'] : [])], layout: { width: uiFixed(Math.min(room - 12, 360)) } })])]),
-        ...(side ? [ui.flex({ position: 'absolute', inset: { right: uiFixed(6), top: uiFixed(8), bottom: uiFixed(6) } }, [ui.window({ id: 'quest.side', title: side.title, frame: side.frame, onClose: () => this.back(), layout: { width: uiFixed(across - 50), height: 'grow', gap: 4 }, children: side.children })])] : []),
+          ui.flex({ position: 'absolute', inset: { left: uiFixed(6), bottom: uiFixed(5) } }, [studio.slip({ parts: () => [count(drawn.cards.length, 'card'), 'Press a card to change it', ...(this.writable ? ['Pull a line from its right edge to join two'] : [])], layout: { width: uiFixed(Math.min(room - 12, 360)) } })])])]),
+        ...(side ? [ui.flex({ position: 'absolute', inset: { right: uiFixed(6), top: uiFixed(8), bottom: uiFixed(6 + under) }, ...(playing && !desk.picking ? { align: 'start' as const } : {}) }, [ui.window({ id: 'quest.side', title: side.title, frame: side.frame, onClose: () => this.back(), layout: { width: uiFixed(across - 50), ...(playing && !desk.picking ? {} : { height: 'grow' as const }), gap: 4 }, children: side.children })])] : []),
         ...this.#floats(session, room - (beside ? across + 16 : 0))]),
-      this.#shelf(quest, room)]),
+      playing ? this.scenes.shelf(quest, room) : this.#shelf(quest, room)]),
     ]);
   }
   #side(session: TalkSession, quest: QuestContentDefinition, played: QuestPlayedThrough): { readonly title: string; readonly frame: 'window' | 'letter' | 'crate'; readonly children: UiElement[] } | null {
     const { desk } = this; if (this.making) return { title: 'New quest', frame: 'window', children: this.#newQuest(session, quest) }; if (desk.picking) return { title: desk.picking.title, frame: 'crate', children: desk.picker(desk.picking) }; if (this.panel) return null;
-    if (this.job === 'facts') return { title: 'Who asks', frame: 'window', children: this.#facts(session, quest) }; if (this.job === 'talk') return { title: 'Talk', frame: 'letter', children: this.#talk(session, quest) }; if (this.job === 'try') return { title: 'Try it', frame: 'window', children: this.#try(quest) }; if (this.job === 'check') return { title: 'Play through', frame: 'window', children: this.#check(session, quest, played) };
+    if (this.job === 'facts') return { title: 'Who asks', frame: 'window', children: this.#facts(session, quest) }; if (this.job === 'talk') return { title: 'Talk', frame: 'letter', children: this.#talk(session, quest) }; if (this.job === 'scenes') { const open = this.scenes.side(quest, this.app.root.viewport.height - UI_STUDIO_SHELF - 26); return open ? { ...open, frame: 'window' } : null; } if (this.job === 'try') return { title: 'Try it', frame: 'window', children: this.#try(quest) }; if (this.job === 'check') return { title: 'Play through', frame: 'window', children: this.#check(session, quest, played) };
     const stage = quest.stages.find(({ id }) => id === this.chosen); if (stage) return { title: stageTitle(quest, stage.id), frame: 'window', children: this.#stage(quest, stage.id) };
     const ending = quest.endings.find(({ id }) => id === this.chosen); if (ending) return { title: stageTitle(quest, ending.id), frame: 'crate', children: this.#ending(quest, ending.id) };
     const found = this.chosen ? lineOf(quest, this.chosen) : undefined; if (found) return { title: 'A way on', frame: 'window', children: [desk.scroll('quest.way', [ui.studio.quiet(`From ${stageTitle(quest, found.stage.id)}`), ...this.#way(quest, found.line, found.stage.lines.length > 1)])] };
@@ -234,6 +236,6 @@ export class QuestScreen implements ContentPage {
   #floats(session: TalkSession, free: number): UiElement[] {
     const floats: UiElement[] = [], beside = { position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } } as const;
     if (this.panel === 'publish' && !this.desk.picking && !this.making) floats.push(ui.flex(beside, [contentPublishWindow(this, session)])); if (this.panel === 'before' && !this.desk.picking && !this.making) floats.push(ui.flex(beside, [contentBeforeWindow(this, session)]));
-    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error.replace(/^\$[^:]*: /u, 'The game cannot read that: ') } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((free - 260) / 2))), bottom: uiFixed(24) } }, [ui.studio.note({ id: 'quest.news', width: 260, ...news })])); return floats;
+    const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error.replace(/^\$[^:]*: /u, 'The game cannot read that: ') } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((free - 260) / 2))), bottom: uiFixed(24) } }, [contentNews(this, news)])); return floats;
   }
 }

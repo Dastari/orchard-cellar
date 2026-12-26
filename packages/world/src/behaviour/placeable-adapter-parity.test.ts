@@ -46,12 +46,21 @@ describe('placeable world-adapter row-write parity', () => {
   });
 
   it('preflights permissions, mount state, item ownership, and placement before spawning', () => {
-    const validate = writer.slice(writer.indexOf("if (kind === 'spawnObject')"));
+    const preflightEnd = writer.indexOf('return createBehaviourEffectWriter({');
+    const spawnStart = writer.indexOf("if (kind === 'spawnObject')");
+    const validate = writer.slice(spawnStart, writer.indexOf("if (kind === 'mount')", spawnStart));
+    expect(spawnStart).toBeGreaterThanOrEqual(0);
+    expect(spawnStart).toBeLessThan(preflightEnd);
     expect(validate).toContain('requireWorldModificationAuthorized(ctx, position)');
     expect(validate).toContain("throw new SenderError('mounted_action_forbidden')");
-    expect(validate).toContain("throw new SenderError('homestead_builder_required')");
+    expect(validate).toContain('checkSpaceLandAction(contentRegistry(ctx), {');
+    expect(validate).toContain("action: 'place',");
+    expect(validate).toContain('if (!placeDecision.allowed)');
+    expect(validate).toContain('throw new SenderError(placeDecision.code)');
     expect(validate).toContain('requireChestPlacementTile(ctx, position, tileX, tileY)');
     expect(validate).toContain('requirePlaceablePlacementTile(ctx, position, tileX, tileY, { kind: runtimeKind, definitionId: definition.id })');
+    expect(validate.indexOf('checkSpaceLandAction(')).toBeGreaterThan(validate.indexOf('requireWorldModificationAuthorized('));
+    expect(validate.indexOf('checkSpaceLandAction(')).toBeLessThan(validate.indexOf('requirePlaceablePlacementTile('));
   });
 
   it('writes the same fresh chest/placeable rows and consumes only the selected quantity', () => {

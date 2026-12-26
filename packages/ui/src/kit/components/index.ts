@@ -23,7 +23,7 @@ import { uiMerchant } from './merchant.js';
 import { uiDialogue } from './dialogue.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog } from './quest-log.js';
-import { uiSkills } from './skills/window.js';
+import { uiSkills } from './skills/chapter.js';
 import { uiCharacter } from './character.js';
 import { uiStatistics } from './statistics.js';
 import { uiCraftingFrame } from './crafting-frame.js';
@@ -38,6 +38,7 @@ import { uiActionNotice } from './action-notice.js';
 import { uiNameplates } from './nameplates.js';
 import { uiQuestTracker } from './quest-tracker.js';
 import { uiArrival, uiZoneHeader, uiMinimap } from './hud-chrome.js';
+import { uiPrivateSign } from './private-sign.js';
 import { uiVitals } from './vitals.js';
 import { uiViewport } from './viewport.js';
 import { uiSplitPane } from './split-pane.js';
@@ -66,7 +67,7 @@ import { uiSlot, uiInventoryGrid, uiHotbar, uiPaperDoll, uiHeldStack } from './i
 import { uiTooltip } from './tooltip.js';
 import { uiItemTooltip } from './item-tooltip.js';
 import { uiCurrency } from './currency.js';
-export const ui = Object.freeze({ studio: uiStudio, window: uiWindow, card: uiCard, heading: uiHeading, fact: uiFact, timing: uiTiming, schemaForm: uiSchemaForm, arrayEditor: uiArrayEditor, referencePicker: uiReferencePicker, usedBy: uiUsedBy, layerInspector: uiLayerInspector, diagnostics: uiDiagnostics, buildPalette: uiBuildPalette, hudTooltip: uiHudTooltip, systemCursor: uiSystemCursor, chat: uiChat, updateReady: uiUpdateReady, characterName: uiCharacterName, loadingGateway: uiLoadingGateway, orchardBackdrop: uiOrchardBackdrop, gateway: uiGateway, developer: uiDeveloper, settings: uiSettings, gameMenu: uiGameMenu, trade: uiTrade, merchant: uiMerchant, dialogue: uiDialogue, helpBook: uiHelpBook, questLog: uiQuestLog, skills: uiSkills, character: uiCharacter, statistics: uiStatistics, craftingFrame: uiCraftingFrame, worldFeedback: uiWorldFeedback, worldSpeech: uiWorldSpeech, worldHint: uiWorldHint, onlinePlayers: uiOnlinePlayers, purse: uiPurse, statusEffects: uiStatusEffects, actionNotice: uiActionNotice, nameplates: uiNameplates, questTracker: uiQuestTracker, zoneHeader: uiZoneHeader, arrival: uiArrival, minimap: uiMinimap, vitals: uiVitals, viewport: uiViewport, splitPane: uiSplitPane, workbench: uiWorkbench, workbenchNavigation: uiWorkbenchNavigationRail, frameDesigner: uiFrameDesigner, gameSurface: uiGameSurface, authoredCatalog: uiAuthoredCatalog, speechBubble: uiSpeechBubble, ribbon: uiRibbon, banner: uiBanner, badge: uiBadge, loadingSpinner: uiLoadingSpinner, cursor: uiCursor, crosshair: uiCrosshair, touchControls: uiTouchControls, book: uiBook, markdown: uiMarkdown, contentFrame: uiContentFrame, slot: uiSlot, heldStack: uiHeldStack, hotbar: uiHotbar, paperDoll: uiPaperDoll, checkbox: uiCheckbox, radioGroup: uiRadioGroup, switch: uiSwitch, slider: uiSlider, stepper: uiStepper, input: uiInput, textArea: uiTextArea,
+export const ui = Object.freeze({ studio: uiStudio, window: uiWindow, card: uiCard, heading: uiHeading, fact: uiFact, timing: uiTiming, schemaForm: uiSchemaForm, arrayEditor: uiArrayEditor, referencePicker: uiReferencePicker, usedBy: uiUsedBy, layerInspector: uiLayerInspector, diagnostics: uiDiagnostics, buildPalette: uiBuildPalette, hudTooltip: uiHudTooltip, systemCursor: uiSystemCursor, chat: uiChat, updateReady: uiUpdateReady, characterName: uiCharacterName, loadingGateway: uiLoadingGateway, orchardBackdrop: uiOrchardBackdrop, gateway: uiGateway, developer: uiDeveloper, settings: uiSettings, gameMenu: uiGameMenu, trade: uiTrade, merchant: uiMerchant, dialogue: uiDialogue, helpBook: uiHelpBook, questLog: uiQuestLog, skills: uiSkills, character: uiCharacter, statistics: uiStatistics, craftingFrame: uiCraftingFrame, worldFeedback: uiWorldFeedback, worldSpeech: uiWorldSpeech, worldHint: uiWorldHint, onlinePlayers: uiOnlinePlayers, purse: uiPurse, statusEffects: uiStatusEffects, actionNotice: uiActionNotice, nameplates: uiNameplates, questTracker: uiQuestTracker, zoneHeader: uiZoneHeader, arrival: uiArrival, privateSign: uiPrivateSign, minimap: uiMinimap, vitals: uiVitals, viewport: uiViewport, splitPane: uiSplitPane, workbench: uiWorkbench, workbenchNavigation: uiWorkbenchNavigationRail, frameDesigner: uiFrameDesigner, gameSurface: uiGameSurface, authoredCatalog: uiAuthoredCatalog, speechBubble: uiSpeechBubble, ribbon: uiRibbon, banner: uiBanner, badge: uiBadge, loadingSpinner: uiLoadingSpinner, cursor: uiCursor, crosshair: uiCrosshair, touchControls: uiTouchControls, book: uiBook, markdown: uiMarkdown, contentFrame: uiContentFrame, slot: uiSlot, heldStack: uiHeldStack, hotbar: uiHotbar, paperDoll: uiPaperDoll, checkbox: uiCheckbox, radioGroup: uiRadioGroup, switch: uiSwitch, slider: uiSlider, stepper: uiStepper, input: uiInput, textArea: uiTextArea,
   select: uiSelect, combobox: uiCombobox, list: uiList, table: uiTable, tree: uiTree, tabs: uiTabs, pagination: uiPagination,
   popover: uiPopover, menu: uiMenu, contextMenu: uiContextMenu, dialog: uiDialog, confirm: uiConfirm, prompt: uiPrompt, toast: uiToast, meter: uiMeter, progressBar: uiProgressBar, progress: uiProgress, inventoryGrid: uiInventoryGrid, frame: uiFrame, text: uiText, richText: uiRichText, button: uiButton, choiceButton: uiChoiceButton,
   flex: uiFlex, grid: uiGrid, stack: uiStack, windowStack: uiWindowStack, spacer: uiSpacer, separator: uiSeparator, scrollArea: uiScrollArea,
@@ -117,6 +118,7 @@ export * from './viewport.js';
 export * from './vitals.js';
 
 export * from './hud-chrome.js';
+export * from './private-sign.js';
 
 export * from './quest-tracker.js';
 
@@ -126,6 +128,7 @@ export * from './action-notice.js';
 
 export * from './status-effects.js';
 export * from './unit-frame.js';
+export * from './boss-plate.js';
 export * from './bar-switch.js';
 export * from './round-map.js';
 
@@ -147,7 +150,7 @@ export * from './character.js';
 
 export * from './character-portrait.js';
 
-export { uiSkills, type UiSkillsElement, type UiSkillsOptions } from './skills/window.js';
+export { uiSkills, type UiSkillsElement, type UiSkillsOptions } from './skills/chapter.js';
 
 export * from './quest-log.js';
 

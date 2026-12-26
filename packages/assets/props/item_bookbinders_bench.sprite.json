@@ -1,0 +1,73 @@
+{
+  "name": "item_bookbinders_bench",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...4444444444...",
+        "..466666666664..",
+        ".00000477400000.",
+        "0555551ff1555550",
+        "0222221ih1222220",
+        "001100e77e001100",
+        ".0230d4774d02b0.",
+        ".0230aaaaaa02b0.",
+        ".023099999902b0.",
+        ".023088888802b0.",
+        ".0230gccccc02b0.",
+        "0511111111111150",
+        "0333333333333330",
+        "0011000000001100",
+        ".0230......0230.",
+        "..000......000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#1c0d18",
+    "2": "#7a3f2c",
+    "3": "#58291f",
+    "4": "#34191f",
+    "5": "#c98a5a",
+    "6": "#d9ac6d",
+    "7": "#4d2a2a",
+    "8": "#3a0b2e",
+    "9": "#552a30",
+    "a": "#763f38",
+    "b": "#38191f",
+    "c": "#db3540",
+    "d": "#160916",
+    "e": "#0c0c18",
+    "f": "#a9b0b6",
+    "g": "#a81c38",
+    "h": "#363a48",
+    "i": "#7a8290"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bookbinders_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bookbinders_bench.hd2.png"
+}

@@ -10,12 +10,16 @@ import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from
 export type RoomShape = readonly [x: number, y: number, radius: number] | readonly [left: number, top: number, right: number, bottom: number];
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
-  'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall'] as const;
+  'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
+  'union_hall', 'ashguard_hall', 'tent_canvas', 'hut_boards', 'court_painted', 'lodge_logs', 'drain_brick', 'inn_wainscot', 'smithy_stone', 'store_panels', 'joiner_boards', 'loom_panels', 'greenhouse_glass',
+  'drain_quay', 'drain_green', 'drain_old', 'drain_dry', 'drain_low', 'drain_warm', 'drain_cistern'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
-  'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks'] as const;
+  'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks',
+  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags', 'trodden_earth', 'farm_tiles', 'hut_planks', 'court_flags', 'court_treads', 'lodge_planks', 'lodge_shavings', 'drain_paving', 'inn_boards', 'smithy_setts',
+  'drain_quay_flags', 'drain_green_flags', 'drain_old_flags', 'drain_dry_flags', 'drain_low_mud', 'drain_warm_flags', 'drain_cistern_flags'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
-export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet'] as const;
+export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug', 'braided_rug'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step', 'camp_rug', 'rope_mat', 'court_mat', 'lodge_rug', 'oak_steps'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
@@ -57,15 +61,20 @@ export interface RoomThing {
   readonly at: readonly [x: number, y: number];
   readonly up?: number;
   readonly style?: ArtStyle;
+  /** What a player reads who looks at it from close by, such as at a door that stays shut. */
+  readonly words?: string;
 }
 /** The light of a room. The colour follows the style; `radius` is in pixels, `strength` in thousandths. */
 export const ROOM_LIGHTS = ['warm', 'fire', 'rune', 'hex', 'toxin', 'day'] as const;
+export const ROOM_HOURS = ['day', 'night'] as const;
 export interface RoomLamp {
   readonly at: readonly [x: number, y: number];
   readonly radius: number;
   readonly light: typeof ROOM_LIGHTS[number];
   readonly strength?: number;
   readonly style?: ArtStyle;
+  /** Only while the windows are bright, or only while they are dark; without it the lamp shines at all hours. */
+  readonly when?: typeof ROOM_HOURS[number];
 }
 export interface RoomPlanRoom {
   readonly id: string;
@@ -74,6 +83,8 @@ export interface RoomPlanRoom {
   readonly solid?: readonly Rectangle[];
   /** Height of the far wall. */
   readonly height: number;
+  /** Under a ridge the far wall falls to this height at both sides, and hangs a little in between, as cloth does. For rooms of one rectangle. */
+  readonly eaves?: number;
   readonly wall: RoomWall;
   readonly floor: RoomFloor;
   readonly style?: ArtStyle;
@@ -93,7 +104,36 @@ export interface RoomPlanDoor {
   readonly style?: ArtStyle;
   readonly inlays?: readonly RoomInlay[];
 }
+export const ROOM_HOUSE_KINDS = ['inn', 'general-store', 'carpenter', 'furnisher', 'smith', 'guild', 'garden-cottage', 'orchard-cottage', 'barn', 'greenhouse', 'river-hut', 'river-cottage', 'farmhouse', 'bakery', 'school', 'square-house', 'river-house', 'rope-walk', 'tide-house'] as const;
+export type RoomHouseKind = typeof ROOM_HOUSE_KINDS[number];
+/** What a house of the village is, and where its keeper and its guests stand: the tile behind the counter, and the one before it. */
+export interface RoomHouse {
+  readonly kind: RoomHouseKind;
+  readonly service: readonly [tileX: number, tileY: number];
+  readonly approach: readonly [tileX: number, tileY: number];
+}
+/** Water lies in a bed below the floor. One looks over it and does not walk through it: a `stream` and a `brook` flow along their longer
+ * side, a `pool` is still and clear, a `basin` is still and green. */
+export const ROOM_WATERS = ['stream', 'brook', 'pool', 'basin'] as const;
+export interface RoomWater { readonly look: typeof ROOM_WATERS[number]; readonly bounds: Rectangle }
+/** What a wheel does. Until it is turned, water stands in the ways it `dries` and its `grates` are down; while it is turned, water stands in the ways it `floods`. */
+export interface RoomSluice {
+  /** The runtime id of the wheel, a placed thing of the space with the state `open`. */
+  readonly wheel: string;
+  readonly dries?: readonly Rectangle[];
+  readonly floods?: readonly Rectangle[];
+  /** Bars one can look through. */
+  readonly grates?: readonly Rectangle[];
+}
 export interface RoomPlan {
+  /** Its rooms stay dark for everybody until they have been in them; see `room-dark.ts`. */
+  readonly dark?: true;
+  /** Nobody has drawn a map of it, so the small map stays empty in here. */
+  readonly unmapped?: true;
+  /** The light everywhere in it while the windows are dark; without it the light of the space at all hours. */
+  readonly night?: readonly [red: number, green: number, blue: number];
+  /** Only a house in which people of the village live, work or serve; see `living/room-homes.ts`. */
+  readonly house?: RoomHouse;
   readonly arrival: readonly [tileX: number, tileY: number];
   readonly exit: readonly [tileX: number, tileY: number];
   /** Painted in this order, so a passage comes before the rooms it joins. */
@@ -101,7 +141,14 @@ export interface RoomPlan {
   readonly doors: readonly RoomPlanDoor[];
   readonly things?: readonly RoomThing[];
   readonly lamps?: readonly RoomLamp[];
+  /** Parts of a room with a rule of their own, as behind a counter: rows of tiles `[y, from, to, ...]`. Who may be there says `private-areas.ts`. */
+  readonly areas?: readonly RoomArea[];
+  readonly waters?: readonly RoomWater[];
+  /** Planks one walks on over water. */
+  readonly bridges?: readonly Rectangle[];
+  readonly sluices?: readonly RoomSluice[];
 }
+export interface RoomArea { readonly id: string; readonly rows: readonly (readonly number[])[]; /** On the deck over these tiles. */ readonly deck?: true }
 
 export type RoomBox = Rectangle;
 type Box = RoomBox;
@@ -117,6 +164,14 @@ export function roomShapeDistance(shape: RoomShape, x: number, y: number): numbe
   if (isRound(shape)) return Math.hypot(x - shape[0], y - shape[1]) - shape[2];
   const dx = Math.max(shape[0] - x, x - shape[2]), dy = Math.max(shape[1] - y, y - shape[3]);
   return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy));
+}
+
+/** How high the far wall is at `x`: the same everywhere, or under a ridge highest in the middle. */
+export function roomWallHeight({ shapes, height, eaves }: Pick<RoomPlanRoom, 'shapes' | 'height' | 'eaves'>, x: number): number {
+  const [left, , right] = shapes[0]!;
+  if (eaves === undefined || right === undefined) return height;
+  const up = Math.max(0, 1 - Math.abs(x * 2 - left - right) / (right - left));
+  return eaves + (height - eaves) * (up - Math.sin(up * Math.PI) * .09);
 }
 
 /** Whether a point is floor of this room. */
@@ -247,6 +302,18 @@ export function roomPlanWallBoxes(plan: RoomPlan): readonly Box[] {
   });
   return joinedBoxes([...walls, ...solid, ...plan.rooms.flatMap(room => (room.fittings ?? []).flatMap(fitting => roomFittingBoxes(room, fitting)))]);
 }
+/** Where water keeps everybody out: all of it, but not under a bridge. */
+export const roomWaterBoxes = (plan: RoomPlan): readonly Box[] =>
+  joinedBoxes((plan.bridges ?? []).reduce<readonly Box[]>((boxes, bridge) => boxes.flatMap(box => without(box, bridge)), (plan.waters ?? []).map(({ bounds }) => bounds)));
+/** The ways that stand under water while a wheel is turned, or while it is not. */
+export const roomSluiceWater = (sluice: RoomSluice, turned: boolean): readonly Box[] => (turned ? sluice.floods : sluice.dries) ?? [];
+/** What a wheel keeps out of the way. Nobody has to be moved when it turns: whoever stands inside a new box can walk out of it. */
+export const roomSluiceBoxes = (sluice: RoomSluice, turned: boolean): readonly Box[] => [...roomSluiceWater(sluice, turned), ...turned ? [] : sluice.grates ?? []];
+const obstacleOf = ([left, top, right, bottom]: Box): CollisionObstacle => ({
+  left: left * FIXED_UNITS_PER_PIXEL, top: top * FIXED_UNITS_PER_PIXEL, right: right * FIXED_UNITS_PER_PIXEL - 1, bottom: bottom * FIXED_UNITS_PER_PIXEL - 1,
+});
+/** Boxes one looks and shoots over. */
+export const roomLowObstacles = (boxes: readonly Box[]): readonly CollisionObstacle[] => boxes.map(box => ({ ...obstacleOf(box), low: true }));
 export function roomPlanCollision(plan: RoomPlan, sizeTiles: number): CollisionMap {
   const blocked = new Uint8Array(sizeTiles * sizeTiles).fill(1);
   for (const shape of roomPlanShapes(plan)) {
@@ -258,10 +325,7 @@ export function roomPlanCollision(plan: RoomPlan, sizeTiles: number): CollisionM
       if (tileX >= 0 && tileY >= 0 && tileX < sizeTiles && tileY < sizeTiles) blocked[tileY * sizeTiles + tileX] = 0;
     }
   }
-  const obstacles: CollisionObstacle[] = roomPlanWallBoxes(plan).map(([left, top, right, bottom]) => ({
-    left: left * FIXED_UNITS_PER_PIXEL, top: top * FIXED_UNITS_PER_PIXEL,
-    right: right * FIXED_UNITS_PER_PIXEL - 1, bottom: bottom * FIXED_UNITS_PER_PIXEL - 1,
-  }));
+  const obstacles = [...roomPlanWallBoxes(plan).map(obstacleOf), ...roomLowObstacles(roomWaterBoxes(plan))];
   return { width: sizeTiles, height: sizeTiles, blocked, elevations: new Int16Array(sizeTiles * sizeTiles), obstacles };
 }
 
@@ -281,9 +345,16 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
     ids.add(room.id);
     if (room.shapes.length === 0) problems.push(`${room.id}: a room needs a shape`);
     if (room.height < TILE || room.height > TILE * 6) problems.push(`${room.id}: walls are 16 to 96 pixels high`);
+    if (room.eaves !== undefined && (room.eaves < TILE || room.eaves > room.height || room.shapes.length !== 1 || isRound(room.shapes[0]!))) problems.push(`${room.id}: a ridge needs one rectangle, and eaves of 16 pixels or more under it`);
     [...room.shapes, ...room.solid ?? [], ...(room.patches ?? []).flatMap(patch => patch.shapes)].forEach(value => shape(value, room.id));
   }
   plan.doors.forEach((door, index) => shape(door.bounds, `door ${index}`));
+  for (const [name, boxes] of [['water', (plan.waters ?? []).map(({ bounds }) => bounds)], ['bridge', plan.bridges ?? []],
+    ...(plan.sluices ?? []).map(({ wheel, dries = [], floods = [], grates = [] }) => [`wheel ${wheel}`, [...dries, ...floods, ...grates]] as const)] as const) boxes.forEach((box, index) => {
+    shape(box, `${name} ${index}`);
+    if (roomAt(plan, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2) === undefined) problems.push(`${name} ${index}: lies outside the rooms`);
+  });
+  for (const { wheel } of plan.sluices ?? []) if (plan.sluices!.filter(other => other.wheel === wheel).length > 1) problems.push(`wheel ${wheel}: is named twice`);
   for (const room of plan.rooms) for (const fitting of room.fittings ?? []) {
     if (roomCircle(room) === undefined) problems.push(`${room.id}: a ${fitting.look} needs a round room`);
     if (fitting.from < -180 || fitting.to > 360 || fitting.from >= fitting.to || fitting.to - fitting.from > 360) problems.push(`${room.id}: a ${fitting.look} has its ends the wrong way round`);
@@ -294,7 +365,7 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
   if (problems.length > 0) return problems;
   const collision = roomPlanCollision(plan, sizeTiles);
   const middle = ([x, y]: readonly [number, number]) => ({ x: (x * TILE + 8) * FIXED_UNITS_PER_PIXEL, y: (y * TILE + 8) * FIXED_UNITS_PER_PIXEL });
-  for (const [name, tile] of [['arrival', plan.arrival], ['exit', plan.exit]] as const)
+  for (const [name, tile] of [['arrival', plan.arrival], ['exit', plan.exit], ...plan.house === undefined ? [] : [['service', plan.house.service], ['approach', plan.house.approach]] as const] as const)
     if (positionCollides(middle(tile), collision)) problems.push(`${name}: stands in a wall`);
   return problems;
 }

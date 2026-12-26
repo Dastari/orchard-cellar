@@ -1,1 +1,0 @@
-- For authors: a small container can have parts (`holds.parts` on the item), each with its places, its goods and its own heading in the window. A part with `resting` only changes while the player rests: ten seconds after a fight, and no spell on the way (`balance:rest_after_fight_seconds`). No item uses it yet; it is made for the grimoire.

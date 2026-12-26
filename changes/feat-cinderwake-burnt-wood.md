@@ -1,1 +1,0 @@
-- Nine burnt woods stand on Cinderwake: tall black pines with embers in the bark that nobody can walk through. They line the coasts and the heights, and one of them hides a clearing. They show once the map is changed.

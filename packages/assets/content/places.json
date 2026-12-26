@@ -3,7 +3,7 @@
     "id": "place:bob_farm",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Farmer Bob's farm",
+    "name": "{name:npc:farmer_bob}'s farm",
     "words": "The yard between the house, the crops and the gate.",
     "space": "space:island",
     "at": {
@@ -14,11 +14,117 @@
     "shown": "always"
   },
   {
+    "id": "place:country_house",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Country House",
+    "words": "A dark stone country house behind tall walls and pine woods east of the river.",
+    "space": "space:island",
+    "at": {
+      "tileX": 452,
+      "tileY": 456
+    },
+    "radius": 26,
+    "shown": "always"
+  },
+  {
+    "id": "place:country_house_gate",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The gate of the Country House",
+    "space": "space:island",
+    "at": {
+      "tileX": 479,
+      "tileY": 499
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_first_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The first lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 100,
+      "tileY": 45
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_quay_ladder",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The ladder under the quay",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 104,
+      "tileY": 45
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_second_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The second lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 95,
+      "tileY": 50
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_third_lamp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The third lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 88,
+      "tileY": 50
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
+    "id": "place:drains_too_far",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Behind the third lamp",
+    "space": "space:old_drains_ways",
+    "at": {
+      "tileX": 80,
+      "tileY": 48
+    },
+    "radius": 4,
+    "shown": "never"
+  },
+  {
+    "id": "place:farmers_union",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Farmers' Union",
+    "words": "The long thatched hall at the crossroads, with its weighbridge and trial garden.",
+    "space": "space:island",
+    "at": {
+      "tileX": 374,
+      "tileY": 412
+    },
+    "radius": 12,
+    "shown": "always"
+  },
+  {
     "id": "place:fin_dock",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Fin's dock",
-    "words": "The shore of the lake where Fin fishes and the ferry leaves.",
+    "name": "{first:npc:fisherman_fin}'s dock",
+    "words": "The shore of the lake where {first:npc:fisherman_fin} fishes and the ferry leaves.",
     "space": "space:island",
     "at": {
       "tileX": 407,
@@ -26,6 +132,20 @@
     },
     "radius": 6,
     "shown": "always"
+  },
+  {
+    "id": "place:first_steps",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The road at the camp",
+    "words": "The open ground right in front of {first:npc:marlow}. New characters step into the world here, so there is somebody to speak to.",
+    "space": "space:island",
+    "at": {
+      "tileX": 340,
+      "tileY": 363
+    },
+    "radius": 3,
+    "shown": "never"
   },
   {
     "id": "place:half_buried_stone",
@@ -42,11 +162,25 @@
     "shown": "always"
   },
   {
+    "id": "place:mage_tower",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Mage Tower",
+    "words": "The tower on the hill under the tall pines, with a paved yard before it.",
+    "space": "space:island",
+    "at": {
+      "tileX": 474,
+      "tileY": 405
+    },
+    "radius": 14,
+    "shown": "always"
+  },
+  {
     "id": "place:marlow_camp",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Marlow's camp",
-    "words": "The tent and the fire where Marlow sells tools.",
+    "name": "{first:npc:marlow}'s camp",
+    "words": "The tent and the fire where {first:npc:marlow} sells tools.",
     "space": "space:island",
     "at": {
       "tileX": 338,

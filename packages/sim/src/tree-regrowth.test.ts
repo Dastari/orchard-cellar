@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { REAL_QUARTER_TICKS } from './time.js';
 import {
   TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS,
@@ -10,8 +10,8 @@ import {
 } from './tree-regrowth.js';
 
 describe('tree regrowth', () => {
-  it('takes exactly one authoritative game day without rain', () => {
-    expect(TREE_REGROWTH_SWEEP_TICKS * TREE_REGROWTH_PROGRESS_MAX).toBe(AUTHORITY_TICKS_PER_DAY);
+  it('takes exactly fifteen real minutes (one real quarter) without rain (World-D4)', () => {
+    expect(TREE_REGROWTH_SWEEP_TICKS * TREE_REGROWTH_PROGRESS_MAX).toBe(REAL_QUARTER_TICKS);
     let progress = 0;
     for (let sweep = 1; sweep <= TREE_REGROWTH_PROGRESS_MAX; sweep += 1) {
       progress = treeRegrowthProgressAtSweep(

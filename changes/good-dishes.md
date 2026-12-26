@@ -1,4 +1,0 @@
-- Good dishes. Build a Bread Oven at a workbench (bricks, stone and an iron plate). Two wheat make flour; two flour and salt make dough (Nell sells salt now). In the oven they become Hearty Stew, Meat Pie, Vegetable Pie, Fruit Tart and Fish Pie. Each helps you for an hour: more Health, more Vigour, a fifth less hunger from effort, Mana that comes back faster, or luck with the fishing rod.
-- You can have one meal and one drink at a time. If both help with the same thing, only the stronger one counts. In the Delve a meal works at half strength.
-- A good dish sells for 9 silver. The first three of each kind in a day sell at the full price.
-- Some villagers pay extra. Mara wants another dish every day and two bottles of wine for the inn, Nell a dish for the kitchen, and Tavi six bottles of one kind each week for a foreign ship. Their Sell window shows what they want and how much more they pay. What you bring them does not fill the shops.

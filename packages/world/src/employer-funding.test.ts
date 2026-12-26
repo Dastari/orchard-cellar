@@ -49,7 +49,8 @@ it('rotates scarce trading proceeds across every post over 40 days, including a 
       }
       const posts = s.economy!.payroll!.employers;
       expect(posts).toHaveLength(13);
-      if (d === 2 || d === 39) expect(posts.every((p) => !p.funded)).toBe(true);
+      // Day 0 spends both opening tranches (16b/post) across the 46-min day, depleting on day 1.
+      if (d === 1 || d === 39) expect(posts.every((p) => !p.funded)).toBe(true);
       if (d === 6) expect(posts.some((p) => p.funded)).toBe(true);
       for (const p of posts) {
         if (!p.funded || d === 6) expect(p.credits).toEqual([]);
@@ -57,7 +58,7 @@ it('rotates scarce trading proceeds across every post over 40 days, including a 
           expect(
             p.credits.map((c) => c.paid),
             p.role,
-          ).toEqual([8]);
+          ).toEqual([d === 0 ? 16 : 8]);
           if (d >= 3) paid.set(p.role, (paid.get(p.role) ?? 0) + 1);
         }
       }

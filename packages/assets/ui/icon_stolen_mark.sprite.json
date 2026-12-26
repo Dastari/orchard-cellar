@@ -1,0 +1,63 @@
+{
+  "name": "icon_stolen_mark",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......2222......",
+        ".....266442.....",
+        "....26664444....",
+        "...266....442...",
+        "...2621111244...",
+        "...2633333344...",
+        "..133357750001..",
+        "..13975aa57000..",
+        "..1397588a0001..",
+        "..1397588a0701..",
+        "..139758850001..",
+        "...199a88a700...",
+        "...1095bb5001...",
+        "....10055001....",
+        "......1001......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#294072",
+    "1": "#0c0f24",
+    "2": "#1c1b36",
+    "3": "#9cc4dc",
+    "4": "#abbcd6",
+    "5": "#3d6196",
+    "6": "#ffffff",
+    "7": "#ffe8ff",
+    "8": "#190e1c",
+    "9": "#5f8dba",
+    "a": "#10142e",
+    "b": "#2a0f5e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_stolen_mark.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_stolen_mark.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

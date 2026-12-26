@@ -1272,6 +1272,13 @@ describe('MapEditorController', () => {
     expect(controller.pointerUp()).toBe(false);
   });
 
+  it('shows a player as present only when the world says so, as the game does', () => {
+    const player = { identity: { toHexString: () => 'abc123' }, spaceId: 0, x: 400 * 256, y: 400 * 256 };
+    const shown = [true, false, undefined].map(online => mapEditorLiveMarkers({ placeables: [], chests: [], homesteads: [], resources: [], combatTargets: [], surfaces: [], npcs: [],
+      players: [{ ...player, ...(online === undefined ? {} : { online }) }] } as never)[0]?.online);
+    expect(shown).toEqual([true, false, false]);
+  });
+
   it('retains production processor state and selects players as read-only live actors', () => {
     const { controller, model, selection } = harness();
     const press = { id: 21n, spaceId: 0, kind: 'fruit_press', tileX: 398, tileY: 400,

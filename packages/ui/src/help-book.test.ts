@@ -72,7 +72,7 @@ describe('production help book retained adapter', () => {
       expect(text).not.toMatch(/WASD|Shift|mouse|click|keyboard|Page Down|Escape|Tab completes|[KLP] opens/i);
       if (topic === 'inventory') expect(text).toMatch(/Stack.*Split.*Move.*Cargo hold/);
       if (topic === 'skills-and-equipment') expect(text).toMatch(/Skills.*Magic.*List.*Learn/);
-      if (topic === 'magic') expect(text).toMatch(/read it.*Firebolt.*Summon Rain.*Wisp Light.*daily limits/);
+      if (topic === 'magic') expect(text).toMatch(/read it.*Firebolt.*Summon Rain.*Wisp Light.*every 15 minutes/);
       if (topic === 'boats-and-cargo') expect(text).toMatch(/tap F.*Tap E.*purse.*Cargo hold.*ashore/);
       if (topic === 'workshop') expect(text).toMatch(/Hand mill.*Crank.*waterwheel.*Rotate.*Drag/);
       if (topic === 'railway') expect(text).toMatch(/Track.*Minecart.*Board.*Push.*Brake.*Disembark/);
@@ -94,7 +94,7 @@ describe('production help book retained adapter', () => {
 
   it('places every unchanged topic in exactly one chapter of its own book', () => {
     const { guide } = fixture(); expect(guide.root.scale).toBe(1);
-    expect(node(guide, 'game.help').label).toBe('Orchard guide');
+    expect(node(guide, 'game.help').label).toBe('Vespertine guide');
     expect(topics).toHaveLength(HELP_TOPICS.length); expect(new Set(topics.map(entry => entry.topic)).size).toBe(HELP_TOPICS.length);
     for (const topic of HELP_TOPICS) { expect(UI_HELP_BOOK_SOURCE).toContain(topic.title); for (const entry of topic.entries) expect(UI_HELP_BOOK_SOURCE).toContain(fillNames(entry, NO_NAMES)); }
     for (const chapter of UI_HELP_CHAPTERS) expect(node(guide, `book.tab.${chapter.id}`).kind).toBe('tab');

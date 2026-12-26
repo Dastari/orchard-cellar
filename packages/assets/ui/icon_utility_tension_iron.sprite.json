@@ -1,0 +1,60 @@
+{
+  "name": "icon_utility_tension_iron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "...........00...",
+        "..........0270..",
+        ".........020040.",
+        "........020..044",
+        ".......030....00",
+        "......020.......",
+        ".....030........",
+        "...1030.........",
+        "..1860..........",
+        "..1551..........",
+        "..011...........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#120f1f",
+    "2": "#ffffff",
+    "3": "#53679a",
+    "4": "#dfecf5",
+    "5": "#62677f",
+    "6": "#1d2140",
+    "7": "#b1c6de",
+    "8": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_tension_iron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_tension_iron.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

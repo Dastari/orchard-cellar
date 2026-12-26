@@ -1,4 +1,7 @@
+import cutter from '../../assets/props/ship_cutter.ship.json' with { type: 'json' };
+import ketch from '../../assets/props/ship_ketch.ship.json' with { type: 'json' };
 import sloop from '../../assets/props/ship_sloop.ship.json' with { type: 'json' };
+import smack from '../../assets/props/ship_smack.ship.json' with { type: 'json' };
 import { selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { groundSpriteSource } from './ground-light-source.js';
 import { artSlot, type ArtSlot } from './lazy-art.js';
@@ -21,8 +24,14 @@ export interface ShipPose {
   readonly anchor: ShipAnchor;
   /** Under way: a wake instead of still water. */
   readonly moving: boolean;
-  /** Freight on deck. */
-  readonly loaded: boolean;
+  /** Freight on deck: 0 none to 3 as much as fits. A ship with one picture of it shows that. */
+  readonly load: 0 | 1 | 2 | 3;
+  /** Its net is in the water. */
+  readonly net?: boolean;
+  /** Rowing boat stowed on deck. Drawn when the ship's sheet defines a `boat` layer. */
+  readonly boat?: boolean;
+  /** Tiles that a lantern at the stern lights. */
+  readonly light?: number;
   /** Any running clock; the flag, the water and the rings round the chain follow it. */
   readonly seconds: number;
 }
@@ -44,6 +53,8 @@ export const SHIP_HEADINGS = ['n', 'nne', 'ne', 'ene', 'e', 'ese', 'se', 'sse', 
 const shipArt = (data: { readonly kind: string; readonly headings: Readonly<Record<string, unknown>> }): ShipArt =>
   ({ kind: data.kind, headings: SHIP_HEADINGS.map(name => data.headings[name] as ShipHeading) });
 export const SLOOP_ART = shipArt(sloop);
+/** By the kind of the ship in sailing-ships.json. */
+export const SHIP_ART: Readonly<Record<string, ShipArt>> = { orchard_sloop: SLOOP_ART, fishing_smack: shipArt(smack), trading_ketch: shipArt(ketch), mail_cutter: shipArt(cutter) };
 
 export function shipHeading(ship: ShipArt, picture: number): ShipHeading {
   const count = ship.headings.length;
@@ -51,7 +62,7 @@ export function shipHeading(ship: ShipArt, picture: number): ShipHeading {
 }
 
 /** Pictures a second of the layers that move. */
-const LAYER_FPS: Readonly<Record<string, number>> = { water_rest: 1.5, water_wake: 4, flag: 6, chain_rings: 2 };
+const LAYER_FPS: Readonly<Record<string, number>> = { water_rest: 1.5, water_wake: 4, flag: 6, chain_rings: 2, net: 3 };
 const SAIL_SETS = ['furled', 'half', 'full'] as const;
 
 /** What is drawn, from back to front; `helm` is the place of whoever steers. Without `water` the sheet's own foam and shade stay away. */
@@ -68,7 +79,9 @@ export function shipLayers(ship: ShipArt, pose: ShipPose, water = true): readonl
     if (part === 'helm') result.push('helm');
     else if (part === 'water') { if (water) put(pose.moving ? 'water_wake' : 'water_rest'); }
     else if (part === 'far' || part === 'near') put(`hull_${part}`);
-    else if (part === 'cargo') { if (pose.loaded) put('cargo'); }
+    else if (part === 'cargo') { for (let level = pose.load; level > 0; level -= 1) { const name = level === 1 ? 'cargo' : `cargo_${level}`; if (heading.layers[name] !== undefined) { put(name); break; } } }
+    else if (part === 'net') { if (pose.net === true) put('net'); }
+    else if (part === 'boat') { if (pose.boat) put('boat'); }
     else if (part === 'flag') put('flag');
     else if (part === 'anchor') { if (onChain) put('chain_rings'); put(onChain ? 'anchor_down' : 'anchor_up'); }
     else put(set === 'furled' ? `${part}_furled` : `${part}_${set}_${pose.side}`);
@@ -89,6 +102,7 @@ export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: 
   x: number, y: number, cameraX: number, cameraY: number, zoom: number,
   options: { readonly helmsman?: (x: number, y: number) => void; readonly ship?: string;
     /** False where ship-water.ts draws the sea round the ship. */ readonly water?: boolean;
+    /** Only what lies behind people on deck, or only what hangs before them, for a ship that has more people aboard than its helmsman. */ readonly part?: 'under' | 'over';
     readonly sheet?: (picture: number) => LoadedAsset | undefined } = {}): boolean {
   const load = options.sheet ?? ((picture: number) => shipSheet(art, picture).loaded);
   const { ship, helmsman } = options, earlier = ship === undefined ? undefined : lastDrawn.get(ship);
@@ -99,12 +113,16 @@ export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: 
   const frame = sheet === undefined ? null : selectAtlasFrame(sheet.metadata, 'sheet', 0);
   if (sheet === undefined || frame === null) return false;
   if (ship !== undefined) lastDrawn.set(ship, shown.heading);
+  let over = false;
   for (const layer of shipLayers(art, shown, options.water)) {
     if (layer === 'helm') {
+      over = true;
+      if (options.part === 'over') continue;
       const [helmX, helmY] = shipHeading(art, shown.heading).helm;
       helmsman?.(x + helmX, y + helmY);
       continue;
     }
+    if (options.part !== undefined && over !== (options.part === 'over')) continue;
     const [left, top, width, height, fromX, fromY] = layer, worldX = x + fromX, worldY = y + fromY;
     const part = worldAssetFrameSource(context, sheet, frame,
       whole => ({ image: whole.image, x: whole.x + left, y: whole.y + top, width, height }));

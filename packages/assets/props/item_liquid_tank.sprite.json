@@ -1,0 +1,68 @@
+{
+  "name": "item_liquid_tank",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....11111111....",
+        "..115555555511..",
+        ".12222222222221.",
+        ".12222222222221.",
+        ".30000000000003.",
+        ".3888b4444b7773.",
+        ".300004cc400003.",
+        ".155204cc406661.",
+        ".155204a9406661.",
+        ".155204a9406661.",
+        ".155204a9406661.",
+        ".300004a9400003.",
+        ".3888b4a94b7773.",
+        ".30000000000003.",
+        "..3dd111111dd3..",
+        "..333......333.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3d1426",
+    "1": "#2a0d1c",
+    "2": "#ffdca6",
+    "3": "#120f1f",
+    "4": "#5a1a1c",
+    "5": "#fff6e2",
+    "6": "#b04a30",
+    "7": "#44475f",
+    "8": "#eef0ee",
+    "9": "#35a6e0",
+    "a": "#6cccf0",
+    "b": "#17162a",
+    "c": "#2b2c46",
+    "d": "#62677f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_liquid_tank.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_liquid_tank.hd2.png"
+}

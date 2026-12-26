@@ -18,6 +18,7 @@ import type {
   LootRollResult,
   LootScalar,
 } from '../../content/loot-definition.js';
+import type { FishingHour } from '../../fish-kinds.js';
 import type { Modifier } from '../../modifiers.js';
 import type { MiningYieldResult, MiningYieldState } from '../../mining.js';
 import { effectsResult } from '../handler.js';
@@ -80,7 +81,9 @@ function selectedEntry(
   seedParts: LootRollRequest['seedParts'],
   rollTag: string,
 ): LootEntryDefinition | null {
-  const matching = entries.filter((entry) => conditionsMatch(entry.conditions, context, seedParts));
+  const open = entries.filter((entry) => conditionsMatch(entry.conditions, context, seedParts));
+  const fresh = open.filter(({ target }) => !('recipe' in target && target.recipe !== undefined && context.knownRecipes?.has(target.recipe)));
+  const matching = fresh.length > 0 ? fresh : open;
   if (matching.length === 0) return null;
   const priority = Math.max(...matching.map((entry) => entry.priority ?? 0));
   const candidates = matching.filter((entry) => (entry.priority ?? 0) === priority);
@@ -138,7 +141,7 @@ function resolveDefinition(
       const quantity = span === 1
         ? chosen.target.min
         : chosen.target.min + statelessRoll([...rollSeed, 'loot.quantity', chosen.id], span);
-      drops.push({ itemKind: itemKind(chosen.target.item), quantity });
+      drops.push({ itemKind: itemKind(chosen.target.item), quantity, ...(chosen.target.recipe === undefined ? {} : { label: chosen.target.recipe }) });
     }
   }
   return Object.freeze({ drops: Object.freeze(drops), flags: Object.freeze([...flags].sort()) });
@@ -239,6 +242,7 @@ export function resolveFishingLoot(
   modifiers: readonly Modifier[] = [],
   lootId: `loot:${string}` = RESOURCE_LOOT_IDS.fish_pool!,
   profile?: CharacterCombatBalanceProfile,
+  hour?: FishingHour,
 ): FishingLootResult {
   const rolledQuality = profile === undefined
     ? fishingCatchQuality(seedParts, dexterity, modifiers)
@@ -247,7 +251,8 @@ export function resolveFishingLoot(
   const result = rollLoot(definitions, {
     lootId,
     seedParts,
-    context: { values: { quality } },
+    // `luck` counts what `quality` says, for a table that wants "good or better".
+    context: { values: { quality, luck: quality === 'rare' ? 2 : quality === 'good' ? 1 : 0, ...hour } },
   });
   return { quality, drops: result.drops };
 }

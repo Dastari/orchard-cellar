@@ -17,7 +17,7 @@ export class PeopleStage {
   /** Forgets where it looked, so the next picture has the person in the middle. */
   reset(): void { this.#looks.clear(); }
 
-  #terrain() { const session = this.app.map!.session; return session.renderer.inspectionTerrain(session.model.terrainIdentity()); }
+  #terrain() { const session = this.app.map?.session; return session === undefined ? null : session.renderer.inspectionTerrain(session.model.terrainIdentity()); }
   #look(person: Person, bounds: UiRect): Look {
     const { home } = person, key = `${person.id} ${home.spaceId}`, known = this.#looks.get(key); if (known) return known;
     const board = BOARD * this.app.root.scale, { rooms } = this.app, whole = home.spaceId === 0 ? null : rooms.whole(home.spaceId, { ...bounds, width: Math.max(1, bounds.width - board) }, 6), size = rooms.bounds(home.spaceId), step = (whole?.zoom ?? 1) * TILE_SIZE_PIXELS;
@@ -37,7 +37,7 @@ export class PeopleStage {
     return flat;
   }
   /** Whether the ground of the island, or a thing on it, keeps people away. */
-  blocked(tile: MapPoint): boolean { const terrain = this.#terrain(); return (terrain !== null && Boolean(terrain.blocked[terrainIndexAt(terrain, tile.tileX, tile.tileY)])) || this.app.map!.session.thingUnder(tile) !== null; }
+  blocked(tile: MapPoint): boolean { const terrain = this.#terrain(); return (terrain !== null && Boolean(terrain.blocked[terrainIndexAt(terrain, tile.tileX, tile.tileY)])) || this.app.map?.session.thingUnder(tile) !== null; }
 
   /** The island or a room around somebody, with everybody who belongs there. */
   draw(context: CanvasRenderingContext2D, bounds: UiRect, person: Person, look: { readonly at: MapPoint; readonly zoom: number }, others: readonly PersonStanding[], ghost: MapPoint | null, still = false): void {

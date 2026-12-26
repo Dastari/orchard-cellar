@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { daylightHoursAtTick } from './celestial-lighting.js';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from './time.js';
 import {
   authoredCampfireSchedule,
@@ -22,14 +23,17 @@ describe('Marlow campfire schedule', () => {
     expect(authoredCampfireSchedule(7n,automated.automation!)).not.toEqual(authoredCampfireSchedule(8n,automated.automation!));
     for (let day = 0n; day < 30n; day += 1n) {
       const schedule = authoredCampfireSchedule(day,automated.automation!);
-      expect(Math.abs(schedule.lightMinute-automated.automation!.lightMinute)).toBeLessThanOrEqual(automated.automation!.jitterMinutes);
-      expect(Math.abs(schedule.extinguishMinute-automated.automation!.extinguishMinute)).toBeLessThanOrEqual(automated.automation!.jitterMinutes);
+      const { sunrise, sunset } = daylightHoursAtTick(day * BigInt(AUTHORITY_TICKS_PER_DAY) + BigInt(AUTHORITY_TICKS_PER_DAY / 2));
+      const expectedLight = automated.automation!.lightMinute + Math.round((sunset - 18) * 60);
+      const expectedExtinguish = automated.automation!.extinguishMinute + Math.round((sunrise - 6) * 60);
+      expect(Math.abs(schedule.lightMinute - expectedLight)).toBeLessThanOrEqual(automated.automation!.jitterMinutes);
+      expect(Math.abs(schedule.extinguishMinute - expectedExtinguish)).toBeLessThanOrEqual(automated.automation!.jitterMinutes);
     }
   });
 
   it('keeps the fire off by day and lit through the night', () => {
     expect(authoredCampfireShouldBeLit(tickAt(3n, 12),automated.automation!)).toBe(false);
-    expect(authoredCampfireShouldBeLit(tickAt(3n, 20),automated.automation!)).toBe(true);
+    expect(authoredCampfireShouldBeLit(tickAt(3n, 22),automated.automation!)).toBe(true);
     expect(authoredCampfireShouldBeLit(tickAt(3n, 2),automated.automation!)).toBe(true);
   });
 

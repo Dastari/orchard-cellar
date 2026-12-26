@@ -1,1 +1,0 @@
-- Cliff Climber climbs instead of leaping: push against a wall of up to as many steps as you have ranks.

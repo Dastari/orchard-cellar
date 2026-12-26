@@ -1,7 +1,7 @@
 import {prepareWillowharbourUpgrade} from './upgrade-willowharbour-map.js';
 /** Offline candidate export. Never connects to or publishes a world database. */
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,rm,stat} from 'node:fs/promises';
 import {resolve,relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseMapDocumentV3,serializeMapDocumentV3ForTransport} from '@orchard/sim';
@@ -32,6 +32,11 @@ export function validateExportVisual(name:string,built:BuiltPageAsset,size:reado
 }
 export async function exportHearthMap(inputPath:string,outputPath:string,reviewedBaselinePath?:string):Promise<void> {
   const inputFile=resolve(inputPath),output=resolve(outputPath);
+  // Fail before loading assets or composing the candidate when output already exists (BUG-098).
+  let outputExists=false;
+  try {await stat(output);outputExists=true;}
+  catch(error:unknown) {if((error as NodeJS.ErrnoException).code!=='ENOENT') throw error;}
+  if(outputExists) throw new Error(`output_already_exists:${output}`);
   const inputBytes=await readFile(inputFile),raw:unknown=JSON.parse(inputBytes.toString('utf8'));
   const fields=new Set(['schemaVersion','id','title','width','height','tileSize','themeId','baseElevation','baseSurface',
     'defaultCliffFamily','defaultSurfaceFamily','revision','cells','transitions','stairRuns','scenery','anchors','provenance',
@@ -60,12 +65,17 @@ export async function exportHearthMap(inputPath:string,outputPath:string,reviewe
     categories.set(category,metadata);categoryHashes[category]=hash(bytes);
   }
   const used=new Map<string,{assetId:number;sourceSha256:string;approved:boolean}>();
+  const resolvedAssets=new Map<string,{id:number;width:number;height:number;anchor:readonly [number,number]}>();
   const assetFor=(name:string)=>{
+    const cached=resolvedAssets.get(name);
+    if(cached!==undefined) return cached;
     const row=byName.get(name),source=sourceByName.get(name),built=row&&categories.get(row.category)?.assets[name];
     if(!row||!source||!built||built.assetId!==row.assetId||source.category!==row.category) throw new Error(`asset_unresolved:${name}`);
     if(JSON.stringify(source.anchor)!==JSON.stringify(built.anchor)) throw new Error(`asset_anchor_mismatch:${name}`);
     used.set(name,{assetId:row.assetId,sourceSha256:hash(JSON.stringify(source)),approved:source.approved===true&&row.tags.includes('review.approved')});
-    return {id:row.assetId,width:source.size[0],height:source.size[1],anchor:source.anchor};
+    const resolved={id:row.assetId,width:source.size[0],height:source.size[1],anchor:source.anchor};
+    resolvedAssets.set(name,resolved);
+    return resolved;
   };
   const baselineBytes=reviewedBaselinePath===undefined?null:await readFile(resolve(reviewedBaselinePath));
   const source=baselineBytes===null?input:prepareWillowharbourUpgrade(input,parseMapDocumentV3(baselineBytes.toString('utf8')));

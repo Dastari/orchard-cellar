@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- tests mutate untyped JSON fixture copies to probe the parser. */
 import { describe, expect, it } from 'vitest';
 import appleTreeJson from './fixtures/object-archetype-apple-tree.json' with { type: 'json' };
-import { AUTHORITY_TICKS_PER_DAY } from '../time.js';
+import { REAL_QUARTER_TICKS } from '../time.js';
 import { bootstrapContentDefinitions } from './bootstrap-registry.js';
 import {
   contentDefinitionTransportValue,
@@ -24,7 +24,7 @@ import { buildContentRegistry } from './registry.js';
 import { ContentParseError } from './parse-contract.js';
 import { growthStageIndexForProgress } from '../growth.js';
 
-const HOUR = BigInt(AUTHORITY_TICKS_PER_DAY / 24);
+const HOUR = BigInt(REAL_QUARTER_TICKS / 24);
 
 function appleTree(): ObjectContentDefinition {
   return parseObjectDefinition(appleTreeJson);
@@ -72,8 +72,9 @@ describe('object archetype schema', () => {
   it('keeps existing definitions byte-identical (additive schema)', () => {
     for (const definition of bootstrapContentDefinitions().filter((entry) => entry.kind === 'object')) {
       const object = definition as ObjectContentDefinition;
-      // Only the furniture of the mage tower has them: its lights have another colour in another style.
-      if (!object.id.startsWith('object:furniture_tower_')) expect(object.components.overrides).toBeUndefined();
+      // Only the furniture of the mage tower, the garden gate and the benches of the trades have them: lights in another
+      // colour, an open gate, and work going on or finished.
+      if (object.components.states?.['work'] === undefined && !object.id.startsWith('object:furniture_tower_') && object.id !== 'object:garden_gate') expect(object.components.overrides).toBeUndefined();
       expect(parseObjectDefinition(JSON.parse(serializeContentDefinitionForTransport(object)))).toEqual(object);
     }
   });

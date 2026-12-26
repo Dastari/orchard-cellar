@@ -1,0 +1,65 @@
+{
+  "name": "item_spell_pouch",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..000.0000.000..",
+        "...0a01112040...",
+        "...0333333330...",
+        "....07668890....",
+        "...0333333360...",
+        "..055451113600..",
+        "..054111113330..",
+        ".05551171123320.",
+        ".05111177222220.",
+        ".01117776622440.",
+        ".01111262224440.",
+        ".01112222244440.",
+        "..012222244440..",
+        "...0022444400...",
+        ".....000000....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#12082c",
+    "1": "#7a48d8",
+    "2": "#5428b0",
+    "3": "#1c0c40",
+    "4": "#36187c",
+    "5": "#a880f4",
+    "6": "#ffcb3a",
+    "7": "#fffbe0",
+    "8": "#f99c1c",
+    "9": "#5a1a1c",
+    "a": "#dcc8ff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_spell_pouch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_spell_pouch.hd2.png"
+}

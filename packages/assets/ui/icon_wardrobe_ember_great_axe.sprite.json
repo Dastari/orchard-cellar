@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_ember_great_axe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............00..",
+        "........11.230..",
+        ".....11144560111",
+        ".....11445551441",
+        ".......125578481",
+        ".......296a44b1.",
+        "......29214bbb1.",
+        ".....292.1bb81..",
+        "....2c2..1b81...",
+        "...2c2...111....",
+        "..2c2...........",
+        ".0d2............",
+        "0e0.............",
+        ".0..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#0d0c1a",
+    "2": "#0b0913",
+    "3": "#fff0a0",
+    "4": "#5b6789",
+    "5": "#3a0b2e",
+    "6": "#5a1a1c",
+    "7": "#ff6a58",
+    "8": "#ffb39a",
+    "9": "#5b5464",
+    "a": "#8493b0",
+    "b": "#3c4366",
+    "c": "#262230",
+    "d": "#14111d",
+    "e": "#f99c1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ember_great_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ember_great_axe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

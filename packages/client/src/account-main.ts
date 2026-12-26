@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import {
   completeOidcCallback,
   endOidcSession,
@@ -35,6 +36,7 @@ const { session, error } = loggingOut ? { session: null, error: null }
 
 /** On to the characters without loading the page again, so the fire keeps burning. */
 async function toCharacters(profile: string | null): Promise<void> {
+  titleMusic.setScreen('camp');
   const search = profile === null ? '/' : `/?${new URLSearchParams({ slot: profile }).toString()}`;
   history.replaceState(null, '', search);
   try { await (await import('./camp-main.js')).openCharacterCamp(); } catch (error) {
@@ -58,7 +60,7 @@ else {
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });
   offerCampSettings(stage);
   stage.show(back => desk.screen(back));
-  await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
-  document.querySelector('#game')?.setAttribute('aria-label', 'Orchard and Cellar account');
-  titleMusic.wake();
+  await takeCamp({ onKey: () => titleMusic.wake('title'), onPress: () => titleMusic.wake('title') });
+  document.querySelector('#game')?.setAttribute('aria-label', `${GAME_NAME}, signing in`);
+  titleMusic.wake('title');
 }

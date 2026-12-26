@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_ranger_hood",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "000010.22.......",
+        "011030244222....",
+        ".010544446662...",
+        ".0354444666672..",
+        "..2889999aaaaa2.",
+        ".258bbbbbbbba7b2",
+        ".244c555666c77b2",
+        ".245dd5566dd6cb2",
+        ".245ddd56ddd6cb7",
+        ".245eeeddeee6cb7",
+        ".245eeeeeeee6cb7",
+        ".245eeeeeeee6c22",
+        "..265eeeeee6cc22",
+        "..2655eeee66c2..",
+        "...2655ee66c2...",
+        "....22222222...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ddd6c9",
+    "2": "#0a2430",
+    "3": "#574e60",
+    "4": "#86dc58",
+    "5": "#cbf28e",
+    "6": "#3cb64a",
+    "7": "#1f8f48",
+    "8": "#e59f68",
+    "9": "#a04c36",
+    "a": "#73302a",
+    "b": "#0c3b40",
+    "c": "#13624b",
+    "d": "#0f0e1e",
+    "e": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ranger_hood.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ranger_hood.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

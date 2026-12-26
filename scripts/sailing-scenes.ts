@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { tables } from '@orchard/world-bindings';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
-import { TILE_SIZE_FIXED, bootstrapContentRegistry, type CollisionMap, type Vec2Fixed } from '../packages/sim/src/index.js';
+import { TILE_SIZE_FIXED, bootstrapContentRegistry, pacedShip, travelPace, type CollisionMap, type Vec2Fixed } from '../packages/sim/src/index.js';
 import { DEFAULT_FREIGHT_PORTS } from '../packages/sim/src/living/freight.js';
 import { HEADING_TURN, headingBetween, sailingShip, shipClear, type ShipPlace } from '../packages/sim/src/sailing.js';
 import { assembleChunkLiveIslandRuntime, composeChunkIslandCollision } from '../packages/world/src/content/chunk-authority-runtime.js';
@@ -28,25 +28,26 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *
  * They need the harbours of the live island. Scenes may run side by side, but sailland and sailquays only alone: they lie where the others launch.
  */
-const run = promisify(execFile), ship = sailingShip('orchard_sloop')!, tag = Date.now().toString(36).slice(-4), QUAYS = DEFAULT_FREIGHT_PORTS;
+export const SHIP_KINDS = ['orchard_sloop', 'fishing_smack', 'trading_ketch', 'mail_cutter'];
+const run = promisify(execFile), ship = pacedShip(sailingShip('orchard_sloop')!, travelPace(bootstrapContentRegistry())), tag = Date.now().toString(36).slice(-4), QUAYS = DEFAULT_FREIGHT_PORTS;
 const round = (value: number): number => Math.round(value * 10) / 10, degrees = (heading: number): number => Math.round(heading * 360 / HEADING_TURN);
-const say = (text: string, more: unknown = ''): void => console.log(text, more === '' ? '' : JSON.stringify(more));
+export const say = (text: string, more: unknown = ''): void => console.log(text, more === '' ? '' : JSON.stringify(more));
 let water: CollisionMap | null = null;
 
-async function sea(stage: Stage): Promise<CollisionMap> {
+export async function sea(stage: Stage): Promise<CollisionMap> {
   if (water !== null) return water;
   const { owner } = stage, manifest = owner.manifest(), blobs = new Map<string, Uint8Array>();
   await Promise.all(manifest.chunks.map(async ({ contentHash }) => { blobs.set(contentHash, new Uint8Array(await readFile(join(stage.chunkDir, String(manifest.spaceId), `${contentHash}.bin`)))); }));
   const { contentHash } = [...owner.db.worldChunkShadow.iter()].find(row => row.spaceId === 0n)!;
   water = composeChunkIslandCollision(assembleChunkLiveIslandRuntime(manifest, hash => blobs.get(hash), { ...bootstrapContentRegistry(), contentHash }), 'water');
-  await new Promise<void>((done, fail) => owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('no ships'))).subscribe([tables.shipHelm, tables.worldNpc.where(row => row.kind.eq('orchard_sloop'))]));
+  await new Promise<void>((done, fail) => owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('no ships'))).subscribe([tables.shipHelm, ...SHIP_KINDS.map(kind => tables.worldNpc.where(row => row.kind.eq(kind))), tables.passageRider, tables.seaDrift, tables.worldClock]));
   return water;
 }
-const wind = async (stage: Stage, direction: string): Promise<void> => { await stage.owner.world.connection.reducers.setWorldWindDirection({ direction }); };
+export const wind = async (stage: Stage, direction: string): Promise<void> => { await stage.owner.world.connection.reducers.setWorldWindDirection({ direction }); };
 
-class Captain {
+export class Captain {
   boatId = 0n; readonly held = new Set<string>();
-  constructor(readonly stage: Stage, readonly who: Traveller, readonly touch = false) {}
+  constructor(readonly stage: Stage, readonly who: Traveller, readonly touch = false, readonly kind = 'orchard_sloop') {}
   get row(): ShipHelmTableRow | null { return this.stage.owner.db.shipHelm.boatId.find(this.boatId) ?? null; }
   get boat() { return this.stage.owner.db.worldNpc.id.find(this.boatId); }
   get tells() { const row = this.row!; return { tile: [round(row.x / TILE_SIZE_FIXED), round(row.y / TILE_SIZE_FIXED)], degrees: degrees(row.heading), speed: round(row.speed / ship.topSpeed), throttle: row.throttle, anchor: row.anchor, touching: row.touching }; }
@@ -55,7 +56,7 @@ class Captain {
   async launch(from: readonly [number, number], to: readonly [number, number]): Promise<void> {
     const { who, stage } = this;
     // Only one can stand at the head of the quay: the next one waits for it.
-    await who.lever('hotbar', 'orchard_sloop', 1, 0); for (let tries = 0; ; tries += 1) try { await who.to(...from); break; } catch (error) { if (tries > 40 || !String(error).includes('blocked')) throw error; await stage.sleep(500); }
+    await who.lever('hotbar', this.kind, 1, 0); for (let tries = 0; ; tries += 1) try { await who.to(...from); break; } catch (error) { if (tries > 40 || !String(error).includes('blocked')) throw error; await stage.sleep(500); }
     await who.settled(); await who.lever('sink' as never); await who.key('Digit1'); await stage.sleep(400);
     const before = new Set([...stage.owner.db.worldNpc.iter()].map(({ id }) => id));
     for (const [x, y] of [[3, 1], [3, 1], [3, 2], [3, 2], [2, 3], [3, -1], [3, -2]] as const) {
@@ -111,8 +112,8 @@ class Captain {
   async anchored(down: boolean): Promise<void> { if (!down) { await this.who.key('KeyR'); await this.until('anchor up', () => this.row!.anchor === 'up', 8_000); return; } await this.who.key('KeyR'); await this.until('anchor down', () => this.row!.anchor === 'down', 8_000); }
 }
 /** Somebody aboard a ship of their own, away from the head of the quay again. Scenes in other processes wait for their turn there. */
-async function captain(stage: Stage, name: string, screen: Screen, park: ShipPlace | null = null, compass = true, url?: string): Promise<Captain> {
-  const who = await stage.join(`${name}${tag}`, screen, url), one = new Captain(stage, who, screen !== 'desktop'), turn = join(stage.chunkDir, '..', 'at-the-quay');
+export async function captain(stage: Stage, name: string, screen: Screen, park: ShipPlace | null = null, compass = true, url?: string, kind = 'orchard_sloop'): Promise<Captain> {
+  const who = await stage.join(`${name}${tag}`, screen, url), one = new Captain(stage, who, screen !== 'desktop', kind), turn = join(stage.chunkDir, '..', 'at-the-quay');
   if (compass) await who.lever('bag', 'compass', 1, 3);
   await who.light(12);
   for (let tries = 0; ; tries += 1) try { await mkdir(turn); break; } catch (error) { if (tries > 300) throw error; const old = await stat(turn).catch(() => null); if (old !== null && Date.now() - old.mtimeMs > 45_000) await rm(turn, { recursive: true, force: true }); else await stage.sleep(200); }
@@ -121,7 +122,7 @@ async function captain(stage: Stage, name: string, screen: Screen, park: ShipPla
 }
 
 /** Everything the screen shows, picture by picture, and a film of it afterwards. */
-class Camera {
+export class Camera {
   private readonly frames: { readonly at: number; readonly data: Buffer }[] = []; private constructor(private readonly line: any, readonly name: string) {} // eslint-disable-line @typescript-eslint/no-explicit-any
   static async on(who: Traveller, name: string): Promise<Camera> {
     const line = await who.page.context().newCDPSession(who.page), camera = new Camera(line, name);
@@ -139,23 +140,25 @@ class Camera {
   }
 }
 /** A line of one's own to the client's server, which can be cut like a mobile connection in a tunnel. */
-async function line(stage: Stage): Promise<{ readonly url: string; cut(): void; mend(): void }> {
+/** `delay`: ms that every word needs on its way, there and back again. */
+export async function line(stage: Stage, delay = 0): Promise<{ readonly url: string; cut(): void; mend(): void }> {
   const to = new URL(stage.url), sockets = new Set<Socket>(); let open = true;
   const server = createServer(near => {
     if (!open) { near.destroy(); return; }
     const far = connect(Number(to.port), to.hostname);
     for (const one of [near, far]) { sockets.add(one); one.on('error', () => undefined); one.on('close', () => { sockets.delete(one); near.destroy(); far.destroy(); }); }
-    near.pipe(far); far.pipe(near);
+    if (delay === 0) { near.pipe(far); far.pipe(near); return; }
+    for (const [from, to] of [[near, far], [far, near]] as const) from.on('data', data => { setTimeout(() => { if (!to.destroyed) to.write(data); }, delay / 2); });
   });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done)); server.unref();
   return { url: `http://127.0.0.1:${(server.address() as { port: number }).port}`, cut() { open = false; for (const one of sockets) one.destroy(); }, mend() { open = true; } };
 }
-const near = (map: CollisionMap, tile: readonly [number, number], heading: number, reach = 9): ShipPlace => {
+export const near = (map: CollisionMap, tile: readonly [number, number], heading: number, reach = 9): ShipPlace => {
   let best: ShipPlace | null = null, least = Infinity; const at = tileCenterFixed(...tile), step = TILE_SIZE_FIXED / 8;
   for (let y = -reach * 8; y <= reach * 8; y += 1) for (let x = -reach * 8; x <= reach * 8; x += 1) { const far = x * x + y * y; if (far < least) { const place = { x: at.x + x * step, y: at.y + y * step, heading }; if (shipClear(ship, place, map)) { best = place; least = far; } } }
   if (best === null) throw Error(`no water at ${tile.join()}`); return best;
 };
-const OUT = { ada: { ...tileCenterFixed(230, 407), heading: HEADING_TURN / 4 }, ben: { ...tileCenterFixed(230, 397), heading: HEADING_TURN / 4 } };
+export const OUT = { ada: { ...tileCenterFixed(230, 407), heading: HEADING_TURN / 4 }, ben: { ...tileCenterFixed(230, 397), heading: HEADING_TURN / 4 } };
 
 /** Two ships on open water, near each other. */
 async function atSea(stage: Stage, url?: string): Promise<{ readonly ada: Captain; readonly ben: Captain }> {

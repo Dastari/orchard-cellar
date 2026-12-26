@@ -1,4 +1,4 @@
-import type { SupportedContentKind } from '@orchard/sim';
+import { SUPPORTED_CONTENT_KINDS, type SupportedContentKind } from '@orchard/sim';
 import { studioModeAccess, studioScopedToolAccess, type StudioAccess } from '../../shell/access.js';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioLiveContentSnapshot } from '../../shell/live-content-readiness.js';
@@ -10,13 +10,21 @@ import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from 
 /** A draft of content: what it may change, whose right it needs, and the name it is kept under on this computer. */
 interface ContentDraft { readonly name: string; readonly tools: readonly string[]; readonly kinds: readonly SupportedContentKind[]; readonly key?: string }
 const ITEMS: ContentDraft = { name: 'Items', tools: ['items'], kinds: ITEMS_TOOL_CONTENT_KINDS };
-const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: ['npc', 'dialogue', 'quest', 'place'], key: 'orchard:studio:people-draft' };
+export const PEOPLE_DRAFT_KINDS: readonly SupportedContentKind[] = ['npc', 'dialogue', 'quest', 'place', 'space', 'enemy', 'private_area'];
+const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: PEOPLE_DRAFT_KINDS, key: 'orchard:studio:people-draft' };
+/** Kinds that no draft of the frame holds. `ELSEWHERE` in rules-groups.ts says why, for whoever looks for them. */
+export const LEFT_OUT_KINDS: readonly SupportedContentKind[] = ['tileset', 'frame', 'spell_trail', 'guild'];
+/** Everything that neither of the two others holds. A new kind of content is in here by itself. */
+export const RULES_DRAFT_KINDS: readonly SupportedContentKind[] = SUPPORTED_CONTENT_KINDS.filter(kind => ![...ITEMS_TOOL_CONTENT_KINDS, ...PEOPLE_DRAFT_KINDS, ...LEFT_OUT_KINDS].includes(kind));
+const RULES: ContentDraft = { name: 'Rules', tools: ['world-tables'], kinds: RULES_DRAFT_KINDS, key: 'orchard:studio:rules-draft' };
 
 /** The draft of items, recipes, processes and shops. The page of the new frame and the item editor of before hold the same one,
  * so neither can overwrite what was done in the other. */
 export const studioItemsModel = (controller: StudioShellController, routeAccess: StudioAccess): ItemsToolModel => modelOf(controller, routeAccess, ITEMS);
-/** The draft of people, of what they say and of their quests: the letters of a quest stand in the talk of a person, so all three go live in one step. */
+/** The draft of people, of what they say and of their quests: the letters of a quest stand in the talk of a person, so all three go live in one step. The names of houses and enemies are changed here too. */
 export const studioPeopleModel = (controller: StudioShellController, routeAccess: StudioAccess): ItemsToolModel => modelOf(controller, routeAccess, PEOPLE);
+/** The draft of the rules: loot, animals, crops, things, spells and the numbers of the world. */
+export const studioRulesModel = (controller: StudioShellController, routeAccess: StudioAccess): ItemsToolModel => modelOf(controller, routeAccess, RULES);
 
 function modelOf(controller: StudioShellController, routeAccess: StudioAccess, draft: ContentDraft): ItemsToolModel {
   const live = controller.liveAdapter(), view = live?.view(), access = itemsAccessForConnection(routeAccess, live), { environment } = controller.session.snapshot();

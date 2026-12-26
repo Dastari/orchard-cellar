@@ -12,10 +12,10 @@ const source:ChunkRuntimeSource={contentHash:'content-1'};
 const view=[0,0,0,0] as const;
 
 /** One published revision: every chunk solid or open, pinned to the served asset revision. */
-function revision(solid:0|1,assetRev=assetRevision,coords:ReadonlyArray<readonly [number,number]>=[[0,0]]){
+function revision(solid:0|1,assetRev=assetRevision,coords:ReadonlyArray<readonly [number,number]>=[[0,0]],assetIds:readonly string[]=[]){
  const chunks=runtimeChunkFixture(coords).blobs.map(blob=>{
   const base=decodeWorldChunk(blob);
-  const bytes=encodeWorldChunk({...base,assetRevision:assetRev,arrays:{...base.arrays,solidBlocked:new Uint8Array(WORLD_CHUNK_STRIDE**2).fill(solid)}});
+  const bytes=encodeWorldChunk({...base,assetRevision:assetRev,assetIds,arrays:{...base.arrays,solidBlocked:new Uint8Array(WORLD_CHUNK_STRIDE**2).fill(solid)}});
   const decoded=decodeWorldChunk(bytes);
   return {bytes,head:{cx:decoded.cx,cy:decoded.cy,byteLength:bytes.length,contentHash:decoded.contentHash}};
  });
@@ -384,6 +384,19 @@ describe('spawn readiness (static world S4f)',()=>{
   }finally{disabled.controller.dispose();}
  });
 
+ it('`on`: asks for the packs its pictures have in this build, not for the names the map was published with',async()=>{
+  const loads:string[][]=[],h=harness({authority:'on'});
+  const controller=new ChunkRuntimeController({buildMode:'on',authority:()=>'on',fetchBlob:h.fetchBlob,cache:null,
+   loadAtlasPacks:async ids=>{loads.push([...ids]);},
+   atlasPackOf:asset=>({prop_village_well:'props-village',prop_smithy_tub:'props-smithy'})[asset]});
+  try{
+   h.publish(1,revision(0,undefined,undefined,['prop_gone_since','prop_smithy_tub','prop_village_well']));controller.update(h.connection,0n,view,source);
+   await vi.waitFor(()=>expect(loads).toHaveLength(1));
+   expect(loads[0]).toEqual(['props-smithy','props-village']);
+   expect(controller.status.atlasPackFailures).toBe(0);
+  }finally{controller.dispose();}
+ });
+
  it('checks the map against the pictures of its own release while the worker of the release before is in charge',async()=>{
   // That worker answers from its cache by the full address: the plain one still gives the index of the old pictures (BUG-184).
   const old=new TextEncoder().encode('{"assetPacks":{"old":1}}'),rev1=revision(0);
@@ -528,5 +541,17 @@ describe('a far land that is about to be entered',()=>{
   h.failing.add(published.chunks[4]!.head.contentHash);
   await h.controller.prefetch(3*64+5,10);
   expect([2,3,4].map(at=>kept.has(published.chunks[at]!.head.contentHash))).toEqual([true,true,false]);
+ });
+ it('asks for the publication of the sea beyond once, and fetches its ring when it is known',async()=>{
+  const kept=new Map<string,Uint8Array>(),cache={get:async(hash:string)=>kept.get(hash),put:async(hash:string,bytes:Uint8Array)=>{kept.set(hash,bytes);},prune:async()=>undefined} as unknown as ChunkBlobCache;
+  const h=harness({authority:'on',cache}),published=revision(0,assetRevision,[[0,0],[1,0]]);
+  h.controller.update(h.connection,0n,view,source);await Promise.resolve();
+  const queries:string[][]=[],connection={...h.connection,subscriptionBuilder:()=>({subscribe:(query:string[])=>{queries.push(query);}})} as unknown as typeof h.connection;
+  expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(false);expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(false);
+  expect(queries).toEqual([['SELECT * FROM world_chunk_shadow WHERE space_id = 0']]);
+  h.publish(1,published);await vi.waitFor(()=>expect(h.controller.status.mode).toBe('on'));
+  expect(h.controller.prefetchBeyond(connection,0,5,5)).toBe(true);
+  await vi.waitFor(()=>expect(published.chunks.every(({head})=>kept.has(head.contentHash))).toBe(true));
+  h.controller.dispose();
  });
 });

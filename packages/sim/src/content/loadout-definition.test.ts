@@ -18,7 +18,7 @@ describe('loadout content definitions', () => {
     expect([definition.appearance.hairColours, definition.appearance.skins, definition.appearance.eyes, definition.appearance.beards].map(list => list?.length)).toEqual([10, 6, 10, 7]);
     expect(definition.abilities).toContainEqual(expect.objectContaining({
       id: 'ability:sprint', adapter: 'sprint', speedPermille: 1_250,
-      vigourDrainCentiPerSecond: 1_000,
+      vigourDrainCentiPerSecond: 875,
     }));
   });
 
@@ -168,7 +168,7 @@ describe('loadout content definitions', () => {
 });
 it('validates starter recipe ids and active recipe references while accepting older packs', () => {
   const loadout = bootstrapLoadout();
-  expect(loadout.recipes).toHaveLength(7);
+  expect(loadout.recipes).toHaveLength(8);
   expect(() => parseContentDefinition('loadout', { ...loadout, recipes: ['recipe:axe', 'recipe:axe'] })).toThrow('recipe ids must be unique');
   expect(() => parseContentDefinition('loadout', { ...loadout, recipes: ['item:axe'] })).toThrow('invalid recipe definition id');
   const { recipes: omitted, ...old } = loadout; void omitted;

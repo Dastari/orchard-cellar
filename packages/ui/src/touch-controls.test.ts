@@ -50,6 +50,11 @@ describe('production shared touch adapter',()=>{
   pointer('move',{x:p.x,y:450});expect(controls.direction).toBe('down');pointer('up',{x:p.x,y:450});expect(controls.direction).toBe('idle');
   expect(onAction.mock.calls.map(call=>call[0])).toEqual(['block','block','dodge']);
  });
+ it('knows how long a thumb rests on the attack button, so that a heavy blow can be gathered',()=>{
+  const{controls,pointer,onAction}=fixture(),p=center(touchControlLayout(844,390).secondaryButton);
+  expect(controls.attackHeld).toBe(false);pointer('down',p);expect(controls.attackHeld).toBe(true);expect(onAction).toHaveBeenCalledExactlyOnceWith('secondary');
+  pointer('up',p);expect(controls.attackHeld).toBe(false);expect(onAction).toHaveBeenCalledTimes(1);
+ });
  it('swallows old tails across modal takeover without a second action or leftover guard',()=>{
   const{controls,pointer,onAction,runtime}=fixture(),layout=touchControlLayout(844,390);
   pointer('down',layout.joystickCenter);pointer('move',{x:layout.joystickCenter.x+20,y:layout.joystickCenter.y});pointer('down',center(layout.blockButton),2,false);
@@ -116,5 +121,20 @@ describe('compact combined touch reservations', () => {
    for (const box of boxes) { expect(box.y).toBeGreaterThanOrEqual(40); expect(box.y+box.height).toBeLessThanOrEqual(height!-6-31-4); }
    expect(normalizeTouchControlPreferences({swapped,bottomOffset}).bottomOffset).toBe(bottomOffset);
   }
+ });
+
+ it('re-lays out portrait thumb controls when homestead shortcuts count changes alone (BUG-187)', () => {
+  const { controls } = fixture(true, 390, 844);
+  const interactRect = () => controls.root.entries().find(entry => entry.element.id === 'game.touch-controls:interact')!.element.rect;
+  const baseLayout = touchControlLayout(390, 844, { swapped: false, bottomOffset: 0 });
+  const sixShortcutsLayout = touchControlLayout(390, 844, { swapped: false, bottomOffset: 0, shortcuts: 6 });
+  expect(interactRect()).toEqual(baseLayout.interactButton);
+  expect(sixShortcutsLayout.interactButton.y).toBeLessThan(baseLayout.interactButton.y);
+
+  controls.setPreferences({ swapped: false, bottomOffset: 0, shortcuts: 6 });
+  expect(interactRect()).toEqual(sixShortcutsLayout.interactButton);
+
+  controls.setPreferences({ swapped: false, bottomOffset: 0 });
+  expect(interactRect()).toEqual(baseLayout.interactButton);
  });
 });

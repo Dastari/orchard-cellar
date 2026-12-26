@@ -1,2 +1,0 @@
-- Cinderwake has a dock of its own land: a quay of basalt columns that ends in broken corners, charred timber with iron bands over the water, a stair into the sea, a crane, mooring stones and lamps. The ferry, the boats and every way stay where they were.
-- The map editor has the whole harbour set under Things, Harbour: floor, edges, corners, kerbs, wall, stair, piles and everything that stands on a quay. Jetties are under Walls and join by themselves. A thing that lies on the ground is now put on the ground also when nobody has used it before.

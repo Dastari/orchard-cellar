@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
+import { bootstrapContentRegistry, deckLayer, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
 import { harmOfNewIsland, requireNobodyHarmed, sameGround, thingsOnTheIsland } from './map-change-check.js';
 
 const registry = bootstrapContentRegistry(), SIZE = 832, T = TILE_SIZE_FIXED;
@@ -46,6 +46,13 @@ describe('the world before it takes a map', () => {
     expect(sameGround(GRASS, island([], { walls: [{ left: 1, right: 2, top: 1, bottom: 2 }] }))).toBe(false);
   });
 
+  it('takes no bridge away below somebody, though not one cell of the ground changes', () => {
+    const river = island([], { wet: [-3, -2, -1, 0, 1, 2, 3].map(row => [x, y + row] as const) }), decks = deckLayer([{ id: 'bridge', tileX: x, tileY: y, height: 0, rows: ['.'],
+      ends: [{ tileX: x, tileY: y, side: 'w', way: 'level' }, { tileX: x, tileY: y, side: 'e', way: 'level' }] }])!, bridged: Island = { ...river, ground: { ...river.ground, decks } };
+    expect(harm(river, { player_position: [fine] }, bridged)).toMatchObject([{ table: 'player_position', fate: 'blocked' }]);
+    expect(harm(bridged, { player_position: [fine] }, river)).toEqual([]); expect(sameGround(bridged, river)).toBe(false);
+  });
+
   it('leaves the trees of the wild and the animals to themselves, and no field under a path', () => {
     const lake = island([], { wet: [AT] });
     expect(harm(lake, { world_resource: [whole], world_npc: [{ ...fine, kind: 'duck' }, { ...fine, kind: 'bee' }, { ...fine, kind: [...registry.creatures.values()][0]!.species }] })).toEqual([]);
@@ -76,20 +83,23 @@ describe('the world before it takes a map', () => {
 
 describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
-  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene',
+  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene', 'scene_trial',
     'spyglass_look', // any step lowers it, and the player who looks is in player_position
     'player_seat', // the player who sits there is in player_position
     'ship_helm', // the ship lies where its boat in world_npc is
+    'sea_drift', // gone within a quarter of an hour, and nobody's
     'homestead_layout', // stands where its homestead stands, and that row is checked
     'farm_plot', // the same, with all its tiles
     'farm_stair', // in tiles of the farm's own space, not of the island
     'farm_entry', // where somebody went in; the way out looks for free ground by itself
+    'treasure_spot', // a map that is read again after a while gives a new cross, and only its owner digs there
     'climbing_rope', // harms nobody without its wall, and comes back to the bag when its owner hangs the next one
-    'private_place_door', // a refusal here would tell whoever changes the map where they are
+    'private_place_door',
+    'thrown_lure', // a pebble that lies for a minute; nobody stands on it and nothing hangs on it
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'private-places.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'private-places.ts', 'sea-drift.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);

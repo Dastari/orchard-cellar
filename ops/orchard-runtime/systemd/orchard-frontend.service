@@ -1,5 +1,5 @@
 [Unit]
-Description=Orchard & Cellar static frontend
+Description=Vespertine static frontend
 Wants=network-online.target orchard-world.service
 After=network-online.target orchard-world.service
 ConditionPathExists=/home/toby/projects/orchard-cellar/packages/client/dist/index.html

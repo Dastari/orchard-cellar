@@ -34,7 +34,7 @@ export const LAND_BELT_REACH = LAND_BELT_WIDEST / 2;
 
 interface Cell { readonly biome: MapBiomeId; readonly surface: MapSurfaceKind; readonly feature: MapFeatureKind; readonly elevation: number; readonly parts: readonly CellPart[] | undefined }
 
-const DESERT: ReadonlySet<string> = new Set(['desert', 'desert_shore', 'desert_ridge', 'oasis', 'oasis_water']), VOLCANIC: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']);
+const DESERT: ReadonlySet<string> = new Set(['desert', 'desert_shore', 'desert_ridge', 'oasis', 'oasis_water']), VOLCANIC: ReadonlySet<string> = new Set(['volcanic_ash', 'lava', 'black_beach']);
 const family = (parts: readonly CellPart[] | undefined, slot: CellPartSlot): string | undefined => parts?.find(part => part.slot === slot)?.family;
 /** The land a tile belongs to: as painted, or as its biome says on a map that nobody has painted with lands. */
 export const landOfCell = ({ biome, parts }: Pick<Cell, 'biome' | 'parts'>): string => family(parts, 'land') ?? (DESERT.has(biome) ? 'desert' : VOLCANIC.has(biome) ? 'volcanic' : 'green');

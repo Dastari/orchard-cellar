@@ -8,12 +8,13 @@ import { recipeIngredientStacks } from './recipes.js';
 import { benchRecipes } from './trades.js';
 
 const registry = bootstrapContentRegistry();
-const DISHES = ['fish_pie', 'fruit_tart', 'hearty_stew', 'meat_pie', 'vegetable_pie'];
+const DISHES = ['cranberry_rice', 'date_cake', 'fish_pie', 'fruit_tart', 'hearty_stew', 'meat_pie', 'omelette', 'saffron_rice', 'vegetable_pie'];
 const modifiers = (...effects: string[]): Modifier[] => effects.flatMap((id) => [...registry.effects.get(`effect:${id}`)!.modifiers]);
 
 describe('good dishes', () => {
   it('are baked at the Bread Oven, each from something no shop sells', () => {
-    const recipes = benchRecipes(registry, 'oven');
+    // Plain bread is no dish: both shops of the village sell what it needs, and it earns nothing.
+    const recipes = benchRecipes(registry, 'oven').filter(({ output }) => output.itemKind !== 'bread');
     expect(recipes.map(({ output }) => output.itemKind).sort()).toEqual(DISHES);
     for (const recipe of recipes) {
       expect(recipeIngredientStacks(recipe).filter(({ itemKind }) => registry.items.get(`item:${itemKind}`)!.economy.buy === null).length, recipe.id).toBeGreaterThan(1);

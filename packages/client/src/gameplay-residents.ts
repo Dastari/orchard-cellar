@@ -1,12 +1,14 @@
 import {
+  GUARD_LANTERN,
   hearthInteriorNativePlacements,
-  runtimeHearthInteriorForSpace,
+  hearthInteriorForSpace,
   type ContentRegistry,
   type Direction,
   type NpcContentDefinition,
 } from '@orchard/sim';
+import { roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
-import { actorPose, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { actorPose, carriedLook, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
 
 /** Somebody put together from the wardrobe, like a player: by their own data (`outfit`), or one of the villagers below. */
 export interface ResidentLook {
@@ -152,14 +154,27 @@ function undressed(look: WardrobeLook): WardrobeLook {
 export function npcLook(definition: NpcContentDefinition | null, activity: string): ResidentLook | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
   const figure = definition.outfit && outfitLook(definition.outfit), action = activities.get(activity) ?? activity;
-  if (figure) return { figure: action === 'sleep' ? undressed(figure) : figure };
+  // Somebody put to sleep at work lies there in their own clothes.
+  if (figure) return action === 'asleep' ? { figure, task: 'lie' } : { figure: action === 'sleep' ? undressed(figure) : figure };
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== person.actorAsset) return;
   return person.doing.get(action) ?? person.work;
 }
 
+const figuresWithLantern = new WeakMap<WardrobeLook, { readonly lit: ResidentLook; readonly out: ResidentLook }>();
+/** With the lantern a player carries in the hand, burning or out. Whoever sleeps or has their hands full keeps what they have. */
+export function lanternLook(look: ResidentLook, lit: boolean): ResidentLook {
+  if (look.task !== undefined || look.figure.held === undefined) return look;
+  let both = figuresWithLantern.get(look.figure);
+  if (both === undefined) {
+    const holding = (burns: boolean): ResidentLook => ({ figure: { ...look.figure, held: carriedLook(GUARD_LANTERN, burns)! } });
+    figuresWithLantern.set(look.figure, both = { lit: holding(true), out: holding(false) });
+  }
+  return lit ? both.lit : both.out;
+}
+
 type Point = { x: number; y: number };
-export type PlayerAnchor = Point & { lift?: number; hand?: Point; tip?: Point; holding?: boolean };
+export type PlayerAnchor = Point & { lift?: number; deck?: boolean; hand?: Point; tip?: Point; holding?: boolean };
 // Row of the chin in the 64 px idle frame, whose feet stand on row 47.
 const SLEEPER_CHIN = 32;
 const bedsByRegistry = new WeakMap<ContentRegistry, Map<number, ReadonlyMap<string, number>>>();
@@ -170,11 +185,14 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   if (!spaces) bedsByRegistry.set(registry, (spaces = new Map()));
   let beds = spaces.get(spaceId);
   if (!beds) {
-    const interior = runtimeHearthInteriorForSpace(registry, spaceId);
+    const interior = hearthInteriorForSpace(registry, spaceId);
     // A double bed's left pillow sits two pixels further inside its frame.
     beds = new Map((interior ? hearthInteriorNativePlacements(registry, interior) : [])
       .filter((item) => item.shape.id.endsWith('_bed'))
       .map((item) => [item.tileX + ':' + item.tileY, item.shape.width % 2 === 0 ? 2 : 0]));
+    // Beds of planned rooms are one tile wide and stand on the grid.
+    if (!interior) beds = new Map(roomPlanHomes(registry).filter((home) => home.spaceId === spaceId).flatMap(({ furniture }) => furniture)
+      .filter(({ kind }) => kind.endsWith('_bed')).map(({ tileX, tileY }) => [tileX + ':' + tileY, 0]));
     spaces.set(spaceId, beds);
   }
   const tileX = Math.floor(x / 16);
@@ -182,6 +200,14 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   // The bed's foot meets the top of this tile; its covers begin 19 px higher.
   const inset = beds.get(tileX + ':' + (tileY - 1));
   return inset === undefined ? null : { x: tileX * 16 + 8 + inset, y: tileY * 16 - 19 + 47 - SLEEPER_CHIN };
+}
+export type SeatFacing = 'down' | 'up' | 'left' | 'right';
+/** Against the foot of the seat: the floor under somebody who sits, by the side they look to. */
+const ON_SEAT: Readonly<Record<SeatFacing, readonly [x: number, y: number]>> = { down: [0, 4], up: [0, -1], left: [-3, 0], right: [3, 0] };
+export function drawSeatedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, seat: { readonly x: number; readonly foot: number; readonly facing: SeatFacing }, clock: number,
+  cameraX: number, cameraY: number, scale: number) {
+  const [right, lower] = ON_SEAT[seat.facing];
+  return look && drawFigure(context, { figure: look.figure, task: 'sit' }, seat.x + right, seat.foot + lower, seat.facing, false, clock, cameraX, cameraY, scale);
 }
 export function drawTuckedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, pillow: Point,
   cameraX: number, cameraY: number, scale: number) {

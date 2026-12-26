@@ -1,6 +1,7 @@
 /** Sun and moon from the clock alone. The client draws with it; the world asks it how dark a night is. */
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, SEASONS, lunarCycleProgressAtAuthorityTick, lunarIlluminationAtAuthorityTick,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, LUNAR_CYCLE_DAYS_DENOMINATOR, LUNAR_CYCLE_DAYS_NUMERATOR, SEASONS,
+  lunarCycleProgressAtAuthorityTick, lunarIlluminationAtAuthorityTick,
 } from './time.js';
 import type { RgbColor } from './spaces.js';
 import { CELESTIAL_PRESET as preset } from './celestial-lighting-presets.js';
@@ -89,7 +90,16 @@ export function celestialLightingAtCalendar(input: {
   return { sun, moon, diffuse, combined: maximumLight(diffuse, sun.illumination, moon.illumination), clockHours, lunarIllumination, season };
 }
 
-/** BigInt modulo keeps old worlds precise. Seasons and the 29.5-day moon are
+/** Sunrise and sunset in clock hours for the season at this authority calendar tick. */
+export function daylightHoursAtTick(tick: bigint): { readonly sunrise: number; readonly sunset: number } {
+  const safeTick = tick < 0n ? 0n : tick;
+  const ticksPerDay = BigInt(AUTHORITY_TICKS_PER_DAY);
+  const yearTicks = ticksPerDay * BigInt(DAYS_PER_SEASON * SEASONS.length);
+  const { sunrise, sunset } = seasonalLightingAtDay(Number(safeTick % yearTicks) / AUTHORITY_TICKS_PER_DAY);
+  return { sunrise, sunset };
+}
+
+/** BigInt modulo keeps old worlds precise. Seasons and the lunar cycle are
  * independent; fractional tick is shared by Basic and Dynamic. */
 export function celestialLightingAtTick(tick: bigint, cloudCover = 0, fractionalTick = 0): CelestialLighting {
   const safeTick = tick < 0n ? 0n : tick;
@@ -97,10 +107,11 @@ export function celestialLightingAtTick(tick: bigint, cloudCover = 0, fractional
   const ticksPerDay = BigInt(AUTHORITY_TICKS_PER_DAY);
   const yearTicks = ticksPerDay * BigInt(DAYS_PER_SEASON * SEASONS.length);
   const dayProgress = (Number(safeTick % ticksPerDay) + fraction) / AUTHORITY_TICKS_PER_DAY;
+  const lunarCycleDays = LUNAR_CYCLE_DAYS_NUMERATOR / LUNAR_CYCLE_DAYS_DENOMINATOR;
   return celestialLightingAtCalendar({
     continuousDay: (Number(safeTick % yearTicks) + fraction) / AUTHORITY_TICKS_PER_DAY,
     clockHours: dayProgress * 24 + 6,
-    lunarProgress: lunarCycleProgressAtAuthorityTick(safeTick) + fraction / (AUTHORITY_TICKS_PER_DAY * 29.5),
+    lunarProgress: lunarCycleProgressAtAuthorityTick(safeTick) + fraction / (AUTHORITY_TICKS_PER_DAY * lunarCycleDays),
     lunarIllumination: mix(lunarIlluminationAtAuthorityTick(safeTick), lunarIlluminationAtAuthorityTick(safeTick + 1n), fraction) / 1000,
     cloudCover,
   });

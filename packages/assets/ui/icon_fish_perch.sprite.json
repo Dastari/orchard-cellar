@@ -1,0 +1,57 @@
+{
+  "name": "icon_fish_perch",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "............00..",
+        "...00..0....0...",
+        "...010.00000000.",
+        "....0203240.....",
+        "...0342330......",
+        "..02443500......",
+        ".0033550........",
+        "...00000........",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0a2030",
+    "1": "#e0561c",
+    "2": "#76b052",
+    "3": "#aed070",
+    "4": "#10363a",
+    "5": "#d8e8a0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_fish_perch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_fish_perch.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

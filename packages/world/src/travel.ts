@@ -1,3 +1,4 @@
+import { chance } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ,
@@ -114,7 +115,7 @@ export function isResting(ctx: Pick<Context, 'db'>, identity: Identity, tick: bi
     && [...ctx.db.travel_cast.by_owner.filter(identity)].length === 0 && ![...ctx.db.magic_cast.by_owner.filter(identity)].some(({ release }) => release > tick);
 }
 export function findDelveEssence(ctx: Pick<Context, 'db'>, identity: Identity, npc: bigint, tick: bigint): void {
-  if (statelessRoll(['undead_essence', npc.toString(), tick.toString()], 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
+  if (statelessRoll(chance(ctx.db, ['undead_essence', npc.toString(), tick.toString()]), 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
   const found = ctx.db.delve_essence.identity.find(identity);
   if (found === null) ctx.db.delve_essence.insert({ identity, quantity: 1 }); else ctx.db.delve_essence.identity.update({ ...found, quantity: Math.min(99, found.quantity + 1) });
 }
@@ -147,6 +148,7 @@ export function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, ti
   if (s.handsOccupiedFor(ctx, id)) return 'Put down what you carry';
   if (!walks && p.moving || (p.jumpUntilTick ?? 0n) > tick) return 'Stand still';
   if (ctx.db.player_seat.identity.find(id) !== null || ctx.db.rail_rider.identity.find(id) !== null) return 'Stand up first';
+  if ((ctx.db.passage_rider?.identity.find(id) ?? null) !== null) return 'Wait until you are ashore';
   if (s.tradeForPlayer(ctx, id) !== null) return 'Finish the trade first';
   if (ctx.db.bow_charge.identity.find(id) !== null || ctx.db.fishing_cast.identity.find(id) !== null) return 'Your hands are not free';
   return null;
@@ -191,9 +193,9 @@ export const refuseGate = (ctx: Context, s: TravelServices, identity: Identity, 
 
 const row = (p: Traveller) => ({ owner: p.identity, spaceId: p.spaceId, chunkX: p.chunkX, chunkY: p.chunkY, x: p.x, y: p.y });
 /** Moves somebody and lets everyone near both ends see it. The caller has checked and been paid. */
-export function depart(ctx: Context, s: TravelServices, p: Traveller, kind: string, to: { spaceId: number; x: number; y: number }, tick: bigint): void {
+export function depart(ctx: Context, s: TravelServices, p: Traveller, kind: string, to: { spaceId: number; x: number; y: number; deck?: boolean }, tick: bigint): void {
   ctx.db.travel_passage.insert({ id: 0n, ...row(p), kind, coming: false, tick });
-  s.clearBowCharge(ctx, p.identity); s.teleportPlayer(ctx, p, to.spaceId, to.x, to.y);
+  s.clearBowCharge(ctx, p.identity); s.teleportPlayer(ctx, p, to.spaceId, to.x, to.y, to.deck);
   ctx.db.travel_passage.insert({ id: 0n, ...row(ctx.db.player_position.identity.find(p.identity)!), kind, coming: true, tick });
 }
 export function noteJourney(ctx: Context, identity: Identity, tick: bigint): void { save(ctx.db, { ...stateOf(ctx.db, identity), journeyTick: tick }); }

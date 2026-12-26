@@ -203,6 +203,41 @@ function hexDigest(digest: Uint8Array): string {
 export function worldChunkHash(bytes: Uint8Array): string {
   return hexDigest(sha256(bytes));
 }
+/** Digests worked out beside the main thread, by the very bytes they belong to. */
+const digestsAhead = new WeakMap<Uint8Array, { payload: Uint8Array; digest: Uint8Array }>();
+type AsideHash = (algorithm: 'SHA-256', bytes: Uint8Array) => Promise<ArrayBuffer>;
+/** The hash a browser has built in. It exists only on a secure page, and not in the world runtime. */
+function asideHash(): AsideHash | undefined {
+  const { crypto } = globalThis as { crypto?: { subtle?: { digest: AsideHash } } }, subtle = crypto?.subtle;
+  return nativeHash !== undefined || subtle === undefined ? undefined : (algorithm, bytes) => subtle.digest(algorithm, bytes);
+}
+/** Hash a private snapshot. The caller may reuse or change its buffer while Web Crypto runs. */
+export async function hashWorldChunkAhead(bytes: Uint8Array, digest = asideHash()): Promise<void> {
+  if (digest === undefined || bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || digestsAhead.has(bytes)) return;
+  try {
+    const payload = new Uint8Array(bytes.subarray(40));
+    const result = new Uint8Array(await digest('SHA-256', payload));
+    if (result.length === 32) digestsAhead.set(bytes, { payload, digest: result });
+  } catch { /* decode synchronously instead */ }
+}
+
+function payloadDigest(bytes: Uint8Array): Uint8Array {
+  const ahead = digestsAhead.get(bytes);
+  if (ahead === undefined) return sha256(bytes.subarray(40));
+  digestsAhead.delete(bytes);
+  const { payload, digest } = ahead;
+  if (payload.length !== bytes.length - 40) return sha256(bytes.subarray(40));
+  for (let i = 0; i < payload.length; i++) {
+    if (payload[i] !== bytes[i + 40]) return sha256(bytes.subarray(40));
+  }
+  return digest;
+}
+
+/** `worldChunkHash` beside the main thread, where the browser can. */
+export async function worldChunkHashAside(bytes: Uint8Array, digest = asideHash()): Promise<string> {
+  if (digest !== undefined) try { return hexDigest(new Uint8Array(await digest('SHA-256', bytes))); } catch { /* then here */ }
+  return worldChunkHash(bytes);
+}
 /** Sorts keys the plain way: one replacer call per value. Right for every input, slow for whole maps. */
 function canonicalJsonByReplacer(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
@@ -658,7 +693,7 @@ export interface ChunkBlobReader {
  * retain the reader across transactions. Larger publications stream the excess. */
 export function publicationBlobReader(read: ChunkBlobReader): ChunkBlobReader {
   const rows = new Map<string, Uint8Array>();
-  let remaining = 40 * 1024 * 1024;
+  let remaining = 64 * 1024 * 1024;
   return Object.assign((hash: string) => {
     const hit = rows.get(hash);
     if (hit) return hit;
@@ -688,7 +723,7 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
 function decodeChannels(bytes: Uint8Array, expectedHash: string | undefined, borrow: boolean): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.
-  const digest = sha256(bytes.subarray(40));
+  const digest = payloadDigest(bytes);
   const contentHash = hexDigest(digest);
   if (digest.some((value, index) => bytes[index + 8] !== value) || (expectedHash !== undefined && contentHash !== expectedHash)) throw new TypeError('World chunk hash mismatch');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

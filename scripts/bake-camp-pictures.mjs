@@ -11,6 +11,7 @@
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { MOON, moonlit } from './camp-moon.mjs';
 import { indexed, pack } from './picture-sheets.mjs';
 
 const [, , artRoot, ...wanted] = process.argv;
@@ -37,6 +38,7 @@ const { LAYOUTS, HOURS, paint, prop, front } = await load('camp/scene.mjs');
 const { image, put, bounds, crop, strip } = await load('camp/light.mjs');
 const B = await load('camp/backdrop.mjs'), P = await load('camp/pieces.mjs');
 const { PAD } = B, REACH = [1, .985, 1.0, 1.03];
+for (const [name, moon] of Object.entries(MOON)) LAYOUTS[name] = { ...LAYOUTS[name], moon };
 
 /** Everything of a layout dx to the right and dy down. */
 const move = (L, dx, dy) => {
@@ -77,6 +79,7 @@ const plants = (L, part) => ({ ...L, ferns: L.ferns.filter(part), tufts: L.tufts
 
 function scene(name, hour) {
   const L = SCENES[name], C = HOURS[hour], night = hour === 'night', S = paint(L, hour), sprites = {}, info = {};
+  if (night) moonlit(L, S, { pad: PAD, glow: C.sky.at(-1) });
   const add = (key, img, extra = {}) => { const cut = opaque(img); sprites[key] = cut; info[key] = { x: cut.x, y: cut.y, ...extra }; };
   // sky, hills and the furthest wood never move
   const back = image(L.W, L.H);

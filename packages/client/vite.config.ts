@@ -1,4 +1,5 @@
 import { developerBuild } from './developer-build.js';
+import { shippedContent } from './shipped-content.js';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
@@ -7,6 +8,7 @@ import releasePackage from '../../package.json' with { type: 'json' };
 import { createPwaServiceWorker } from './pwa-service-worker.js';
 import { hashedFileServing } from './hashed-file-serving.js';
 import { worldChunkServing } from './world-chunk-serving.js';
+import { WORLD_CODE } from './src/fetch-ahead.js';
 
 export function developmentCsp(html: string): string {
   const withViteStyles = html.replace(
@@ -54,6 +56,45 @@ export function clientStudioBoundary(): Plugin {
         this.error(`Studio modules leaked into the game build. Keep @orchard/ui/studio imports in Studio:\n${forbidden.join('\n')}`);
       }
     },
+  };
+}
+
+/** Everything `main.ts` imports before it knows the account. */
+export const START_MODULES = /vite\/preload-helper|\/packages\/(?:auth\/src\/|client\/src\/(?:camp-session|client-error-reporter|pwa|startup-session)\.ts$|engine\/src\/(?:gateway-handoff|loading-screen)\.ts$|sim\/src\/(?:account-characters|game-name|stored-appearance)\.ts$|ui\/src\/pwa-update\.ts$)/;
+
+/** Every visit needs these next. The page fetches and compiles them at once, beside the sign-in check, and runs them later.
+ * The camp is the first picture anybody sees, so the big files let it and its pictures go first. */
+export const PRELOADED_CHUNKS = ['camp', 'simulation', 'spacetime-runtime', 'world-bindings', 'client-network', 'canvas-rendering'] as const;
+export function preloadedChunks(): Plugin {
+  return {
+    name: 'orchard-preloaded-chunks',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler(html, { bundle }) {
+      const files = Object.values(bundle ?? {}).flatMap(output => output.type === 'chunk' ? [output] : []);
+      return PRELOADED_CHUNKS.map(name => {
+        const chunk = files.find(file => file.name === name && !file.isDynamicEntry) ?? files.find(file => file.name === name);
+        if (chunk === undefined) throw new Error(`No ${name} chunk to preload`);
+        return { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${chunk.fileName}`, ...(name !== 'camp' && { fetchpriority: 'low' }) }, injectTo: 'head' as const };
+      }).filter(({ attrs }) => !html.includes(attrs.href));
+    } },
+  };
+}
+
+/** The files with the code of the world that the page does not fetch at once. It only names them; the camp fetches them when its
+ * own pictures are there (`fetch-ahead.ts`). */
+export function worldCode(): Plugin {
+  return {
+    name: 'orchard-world-code',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler(html, { bundle }) {
+      const files = Object.values(bundle ?? {}).flatMap(output => output.type === 'chunk' ? [output] : []);
+      const world = files.find(file => file.facadeModuleId?.endsWith('/src/overworld-main.ts'));
+      if (world === undefined) throw new Error('No code of the world to name');
+      const wanted = [world.fileName];
+      for (const name of wanted) for (const next of files.find(file => file.fileName === name)?.imports ?? []) if (!wanted.includes(next)) wanted.push(next);
+      const later = wanted.map(name => `/${name}`).filter(href => !html.includes(href));
+      return [{ tag: 'meta', attrs: { name: WORLD_CODE, content: later.join(' ') }, injectTo: 'head' as const }];
+    } },
   };
 }
 
@@ -105,7 +146,9 @@ export default defineConfig(({ command, mode }) => {
   },
   plugins: [
     clientStudioBoundary(),
+    preloadedChunks(), worldCode(),
     developerBuild(pwaBuildId),
+    shippedContent(),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
     hashedFileServing(),
@@ -146,6 +189,11 @@ export default defineConfig(({ command, mode }) => {
         codeSplitting: {
           minSize: 10_000,
           groups: [
+            // What the page needs to ask who is there: `main.ts` and all it imports. The rest is on its way meanwhile (PRELOADED_CHUNKS).
+            // scripts/check-client-build-chunks.ts refuses a build whose first file waits for a big one.
+            { name: 'start', minSize: 0, includeDependenciesRecursively: false, test: START_MODULES },
+            // The first picture: the camp and all it reaches, without any of the game's content. The slots of a character come later.
+            { name: 'camp', test: /packages\/ui\/src\/kit\/camp\/(?!slots\.ts$)/ },
             {
               name: 'spacetime-runtime',
               test: /node_modules\/(?:spacetimedb|safe-stable-stringify|base64-js)\//,

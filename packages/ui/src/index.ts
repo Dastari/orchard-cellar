@@ -3,6 +3,7 @@ export * from './assets.js';
 export type { BuiltBakedShadow, BuiltBakedShadowFrame } from './baked-shadow.js';
 export * from './asset-request-queue.js';
 export * from './art-density.js';
+export * from './device-pixels.js';
 export * from './sprite.js';
 export * from './pixel-ui.js';
 export * from './layout.js';
@@ -23,23 +24,25 @@ export * from './currency-display.js';
 export * from './item-slot.js';
 export * from './help-book.js';
 export * from './quest-log.js';
+export { agoWords } from './kit/components/book/words.js';
 export * from './bounded-stepper.js';
 export * from './canvas-text-input.js';
 export * from './character-name-prompt.js';
+export * from './farm-visitor-card.js';
 export * from './character-screen.js';
 export * from './chat-command.js';
 export * from './chat-overlay.js';
-export * from './dom-panel-skin.js';
-export * from './gateway-frame.js';
 export * from './homestead-build-palette.js';
 export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';
 export * from './overworld-ui.js';
 export * from './spell-bar.js';
 export * from './spell-bars.js';
-export { changeInterfaceSize, interfacePercent, interfaceScale, interfaceSizeModel, readInterfaceSize, type InterfaceSizeModel } from './interface-size.js';
+export { changeInterfaceSize, createAutoInterfaceScale, interfacePercent, interfaceScale, interfaceSizeModel, readInterfaceSize, sharpInterfaceSizes, type InterfaceSizeModel } from './interface-size.js';
+export { changeSmoothLetters, DEFAULT_SMOOTH_LETTERS, onSmoothLetters, readSmoothLetters, SMOOTH_LETTERS_KEY, SMOOTH_LETTERS_MODES, type SmoothLetters } from './smooth-letters-setting.js';
 export { changeTwoBars, readTwoBars } from './bars-setting.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+export { changeReducedMotion, readReducedMotion } from './reduced-motion-setting.js';
 export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 export { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 export * from './player-cells.js';
@@ -64,6 +67,7 @@ export * from './studio/index.js';
 
 export * from './asset-frame-types.js';
 export * from './render-operation-counters.js';
+export { developerDesk } from './developer-desk.js';
 export { renderProtocolAction } from './render-protocol-action.js';
 
 export * from "./outdoor-rewards.js";
@@ -71,4 +75,12 @@ export * from "./outdoor-rewards.js";
 export * from './player-rig-assets.js';
 
 export { drawTimingPane, drawTimingTooltip, timingLabels, withoutTimeLeft } from './kit/components/timing-canvas.js';
+export { uiRest, type UiSlotCooldown } from './kit/components/inventory.js';
 export { uiGamepadPagingKeys } from './kit/components/inventory-panel.js';
+export {
+  uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingOptions, type UiBookbindingPage, type UiBookbindingTrail,
+} from './kit/components/bookbinding.js';
+export {
+  uiGrimoireWindow, type UiGrimoireChapter, type UiGrimoirePageEntry, type UiGrimoirePageStatus, type UiGrimoirePocketTrail,
+  type UiGrimoireSelection, type UiGrimoireWindowElement, type UiGrimoireWindowModel, type UiGrimoireWindowOptions,
+} from './kit/components/grimoire-window.js';

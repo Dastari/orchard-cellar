@@ -1,0 +1,57 @@
+{
+  "name": "icon_spell_page_torn_a_ways",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....0000000000..",
+        "....0233122220..",
+        "....0333112410..",
+        "....0333111110..",
+        "...02333111110..",
+        "....022211100...",
+        "....0244440.....",
+        "...0222200......",
+        "....0200........",
+        "....00..........",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#f3deb0",
+    "2": "#dfbe8a",
+    "3": "#7436c4",
+    "4": "#46303c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_torn_a_ways.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_torn_a_ways.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

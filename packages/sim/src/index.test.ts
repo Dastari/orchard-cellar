@@ -4,7 +4,7 @@ import { createEstateCollisionMap, createInitialState as createInitialStateRunti
   FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type Action, type FarmState } from './state.js';
 import { LEGACY_ECONOMY_CATALOG as CATALOG } from './legacy-economy-catalog.test-support.js';
 import { createRng, nextRng } from './rng.js';
-import { calendarAtTick, nextDayTick, TICKS_PER_DAY } from './time.js';
+import { calendarAtTick, DAYS_PER_SEASON, nextDayTick, TICKS_PER_DAY } from './time.js';
 
 const createInitialState = (seed: number): FarmState => createInitialStateRuntime(CATALOG, seed);
 const advanceTick = (state: FarmState, actions: readonly Action[], tick: number): FarmState => (
@@ -98,12 +98,12 @@ describe('deterministic simulation', () => {
     expect(rng).toEqual(nextRng(nextRng(nextRng(nextRng(createRng(42)).state).state).state).state);
   });
 
-  it('maps the 15-minute day and seven-day seasons at exact boundaries', () => {
+  it('maps the 46-minute day and three-day seasons at exact boundaries', () => {
     expect(calendarAtTick(0)).toMatchObject({ season: 'spring', dayOfSeason: 1, year: 1, hour: 6, minute: 0 });
     expect(calendarAtTick(Math.floor(TICKS_PER_DAY * 0.75))).toMatchObject({ hour: 0, minute: 0 });
     expect(calendarAtTick(TICKS_PER_DAY - 1)).toMatchObject({ season: 'spring', dayOfSeason: 1, hour: 5, minute: 59 });
-    expect(calendarAtTick(TICKS_PER_DAY * 7)).toMatchObject({ season: 'summer', dayOfSeason: 1, year: 1 });
-    expect(calendarAtTick(TICKS_PER_DAY * 28)).toMatchObject({ season: 'spring', dayOfSeason: 1, year: 2 });
+    expect(calendarAtTick(TICKS_PER_DAY * DAYS_PER_SEASON)).toMatchObject({ season: 'summer', dayOfSeason: 1, year: 1 });
+    expect(calendarAtTick(TICKS_PER_DAY * DAYS_PER_SEASON * 4)).toMatchObject({ season: 'spring', dayOfSeason: 1, year: 2 });
     expect(nextDayTick(TICKS_PER_DAY + 9)).toBe(TICKS_PER_DAY * 2);
   });
 

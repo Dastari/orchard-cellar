@@ -1,6 +1,6 @@
 import type { CropDefinition } from './crops.js';
 import { CROP_WATERING_TICKS } from './crops.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { REAL_QUARTER_TICKS } from './time.js';
 import type { FarmingSkillEffects } from './skill-effects.js';
 import type { CreatureHusbandry } from './content/world-definition.js';
 import type { Modifier } from './modifiers.js';
@@ -35,7 +35,7 @@ export function farmingHarvestReward(
 
 export function firstHarvestOfDay(authorityTick: bigint, previousHarvestTick: bigint | undefined): boolean {
   return previousHarvestTick === undefined
-    || previousHarvestTick / BigInt(AUTHORITY_TICKS_PER_DAY) < authorityTick / BigInt(AUTHORITY_TICKS_PER_DAY);
+    || previousHarvestTick / BigInt(REAL_QUARTER_TICKS) < authorityTick / BigInt(REAL_QUARTER_TICKS);
 }
 
 export function farmingCropDefinition(definition: CropDefinition, skills: FarmingSkillEffects): CropDefinition {
@@ -97,8 +97,10 @@ export function wildHiveHoneycombs(
 export function beehiveHoneycombs(
   beehive: { readonly ticksPerComb: number; readonly capacity: number },
   fillingSinceTick: bigint, authorityTick: bigint, skills: Pick<FarmingSkillEffects, 'hiveKeeper'>,
+  /** What the flowers round it add, in percent (`beePace`). */
+  flowerPercent = 0,
 ): { readonly combs: number; readonly capacity: number; readonly fillingSinceTick: bigint } {
-  const { pieces, ...filled } = filledSince(combCost(beehive.ticksPerComb, skills), beehive.capacity + 2 * hiveKeeperRank(skills), fillingSinceTick, authorityTick);
+  const { pieces, ...filled } = filledSince(Math.max(1, Math.floor(combCost(beehive.ticksPerComb, skills) * 100 / (100 + flowerPercent))), beehive.capacity + 2 * hiveKeeperRank(skills), fillingSinceTick, authorityTick);
   return { combs: pieces, ...filled };
 }
 
@@ -119,7 +121,7 @@ function filledSince(ticksPerPiece: number, capacity: number, fillingSinceTick: 
 
 export const ANIMAL_CARE_REACH_FIXED = Math.floor(2.5 * TILE_SIZE_FIXED);
 export const ANIMAL_FRIEND_TICKS = BigInt(5 * 60 * AUTHORITY_HZ);
-export const ANIMAL_PRODUCE_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY);
+export const ANIMAL_PRODUCE_TICKS = BigInt(REAL_QUARTER_TICKS);
 
 export type AnimalCareAction = 'gather' | 'befriend' | 'release' | 'wait' | 'none';
 

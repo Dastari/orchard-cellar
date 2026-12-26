@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_souwester",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        "....01223240....",
+        "...0122234440...",
+        "..013222344350..",
+        "..013224344350..",
+        "..023244345350..",
+        ".02234443553330.",
+        ".06666666666660.",
+        ".01122224444550.",
+        "0111222244445550",
+        "0111787009895550",
+        "1770aba..ab80995",
+        "000.aba..aba.000",
+        "....abba.aba....",
+        ".....abaabaa....",
+        "......aaaa......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#fffbd2",
+    "2": "#fff08c",
+    "3": "#9c6216",
+    "4": "#f8c84a",
+    "5": "#d6962a",
+    "6": "#5e3412",
+    "7": "#50536c",
+    "8": "#30141c",
+    "9": "#33344e",
+    "a": "#200c16",
+    "b": "#804330"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_souwester.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_souwester.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -101,7 +101,8 @@ function fixture(options: {
       tileX: number,
       tileY: number,
     ) => Math.max(Math.abs(tileX - object.tileX), Math.abs(tileY - object.tileY)) <= 1,
-    cropGrowthAt: sim.cropGrowthAt,
+    cropGrowthAt: sim.cropGrowthAt, winterCover: sim.winterCover,
+    ripeSince: sim.ripeSince,
     recordTickRowScan,
     recordTickRowTouch,
   };
@@ -125,6 +126,13 @@ describe('rain watering authority', () => {
     expect(f.crop.growthUpdatedAtTick).toBe(rainTick);
     expect(f.counters.rowsTouched).toBe(2);
     expect(f.counters.soilRowsScanned).toBe(1);
+  });
+
+  it('keeps the tick at which a full crop became ripe, however often it rains on it', () => {
+    const f = fixture({ watered: true, wateredAtTick: 0n });
+    Object.assign(f.crop, { growthTicks: grape.growthTicks, growthUpdatedAtTick: 77n });
+    f.rain(sim.CROP_WATERING_TICKS + 5_000n);
+    expect(f.crop).toMatchObject({ growthTicks: grape.growthTicks, growthUpdatedAtTick: 77n });
   });
 
   it('leaves a still-wet tile alone so a shower writes no redundant rows', () => {

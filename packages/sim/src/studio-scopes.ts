@@ -7,11 +7,11 @@ export const STUDIO_SCOPES = ['map', 'tilesets', 'objects', 'items_economy', 'fr
 export type StudioScope = typeof STUDIO_SCOPES[number];
 export const CONTENT_KIND_SCOPE: Readonly<Record<SupportedContentKind, StudioScope>> = {
   item: 'items_economy', recipe: 'items_economy', shop: 'items_economy',
-  process: 'objects', machine: 'objects', spell: 'world_rules', object: 'objects', resource: 'objects', tileset: 'tilesets',
-  progression: 'loot_progression', frame: 'frames', loot: 'loot_progression', npc: 'actors', dialogue: 'narrative', quest: 'narrative',
-  world_rules: 'world_rules', balance: 'world_rules', balance_group: 'world_rules', crop: 'world_rules',
-  creature: 'actors', spawn: 'actors', enemy: 'actors', encounter: 'actors',
-  space: 'map', place: 'map', skill_tree: 'loot_progression', effect: 'loot_progression',
+  process: 'objects', machine: 'objects', spell: 'world_rules', spell_trail: 'world_rules', weapon_kind: 'items_economy', object: 'objects', resource: 'objects', tileset: 'tilesets',
+  progression: 'loot_progression', frame: 'frames', loot: 'loot_progression', npc: 'actors', dialogue: 'narrative', quest: 'narrative', guild: 'narrative', gear_set: 'items_economy', dye: 'items_economy',
+  world_rules: 'world_rules', land_rules: 'world_rules', town_law: 'world_rules', private_area: 'world_rules', balance: 'world_rules', balance_group: 'world_rules', crop: 'world_rules',
+  creature: 'actors', spawn: 'actors', enemy: 'actors', encounter: 'actors', combat_ability: 'actors',
+  space: 'map', place: 'map', zone: 'map', sea: 'map', skill_tree: 'loot_progression', effect: 'loot_progression',
   statistic: 'loot_progression', upgrade: 'loot_progression', loadout: 'items_economy', gear: 'items_economy',
 };
 export const CONTENT_SCOPES = [...new Set(Object.values(CONTENT_KIND_SCOPE))];

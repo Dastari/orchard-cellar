@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import {
   AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY,
+  REAL_QUARTER_TICKS,
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
@@ -85,6 +87,7 @@ function world(initial?: InnState) {
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       town_routine: { key: { find: (id: string) => saves.get(id) ?? null, update: save }, insert: save },
       resident_routine: { role: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: (id: bigint) => (held.has(id) ? [{}] : []) } },
       space_portal: { id: { find: lookup } },
       inn_supply: { town: { find: () => (snapshot ? { snapshot } : null), update: store }, insert: store },
@@ -133,7 +136,9 @@ it('migrates a legacy inn and walks from the landing through the inn door for on
     .reduce((n, c) => n + c.paid, 0);
   expect(relief).toBeGreaterThan(0);
   expect(s.economy!.households.find((h) => h.id === reader.definition)?.earned).toBe(30 + relief);
-  expect(s.farm.plots).toHaveLength(2);
+  // On a 46-minute day, 08:00-18:00 spans 19.2 real minutes: the 2 farm plots finish growing in real time and are harvested.
+  expect(s.economy!.shifts.farmJobs).toBe(3);
+  expect(s.farm.ledger.bins.find((b) => b.id === 'item:potato')?.units).toBeGreaterThan(0);
   expect(s.economy!.orders.length).toBeGreaterThan(0);
   expect(
     s.fish.bins.reduce((n, b) => n + b.units, 0) +
@@ -143,11 +148,12 @@ it('migrates a legacy inn and walks from the landing through the inn door for on
   ).toBe(12);
   expect(coins(s)).toBe(550);
   // Each confirmed food or drink sale changes stock and cash once. Preserve the
-  // original bound on all other revisions and clock-only writes.
+  // original per-real-minute bound on all other revisions (tea batches, farm jobs, payroll) and clock-only writes.
   const sales = s.economy!.households.reduce((n, h) => n + h.meals + (h.drinks ?? 0), 0);
+  const revisionBudget = Math.ceil(20 * (AUTHORITY_TICKS_PER_DAY / REAL_QUARTER_TICKS));
   expect(s.economy!.provisions!.sold).toBeGreaterThan(0);
-  expect(s.revision - sales).toBeLessThan(20);
-  expect(w.writes() - sales).toBeLessThan(20 + Math.ceil((reader.end - reader.start) / AUTHORITY_HZ));
+  expect(s.revision - sales).toBeLessThan(revisionBudget);
+  expect(w.writes() - sales).toBeLessThan(revisionBudget + Math.ceil((reader.end - reader.start) / AUTHORITY_HZ));
   w.tick(reader.end - 1);
   expect(w.state()).toEqual(s);
   const restart = world(s);
@@ -164,8 +170,9 @@ it('leaves a player assignment intact and cannot pay anyone held in dialogue', (
   expect(s.fish.jobs[0]).toEqual(claimed.fish.jobs[0]);
   expect(s.economy!.households).toEqual([]);
   expect(coins(s)).toBe(550);
-  // An unblocked worker can cover a vacancy, accruing fractional attendance.
-  expect(s.revision).toBeLessThanOrEqual(claimed.revision + 2);
+  // An unblocked worker can cover a vacancy, and the 07:00-21:00 kitchen brews orchard tea during the 50s morning window.
+  expect(s.tea).toBe(4);
+  expect(s.revision).toBeLessThanOrEqual(claimed.revision + 5);
   expect(w.writes()).toBeLessThanOrEqual(2 + Math.ceil(1000 / AUTHORITY_HZ));
   expect(
     s.economy!.payroll?.employers.flatMap((e) => e.credits).some((c) => c.household === farmer.definition),

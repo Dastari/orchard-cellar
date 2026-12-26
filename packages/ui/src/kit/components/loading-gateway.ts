@@ -1,4 +1,3 @@
-import type { LoadedAsset } from '../../assets.js';
 import type { UiStyle } from '../layout/box.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiText } from './text.js';
@@ -12,8 +11,6 @@ export interface UiLoadingGatewayModel {
 }
 export interface UiLoadingGatewayOptions {
   readonly model: UiLoadingGatewayModel;
-  readonly emblem?: LoadedAsset;
-  readonly cask?: LoadedAsset;
   readonly version?: string;
   readonly layout?: UiStyle;
 }
@@ -27,7 +24,7 @@ export function uiLoadingGateway(options: UiLoadingGatewayOptions): UiLoadingGat
   const status = uiText('', { id: 'gateway.loading.status', wrap: true, align: 'center', layout: { width: 'grow' } });
   const progress = uiLoadingBar({ id: 'gateway.loading.progress', width: 200 });
   const detail = uiText('', { id: 'gateway.loading.detail', role: 'caption', wrap: true, align: 'center', layout: { width: 'grow' } });
-  const frame = uiTitleFrame({ id: 'game.loading', title: 'LOADING', apple: options.emblem, cask: options.cask, version: options.version,
+  const frame = uiTitleFrame({ id: 'game.loading', title: 'LOADING', version: options.version,
     layout: options.layout, body: [notice, status, progress, detail] });
   const updateLoading = (model: UiLoadingGatewayModel): void => {
     const value = Number.isFinite(model.progress) ? Math.max(0, Math.min(100, model.progress)) : 0, error = model.error === true;

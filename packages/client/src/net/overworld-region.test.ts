@@ -51,8 +51,8 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(28);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(28);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(32);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(32);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
@@ -66,7 +66,7 @@ describe('overworld regional subscriptions', () => {
     expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(22);
     // The farm brings its land along.
     expect(regionSubscriptionQueryCount(bounds, 10_000, 'homestead')).toBe(24);
-    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(9);
+    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(11);
   });
 
   it('Architecture/Netcode: does not churn a boundary crossing and return inside the deadband', () => {
@@ -115,7 +115,7 @@ describe('overworld regional subscriptions', () => {
     expect(source).toContain('connection.db.homestead.spaceId.find(row.spaceId)');
     expect(region).not.toContain('row.residenceSpaceId.eq(spaceId)');
     expect(region).toContain('rogueInstance');
-    expect(region).toContain('? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]');
+    expect(region).toContain('? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, enemyFights, enemyPatches, ...discoveryQueries]');
     expect(region).toContain('rogueInstance ? [] : [portals, campfires, fishingCasts]');
     expect(region).toContain('core world streaming remains active');
     expect(region).toContain('private subscribeCellarExcavations');
@@ -124,7 +124,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(24);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(31);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);
@@ -191,23 +191,30 @@ describe('overworld regional subscriptions', () => {
     expect(connect).toContain('this.subscribeTimeState(connection, identity)');
     expect(connect).not.toContain('this.subscribeGlobals(connection, identity)');
     expect(connect).not.toContain('this.subscribeSelf(connection, identity)');
-    expect(time).toContain('.subscribe([tables.worldClock, tables.worldEnvironment])');
+    expect(time).toContain('.subscribe([tables.worldClock, tables.worldEnvironment, tables.calendarPace])');
     expect(time).toContain('if (!this.hasTimeState(connection))');
     expect(time).toContain('this.scheduleTimeStateRecovery(connection, identity)');
     expect(time).toContain('this.subscribeGlobals(connection, identity)');
     expect(globals).not.toContain('tables.worldClock');
     expect(globals).not.toContain('tables.worldEnvironment');
-    expect(globals.indexOf('this.hydrateGlobals(connection)'))
-      .toBeLessThan(globals.indexOf('this.subscribeSelf(connection, identity)'));
+    // The own rows come after the globals are read. When the content is missing, they wait for its rows as well.
+    const own = 'this.subscribeSelf(connection, identity)', later = `() => ${own}`, now = `if (!missing) ${own}`;
+    expect(globals.split(own)).toHaveLength(3);
+    expect(globals).toContain(`if (missing) this.subscribeContentRows(connection, ${later});`);
+    expect(globals.indexOf('this.hydrateGlobals(connection)')).toBeGreaterThan(-1);
+    expect(globals.indexOf('this.hydrateGlobals(connection)')).toBeLessThan(globals.indexOf(now));
+    const rows = globals.slice(globals.indexOf('private subscribeContentRows'));
+    expect(rows.indexOf('.onApplied(')).toBeLessThan(rows.indexOf('next?.()'));
+    expect(rows.indexOf('next?.()')).toBeLessThan(rows.indexOf('.onError('));
   });
 
   it('Architecture/Netcode: reduces settled 1080p query count from the stage-1 baseline', () => {
     const stage1Baseline = 8 + 15 + 11 * 11 * 8;
     const bounds = subscriptionChunkBounds(20, 20, viewRadiusForViewport(1920, 1080, 1));
-    const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
+    const stage2Settled = 2 + 5 + 30 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
-    // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(63);
+    // that table from ordinary viewport churn. The fights of enemies and the ground they leave are two tables.
+    expect(stage2Settled).toBe(69);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });

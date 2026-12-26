@@ -30,6 +30,17 @@ describe('the camp', () => {
     stage.dispose();
   });
 
+  it('keeps the place of the item slots until they have arrived, and then shows them', async () => {
+    const size = { width: 1280, height: 720 }, late = await campTestStage({ ...size, slots: false }), whole = await campTestStage(size);
+    const pixels = ({ canvas }: typeof late): Buffer => Buffer.from(canvas.getContext('2d').getImageData(0, 0, size.width, size.height).data);
+    for (const { stage, draw } of [late, whole]) { stage.show(SCREENS['choose']!); await draw(); }
+    expect(late.stage.host.controls()).toEqual(whole.stage.host.controls());
+    expect(pixels(late).equals(pixels(whole))).toBe(false);
+    await late.stage.wantSlots(); await late.draw();
+    expect(pixels(late).equals(pixels(whole))).toBe(true);
+    late.stage.dispose(); whole.stage.dispose();
+  });
+
   it('is sized by the window\'s height, so a very wide one does not come too close', () => {
     // whole device pixels to a picture pixel, as on a window of the usual shape and the same height
     const drawn = (width: number, height: number) => { const size = campSize(width, height, 1); return campZoom('desk', size) * size.density; };

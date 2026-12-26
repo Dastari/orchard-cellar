@@ -67,6 +67,12 @@ export class PresentationCorrection {
 
 const HARD_SNAP_DISTANCE_SQUARED = (2 * TILE_SIZE_FIXED) ** 2;
 
+/** Movement that depends on more than the player, such as carts that roll along behind. */
+export interface MovementReplay {
+  begin(authoritative: PlayerState): void;
+  step(player: PlayerState, direction: Direction | null): PlayerState;
+}
+
 export class LocalPredictionBuffer {
   private commands: InputCommand[] = [];
   private steps: PredictedStep[] = [];
@@ -111,6 +117,7 @@ export class LocalPredictionBuffer {
     authoritative: PlayerState,
     lastProcessedSequence: bigint,
     collision: CollisionMap,
+    replay?: MovementReplay,
   ): ReconciliationResult {
     const acknowledged = [...this.commands]
       .reverse()
@@ -123,8 +130,9 @@ export class LocalPredictionBuffer {
     const remaining = this.steps.filter((step) => step.clientTick > this.lastAcknowledgedTick);
     this.steps = remaining;
     let replayed = authoritative;
+    replay?.begin(authoritative);
     for (const step of remaining) {
-      replayed = step.speedPermille === 1_000
+      replayed = replay !== undefined ? replay.step(replayed, step.direction === 'idle' ? null : step.direction) : step.speedPermille === 1_000
         ? movePlayer(replayed, step.direction === 'idle' ? null : step.direction, collision)
         : movePlayerAtSpeedPermille(
           replayed, step.direction === 'idle' ? null : step.direction, collision, step.speedPermille,
@@ -167,6 +175,8 @@ export interface RemoteSnapshot {
   readonly actionStartedTick: bigint;
   readonly equippedKind: string;
   readonly equippedLit: boolean;
+  /** On a deck, where one hangs over open ground. */
+  readonly deck?: boolean;
 }
 
 export interface SampledRemote {
@@ -177,8 +187,13 @@ export interface SampledRemote {
   readonly actionStartedTick: bigint;
   readonly equippedKind: string;
   readonly equippedLit: boolean;
+  readonly deck?: boolean;
   readonly extrapolated: boolean;
 }
+
+/** An animal, a resident, a boat or a foe as the buffer keeps it. */
+export const npcSnapshot = ({ authorityTick, x, y, facing, deck }: Pick<RemoteSnapshot, 'authorityTick' | 'x' | 'y' | 'facing' | 'deck'>): RemoteSnapshot =>
+  ({ authorityTick, x, y, facing, actionKind: 'none', actionStartedTick: 0n, equippedKind: 'empty', equippedLit: true, ...(deck === true && { deck }) });
 
 export class RemoteSnapshotBuffer {
   private snapshots: RemoteSnapshot[] = [];
@@ -208,51 +223,68 @@ export class RemoteSnapshotBuffer {
     }
     const after = this.snapshots.find((entry) => Number(entry.authorityTick) >= renderTick);
     if (after !== undefined && after.authorityTick !== before.authorityTick) {
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      if (dx * dx + dy * dy > HARD_SNAP_DISTANCE_SQUARED) {
+        const chosen = renderTick >= Number(after.authorityTick) ? after : before;
+        return { ...chosen, extrapolated: false };
+      }
       const span = Number(after.authorityTick - before.authorityTick);
       const alpha = Math.max(0, Math.min(1, (renderTick - Number(before.authorityTick)) / span));
       return {
-        x: before.x + (after.x - before.x) * alpha,
-        y: before.y + (after.y - before.y) * alpha,
+        x: before.x + dx * alpha,
+        y: before.y + dy * alpha,
         facing: alpha < 0.5 ? before.facing : after.facing,
         actionKind: alpha < 0.5 ? before.actionKind : after.actionKind,
         actionStartedTick: alpha < 0.5 ? before.actionStartedTick : after.actionStartedTick,
         equippedKind: alpha < 0.5 ? before.equippedKind : after.equippedKind,
         equippedLit: alpha < 0.5 ? before.equippedLit : after.equippedLit,
+        // One gets on and off only at the ends: whoever was or will be up is up wherever there is a deck between the two places.
+        ...(before.deck === true || after.deck === true ? { deck: true } : {}),
         extrapolated: false,
       };
     }
     const tickDelta = Math.max(0, Math.min(2, renderTick - Number(last.authorityTick)));
     let x = last.x;
     let y = last.y;
+    let extrapolated = false;
     if (tickDelta > 0) {
       const previous = this.snapshots.at(-2);
       if (previous !== undefined) {
-        const tickSpan = Math.max(1, Number(last.authorityTick - previous.authorityTick));
-        const candidate = {
-          x: last.x + (last.x - previous.x) / tickSpan * tickDelta,
-          y: last.y + (last.y - previous.y) / tickSpan * tickDelta,
-        };
-        if (collision === undefined) {
-          x = candidate.x;
-          y = candidate.y;
-        } else {
-          // Check the whole extrapolated segment. An endpoint-only test can skip
-          // across a one-tile obstacle when snapshots are sparse.
-          const distance = Math.max(Math.abs(candidate.x - last.x), Math.abs(candidate.y - last.y));
-          const steps = Math.max(1, Math.ceil(distance / FIXED_UNITS_PER_PIXEL));
-          for (let step = 1; step <= steps; step += 1) {
-            const sample = {
-              x: last.x + (candidate.x - last.x) * step / steps,
-              y: last.y + (candidate.y - last.y) * step / steps,
-            };
-            if (positionCollides(sample, collision)) break;
-            x = sample.x;
-            y = sample.y;
+        const dx = last.x - previous.x;
+        const dy = last.y - previous.y;
+        // A teleport or jump discontinuity (> 2 tiles) is not continuous velocity;
+        // hold the landing spot instead of extrapolating past it (BUG-211).
+        if (dx * dx + dy * dy <= HARD_SNAP_DISTANCE_SQUARED) {
+          extrapolated = true;
+          const tickSpan = Math.max(1, Number(last.authorityTick - previous.authorityTick));
+          const candidate = {
+            x: last.x + dx / tickSpan * tickDelta,
+            y: last.y + dy / tickSpan * tickDelta,
+          };
+          if (collision === undefined) {
+            x = candidate.x;
+            y = candidate.y;
+          } else {
+            // Check the whole extrapolated segment. An endpoint-only test can skip
+            // across a one-tile obstacle when snapshots are sparse.
+            const distance = Math.max(Math.abs(candidate.x - last.x), Math.abs(candidate.y - last.y));
+            const steps = Math.max(1, Math.ceil(distance / FIXED_UNITS_PER_PIXEL));
+            for (let step = 1; step <= steps; step += 1) {
+              const sample = {
+                x: last.x + (candidate.x - last.x) * step / steps,
+                y: last.y + (candidate.y - last.y) * step / steps,
+                ...(last.deck === true ? { deck: true } : {}),
+              };
+              if (positionCollides(sample, collision)) break;
+              x = sample.x;
+              y = sample.y;
+            }
           }
         }
       }
     }
-    return { ...last, x, y, extrapolated: tickDelta > 0 };
+    return { ...last, x, y, extrapolated };
   }
 }
 

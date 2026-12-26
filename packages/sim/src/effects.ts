@@ -1,4 +1,5 @@
 import type { Modifier } from './modifiers.js';
+import { potionsReplacedBy, type PotionNature } from './potions.js';
 
 export interface EffectDefinition {
   readonly name: string;
@@ -8,16 +9,18 @@ export interface EffectDefinition {
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
   readonly course?: 'meal' | 'drink';
+  readonly potion?: PotionNature;
 }
 
 /** What was eaten or drunk before a descent still helps in the Delve, but half as much. */
 export const DELVE_COURSE_SHARE = 0.5;
 
-/** The effects that end when this one begins: one meal and one drink at a time. */
+/** The effects that end when this one begins: one meal and one drink at a time, and one potion of each group. */
 export function effectsReplacedBy<T extends { readonly effectKind: string }>(
   effects: readonly T[], effectKind: string, definitionFor: EffectDefinitionResolver,
 ): readonly T[] {
-  const course = definitionFor(effectKind)?.course;
+  const definition = definitionFor(effectKind), course = definition?.course;
+  if (definition?.potion !== undefined) return potionsReplacedBy(effects, effectKind, definition.potion, (kind) => definitionFor(kind)?.potion);
   return course === undefined ? [] : effects.filter((effect) => effect.effectKind !== effectKind
     && definitionFor(effect.effectKind)?.course === course);
 }

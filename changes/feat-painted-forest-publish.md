@@ -1,1 +1,0 @@
-- Dense forest on the map gets its finished pictures together with the ground and the cliffs, and the ground is closed exactly where its trunks stand. No map has such a forest yet.

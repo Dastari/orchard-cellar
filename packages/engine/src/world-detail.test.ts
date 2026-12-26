@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deriveArtDetail, registerArtDetail } from '@orchard/ui';
-import { copyArt, denseSource, installCanvasDetail, markCanvasDensity, removeCanvasDetail, watchWorldArt, withNativeArt, withRedrawnArt, worldDetailScale } from './world-detail.js';
+import { copyArt, denseSource, drawDense, installCanvasDetail, markCanvasDensity, removeCanvasDetail, watchWorldArt, withNativeArt, withRedrawnArt, worldDetailScale } from './world-detail.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
 
 interface Drawn { readonly image: unknown; readonly at: readonly number[] }
@@ -130,4 +130,12 @@ describe('redrawn art in a Canvas world pass', () => {
     backend.begin(layout(2)); expect(Object.hasOwn(raw, 'drawImage')).toBe(true);
     backend.begin(layout(1)); expect(Object.hasOwn(raw, 'drawImage')).toBe(false);
   });
+});
+
+it('draws a picture that is fine by itself from the same pixels in every pass, and reads no transform back for it', () => {
+  const rain = picture(), { context, raw, drawn } = surface(), read = vi.spyOn(raw, 'getTransform');
+  drawDense(context, rain, 2, 12, 0, 12, 7, 5, 6, 12, 7);
+  installCanvasDetail(context, 2); drawDense(context, rain, 2, 12, 0, 12, 7, 5, 6, 24, 14);
+  installCanvasDetail(context, 1); drawDense(context, rain, 2, 12, 0, 12, 7, 5, 6, 12, 7);
+  expect(drawn.map(({ at }) => at.slice(0, 4))).toEqual([[24, 0, 24, 14], [24, 0, 24, 14], [24, 0, 24, 14]]); expect(read).not.toHaveBeenCalled();
 });

@@ -5,7 +5,7 @@ import { DEEP_SEA_COLOR, setGroundPictures, setSeaPictures } from '@orchard/engi
 import { NEW_MOON_NIGHT_AMBIENT } from '@orchard/engine/lighting';
 import { createCanvas } from '@napi-rs/canvas';
 import { terrainProjectedDepthAtFoot, type TerrainArray } from '@orchard/engine/terrain-sampling';
-import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { MAP_BIOME_IDS, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, TOWN_ALARM } from '@orchard/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Exploration, SightProjection, terrainSight, visibleGround, within, SIGHT_TILES } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -16,7 +16,7 @@ import type { TopsideMapRecords } from './topside-map-records.js';
 const origin = { x: 32.5, y: 32.5 };
 const homes: OverworldView['homesteads'] = new KeyedStore();
 const land = (biome = 0, width = 96, originX = 0) =>
-  ({ width, height: 64, originX, biomes: new Uint8Array(width * 64).fill(biome) }) as unknown as TerrainArray;
+  ({ spaceId: TOPSIDE_SPACE_ID, width, height: 64, originX, biomes: new Uint8Array(width * 64).fill(biome) }) as unknown as TerrainArray;
 const map = (house = false) =>
   ({
     prefabs: [
@@ -119,6 +119,9 @@ it('drops actors, items, combat cues and even lingering speech immediately witho
   expect(projection.project(raw, { x: 78, y: 32.5 }).npcs.size).toBe(2);
   expect(actors.size).toBe(3);
   expect(speech.size).toBe(2);
+  // The alarm of the town bell reaches everybody, wherever they are and whatever they see.
+  speech.set(3n, { id: 3n, x: 0, y: 0, spaceId: TOWN_ALARM.spaceId, kind: TOWN_ALARM.speech, speaker: id('world') });
+  expect(projection.project(raw, origin).worldSpeech.get(3n)).toBeDefined();
 });
 
 it('keeps old terrain and buildings while away, refreshes on return and never explores missing chunks', () => {
@@ -256,6 +259,27 @@ it('darkens the fog with the scene at night, leaves the sight circle clear and r
     lit.forEach((level, i) => expect(Math.abs(night[place][i]! - day[place][i]! * level / 255)).toBeLessThanOrEqual(2));
   }
   expect(paint()).toEqual(day);
+});
+
+it('lets the edge of sight glide with a walking player instead of jumping from step to step', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  const scale = 3, w = 2560, h = 90, ctx = createCanvas(w, h).getContext('2d');
+  const memory = new Exploration(192, 64);
+  /** Screen column at which the dark is half as strong as it gets, left of the player. */
+  const edge = (px: number) => {
+    const cameraX = Math.round((px - w / scale / 2) * scale) / scale;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    memory.draw(ctx as unknown as CanvasRenderingContext2D, cameraX, 500, w, h, scale, px, 512);
+    const row = ctx.getImageData(0, 36, w, 1).data;
+    let x = 0;
+    while (row[x * 4 + 1]! < 138) x++;
+    const before = row[x * 4 - 3]!, after = row[x * 4 + 1]!;
+    return x - (after - 138) / Math.max(1, after - before);
+  };
+  // The camera follows the player, so the edge has to stand still on the screen.
+  const places = Array.from({ length: 64 }, (_, step) => edge(1500 + step * 0.7));
+  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(2);
 });
 
 it('takes the colour of the painted sea into the fog, so that no pale ring lies round open water', () => {
@@ -438,6 +462,16 @@ it('draws fewer ocean sprites with byte-identical pixels through the feathered s
   expect(full.draws).toBeGreaterThan(0);
   expect(cropped.draws).toBeLessThan(full.draws / 2);
   expect(full.pixels.every((byte, index) => byte === cropped.pixels[index])).toBe(true);
+});
+
+it('draws no tufts of grass on a land whose painted ground has its own', () => {
+  const tile = createCanvas(16, 16), frames = [{ x: 0, y: 0, width: 16, height: 16 }], asset = { image: tile, metadata: { animations: { sway: frames, flow: frames, base: frames } } };
+  const art = { waterfallFlow: asset, waterRockFlow: asset, grassTuft: asset, oceanSurfaceDecorations: [asset] } as unknown as AnimatedTerrainArt;
+  const terrain = { ...land(0, 64), generator: 'island' as const, height: 64, biomes: new Uint8Array(64 * 64).fill(MAP_BIOME_IDS.indexOf('meadow')), elevations: new Int16Array(64 * 64) };
+  const draws = (bare?: ReadonlySet<string> | 'all'): number => drawAnimatedTerrain(createCanvas(640, 640).getContext('2d') as unknown as CanvasRenderingContext2D, art, terrain, 0, 0, 1, 640, 640, 500, 0, 1, bare);
+  expect(draws()).toBeGreaterThan(20);
+  expect(draws(new Set())).toBe(draws());
+  expect(draws('all')).toBe(0);
 });
 
 it('retains the sight disk while reducing terrain window changes on a wide-screen crossing', () => {

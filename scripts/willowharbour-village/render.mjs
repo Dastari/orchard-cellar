@@ -2,8 +2,8 @@
 /**
  * Pictures of a map draft, drawn by the game's own world pass.
  *   nice node scripts/willowharbour-village/render.mjs --map=<map.json> --out=<dir> --views=<views.json> [--only=a,b] [--jobs=2]
- *     [--pictures=<directory of scripts/ground-pictures/paint.ts> [--old-sea]]
- * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }. Large views are
+ *     [--pictures=<directory of scripts/ground-pictures/paint.ts> [--old-sea]] [--rows=<rows.json of a world: also draw woods, wild trees, fences and crops>]
+ * A view is { name, x, y, w, h (tiles), scale (picture pixels per native pixel: 2, or 1 for the same drawing at half size), day?, actors? }; an actor with `deck` stands on the deck there. Large views are
  * drawn in parts and joined, so the camera never has to zoom out.
  */
 import { Buffer } from 'node:buffer';
@@ -21,6 +21,10 @@ const only = option('only', null)?.split(',');
 const views = JSON.parse(readFileSync(resolve(option('views', 'scripts/willowharbour-village/views.json')), 'utf8')).filter(({ name }) => !only || only.includes(name));
 // Townsfolk stand where their day takes them; every view shows those inside it.
 const people = option('people', 'scripts/willowharbour-village/residents.json'), folk = people === 'none' ? [] : JSON.parse(readFileSync(resolve(people), 'utf8'));
+// With the rows of a world (scripts/release-map keeps them), the picture also shows the woods, the wild trees and what the game keeps of old places.
+const rowsPath = option('rows', null), tables = rowsPath && JSON.parse(readFileSync(resolve(rowsPath), 'utf8')).tables;
+const outside = ({ spaceId }) => spaceId === 0; // the map may put a wild tree elsewhere, so none is left out by its place
+const rows = tables && { resources: tables.world_resource.filter(outside), soil: tables.world_soil.filter(outside) };
 const PART = 40; // tiles; one part is 1280 px at two pixels per pixel
 mkdirSync(out, { recursive: true });
 const started = Date.now();
@@ -41,7 +45,7 @@ function half({ width, height, data }) {
 async function worker(browser, queue) {
   const page = await browser.newPage({ viewport: { width: PART * 32, height: PART * 32 }, serviceWorkers: 'block' });
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); else if (message.text().startsWith('Shadow levels')) console.log(message.text()); });
   await openHarness(page, code, { width: PART * 32, height: PART * 32, assetsDir: resolveGeneratedAssetsDir(option('assets', undefined)),
     mapPath: resolveDefaultLiveMapPath(option('map', undefined)), picturesDir: option('pictures', undefined), onError: (message) => errors.push(message) });
   let ready = null, last = Date.now();
@@ -50,7 +54,7 @@ async function worker(browser, queue) {
     const { view, x, y, w, h, camX, camY } = job, scale = 2, day = view.day ?? 45.25, key = `${scale}:${day}`;
     if (ready !== key) {
       await page.evaluate((args) => window.setupIsland(args), { islandId: 'village', viewportWidth: PART * 16 * scale, viewportHeight: PART * 16 * scale,
-        zoom: scale, worldScale: scale === 2 ? '2x' : '1x', at: [camX + PART / 2, camY + PART / 2], noon: true, day, mapLamps: true, artBudget: view.old ? 1 : undefined, pictures: option('pictures', null) !== null, sea: !process.argv.includes('--old-sea'), wind: view.wind });
+        zoom: scale, worldScale: scale === 2 ? '2x' : '1x', at: [camX + PART / 2, camY + PART / 2], noon: true, day, mapLamps: true, artBudget: view.old ? 1 : undefined, pictures: option('pictures', null) !== null, sea: !process.argv.includes('--old-sea'), wind: view.wind, kept: rows !== null, rows });
       ready = key; lap('setup');
     }
     await page.evaluate((args) => window.lookAt(args), { x: camX + PART / 2, y: camY + PART / 2, 

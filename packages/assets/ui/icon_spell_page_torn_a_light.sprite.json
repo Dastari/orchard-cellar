@@ -1,0 +1,58 @@
+{
+  "name": "icon_spell_page_torn_a_light",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....0000000000..",
+        "....0133211110..",
+        "....0353221420..",
+        "....0155222220..",
+        "...01333222220..",
+        "....011122200...",
+        "....0144440.....",
+        "...0111100......",
+        "....0100........",
+        "....00..........",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#dfbe8a",
+    "2": "#f3deb0",
+    "3": "#dca43c",
+    "4": "#46303c",
+    "5": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_torn_a_light.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_torn_a_light.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

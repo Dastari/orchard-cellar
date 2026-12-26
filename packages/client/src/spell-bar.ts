@@ -1,48 +1,117 @@
-import { spellNumbers, TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
+import { spellNumbers, TILE_SIZE_FIXED, weaponKindOf, type ContentRegistry, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
-import type { SpellBarEntry } from '@orchard/ui';
+import { spellOfKind, uiRest, type SpellBarEntry, type UiSlotCooldown } from '@orchard/ui';
 import type { CastGesture } from '@orchard/ui/wardrobe';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
-const TICKS_PER_SECOND = 20;
 
 export interface OwnSpell { readonly spell: string; readonly learned: boolean; readonly slot: number; readonly readyTick: bigint; readonly cooldownTicks: number }
+export interface CasterGrimoireState {
+  /** True only when `balance:grimoire_spell_pages_enabled` is on. */
+  readonly enabled: boolean;
+  /** Active trails keyed by spell slug. */
+  readonly trailsBySpell: ReadonlyMap<Spell, { readonly trailSlug: string; readonly chapterItemKind: string }>;
+  /** Trail slugs whose chapter this character has bound. */
+  readonly boundTrails: ReadonlySet<string>;
+  /** Chapters currently inside a carried grimoire (hotbar or accessible backpack). */
+  readonly carriedChapters: ReadonlyMap<string, { readonly bookName: string }>;
+  /** Optional chapters visible in a non-carried grimoire (e.g. open chest), for naming the book on the bar. */
+  readonly stowedChapters?: ReadonlyMap<string, { readonly bookName: string }>;
+}
+
 export interface CasterState {
   readonly tick: bigint;
   readonly manaCenti: number;
   /** Ranks of what the character learned: training can make a spell cheaper. */
   readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
+  /** Goods lying in pouches worn or within reach, counted for spell ingredients. */
+  readonly pouchGoods?: readonly { readonly itemKind: string; readonly quantity: number }[];
   readonly offHand: ItemStack | null | undefined;
   /** Casts left in the ingredient opened for a spell. */
   readonly opened?: ReadonlyMap<string, number>;
   /** Inside a delve no ingredient is asked for. */
   readonly delve?: boolean;
   readonly itemName?: (itemKind: string) => string;
+  /** Grimoire state for bound chapters; absent or disabled leaves ordinary spells unchanged. */
+  readonly grimoire?: CasterGrimoireState;
 }
 
-/** The learned spells as the hotbar shows them. The staff or wand is chosen by the server's own rule. */
+/** The learned spells (and bound grimoire spells when enabled) as the hotbar shows them. The staff or wand is chosen by the server's own rule. */
 export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, book: SpellBook): SpellBarEntry[] {
   const order = (kind: string) => (kind === 'equipment' ? 0 : kind === 'hotbar' ? 1 : 2);
   const cells = state.carried.filter(cell => (cell.container === 'equipment' ? cell.index === 3 : cell.container === 'hotbar' || cell.container === 'backpack'))
     .sort((left, right) => order(left.container) - order(right.container) || left.index - right.index);
   const focus = bestFocus(cells, !state.offHand?.quantity);
   const entries: SpellBarEntry[] = [];
+  const seen = new Set<Spell>();
+  const grimoire = state.grimoire?.enabled === true ? state.grimoire : undefined;
+
+  const pushEntry = (spell: Spell, row: SpellContentDefinition, slot: number, readyTick: bigint, cooldownTicks: number, missingBook?: string) => {
+    const ingredient = state.delve ? undefined : row.price.ingredient;
+    const kind = ingredient?.item.slice('item:'.length);
+    const carriedCount = cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0)
+      + (state.pouchGoods ?? []).reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
+    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * carriedCount;
+    const lack = missingBook !== undefined
+      ? 'book' as const
+      : !focus ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
+    entries.push({
+      spell, row, slot, lack,
+      ...(missingBook === undefined ? {} : { book: missingBook }),
+      ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
+      cooldown: uiRest(state.tick, readyTick, cooldownTicks),
+    });
+    seen.add(spell);
+  };
+
   for (const { spell, learned, slot, readyTick, cooldownTicks } of rows) {
     const row = book.spells.get(spell);
-    if (!learned || !row) continue;
-    const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
-    const kind = ingredient?.item.slice('item:'.length);
-    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
-    entries.push({
-      spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
-      ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
-      cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
-    });
+    if (!row) continue;
+    if (learned) {
+      pushEntry(spell, row, slot, readyTick, cooldownTicks);
+      continue;
+    }
+    if (grimoire === undefined) continue;
+    const trail = grimoire.trailsBySpell.get(spell);
+    if (trail === undefined || !grimoire.boundTrails.has(trail.trailSlug)) continue;
+    const carriedBook = grimoire.carriedChapters.get(trail.chapterItemKind);
+    const missingBook = carriedBook !== undefined ? undefined : (grimoire.stowedChapters?.get(trail.chapterItemKind)?.bookName ?? 'grimoire');
+    pushEntry(spell, row, slot, readyTick, cooldownTicks, missingBook);
+  }
+  if (grimoire !== undefined) {
+    for (const [spell, trail] of grimoire.trailsBySpell) {
+      if (seen.has(spell) || !grimoire.boundTrails.has(trail.trailSlug)) continue;
+      const row = book.spells.get(spell);
+      if (!row) continue;
+      const carriedBook = grimoire.carriedChapters.get(trail.chapterItemKind);
+      const missingBook = carriedBook !== undefined ? undefined : (grimoire.stowedChapters?.get(trail.chapterItemKind)?.bookName ?? 'grimoire');
+      pushEntry(spell, row, -1, 0n, 0, missingBook);
+    }
   }
   return entries.sort((left, right) => left.row.order - right.row.order);
 }
+
+/** The part of the character's combat state that makes everything wait. */
+export interface CombatPause { readonly kind: string; readonly startedTick: bigint; readonly readyTick: bigint }
+/**
+ * What still rests in a slot, by the world's clock. A scroll waits with the spell it holds, learned or not. The world
+ * also takes no spell, scroll or blow for a moment after each spell and dodge, and for longer when a guard breaks: every
+ * spell and scroll shows that, and so does the weapon in the hand. Nothing else has a rest today.
+ */
+export function slotRests(tick: bigint, rows: Iterable<OwnSpell>, combat: CombatPause | null | undefined, registry: ContentRegistry, book: SpellBook): (itemKind: string, held: boolean) => UiSlotCooldown | null {
+  const bySpell = new Map([...rows].map(row => [row.spell, row]));
+  const pause = combat && PAUSES.has(combat.kind) ? { readyTick: combat.readyTick, cooldownTicks: Number(combat.readyTick - combat.startedTick) } : undefined;
+  return (itemKind, held) => {
+    const spell = spellOfKind(itemKind) ?? book.scrolls.get(itemKind);
+    const own = spell === undefined ? undefined : bySpell.get(spell);
+    const shared = spell !== undefined || (held && weaponKindOf(registry, itemKind) !== null) ? pause : undefined;
+    const last = own && shared ? (own.readyTick > shared.readyTick ? own : shared) : own ?? shared;
+    return last === undefined ? null : uiRest(tick, last.readyTick, last.cooldownTicks);
+  };
+}
+const PAUSES = new Set(['recovery', 'dodge']);
 
 /** How a character stands while they cast: the staff or wand in their hand, drawn back or raised, and where they look. */
 export interface CastStance { readonly focus: string; readonly gesture: CastGesture; /** The spell has left the hand. */ readonly released: boolean; /** Null: they look where they looked. */ readonly facing: Direction | null }
@@ -145,7 +214,8 @@ export class SpellCaster {
     const entry = this.deps.entries().find(row => row.spell === spell);
     if (again || !entry) return;
     const { name, target } = entry.row;
-    if (entry.lack === 'tool') this.deps.tell('You need a staff or wand. A staff also needs an empty off hand');
+    if (entry.lack === 'book') this.deps.tell(`${name} is in your ${entry.book ?? 'grimoire'}`);
+    else if (entry.lack === 'tool') this.deps.tell('You need a staff or wand. A staff also needs an empty off hand');
     else if (entry.lack === 'item') this.deps.tell(`${name} needs ${entry.ingredient}`);
     else if (entry.lack === 'mana') this.deps.tell(`Not enough Mana for ${name}`);
     else if (target.kind !== 'self' && target.kind !== 'chosen') this.request = { spell };

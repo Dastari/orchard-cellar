@@ -109,3 +109,61 @@ it('revokes connected editing state immediately after transport disconnect',asyn
  expect(controller.session.snapshot().phase).toBe('connected');view={...view,connected:false,error:null};changed();
  expect(controller.session.snapshot()).toMatchObject({phase:'error',role:null});
 });
+
+describe('deferred deep-link route resolution (BUG-154)', () => {
+  it.each([
+    ['/observe/world', 'observe'],
+    ['/operate/containers', 'operate'],
+  ] as const)('opens %s once the live role arrives instead of falling back to the map', async (deepLink, expectedMode) => {
+    let changed = (): void => undefined;
+    let view: StudioConnectionView = { ...LIVE_VIEW, synchronizing: true, role: null };
+    const controller = new StudioShellController(async (_environment, onChanged) => {
+      changed = onChanged;
+      return { view: () => view, connect: () => changed(), disconnect: () => undefined };
+    }, null);
+
+    expect(controller.navigate(deepLink)).toBe(false);
+    controller.chooseEnvironment('production');
+    await controller.connectExplicit();
+    expect(controller.session.snapshot().phase).toBe('connecting');
+
+    view = { ...LIVE_VIEW, role: 'owner' };
+    changed();
+    expect(controller.session.snapshot()).toMatchObject({ phase: 'connected', role: 'owner', activeMode: expectedMode });
+    expect(controller.activeRoute().path).toBe(deepLink);
+    expect(controller.routeForCommand(`tool.open:${controller.activeRoute().tool.id}`)).toBe(deepLink);
+  });
+
+  it('falls back to an accessible tool when the deferred deep link is disallowed for the resolved scopes', async () => {
+    let changed = (): void => undefined;
+    let view: StudioConnectionView = { ...LIVE_VIEW, synchronizing: true, role: null };
+    const controller = new StudioShellController(async (_environment, onChanged) => {
+      changed = onChanged;
+      return { view: () => view, connect: () => changed(), disconnect: () => undefined };
+    }, null);
+
+    expect(controller.navigate('/operate/containers')).toBe(false);
+    controller.chooseEnvironment('production');
+    await controller.connectExplicit();
+
+    view = { ...LIVE_VIEW, role: 'support', scopes: ['operate.players'] };
+    changed();
+    expect(controller.session.snapshot().phase).toBe('connected');
+    expect(controller.activeRoute().path).toBe('/operate/players');
+  });
+
+  it('clears a pending deep link when an accessible route is navigated to before connecting', async () => {
+    let changed = (): void => undefined;
+    const view: StudioConnectionView = { ...LIVE_VIEW, role: 'owner' };
+    const controller = new StudioShellController(async (_environment, onChanged) => {
+      changed = onChanged;
+      return { view: () => view, connect: () => changed(), disconnect: () => undefined };
+    }, null);
+
+    expect(controller.navigate('/observe/world')).toBe(false);
+    expect(controller.navigate('/build/tiles')).toBe(true);
+    controller.chooseEnvironment('production');
+    await controller.connectExplicit();
+    expect(controller.activeRoute().path).toBe('/build/tiles');
+  });
+});

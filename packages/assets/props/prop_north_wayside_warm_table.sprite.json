@@ -1,0 +1,102 @@
+{
+  "name": "prop_north_wayside_warm_table",
+  "category": "props",
+  "size": [
+    49,
+    33
+  ],
+  "anchor": [
+    23,
+    30
+  ],
+  "frames": {
+    "base": [
+      [
+        ".................................................",
+        "...............................d...d.............",
+        "..............................d...d..............",
+        ".............................d...d...............",
+        "......................jj......d..d...............",
+        ".....................jrgj......d..d..............",
+        ".........aaaaaaaaaaaaaghaaaaaaadaaaaa............",
+        "..22222220000777000007gh70000077700002222222.....",
+        ".211111130775555770007gh700077oeee77031111112....",
+        ".211111137555555557007gh7mm75oeeenp5731111112....",
+        ".211111137555555557007gh7m075ieeeni5731111112....",
+        ".2111111375555555b7000000007555ii55b731111112....",
+        ".211111130555bbbbk0000000000555bbbkk031111112....",
+        ".211111130000bb000000000000000bbb000031111112....",
+        ".21111113000000000000000000000000000031111112....",
+        ".21111113000000000000000000000000000031111112....",
+        ".2q111113000000000000000000000000000031111112....",
+        ".21111111333333333333333333333333333311111112....",
+        "..221331222222222222222222222222222222133122SSS..",
+        "....2c92SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2112SSSSSS.",
+        "....2c92SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2192SSSSSS.",
+        "....2cc2SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2192SSSSSSS",
+        "....2c92SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2992SSSSSSS",
+        "....2992SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2992SSSSSSS",
+        "....2992SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS2992SSSSSSS",
+        "....2992SlS8SlSSSSSSSSSSSSSSSSSSSSSSSS2192SSSSSSS",
+        "....2992S8S68SSS8SSSSSSSSSSSSSSSSSSSSS8c92SSSSSS.",
+        "..8.2192S686S86S8S88SS8SSSSSSSSS8SSSSS8c9c8SSSSS.",
+        "....28968646S8686668S868S8lS8SS6SSSSSS2c928SSSS..",
+        ".6.6266c6446.6644446S8S6S66S68S6SSSSSS2c4668.8...",
+        "...449424ff4..444f44.44444.646.4.....82c426666.8.",
+        ".....42....44.4...444.44f..4f4.f.....6.2444.64.6.",
+        ".........................................444444.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#ffffff",
+    "1": "#ccd6dc",
+    "2": "#26263e",
+    "3": "#3a3a58",
+    "4": "#5c8090",
+    "5": "#f6f4e8",
+    "6": "#8cb0b0",
+    "7": "#7c8098",
+    "8": "#bcd6cc",
+    "9": "#acb6c8",
+    "a": "#4c5068",
+    "b": "#e2e2d4",
+    "c": "#868eac",
+    "d": "#d8e4f0",
+    "e": "#e2bc64",
+    "f": "#3a5468",
+    "g": "#f0e8d0",
+    "h": "#d8cdb2",
+    "i": "#3a2214",
+    "j": "#1e1a28",
+    "k": "#c6c8c2",
+    "l": "#e6f4e8",
+    "m": "#eef0ee",
+    "n": "#c6943c",
+    "o": "#f4e0a4",
+    "p": "#4a4a58",
+    "q": "#e4ecea",
+    "r": "#fcf8ea",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_warm_table.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_warm_table.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

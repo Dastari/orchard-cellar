@@ -206,6 +206,42 @@ describe('W2b administration economy and progression kernel', () => {
     })).toThrowError(new AdminProgressionError('admin_preview_stale'));
   });
 
+  it('commits set_quest_state for a new quest after authorityTick advances between preview and commit (BUG-189)', () => {
+    const input = state();
+    for (const targetState of ['active', 'complete', 'turned_in'] as const) {
+      const previewMutation = mutation<AdminProgressionMutation>({
+        operation: 'set_quest_state', dryRun: true, questId: 'farmer_bob_fast_strawberries', state: targetState,
+      });
+      const preview = planAdminProgressionMutation(input, {
+        mutation: previewMutation,
+        expectedBaseVersion: adminProgressionVersion(input),
+        previewFingerprint: null,
+        nowMicros: 4_000_000_000n,
+        authorityTick: 500n,
+        questObjectiveIds: quests,
+        attributeBounds: { minimum: 1, maximum: 30 }, progression,
+      });
+      const committed = planAdminProgressionMutation(input, {
+        mutation: { ...previewMutation, dryRun: false },
+        expectedBaseVersion: preview.baseVersion,
+        previewFingerprint: preview.previewFingerprint,
+        nowMicros: 4_000_500_000n,
+        authorityTick: 525n,
+        questObjectiveIds: quests,
+        attributeBounds: { minimum: 1, maximum: 30 }, progression,
+      });
+      const quest = committed.after.quests.find(({ questId }) => questId === 'farmer_bob_fast_strawberries');
+      expect(quest).toEqual({
+        questId: 'farmer_bob_fast_strawberries',
+        state: targetState,
+        acceptedTick: 525n,
+        completedTick: targetState === 'active' ? null : 525n,
+        turnedInTick: targetState === 'turned_in' ? 525n : null,
+        pinned: true,
+      });
+    }
+  });
+
   it('rejects malformed fields, impossible balances, tracks and quest states', () => {
     const input = state();
     for (const invalid of [

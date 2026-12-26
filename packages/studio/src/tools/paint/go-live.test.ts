@@ -69,6 +69,17 @@ describe('from "I am done" to "everybody sees it"', () => {
     const t = table(); t.paint(box(20, 20, 6, 4)); await asked(t); t.model.publish.mockRejectedValueOnce(new Error('revision_conflict'));
     expect(await t.go.go('')).toBe(false); expect(t.go.sending).toBeNull(); expect(t.go.error).toBeTruthy(); expect(t.go.error).not.toContain('_'); expect(t.session.undoName).toBe('river');
   });
+
+  it('refuses a changed painted forest square in plain words naming the place and keeps the draft', async () => {
+    const t = table(); t.paint(box(20, 20, 6, 4)); await asked(t);
+    t.model.publish.mockRejectedValueOnce(new Error('terrain_picture_missing_wood:10,6'));
+    expect(await t.go.go('')).toBe(false);
+    expect(t.go.sending).toBeNull();
+    expect(t.go.error).toContain('painted forest around 168, 104');
+    expect(t.go.error).toContain('trees have to be painted first');
+    expect(t.session.changes).toHaveLength(1);
+    expect(t.session.undoName).toBe('river');
+  });
 });
 
 describe('when somebody else went live first', () => {

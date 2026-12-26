@@ -4,8 +4,13 @@ import type {
   EncounterContentDefinition,
   EnemyContentDefinition,
 } from './content/outdoor-encounter-definition.js';
+import type { CampGround } from './camp-ground.js';
+import type { PersonEnemyFields } from './content/people-enemy-definition.js';
+import type { EncounterArena, EnemyFightFields, EnemyRank } from './content/enemy-fight-definition.js';
+import type { FoeBody } from './foe-body.js';
 import type { CreatureSenses } from './content/senses-definition.js';
 import type { ContentRegistry } from './content/registry.js';
+import { drawingLabel } from './drawings.js';
 import type { EncounterRewardProfile } from './outdoor-encounters.js';
 import type { RogueEnemyArchetype } from './roguelike.js';
 
@@ -17,7 +22,7 @@ export const OUTDOOR_SIGHT_PADDING_TILES=176;
  * open string so a newly authored enemy does not require a server union edit. */
 export type HearthEnemyKind=string;
 
-export interface HearthEnemyProfile {
+export interface HearthEnemyProfile extends PersonEnemyFields, EnemyFightFields {
   readonly definitionId: string;
   readonly runtimeKind: string;
   readonly displayName: string;
@@ -29,6 +34,7 @@ export interface HearthEnemyProfile {
   readonly aggroTiles: number;
   readonly senses: CreatureSenses;
   readonly strong: boolean;
+  readonly body?: FoeBody;
   readonly speedPermille: number;
   readonly behavior: EnemyContentDefinition['behavior'];
 }
@@ -38,18 +44,27 @@ export interface HearthEncounterDefinition {
   readonly id:string;
   readonly definitionId:string;
   readonly runtimeIndex:number;
+  readonly spaceId:number;
   readonly tileX:number;readonly tileY:number;readonly radiusTiles:number;readonly elevation:number;
   readonly activation:'proximity'|'interact';readonly respawnDelayTicks:bigint;
   readonly roles:readonly string[];
   readonly completionStatistics: NonNullable<EncounterContentDefinition['completionStatistics']>;
-  readonly members:readonly {readonly definitionId:string;readonly kind:HearthEnemyKind;readonly tileX:number;readonly tileY:number}[];
+  readonly members:readonly {readonly definitionId:string;readonly kind:HearthEnemyKind;readonly tileX:number;readonly tileY:number;readonly elite?:string}[];
+  readonly arena?:EncounterArena;
+  readonly levels?:readonly [lowest:number,highest:number];
   readonly reward:EncounterRewardProfile;
+  readonly ground?:CampGround;
   readonly summons?:{
     readonly phase:number;
     readonly definitionId:string;
     readonly kind:HearthEnemyKind;
     readonly offsets:readonly {readonly tileX:number;readonly tileY:number}[];
   };
+}
+
+/** How strong an enemy is among its kind: what its row says, or what its older fields mean. An elite counts as strong. */
+export function rankOf(enemy:Pick<HearthEnemyProfile,'rank'|'strong'|'behavior'>):EnemyRank {
+  return enemy.rank??(enemy.behavior.engine==='warden'?'boss':enemy.strong?'strong':'common');
 }
 
 const ENEMIES_BY_RUNTIME_KIND = new WeakMap<ContentRegistry, ReadonlyMap<string, EnemyContentDefinition>>();
@@ -73,6 +88,12 @@ function activeEncountersByRuntimeId(registry:ContentRegistry):ReadonlyMap<strin
   ENCOUNTERS_BY_RUNTIME_ID.set(registry,rows);return rows;
 }
 
+/** Only what is written, so that an enemy of the old kind stays as it was. */
+function fightFields({abilities,phases,rank,level,group,resist}:EnemyContentDefinition):EnemyFightFields {
+  return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),...(level===undefined?{}:{level}),
+    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist})};
+}
+
 /** Explicit definition references never fall back to a same-slug bootstrap
  * row. Legacy profile rows without a definition id resolve by runtimeKind. */
 export function runtimeHearthEnemyDefinition(
@@ -91,7 +112,9 @@ export function runtimeHearthEnemyDefinition(
     npcKind:definition.npcKind,health:definition.health,damageCenti:definition.damageCenti,pattern:definition.pattern,
     rangeTiles:definition.rangeTiles,aggroTiles:definition.aggroTiles,
     senses:definition.senses??{sightTiles:definition.aggroTiles,sightDegrees:360,hearingPermille:1000},strong:definition.strong===true,speedPermille:definition.speedPermille,
-    behavior:definition.behavior});
+    behavior:definition.behavior,...(definition.body===undefined?{}:{body:definition.body}),...fightFields(definition),
+    ...(definition.outfit===undefined?{}:{outfit:definition.outfit}),...(definition.voice===undefined?{}:{voice:definition.voice}),
+    ...(definition.givesUpBelowPermille===undefined?{}:{givesUpBelowPermille:definition.givesUpBelowPermille})});
 }
 
 /** Resolves rogue NPC presentation kinds strictly through active enemy
@@ -129,17 +152,20 @@ export function runtimeRogueEnemyKind(registry: ContentRegistry, npcKind: string
   return named.length === 1 ? named[0]!.runtimeKind : null;
 }
 
-function runtimeReward(definition:EncounterContentDefinition):EncounterRewardProfile {
+/** What a camp gives: its own reward and what each of its members leaves. One roll for each member that has it. */
+function runtimeReward(registry:ContentRegistry,definition:EncounterContentDefinition):EncounterRewardProfile {
+  const drops=[...definition.reward.drops,...definition.members.flatMap(member=>registry.enemies.get(member.enemy)?.drops??[])];
   return Object.freeze({revision:definition.reward.revision,combatExperience:definition.reward.combatExperience,
-    drops:Object.freeze(definition.reward.drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),
-      minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints})))});
+    drops:Object.freeze(drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),
+      minimum:drop.minimum,maximum:drop.maximum,chanceBasisPoints:drop.chanceBasisPoints,...(drop.recipe===undefined?{}:{label:drawingLabel(drop.recipe)})})))});
 }
 
 function projectEncounter(registry:ContentRegistry,definition:EncounterContentDefinition):HearthEncounterDefinition|null {
   const members=[];
   for(const member of definition.members){
     const enemy=runtimeHearthEnemyDefinition(registry,member.enemy);if(enemy===null)return null;
-    members.push(Object.freeze({definitionId:enemy.definitionId,kind:enemy.runtimeKind,tileX:member.tileX,tileY:member.tileY}));
+    members.push(Object.freeze({definitionId:enemy.definitionId,kind:enemy.runtimeKind,tileX:member.tileX,tileY:member.tileY,
+      ...(member.elite===undefined?{}:{elite:member.elite})}));
   }
   let summons:HearthEncounterDefinition['summons'];
   if(definition.summons!==undefined){
@@ -147,11 +173,11 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     summons=Object.freeze({phase:definition.summons.phase,definitionId:enemy.definitionId,kind:enemy.runtimeKind,
       offsets:Object.freeze(definition.summons.offsets.map(offset=>Object.freeze({...offset})))});
   }
-  return Object.freeze({id:definition.runtimeId,definitionId:definition.id,runtimeIndex:definition.runtimeIndex,
+  return Object.freeze({id:definition.runtimeId,definitionId:definition.id,runtimeIndex:definition.runtimeIndex,spaceId:definition.spaceId??0,
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),
-    members:Object.freeze(members),reward:runtimeReward(definition),...(summons===undefined?{}:{summons})});
+    members:Object.freeze(members),...(definition.ground===undefined?{}:{ground:definition.ground}),...(definition.arena===undefined?{}:{arena:definition.arena}),...(definition.levels===undefined?{}:{levels:definition.levels}),reward:runtimeReward(registry,definition),...(summons===undefined?{}:{summons})});
 }
 
 export function runtimeHearthEncounterDefinition(registry:ContentRegistry,reference:string):HearthEncounterDefinition|null {
@@ -160,10 +186,14 @@ export function runtimeHearthEncounterDefinition(registry:ContentRegistry,refere
   return definition===undefined||definition.retired===true?null:projectEncounter(registry,definition);
 }
 
+const ACTIVE_ENCOUNTERS=new WeakMap<ContentRegistry,readonly HearthEncounterDefinition[]>();
+/** Asked in every tick of the world, so each content is read once. */
 export function activeHearthEncounterDefinitions(registry:ContentRegistry):readonly HearthEncounterDefinition[] {
-  return Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
+  const known=ACTIVE_ENCOUNTERS.get(registry);if(known!==undefined)return known;
+  const definitions=Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
     .sort((left,right)=>left.runtimeIndex-right.runtimeIndex)
     .flatMap(definition=>{const projected=projectEncounter(registry,definition);return projected===null?[]:[projected];}));
+  ACTIVE_ENCOUNTERS.set(registry,definitions);return definitions;
 }
 
 /** Bootstrap projections are explicit accessors so importing @orchard/sim is

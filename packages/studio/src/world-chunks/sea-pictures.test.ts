@@ -68,6 +68,15 @@ describe('painted sea of a map', () => {
     expect(fit.pictures.length).toBe(13 * 13 - 1);
   });
 
+  it('misses a picture beside the water only where the painter has one', () => {
+    // Low ground has a rim of the water; a high bank keeps it away from the ground behind.
+    const land = island(put => { for (let y = 0; y < 32; y += 1) for (let x = 0; x < 32; x += 1) put(x, y, 'meadow'); });
+    const high = { ...land, elevations: new Int16Array(SIZE * SIZE).map((_, at) => at < SIZE * 32 && at % SIZE < 32 && (at % SIZE > 27 || at >= SIZE * 28) ? 2 : 0) };
+    const missed = (terrain: WallTerrain, x: number, y: number): readonly unknown[] => fitSeaPictures(terrain, all(terrain).filter(({ squareX, squareY }) => squareX !== x || squareY !== y), true).stale;
+    expect([land, high].map(terrain => seaSquareReader(terrain, true)(1, 1)?.certain)).toEqual([false, false]);
+    expect([missed(land, 1, 1), missed(high, 1, 1), missed(high, 2, 1)]).toEqual([[{ squareX: 1, squareY: 1 }], [], [{ squareX: 2, squareY: 1 }]]);
+  });
+
   it('goes through a publication', () => {
     const terrain = island(), pictures = all(terrain), { snapshot, fit } = withMapPictures({ terrain, records: [] } as unknown as WorldChunkSnapshot, pictures);
     expect(fit.sea.pictures.length).toBe(pictures.length);

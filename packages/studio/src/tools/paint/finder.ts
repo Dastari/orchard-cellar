@@ -2,6 +2,7 @@ import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSour
 import type { StudioFrameApp } from './app.js';
 import { everybody } from './people-session.js';
 import { studioTools } from './tools.js';
+import { HOUSE_PICTURE } from './houses.js';
 import { JOB_SAMPLES, MAP_JOBS, PAINT_SETS } from './sets.js';
 
 interface Found { readonly name: string; readonly words: string; readonly kind: string; readonly picture?: UiStudioPictureSource; readonly go: () => void }
@@ -20,7 +21,7 @@ export class StudioFinder {
   #open(): Found[] {
     const { app } = this, map = app.map!;
     return [{ name: 'Main island', words: 'Paint the land, put things down, go live', kind: 'Open', picture: () => app.pictures.terrain(JOB_SAMPLES.ground!), go: () => app.go('map') },
-      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else if (tool.name === 'Quests') app.go('quests'); else app.goTo(tool.path); } })),
+      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else if (tool.name === 'Quests') app.go('quests'); else if (tool.name === 'Names') app.go('names'); else if (tool.name === 'Rooms') app.go('rooms'); else app.goTo(tool.path); } })),
       { name: 'Maps before', words: 'What was live, and the way back', kind: 'Open', picture: { icon: 'turn' }, go: () => { app.go('map'); if (map.panel !== 'before') map.togglePanel('before'); } }];
   }
   #all(): Found[] {
@@ -28,7 +29,7 @@ export class StudioFinder {
     const { app } = this, { pictures } = app, map = app.map!, { session } = map, waits = (app.content ? app.content.session?.changes ?? [] : session.changes).length, open = (act: () => void) => () => { app.go('map'); act(); };
     return [
       ...PAINT_SETS.map((set): Found => ({ name: set.name, words: set.words, kind: 'Paint', picture: () => pictures.terrain(set.sample), go: open(() => session.chooseSet(set.id)) })),
-      ...MAP_JOBS.map((job): Found => ({ name: job.name, words: job.words, kind: 'Job', picture: () => { const sample = JOB_SAMPLES[job.id]; return sample ? pictures.terrain(sample) : { icon: job.id === 'check' ? 'warn' : 'search' }; }, go: open(() => map.job(job.id)) })),
+      ...MAP_JOBS.map((job): Found => ({ name: job.name, words: job.words, kind: 'Job', picture: () => { const sample = JOB_SAMPLES[job.id]; return sample ? pictures.terrain(sample) : job.id === 'houses' ? pictures.frame(HOUSE_PICTURE.asset, 'base', HOUSE_PICTURE.frame) : { icon: job.id === 'check' ? 'warn' : 'search' }; }, go: open(() => map.job(job.id)) })),
       { name: 'Undo', words: (app.content ? app.content.session?.undoName : session.undoName) ?? 'Nothing to take back', kind: 'Do', picture: { glyph: 'undo' }, go: () => { if (app.content) app.content.session?.undo(); else session.undo(); } }, { name: 'Publish', words: waits === 0 ? 'Nothing waits' : waits === 1 ? '1 change waits' : `${waits} changes wait`, kind: 'Do', picture: { icon: 'load' }, go: app.content ? () => app.content?.toggle('publish') : open(() => map.togglePanel('publish')) },
       { name: 'Layers', words: 'Show, hide and lock', kind: 'Do', picture: { glyph: 'layers' }, go: open(() => map.togglePanel('layers')) },
       ...this.#open(),

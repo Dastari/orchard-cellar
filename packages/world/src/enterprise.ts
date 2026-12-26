@@ -8,6 +8,8 @@ import {
   type ContentRegistry,
 } from '@orchard/sim';
 import { footprint, type Made, type MachineCatalogue, type Works } from '@orchard/sim/automation';
+import { DAY_MINUTES } from '@orchard/sim/calendar-pace';
+import type { TravelPace } from '@orchard/sim/travel-pace';
 import {
   ENTERPRISE_LIMITS,
   applyEnterpriseCommand,
@@ -149,18 +151,18 @@ export interface EnterpriseWorkerTarget {
 }
 
 const ROLE_CRAFT_PROFILES: Readonly<Record<string, { readonly craftFit: number; readonly wageFloorBronze: number }>> = {
-  carpenter: { craftFit: 92, wageFloorBronze: 12 },
-  smith: { craftFit: 90, wageFloorBronze: 12 },
-  furnisher: { craftFit: 86, wageFloorBronze: 11 },
-  resident_orchard: { craftFit: 82, wageFloorBronze: 10 },
-  resident_farmer: { craftFit: 80, wageFloorBronze: 10 },
-  resident_gardener: { craftFit: 78, wageFloorBronze: 10 },
-  cook: { craftFit: 72, wageFloorBronze: 10 },
-  resident_reader: { craftFit: 68, wageFloorBronze: 9 },
-  harbour_guide: { craftFit: 70, wageFloorBronze: 10 },
-  archivist: { craftFit: 64, wageFloorBronze: 11 },
-  storekeeper: { craftFit: 66, wageFloorBronze: 11 },
-  innkeeper: { craftFit: 60, wageFloorBronze: 12 },
+  carpenter: { craftFit: 92, wageFloorBronze: 36 },
+  smith: { craftFit: 90, wageFloorBronze: 36 },
+  furnisher: { craftFit: 86, wageFloorBronze: 33 },
+  resident_orchard: { craftFit: 82, wageFloorBronze: 30 },
+  resident_farmer: { craftFit: 80, wageFloorBronze: 30 },
+  resident_gardener: { craftFit: 78, wageFloorBronze: 30 },
+  cook: { craftFit: 72, wageFloorBronze: 30 },
+  resident_reader: { craftFit: 68, wageFloorBronze: 27 },
+  harbour_guide: { craftFit: 70, wageFloorBronze: 30 },
+  archivist: { craftFit: 64, wageFloorBronze: 33 },
+  storekeeper: { craftFit: 66, wageFloorBronze: 33 },
+  innkeeper: { craftFit: 60, wageFloorBronze: 36 },
 };
 
 const MAX_STATE_JSON_BYTES = 131_072;
@@ -220,12 +222,13 @@ export function estimateEnterpriseCommuteTicks(
   homeEnterTile: { readonly tileX: number; readonly tileY: number } | null,
   portalFromTile: { readonly tileX: number; readonly tileY: number },
   crossIsland: boolean,
+  { walk }: Pick<TravelPace, 'walk'>,
 ): number {
   const dist = homeEnterTile
     ? Math.abs(homeEnterTile.tileX - portalFromTile.tileX) + Math.abs(homeEnterTile.tileY - portalFromTile.tileY)
     : 20;
-  // 4 ticks per tile walking speed; clamp so valid off-duty shifts keep safe village/sleep buffers.
-  const walkTicks = dist * 4;
+  // 4 ticks per tile at a pace of a thousand, longer for a slower walk; clamp so valid off-duty shifts keep safe village/sleep buffers.
+  const walkTicks = Math.ceil(dist * 4_000 / walk);
   return crossIsland
     ? Math.max(60, Math.min(240, walkTicks + 40))
     : Math.max(20, Math.min(160, walkTicks + 12));
@@ -526,6 +529,7 @@ export function activeEnterpriseTargets(
   works: Works,
   calendarTick: bigint,
   tick?: bigint,
+  dayMinutes = DAY_MINUTES,
 ): EnterpriseWorkerTarget[] {
   if (state.paused) return [];
   if (tick !== undefined && safeNumberFromBigInt(tick, 'tick') >= state.mandateExpiresTick) return [];
@@ -538,7 +542,8 @@ export function activeEnterpriseTargets(
     const departTick = Math.max(0, contract.shiftStartTick - contract.commuteTicks);
     if (timeOfDay < departTick || timeOfDay >= contract.shiftEndTick) continue;
     if (!contract.currentShift) {
-      if (contract.lastShiftCalendarDay >= calendarDay) continue;
+      // On a longer day the hand waits at the machine for the next round of the same shift.
+      if (contract.lastShiftCalendarDay >= calendarDay && dayMinutes <= DAY_MINUTES) continue;
       if (availableOperatingBronze(state) < contract.wageBronze) continue;
       if (state.spentBronze + state.reservedBronze + contract.wageBronze > state.totalSpendCapBronze) continue;
     } else if (contract.currentShift.settled) {
@@ -654,6 +659,7 @@ export function stepEnterpriseWorld(
     readonly presence?: Readonly<Record<string, PhysicalPresence>>;
     readonly allowSimulatedCommute?: boolean;
     readonly wake?: boolean;
+    readonly dayMinutes?: number;
   } = {},
 ): {
   readonly stepped: boolean;
@@ -679,6 +685,7 @@ export function stepEnterpriseWorld(
   const result = stepEnterprise(state, works, workshopSite(store.workshop), {
     tick: tickNum,
     calendarTick: calNum,
+    ...(options.dayMinutes === undefined ? {} : { dayMinutes: options.dayMinutes }),
     ...(presence ? { presence } : {}),
     ...(options.allowSimulatedCommute ? { allowSimulatedCommute: true } : {}),
   });

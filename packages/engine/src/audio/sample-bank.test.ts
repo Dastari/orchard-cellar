@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { validateRecordedMusicManifest, type RecordedMusicManifest } from './cue-playback.js';
 import { SampleBank, sampleZone } from './sample-bank.js';
 import { compileSong, Sequencer } from './sequencer.js';
 import type { SongSource } from './types.js';
@@ -70,17 +71,44 @@ it('asks for a sample of its own release', async () => {
 it('accounts for every audio asset and every referenced zone', () => {
   const manifest = JSON.parse(readFileSync(new URL('samples.json', music), 'utf8')) as Record<string, string>[];
   const recordings = JSON.parse(readFileSync(new URL('sfx/recordings/rights.json', assets), 'utf8')) as Record<string, string>[];
+  const phrases = JSON.parse(readFileSync(new URL('soundplan/rights.json', music), 'utf8')) as { files: string[] };
+  const musicRecordings = JSON.parse(readFileSync(new URL('recordings/rights.json', music), 'utf8')) as Record<string, string>[];
+  const recordedManifest = JSON.parse(readFileSync(new URL('recordings/manifest.json', music), 'utf8')) as RecordedMusicManifest;
   const credits = JSON.parse(readFileSync(new URL('guardians/credits.json', music), 'utf8')) as {
     tracks: Record<string, { files: string[] }>;
   };
   const prints = Object.entries(credits.tracks).flatMap(([id, track]) => track.files.map(file => 'music/guardians/' + id + '/' + file));
   const files = readdirSync(assets, { recursive: true, encoding: 'utf8' }).filter(file => !file.startsWith('generated/') && /\.(mp3|wav|ogg|flac|m4a|opus|aac)$/iu.test(file));
   expect(files.sort()).toEqual(manifest.map(row => 'music/' + row['file'])
-    .concat(recordings.map(row => 'sfx/recordings/' + row['file']), prints).sort());
+    .concat(recordings.map(row => 'sfx/recordings/' + row['file']),
+      musicRecordings.map(row => 'music/recordings/' + row['file']),
+      phrases.files.map(file => 'music/soundplan/' + file),
+      prints).sort());
   for (const row of [...manifest, ...recordings]) {
     for (const field of ['file', 'source', 'author', 'licenceUrl', 'checked', 'changes']) expect(row[field]).toBeTruthy();
-    expect(row['licence']).toBe('CC0-1.0');
+    if (recordings.includes(row) && row['source'] === 'generated') {
+      expect(row['licence']).toBe('OpenAI output terms');
+      expect(row['licenceUrl']).toBe('https://openai.com/policies/terms-of-use/');
+      expect(row['tool']).toBe('OpenAI Sound');
+      expect(row['model']).toBeTruthy();
+      expect(row['date']).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+      expect(row['prompt']).toMatchObject({ caption: { description: expect.any(String) } });
+    } else {
+      expect(row['licence']).toBe('CC0-1.0');
+      const layers = (row as { layers?: { file: string }[] }).layers ?? [];
+      for (const layer of layers) expect(recordings.find(r => r['file'] === layer.file)?.['licence']).toBe('CC0-1.0');
+    }
   }
+  for (const row of musicRecordings) {
+    for (const field of ['file', 'origin', 'source', 'author', 'tool', 'licence', 'licenceUrl', 'date', 'checked', 'changes']) {
+      expect(row[field], row['file'] + ' ' + field).toBeTruthy();
+    }
+    expect(row['origin']).toBe('made for this game');
+  }
+  const songFiles = new Set(readdirSync(music).filter(name => name.endsWith('.song.json')).map(name => name.replace(/\.song\.json$/u, '')));
+  expect(validateRecordedMusicManifest(recordedManifest, songFiles)).toEqual([]);
+  expect(Object.values(recordedManifest.cues).map(entry => entry.file).sort())
+    .toEqual(musicRecordings.map(row => row['file']).sort());
   for (const file of readdirSync(music).filter(name => name.endsWith('.song.json'))) {
     const song = compileSong(JSON.parse(readFileSync(new URL(file, music), 'utf8')));
     for (const note of song.notes) {

@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     tags: ['**']
+  # Drafts wait: a run starts when the pull request is ready for review.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 # Supersede only earlier revisions of this PR. Keep every main, tag and
@@ -28,6 +30,7 @@ env:
 
 jobs:
   static:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +39,12 @@ jobs:
           spacetime: 'true'
       - run: npm run lifecycle:integrity
       - run: npm run content:validate
+      # The module of a release lives with the old content until the new one is out: this code has to read what is on main.
+      - run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main && npm run content:older
       - run: npm run build -w @orchard/world
+      - run: scripts/check-world-bindings.sh
+      # Three players in an empty world: what does one of them receive?
+      - run: npm run world:client-receives
       - run: npm run typecheck:parallel
       # The scripts of releases and trials: a fault in them stops a release.
       - run: npm run world:release:typecheck
@@ -47,6 +55,7 @@ jobs:
   # Static world S6 (step 5): the game client bundle carries no island generator, map compiler or
   # whole-map document code. Mandatory: the bundle audit lists every legacy module the build included.
   client-bundle:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -66,6 +75,7 @@ jobs:
 
   # packages/sim with coverage: the thresholds of vitest.config.ts are enforced here.
   test-sim:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -82,6 +92,7 @@ jobs:
 
   # Everything else. scripts/test-timings.json balances the shards.
   test:
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -103,7 +114,7 @@ jobs:
   # Single status name kept for the release tooling and coordinators.
   check:
     needs: [static, client-bundle, test-sim, test]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - name: All CI jobs passed

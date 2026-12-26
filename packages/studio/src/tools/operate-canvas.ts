@@ -1,5 +1,5 @@
 import type { AdminChangePreview, AdminValueSnapshot } from '../../../sim/src/admin/preview.js';
-import { SKILL_TRACKS } from '../../../sim/src/skill-trees.js';
+import { availableSkillPoints, SKILL_TRACKS, skillLevelForExperience } from '../../../sim/src/skill-trees.js';
 import { weatherModeName } from '../../../sim/src/weather.js';
 import { STUDIO_SCOPES, type StudioScope } from '../../../sim/src/studio-scopes.js';
 import { studioInventoryPreview } from '../shell/inventory-preview.js';
@@ -199,6 +199,7 @@ function editor(context: StudioCanvasToolContext, key: string, value = '', maxLe
 
 /** Refusals that ask the user to do something else first. */
 const PLAIN_REFUSALS: Readonly<Record<string, string>> = {
+  admin_invalid_reason: 'Give a reason of at least 8 characters.',
   admin_skill_points_spent: 'This character has spent more points than that level gives. Reset the skill tree first.',
 };
 
@@ -206,8 +207,12 @@ function run(context: StudioCanvasToolContext, title: string, task: () => Promis
   const pending = task();
   context.invalidate();
   void pending.catch((error: unknown) => {
+    const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code : null;
     const message = error instanceof Error ? error.message : String(error);
-    context.controller.notifications.push('error', title, PLAIN_REFUSALS[message] ?? message);
+    context.controller.notifications.push(
+      'error', title, (code !== null ? PLAIN_REFUSALS[code] : undefined) ?? PLAIN_REFUSALS[message] ?? message,
+    );
   }).finally(context.invalidate);
 }
 
@@ -286,7 +291,45 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     [...new Set(state.inventory.slots.map(entry=>entry.slot.area))].map(area=>({name:area,
       slots:state.inventory!.slots.filter(entry=>entry.slot.area===area).map(entry=>({index:entry.slot.index,stack:entry.stack}))})),
     (area,index)=>{if(area==='backpack'){actionInputs['slotIndex']?.editor.setValue(String(index));context.invalidate();}}) : {};
-  return mergeSurfaces(ui.surface(), playerTable, playerDetail.surface(), inventory);
+  const skills = state.tab === 'skills' ? retainedTable(context, 'players-skills-table', playerRegions[1]!, [
+    { id: 'name', label: 'SKILL', minWidth: 110 },
+    { id: 'level', label: 'LEVEL', width: 84 },
+    { id: 'points', label: 'POINTS', minWidth: 110 },
+  ], formatSkillTrackRows(state.player.skillTracks), (trackId) => {
+    if ((SKILL_TRACKS as readonly string[]).includes(trackId)) {
+      actionInputs['track']?.editor.setValue(trackId);
+      context.invalidate();
+    }
+  }, 'No skill tracks recorded') : {};
+  return mergeSurfaces(ui.surface(), playerTable, playerDetail.surface(), inventory, skills);
+}
+
+function formatSkillTrackRows(tracks: readonly Readonly<Record<string, unknown>>[]): readonly OperateRow[] {
+  const titleCase = (raw: string) => raw.replaceAll('_', ' ').replace(/\b\w/gu, (char) => char.toUpperCase());
+  const whole = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : null);
+  const experienceOf = (value: unknown): bigint | null => {
+    if (typeof value === 'bigint') return value;
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
+    if (typeof value === 'string' && /^\d+$/u.test(value.trim())) return BigInt(value.trim());
+    return null;
+  };
+  return tracks.map((entry, index) => {
+    const rawKey = typeof entry['track'] === 'string' && entry['track'].trim()
+      ? entry['track'].trim()
+      : typeof entry['id'] === 'string' && entry['id'].trim()
+        ? entry['id'].trim()
+        : `track-${index + 1}`;
+    const experience = experienceOf(entry['experience']);
+    const explicitLevel = whole(entry['level']);
+    const level = explicitLevel ?? (experience !== null ? skillLevelForExperience(experience) : 0);
+    const spent = whole(entry['spentPoints']) ?? 0;
+    const bonus = whole(entry['bonusPoints']) ?? 0;
+    const points = experience !== null
+      ? availableSkillPoints(experience, bonus, spent)
+      : (whole(entry['points']) ?? whole(entry['grantedPoints']) ?? bonus);
+    const pointsLabel = spent > 0 ? `${points} (${spent} spent)` : String(points);
+    return { id: rawKey, cells: [titleCase(rawKey), String(level), pointsLabel] };
+  });
 }
 
 function playerActionEditors(context: StudioCanvasToolContext, tab: PlayerManagerTab, state: ReturnType<PlayerManagerModel['snapshot']>): Record<string, {label:string;editor:CanvasTextEditor}> {
@@ -382,7 +425,10 @@ function playerTabSummary(tab: PlayerManagerTab, state: ReturnType<PlayerManager
     case 'inventory': return `${state.inventory?.slots.length ?? 0} SLOTS · ${state.inventory?.slots.filter(({ slot, stack }) => slot.area === 'overflow' && stack !== null).length ?? 0} OVERFLOW`;
     case 'wallet_stats': return `BRONZE ${player.walletBronze} · STATS ${trim(player.stats, 56)}`;
     case 'vitals_effects': return `VITALS ${trim(player.vitals, 46)} · EFFECTS ${player.effects.length}`;
-    case 'skills': return `TRACKS ${trim(player.skillTracks, 72)}`;
+    case 'skills': {
+      const count = player.skillTracks.length;
+      return count === 0 ? 'No skill tracks recorded.' : `${count} skill track${count === 1 ? '' : 's'} — choose a track below or on the right.`;
+    }
     case 'quests': return `QUESTS ${trim(player.quests, 72)}`;
     case 'statistics': return `STATISTICS ${trim(player.statistics, 72)}`;
     case 'membership_connections': return `${player.membership.role.toUpperCase()} · ${state.connections.length} CONNECTION EVENT(S)`;

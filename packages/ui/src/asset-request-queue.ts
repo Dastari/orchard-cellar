@@ -1,61 +1,47 @@
+/** Lets so many requests run at once and starts the next in the moment one is done. A request that can wait (`later`) starts only when no
+ * other is waiting. */
 export class BoundedAssetRequestQueue {
   #active = 0;
   readonly #pending: Array<() => void> = [];
-  #nextStartAt = 0;
-  #startTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly #later: Array<() => void> = [];
 
-  constructor(
-    readonly concurrency = 6,
-    /** Space request starts so small metadata/SVG responses cannot refill the
-     * browser's connection pool fast enough to trip the edge request rate. */
-    readonly minimumStartIntervalMs = 40,
-  ) {
+  constructor(readonly concurrency = 6) {
     if (!Number.isInteger(concurrency) || concurrency < 1) {
       throw new RangeError('asset_request_concurrency_must_be_positive');
-    }
-    if (!Number.isFinite(minimumStartIntervalMs) || minimumStartIntervalMs < 0) {
-      throw new RangeError('asset_request_interval_must_be_non_negative');
     }
   }
 
   get active(): number { return this.#active; }
-  get queued(): number { return this.#pending.length; }
+  get queued(): number { return this.#pending.length + this.#later.length; }
 
-  run<T>(request: () => Promise<T>): Promise<T> {
+  run<T>(request: () => Promise<T>, later = false): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const start = (): void => {
+      (later ? this.#later : this.#pending).push(() => {
         this.#active += 1;
         void request().then(resolve, reject).finally(() => {
           this.#active -= 1;
           this.#pump();
         });
-      };
-      this.#pending.push(start);
+      });
       this.#pump();
     });
   }
 
   #pump(): void {
-    if (this.#startTimer !== null || this.#active >= this.concurrency
-      || this.#pending.length === 0) return;
-    const now = Date.now();
-    const delay = Math.max(0, this.#nextStartAt - now);
-    if (delay > 0) {
-      this.#startTimer = setTimeout(() => {
-        this.#startTimer = null;
-        this.#pump();
-      }, delay);
-      return;
+    while (this.#active < this.concurrency) {
+      const start = this.#pending.shift() ?? this.#later.shift();
+      if (start === undefined) return;
+      start();
     }
-    const start = this.#pending.shift();
-    if (start === undefined) return;
-    this.#nextStartAt = now + this.minimumStartIntervalMs;
-    start();
-    this.#pump();
   }
 }
 
-/** One origin-wide budget shared by generated atlases and browser icon art.
- * Six slow transfers may overlap, but new requests start at no more than 25/s,
- * below Orchard Studio's 30 request/second edge rate. */
-export const assetRequestQueue = new BoundedAssetRequestQueue(6);
+/** One budget for the pages of the art, their manifests and the icons. It bounds what runs at once, never how many start in a
+ * second: an arrival asks for some 250 files, nearly all from the browser's own store. The web server counts none of them
+ * (`ops/orchard-auth/npm/http_top.conf`).
+ *
+ * The page hears that a picture is there only between two frames, so while the first frames are slow each place in the queue is used
+ * once in one or two frames: with 6 places the last sprite of the first view came more than a second after it was asked for, although it
+ * was stored. More places cost nothing on HTTP/2, which sends them all over one line. */
+export const ART_REQUESTS_AT_ONCE = 24;
+export const assetRequestQueue = new BoundedAssetRequestQueue(ART_REQUESTS_AT_ONCE);

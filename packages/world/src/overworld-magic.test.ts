@@ -1,4 +1,5 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
+import { changedPace, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { expect, it, vi } from 'vitest';
 import {
   activeEquipmentSlotAccepts,
@@ -48,6 +49,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const book = { learned: true, lastRequest: 0n };
   const offHand = { quantity: 0 };
   const bag: (typeof slot)[] = [];
+  const pouch: { itemKind: string; quantity: number }[] = [];
   /** A pile of each ingredient, in cells of its own. */
   const supplies: (typeof slot)[] = [...new Set([...registry.spells.values()].flatMap(({ price }) => price.ingredient?.item ?? []))]
     .map((item, index) => ({ itemKind: item.slice('item:'.length), container: 'supplies', index, quantity: 50, durability: 0 }));
@@ -65,7 +67,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const states = new Map<string, State>();
   const setState = (row: State) => { states.set(row.id, row); return row; };
   const fire = { placeableId: 9n, burningKind: undefined as string | undefined, burnTicksLeft: 0, fuelPermille: 1_000 };
-  const sky = { raining: false, moon: true, magicLevel: 50 };
+  const sky = { raining: false, moon: true, magicLevel: 50, lead: 0n as CalendarLead };
   const iceTiles = vi.fn<MagicServices['iceTiles']>(() => [{ x: 5, y: 2 }, { x: 6, y: 2 }]), swimAshore = vi.fn<MagicServices['swimAshore']>();
   const chargeJars = vi.fn<MagicServices['chargeJars']>(() => ({ standing: 1, filled: [3] }));
   /** The delve run of the caster and that of the enemy. */
@@ -155,6 +157,20 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
     hotbarAndBackpackCells: () => [...(slot.container === 'equipment' ? [] : [slot]), ...bag, ...supplies],
+    goodsInPouches: (_ctx: unknown, _id: unknown, itemKind?: string) => pouch
+      .filter((cell) => cell.quantity > 0 && (itemKind === undefined || cell.itemKind === itemKind))
+      .map((cell) => ({ pouch: slot, cell })),
+    takeFromPouches: (_ctx: unknown, _id: unknown, itemKind: string, amount: number) => {
+      let owed = amount;
+      for (const cell of pouch) {
+        if (owed === 0) break;
+        if (cell.itemKind !== itemKind || cell.quantity <= 0) continue;
+        const used = Math.min(owed, cell.quantity);
+        cell.quantity -= used;
+        owed -= used;
+      }
+      return owed;
+    },
     writeInventorySlot: (_ctx: unknown, row: typeof slot) => { if (row.container === 'supplies') supplies[row.index] = row; else wrote(row); },
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
@@ -170,6 +186,9 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
+    // The nursery world of these tests has no tall grass and no loose goods; spell-charms.test.ts has both.
+    tallGrassAt: () => false,
+    drawGoods: () => 0,
     moonIsUp: () => sky.moon,
     chargeJars, iceTiles, swimAshore,
     resourcesNear: () => trees,
@@ -183,7 +202,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     worldSoilId: (_: number, x: number, y: number) => [x, y].join(','),
     mutableFarmTileAuthorized: () => true, fireAuthorized: () => true,
     cropAutomaticallyWatered: () => false,
-    cropCalendarOffset: () => 0n,
+    cropCalendarOffset: () => sky.lead,
     cropGreenhouseProtected: () => false,
     cropDefinitionForHomestead: () => cropDefinition('beetroot'),
   } as unknown as MagicServices;
@@ -197,6 +216,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     book,
     offHand,
     bag,
+    pouch,
     supplies,
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
@@ -554,9 +574,12 @@ it('has the ingredient and its casts of the list for each spell, and leaves the 
     ward: ['moon_powder', 1], root_snare: ['moon_powder', 20], thunderclap: ['storm_glass', 20], chain_lightning: ['storm_glass', 20],
     flame_burst: ['ember_phial', 20], flame_wall: ['ember_phial', 20], daybreak: ['moon_oil', 10],
     thunderhead: ['bottled_storm', 10], ember_storm: ['cinder_heart', 10], harvest_moon: ['full_moon_draught', 1],
+    // The books of charms.
+    root_bridge: ['moon_powder', 5], fair_wind: ['charged_dust', 5], arrow_shell: ['storm_glass', 10], mist_veil: ['moon_powder', 5], stone_skin: ['moon_powder', 10],
+    chain_of_light: ['moon_oil', 20], mirror: ['moon_powder', 10], spirit_friend: ['moon_oil', 5], quake: ['cinder_heart', 20], starfall: ['full_moon_draught', 15],
   });
-  expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'fire', 'hearth_recall', 'kindle', 'mark', 'mend', 'portal',
-    'quicken_growth', 'rain', 'recall', 'spark', 'wisp']);
+  expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'calm', 'fire', 'hanging_lantern', 'hearth_recall', 'kindle', 'lift', 'mark', 'mend', 'portal',
+    'quicken_growth', 'rain', 'recall', 'spark', 'warm_breeze', 'wisp']);
 });
 
 it('hurts nobody in Willowharbour and still lights the way there', () => {
@@ -687,7 +710,7 @@ it('grows a crop one stage a day on wet soil only, and fruit trees at the last r
   expect(f.crop.growthTicks).toBeGreaterThanOrEqual(whole / 4n);
   expect(f.crop.growthTicks).toBeLessThan(whole / 4n + 100n);
   expect(f.casts.size).toBe(0);
-  expect(cast).toThrow('It grew by magic today. Come back tomorrow');
+  expect(cast).toThrow('Not yet — it grew by magic recently');
   ranks['magic_rain_quicken'] = 3;
   f.trees.push({ id: 1n, tileX: 5, tileY: 1, depleted: false, growthStage: 1, regrowthProgress: 6, fruitReadyAtTick: 0n },
     { id: 2n, tileX: 6, tileY: 2, depleted: false, growthStage: 3, regrowthProgress: 24, fruitReadyAtTick: 9_000n });
@@ -695,7 +718,7 @@ it('grows a crop one stage a day on wet soil only, and fruit trees at the last r
   expect(f.trees.map(({ growthStage, regrowthProgress, fruitReadyAtTick }) => [growthStage, regrowthProgress, fruitReadyAtTick])).toEqual([[2, 15, 0n], [3, 24, 8_000n]]);
 });
 it('leaves out steps of a slowed enemy evenly', () => {
-  const db = { spell_state: { id: { find: () => ({ amount: 40, until: 1000n }) } } } as never;
+  const db = { spell_state: { id: { find: (id: string) => id.endsWith('|slowed') ? { amount: 40, until: 1000n } : null } } } as never;
   expect(Array.from({ length: 100 }, (_, tick) => Number(enemySteps(db, 5n, BigInt(tick)))).reduce((a, b) => a + b)).toBe(60);
 });
 
@@ -836,6 +859,12 @@ it('lets a Harvest Moon shine once a season, by night, on the crops that stand t
   expect(() => f.send('harvest_moon')).toThrow('once a season');
   f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   expect(() => f.send('harvest_moon')).not.toThrow();
+  // A season of long days is ten hours of play: then it is once a night, and back at the old length the season counts again.
+  const day = 200n * 1_200n, shine = () => { f.casts.clear(); f.stats.manaCenti = 9000; f.send('harvest_moon'); f.step(Number(f.clock.authorityTick) + 100); };
+  f.step(Number(f.clock.authorityTick) + 100); f.sky.lead = changedPace(0n, f.clock.authorityTick, 200);
+  f.clock.authorityTick += day; expect(shine).not.toThrow(); f.clock.authorityTick += 900n; expect(shine).toThrow('once a night');
+  f.clock.authorityTick += day; expect(shine).not.toThrow();
+  f.sky.lead = changedPace(f.sky.lead, f.clock.authorityTick, 46); f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON); expect(shine).not.toThrow();
 });
 it('freezes a path over water for 20 seconds and brings ashore whoever is still on it then', () => {
   const f = fixture({ ...LATE, magic_rain_ice_path: 1 });
@@ -888,4 +917,46 @@ it('teaches only its own spell from a book, and never the spells of the primer',
   f.slot.itemKind = 'ash_wand'; f.slot.quantity = 1;
   f.step(12);
   expect(() => f.send('fire')).toThrow('You have not learned this spell');
+});
+
+it('takes a spell ingredient from a carried pouch before the bag, and falls back to the bag when the pouch is empty', () => {
+  const f = fixture(LATE);
+  f.stats.manaCenti = 20_000;
+  const bagIndex = f.supplies.findIndex((row) => row.itemKind === 'storm_glass');
+  f.supplies[bagIndex]!.quantity = 3;
+  f.pouch.push({ itemKind: 'storm_glass', quantity: 2 });
+
+  // First cast opens one Storm Glass from the pouch (19 casts left); the bag keeps all 3.
+  f.send('thunderclap');
+  f.step(60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // Second cast uses the already-opened casts and touches neither pouch nor bag.
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(18);
+
+  // When the pouch runs out and castsLeft hits 0, the next cast falls back to the bag.
+  f.pouch[0]!.quantity = 0;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // In a delve, neither pouch nor bag is touched even with 0 casts left.
+  f.pouch[0]!.quantity = 1;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.delve.caster = { id: 1n };
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
 });

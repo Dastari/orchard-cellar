@@ -127,12 +127,22 @@ For declared unchanged content, check the resulting head equals the live head an
 there are no unintended definition upserts/deletions. Bundled content can differ
 from live despite a code-only PR; equality must be verified, not assumed.
 
+A release deletes only the definitions that `scripts/content-gone-on-purpose.ts` names, each with its
+reason, and only while the live row is still the approved one. `verify` prints them. Any other
+definition that this checkout no longer has stays in the world, and stops the start of a rehearsal.
+
 This repository is public, so `quests.json` holds quests with talks of their own only
 sealed: marks stand where the words were. The whole quests are in the folder `quests/`
 of the private wiki repository. When the candidate has such a quest among its upserts,
 set `QUEST_LETTERS_DIR` to that folder for `apply` and `assert-current`; both stop with
 `quest_words_missing` when the words do not fit. `scripts/quest-letters.ts seal|check
 <folder>` puts them into the pack or compares. Never copy that folder into this repository.
+
+Recipes that no player is told about stand in the folder `untold-recipes/` beside `quests/`, never in
+this repository. `apply` finds that folder through `QUEST_LETTERS_DIR` and hands them to the world after
+the content; its last line says how many (`untoldRecipes`), or `null` when there was no folder, and then
+the world keeps what it has. `npx tsx scripts/untold-recipes.ts check <folder>` looks at them before a
+release, and never prints one.
 
 A quest written in Studio is only in the world at first. `assert-current` and `apply` stop
 with `quest_words_not_kept` when the world, or the candidate, has words that were never
@@ -147,20 +157,11 @@ It needs `WORLD_REJOIN_TOKENS_FILE` and the label of somebody who may write ques
 names and no words, refuses this repository, and leaves a file alone that is newer than the
 world. `check` in the place of `copy` only looks.
 
-Some places are private: the world sends them only to a character who has found the way in
-(`packages/world/src/private-places.ts`). They are files in a folder of the private wiki
-repository and never come here. Set `PRIVATE_PLACES_DIR` to that folder for `assert-current`
-and `apply`. Both stop when a place does not fit the content of the release, or when the
-folder is not committed and pushed; `apply` then sends the places after the content. A
-release without the variable leaves the places of the world as they are. By hand:
-
-```sh
-npx tsx scripts/private-places.ts check "$PRIVATE_PLACES_DIR"            # says what is wrong; keep it private
-npx tsx scripts/private-places.ts compare|send "$PRIVATE_PLACES_DIR" <owner label>
-```
-
-The world refuses content that takes away what a place stands on (`private_places_do_not_fit`).
-Send the changed places first, or take the place away for that release.
+The release reads `rooms/` beside `QUEST_LETTERS_DIR`. Both `assert-current` and `apply`
+check the committed and pushed folder against the resulting content. A missing folder
+leaves the world alone. An empty folder clears the set. The confirmed `apply` sends
+changes last and checks the result. Keep these files in the private wiki repository.
+Use `npx tsx scripts/private-places.ts check FOLDER` to check the folder on its own.
 
 The routine entrypoint requires these existing inputs:
 

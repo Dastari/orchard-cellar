@@ -1,1 +1,0 @@
-- The coast and other hilly places run much more smoothly: cliffs and high ground keep their light from picture to picture and get a new one only when the light on them changes.

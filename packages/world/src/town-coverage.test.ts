@@ -173,12 +173,13 @@ it('pays compiled relief once and keeps the second town independent through rest
   for (const c of compiled)
     for (const row of c.roster(job.job.start, (id) => !w.talking.has(id)))
       w.actors.set(row.plan.id, actor(row.plan.id, row.plan.post));
-  for (let t = job.job.start; t < job.job.start + 100; t++) w.tick(t, compiled);
-  const end = job.job.start + 99;
+  const step = Math.ceil((job.job.end - job.job.start) / job.job.payBronze);
+  for (let t = job.job.start; t < job.job.start + step; t++) w.tick(t, compiled);
+  const end = job.job.start + step - 1;
   const before = [...w.payroll.values()];
   expect(w.payroll.size).toBe(2);
   expect(w.payroll.get(first.town.id)?.jobs[0]).toMatchObject({
-    ticks: 100,
+    ticks: step,
     paid: 1,
     worker: townKey(first.town.id, 'resident', String(relief)),
   });

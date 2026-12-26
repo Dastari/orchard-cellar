@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_leaf_cloak",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0111223340...",
+        "..051112233440..",
+        "..051167763440..",
+        "..661167863466..",
+        ".9536668a666429.",
+        ".923344bc664439.",
+        ".9deeccbbbbcce9.",
+        ".9deeccbbbbcce9.",
+        ".9deecbccbbcce9.",
+        ".9de2cbccb4c329.",
+        "951122bccb423229",
+        "922334bccb644339",
+        "9fgdfebccbeeddd9",
+        "99f9d999999d9dd9",
+        ".99999....99999."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#200c16",
+    "1": "#cf8f5a",
+    "2": "#aa6640",
+    "3": "#804330",
+    "4": "#562726",
+    "5": "#e6b27c",
+    "6": "#30141c",
+    "7": "#fffbcc",
+    "8": "#d4ac40",
+    "9": "#0a2430",
+    "a": "#a87a2a",
+    "b": "#0c3b40",
+    "c": "#13624b",
+    "d": "#3cb64a",
+    "e": "#1f8f48",
+    "f": "#86dc58",
+    "g": "#cbf28e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leaf_cloak.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leaf_cloak.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -11,6 +11,8 @@ import type { UiRootPointer } from '../kit/runtime/input.js';
 export function callbacks(): OverworldUiCallbacks {
   return {
     selectHotbar: vi.fn(),
+    placeSpell: vi.fn(),
+    setFollowedSpellTrail: vi.fn(),
     setTimeFraction: vi.fn(),
     shiftDay: vi.fn(),
     cycleWeather: vi.fn(),

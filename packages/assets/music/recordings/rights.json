@@ -1,0 +1,122 @@
+[
+  {
+    "file": "title.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -5.0 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "camp.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain -3.7 dB (to -20.0 LUFS, peak -7.9 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "cavern_guardian.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain -2.8 dB (to -16.5 LUFS, peak -5.2 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "willowharbour.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -6.2 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "night_island.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -21.1 LUFS, peak -2.0 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "cave.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain -1.0 dB (to -21.4 LUFS, peak -6.2 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "island_day.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -8.1 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "farm.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -5.9 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "houses.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -4.6 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "full_sail.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -5.9 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  }
+]

@@ -1,2 +1,0 @@
-- The camp tells in which part of the land each character stands, such as The Quays, and no longer says "Orchard Island". Where the land has no name it says nothing.
-- The flag at the top left no longer says "Overworld". Where the land has no name there is no flag.

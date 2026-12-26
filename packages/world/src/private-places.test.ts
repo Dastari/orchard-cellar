@@ -16,7 +16,7 @@ function world() {
     private_place: { iter: () => places.values(), insert: (row: { spaceId: number; json: string; hash: string }) => places.set(row.spaceId, row), spaceId: { find: (id: number) => places.get(id) ?? null, delete: (id: number) => places.delete(id) } },
     private_place_door: { iter: () => doors.values(), insert: (row: PrivateDoor) => doors.set(row.id, row), id: { find: (id: number) => doors.get(id) ?? null, delete: (id: number) => doors.delete(id) },
       by_from_space: { filter: (space: number) => [...doors.values()].filter(({ fromSpace }) => fromSpace === space) }, by_place: { filter: (place: number) => [...doors.values()].filter((door) => door.place === place) } },
-    player_private_door: { insert: (row: Found) => found.set(row.id, row), id: { find: (id: string) => found.get(id) ?? null }, by_identity: { filter: (who: Who) => [...found.values()].filter(({ identity }) => identity === who) } },
+    player_private_door: { iter: () => found.values(), insert: (row: Found) => found.set(row.id, row), id: { delete: (id: string) => found.delete(id), find: (id: string) => found.get(id) ?? null }, by_identity: { filter: (who: Who) => [...found.values()].filter(({ identity }) => identity === who) } },
     space_portal: { id: { find: (id: number) => portals.get(id) ?? null } },
   };
   const ctx = { db } as unknown as WorldReducerContext, person = (name: string) => ({ toHexString: () => name }) as unknown as WorldReducerContext['sender'];
@@ -30,12 +30,17 @@ describe('private places in the world', () => {
     expect(w.sent(w.me)).toEqual([]);
     findDoors(w.ctx, w.me, OPEN_SPACE_ID, () => false); expect(w.sent(w.me)).toEqual([]);
     findDoors(w.ctx, w.me, OPEN_SPACE_ID, () => true); findDoors(w.ctx, w.me, OPEN_SPACE_ID, () => true);
+    expect(w.sent(w.me)).toHaveLength(1);
+    expect(w.sent(w.me)[0]!.json).not.toContain('sample_two');
+    findDoors(w.ctx, w.me, SAMPLE.spaceId, () => true);
     expect(w.sent(w.me).map(({ spaceId }) => spaceId)).toEqual([SAMPLE.spaceId, SECOND.spaceId]); expect(w.sent(w.other)).toEqual([]);
   });
   it('open their doors only to that character, and say the same to the others as for no door at all', () => {
     const w = world(); w.put(both);
     expect(privateDoorFor(w.ctx, w.me, SAMPLE.in)).toBeNull(); expect(privateDoorFor(w.ctx, w.me, 7)).toBeNull();
     findDoors(w.ctx, w.me, OPEN_SPACE_ID, () => true);
+    expect(privateDoorFor(w.ctx, w.me, SAMPLE.on)).toBeNull();
+    findDoors(w.ctx, w.me, SAMPLE.spaceId, () => true);
     for (const id of [SAMPLE.in, SAMPLE.out, SAMPLE.on, SECOND.back]) { expect(privateDoorFor(w.ctx, w.me, id)?.id).toBe(id); expect(privateDoorFor(w.ctx, w.other, id)).toBeNull(); }
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), use = source.slice(source.indexOf('export const usePortal ='), source.indexOf('export const ownShipment'));
     expect(use).toMatch(/portal = door \?\? ctx\.db\.space_portal\.id\.find\(portalId\);\n\s+if \(portal === null\) throw new SenderError\('portal_not_found'\);/u);
@@ -62,7 +67,9 @@ describe('private places in the world', () => {
     expect(w.put(JSON.stringify([second(), sample(at)]))).toEqual([]); expect(privatePlacesHash(w.ctx)).toBe(hash);
     const alone = { ...sample(at), portals: sample(at).portals.slice(0, 2) };
     expect(w.put(JSON.stringify([alone])).map(([space, door]) => [space, door.id])).toEqual([[SECOND.spaceId, SAMPLE.out]]); expect(privatePlacesHash(w.ctx)).not.toBe(hash);
+    findDoors(w.ctx, w.me, OPEN_SPACE_ID, () => true);
     expect(w.put('[]').map(([space, door]) => [space, door.id])).toEqual([[SAMPLE.spaceId, SAMPLE.out]]); expect(w.places.size + w.doors.size).toBe(0);
+    w.put(both); expect(w.sent(w.me)).toEqual([]);
   });
   it('are refused without a word of them when something is wrong', () => {
     const w = world(); w.put(both);

@@ -1,0 +1,2 @@
+- Pay and stay where you are, or sit behind the bars of the watch room. The clock keeps going while you are away.
+- You can try the brass lock with a pick. Get out early and the old list comes back. Anyone who sees you go adds another entry.

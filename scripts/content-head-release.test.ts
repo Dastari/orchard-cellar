@@ -25,6 +25,7 @@ import {
   type ContentHeadCapture,
   type ReleaseDefinition,
 } from './content-head-release.js';
+import { GONE_ON_PURPOSE } from './content-gone-on-purpose.js';
 
 function rows(
   definitions: readonly SupportedContentDefinition[],
@@ -180,6 +181,36 @@ describe('content-head compatibility release candidate', () => {
       ...candidate,
       resultingHead: { ...candidate.resultingHead, contentHash: 'forged' },
     })).toThrow('content_release_result_mismatch');
+  });
+
+  it('takes exactly the definitions away that were meant to go, and keeps every other one', () => {
+    const target = bootstrapContentDefinitions(), going = [...GONE_ON_PURPOSE.keys()].sort();
+    const ability = target.find((definition) => definition.id === 'combat_ability:elite_stomp')!, named = (id: string) => ({ ...ability, id }) as SupportedContentDefinition;
+    const before = [...target, ...going.map(named), named('combat_ability:elite_forgotten')];
+    const current = capture(before), candidate = prepare(current);
+    expect(candidate.upserts).toEqual([]);
+    expect(candidate.deletes).toEqual(going);
+    expect(candidate.retainedRemovedBootstrapIds).toEqual(['combat_ability:elite_forgotten']);
+    expect(candidate.resultingHead).toMatchObject({ revision: '2', definitionCount: target.length + 1 });
+    expect(() => verifyCandidateAgainstBootstrap(candidate)).not.toThrow();
+    expect(parseContentHeadCandidate(JSON.parse(canonicalArtifactBytes(candidate).toString('utf8')))).toEqual(candidate);
+    // Another name, one too few, or the same one twice: none of it is what was approved.
+    expect(() => parseContentHeadCandidate({ ...candidate, deletes: [...going, 'combat_ability:elite_forgotten'] })).toThrow('content_release_deletes_forbidden');
+    for (const deletes of [going.slice(1), [], [...going, going[0]]]) expect(() => parseContentHeadCandidate({ ...candidate, deletes })).toThrow('content_release_delete_set_mismatch');
+    // A candidate of the time before the list kept them and is still read, but only as the past.
+    const kept = { ...candidate, deletes: [], retainedRemovedBootstrapIds: [...going, 'combat_ability:elite_forgotten'].sort(), resultingHead: { ...candidate.resultingHead, revision: '1', contentHash: current.head.contentHash, definitionCount: before.length } };
+    expect(parseHistoricalContentHeadCandidate(kept).retainedRemovedBootstrapIds).toEqual(kept.retainedRemovedBootstrapIds);
+    expect(() => parseContentHeadCandidate(kept)).toThrow('content_release_delete_set_mismatch');
+  });
+
+  it('does not take one away that somebody has changed since, and none that is gone already', () => {
+    const target = bootstrapContentDefinitions(), [id] = [...GONE_ON_PURPOSE.keys()];
+    const own = { ...target.find((definition) => definition.id === 'combat_ability:elite_stomp')!, id } as SupportedContentDefinition;
+    const prior = { ...prepare(capture(target)), targetDefinitions: capture([...target, own]).definitions } as ReturnType<typeof prepare>;
+    expect(prepare(capture([...target, own], { revision: '2', mutation: 'x' }), prior).deletes).toEqual([id]);
+    expect(prepare(capture(target, { revision: '2', mutation: 'x' }), prior).deletes).toEqual([]);
+    const changed = { ...own, cooldownTicks: 999 } as SupportedContentDefinition;
+    expect(() => prepare(capture([...target, changed], { revision: '2', mutation: 'x' }), prior)).toThrow(`content_release_custom_conflict:${id}`);
   });
 
   it('writes an offline digest-pinned owner-immutable handoff artifact', () => {

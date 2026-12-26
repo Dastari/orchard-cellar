@@ -195,21 +195,25 @@ describe('world authority workshop enterprise adapter', () => {
     // 2. Discover real Willowharbour candidates from residentRoster + villageHousing.
     const candidates = buildEnterpriseCandidates(f.registry, 10000, f.reader);
     expect(candidates.length).toBeGreaterThan(0);
-    const carpenter = candidates.find((c) => c.role === 'carpenter') ?? candidates[0]!;
-    expect(carpenter.villageDuty.startTick).toBe(atHour(8));
-    expect(carpenter.villageDuty.endTick).toBe(atHour(18));
+    // Shopkeepers work 07:00-21:00; non-shop residents (e.g. resident_orchard) work 08:00-18:00 (World-D4).
+    const carpenter = candidates.find((c) => c.role === 'carpenter')!;
+    expect(carpenter.villageDuty.startTick).toBe(atHour(7));
+    expect(carpenter.villageDuty.endTick).toBe(atHour(21));
+    const worker = candidates.find((c) => c.role === 'resident_orchard') ?? candidates[0]!;
+    expect(worker.villageDuty.startTick).toBe(atHour(8));
+    expect(worker.villageDuty.endTick).toBe(atHour(18));
 
     // 3. Fund enterprise operating treasury from player_wallet.
-    f.sendEnterprise('req-fund', 'fund', { amountBronze: 40 });
-    expect(f.walletBronze).toBe(160n);
+    f.sendEnterprise('req-fund', 'fund', { amountBronze: 60 });
+    expect(f.walletBronze).toBe(140n);
 
     // 4. Attempting to schedule during Willowharbour village duty (10:00-12:00) is refused!
     const refused = f.sendEnterprise('req-bad-shift', 'offer_shift', {
-      residentId: carpenter.residentId,
+      residentId: worker.residentId,
       machineId: 1,
       shiftStartTick: atHour(10),
       shiftEndTick: atHour(12),
-      wageBronze: 14,
+      wageBronze: 40,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -218,25 +222,25 @@ describe('world authority workshop enterprise adapter', () => {
 
     // 5. Offering a non-overlapping evening shift (18:30-20:30) is accepted and reserved!
     const hired = f.sendEnterprise('req-hire', 'offer_shift', {
-      residentId: carpenter.residentId,
+      residentId: worker.residentId,
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 14,
+      wageBronze: 40,
       targetWorkUnits: 8, // 8 cranks = 2 wood -> 8 planks
       workCadenceTicks: 1,
     });
     expect(hired.decision?.accepted).toBe(true);
-    expect(hired.state.reservedBronze).toBe(14);
+    expect(hired.state.reservedBronze).toBe(40);
 
     // 6. Active worker target directs the resident to the machine tile during shift window.
     const shiftStart = BigInt(atHour(18, 30));
     const targets = activeEnterpriseTargets(hired.state, loadWorkshop(f.workshopStore), shiftStart);
     expect(targets).toHaveLength(1);
-    expect(targets[0]).toMatchObject({ residentId: carpenter.residentId, spaceId: 10000, tileX: 6, tileY: 6 });
+    expect(targets[0]).toMatchObject({ residentId: worker.residentId, spaceId: 10000, tileX: 6, tileY: 6 });
 
     // 7. While resident is still in Willowharbour (spaceId 0), zero work and zero pay accrue.
-    const npcId = BigInt(carpenter.residentId);
+    const npcId = BigInt(worker.residentId);
     f.npcs.set(npcId, {
       id: npcId,
       spaceId: 0,
@@ -279,11 +283,16 @@ describe('world authority workshop enterprise adapter', () => {
     const finalWorks = loadWorkshop(f.workshopStore);
     expect(finalWorks.machines[0]!.input).toEqual([]);
     expect(finalWorks.machines[0]!.output).toEqual([{ kind: 'plank', count: 8 }]);
-    expect(f.householdWallets.get(carpenter.householdId)).toBe(14);
-    expect(loadEnterprise(f.enterpriseStore).operatingBronze).toBe(26);
+    expect(f.householdWallets.get(worker.householdId)).toBe(40);
+    expect(loadEnterprise(f.enterpriseStore).operatingBronze).toBe(20);
     expect(loadEnterprise(f.enterpriseStore).reservedBronze).toBe(0);
-    // Exact bronze conservation: 160 (player) + 26 (enterprise) + 14 (resident household) === 200!
-    expect(Number(f.walletBronze) + loadEnterprise(f.enterpriseStore).operatingBronze + 14).toBe(200);
+    // On a day of 46 minutes the hand goes home now. On a longer one it waits at the machine for the next round, if that can be paid.
+    const done = loadEnterprise(f.enterpriseStore), later = shiftStart + 60n;
+    expect(activeEnterpriseTargets({ ...done, operatingBronze: 80 }, finalWorks, later)).toEqual([]);
+    expect(activeEnterpriseTargets({ ...done, operatingBronze: 80 }, finalWorks, later, undefined, 200)).toHaveLength(1);
+    expect(activeEnterpriseTargets(done, finalWorks, later, undefined, 200)).toEqual([]);
+    // Exact bronze conservation: 140 (player) + 20 (enterprise) + 40 (resident household) === 200!
+    expect(Number(f.walletBronze) + loadEnterprise(f.enterpriseStore).operatingBronze + 40).toBe(200);
 
     // 9. Player withdraws the real produced planks using existing workshop.ts API!
     f.sendWorkshop('withdraw', { id: 1, kind: 'plank', count: 8 });
@@ -295,23 +304,23 @@ describe('world authority workshop enterprise adapter', () => {
     const f = createWorldFixture('player-alice', 10000);
     f.sendWorkshop('place', { kind: 'hand_mill', tileX: 6, tileY: 6, direction: 'east' });
     f.sendWorkshop('deposit', { id: 1, kind: 'wood', count: 2 });
-    f.sendEnterprise('f1', 'fund', { amountBronze: 30 });
+    f.sendEnterprise('f1', 'fund', { amountBronze: 60 });
 
     // Second player cannot view private snapshot or execute commands.
     expect(ownEnterpriseSnapshot('player-bob', f.enterpriseStore)).toBeNull();
-    expect(ownEnterpriseSnapshot('player-alice', f.enterpriseStore)?.availableBronze).toBe(30);
+    expect(ownEnterpriseSnapshot('player-alice', f.enterpriseStore)?.availableBronze).toBe(60);
     expect(() => f.sendEnterprise('intrude', 'pause_business', {}, 'player-bob')).toThrow(
       'Enterprise access denied',
     );
 
     const candidates = buildEnterpriseCandidates(f.registry, 10000, f.reader);
-    const worker = candidates.find((c) => c.role === 'carpenter') ?? candidates[0]!;
+    const worker = candidates.find((c) => c.role === 'resident_orchard') ?? candidates[0]!;
     const hired = f.sendEnterprise('h1', 'offer_shift', {
       residentId: worker.residentId,
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -350,15 +359,15 @@ describe('world authority workshop enterprise adapter', () => {
     f.setClock(100_054n, shiftStart + 4n);
     stepEnterpriseWorld(f.enterpriseStore, { registry: f.registry, reader: f.reader });
     expect(loadEnterprise(f.enterpriseStore).contracts[0]!.currentShift?.workUnits).toBe(5);
-    expect(loadEnterprise(f.enterpriseStore).contracts[0]!.currentShift?.accruedBronze).toBe(10);
+    expect(loadEnterprise(f.enterpriseStore).contracts[0]!.currentShift?.accruedBronze).toBe(30);
 
-    // Dismiss worker: settles exact 10b accrued to household wallet, releases 6b unearned reserve.
+    // Dismiss worker: settles exact 30b accrued to household wallet, releases 18b unearned reserve.
     const contractId = loadEnterprise(f.enterpriseStore).contracts[0]!.id;
     const dismiss = f.sendEnterprise('d1', 'dismiss_worker', { contractId });
     expect(dismiss.settlements).toHaveLength(1);
-    expect(dismiss.settlements[0]!.paidBronze).toBe(10);
-    expect(f.householdWallets.get(worker.householdId)).toBe(10);
-    expect(loadEnterprise(f.enterpriseStore).operatingBronze).toBe(20);
+    expect(dismiss.settlements[0]!.paidBronze).toBe(30);
+    expect(f.householdWallets.get(worker.householdId)).toBe(30);
+    expect(loadEnterprise(f.enterpriseStore).operatingBronze).toBe(30);
     expect(loadEnterprise(f.enterpriseStore).reservedBronze).toBe(0);
 
     // Replay same dismiss request -> duplicate, ZERO extra credit to household wallet!
@@ -367,7 +376,7 @@ describe('world authority workshop enterprise adapter', () => {
       JSON.stringify({ requestId: 'd1', revision: dismiss.state.revision - 1, op: 'dismiss_worker', contractId }),
     );
     expect(replay.duplicate).toBe(true);
-    expect(f.householdWallets.get(worker.householdId)).toBe(10);
+    expect(f.householdWallets.get(worker.householdId)).toBe(30);
 
     // Sleeping row skips stepping when no active workers remain.
     expect(f.enterpriseRow?.sleeping).toBe(true);

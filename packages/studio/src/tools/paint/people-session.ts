@@ -1,5 +1,6 @@
-import { NPC_DAY_HOURS, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, type ContentRegistry, type DialogueContentDefinition, type MapPoint, type NpcContentDefinition, type NpcOutfitContentDefinition, type NpcOutfitPieceContentDefinition, type NpcOutfitPlace, type SpaceContentDefinition } from '@orchard/sim';
+import { NPC_DAY_HOURS, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, withName, type ContentRegistry, type DialogueContentDefinition, type MapPoint, type NpcContentDefinition, type NpcOutfitContentDefinition, type NpcOutfitPieceContentDefinition, type NpcOutfitPlace, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
+import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import { harbourSide, homeFaults, islandDoors, livesHere, roomDoors, villageHomes, villageHousing, workHours, type HomeFault } from '@orchard/sim/living/harbour';
 import type { UiStudioDayHours } from '@orchard/ui/studio';
 import type { Wardrobe } from '@orchard/ui/wardrobe';
@@ -23,7 +24,7 @@ export function placesToStand(registry: ContentRegistry): readonly { readonly sp
 
 const feet = ({ tileX, tileY }: MapPoint) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET });
 /** Whether a person fits on this tile of a room, by the same rule the world walks by. Null: only the game knows. */
-export function roomBlocked(registry: ContentRegistry, spaceId: number, tile: MapPoint): boolean | null { const map = spaceId === 0 ? null : hearthInteriorCollision(registry, spaceId); return map === null ? null : positionCollides(feet(tile), map); }
+export function roomBlocked(registry: ContentRegistry, spaceId: number, tile: MapPoint): boolean | null { const map = spaceId === 0 ? null : hearthInteriorCollision(registry, spaceId) ?? roomPlanCollisionForSpace(registry, spaceId); return map === null ? null : positionCollides(feet(tile), map); }
 /** Who else stands on this tile at work. */
 export const standsThere = (people: readonly Person[], self: string, spaceId: number, tile: MapPoint): Person | null => people.find(({ id, home }) => id !== self && home.spaceId === spaceId && home.tileX === tile.tileX && home.tileY === tile.tileY) ?? null;
 
@@ -97,7 +98,7 @@ export type HeldKind = typeof HELD_KINDS[number][0];
 export const HELD_GROUPS: readonly { readonly id: HeldKind; readonly name: string }[] = HELD_KINDS.map(([id, name]) => ({ id, name }));
 export const heldKind = (piece: string): HeldKind => HELD_KINDS.find(([, , fits]) => fits.test(piece))![0];
 /** The armour of the hearth and the blades in steps belong to the players: it shows how far one has come. */
-const forPlayers = (piece: string): boolean => /_hearth_/u.test(piece) || /^(sword|bow)_(wooden|stone|copper|iron|silver|gold)$/u.test(piece);
+const forPlayers = (piece: string): boolean => /_hearth_/u.test(piece) || /^((?:great)?sword|bow|greataxe|spear|knives|pair)_(wooden|stone|copper|bronze|iron|steel|silver|gold)$/u.test(piece);
 
 export interface LookChoice { readonly id: string; readonly name: string; readonly outfit: Outfit; readonly chosen: boolean }
 const wear = (outfit: Outfit, place: NpcOutfitPlace, piece: NpcOutfitPieceContentDefinition | undefined): Outfit => { const wears = Object.fromEntries(Object.entries({ ...outfit.wears, [place]: piece }).filter(([, value]) => value !== undefined)), rest = without(outfit, 'wears') as unknown as Outfit; return Object.keys(wears).length > 0 ? { ...rest, wears } : rest; };
@@ -142,7 +143,7 @@ export function colourRows(outfit: Outfit, part: LookPart, wardrobe: Wardrobe): 
   });
 }
 
-const PLAIN_LOOKS: Looks = { hairKind: 'curly_short', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'fair', eyes: 'natural', beard: 'none' };
+export const PLAIN_LOOKS: Looks = { hairKind: 'curly_short', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'fair', eyes: 'natural', beard: 'none' };
 /** The first outfit of somebody who had a drawing: plain clothes, with choices that this wardrobe has. */
 export function plainOutfit(wardrobe: Wardrobe): Outfit {
   const one = (wanted: string, all: readonly string[]) => all.includes(wanted) ? wanted : all[0]!, { starters } = wardrobe;
@@ -165,7 +166,7 @@ export const dressed = ({ looks }: Outfit, { wears, holds }: Ready): Outfit => (
 // ---------- coming and going ----------
 /** Another name. Where they speak under the old one in their own letters, they speak under the new one. */
 export function renamed(person: Person, talk: DialogueContentDefinition | null, displayName: string): readonly (Person | DialogueContentDefinition)[] {
-  const own = talk?.nodes.some(({ speaker }) => speaker === person.displayName); return [{ ...person, displayName }, ...(talk && own ? [{ ...talk, nodes: talk.nodes.map(node => node.speaker === person.displayName ? { ...node, speaker: displayName } : node) }] : [])];
+  const own = talk?.nodes.some(({ speaker }) => speaker === person.displayName); return [withName(person, displayName), ...(talk && own ? [{ ...talk, nodes: talk.nodes.map(node => node.speaker === person.displayName ? { ...node, speaker: displayName } : node) }] : [])];
 }
 /** Numbers of people count down from here; those above belong to doors. */
 const LAST_NUMBER = 4_294_965_999;
@@ -174,7 +175,7 @@ export function newPerson(session: TalkSession, registry: ContentRegistry, name:
   const taken = new Set([...[...session.definitions.values()].flatMap(entry => entry.kind === 'npc' ? [entry.runtimeId] : []), ...[...registry.npcs.values()].map(({ runtimeId }) => runtimeId), ...[...registry.spaces.values()].flatMap(space => (space.portals ?? []).map(({ runtimeId }) => runtimeId))]);
   let number = LAST_NUMBER; while (taken.has(String(number))) number -= 1;
   const word = freshWord(name, stem => session.definitions.has(`npc:${stem}`) || session.definitions.has(`dialogue:${stem}`) || registry.npcs.has(`npc:${stem}`)), dialogue = `dialogue:${word}` as const;
-  return { person: { id: `npc:${word}`, kind: 'npc', schemaVersion: 1, runtimeId: String(number), actorAsset: like.actorAsset, displayName: name, home, facing: 'down', ai: { kind: 'stationary' }, dialogue, questGiver: [], health: 100, traversalAbilities: ['walk'], ...(like.outfit ? { outfit: like.outfit } : {}) },
+  return { person: withName<Person>({ id: `npc:${word}`, kind: 'npc', schemaVersion: 1, runtimeId: String(number), actorAsset: like.actorAsset, displayName: name, home, facing: 'down', ai: { kind: 'stationary' }, dialogue, questGiver: [], health: 100, traversalAbilities: ['walk'], ...(like.outfit ? { outfit: like.outfit } : {}) }, name),
     talk: { id: dialogue, kind: 'dialogue', schemaVersion: 1, initialNodeId: 'hello', nodes: [{ id: 'hello', speaker: name, body: 'Good day to you.', mode: 'dialogue', choices: [{ id: 'goodbye', label: 'Goodbye.', nextNodeId: null }] }] } };
 }
 /** The nearest tile beside somebody where nobody stands and nothing is in the way. */

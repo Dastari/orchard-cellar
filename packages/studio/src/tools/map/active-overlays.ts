@@ -1,6 +1,10 @@
 import {
   TILE_SIZE_PIXELS,
+  SURVIVAL_BIOMES,
+  dockTiles,
+  landingAtWater,
   type MapDocumentV3,
+  type Shore,
 } from '@orchard/sim';
 import {
   drawTileRaster,
@@ -82,8 +86,41 @@ function heightColor(delta: number): readonly [number, number, number, number] {
   return [42, 45, 48, Math.min(148, 68 + Math.abs(delta) * 12)];
 }
 
-function collisionColor(kind: ReturnType<typeof terrainPlaneCollisionCellAt>):
+type OverlayDocument = Pick<MapDocumentV3, 'width' | 'height'> & Partial<Pick<MapDocumentV3, 'objects' | 'prefabs'>>;
+const NO_DOCKS: ReadonlySet<string> = new Set();
+const overlayDocks = ({ objects, prefabs }: OverlayDocument): ReadonlySet<string> =>
+  objects === undefined || prefabs === undefined ? NO_DOCKS : dockTiles({ objects, prefabs });
+const sameDocks = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
+  a === b || a.size === b.size && [...a].every(tile => b.has(tile));
+
+const shores = new WeakMap<TerrainArray, Shore>();
+/** The map as a boat meets it, for the same rule that the game asks. */
+function shoreOf(terrain: TerrainArray, docks: ReadonlySet<string>): Shore {
+  const known = shores.get(terrain);
+  if (known?.docks === docks) return known;
+  const { width, height, blocked, elevations, biomes } = terrain;
+  const biomeAt: Shore['biomeAt'] = (x, y) => x < 0 || y < 0 || x >= width || y >= height ? undefined : SURVIVAL_BIOMES[biomes[y * width + x]!];
+  const shore: Shore = {
+    ground: { width, height, blocked, elevations },
+    water: known?.water ?? { width, height, blocked: biomes.map((biome, index) => {
+      const kind = SURVIVAL_BIOMES[biome];
+      return (kind === 'water' || kind === 'freshwater' || kind === 'oasis_water') && blocked[index] !== 0 ? 0 : 1;
+    }) },
+    docks, biomeAt,
+  };
+  shores.set(terrain, shore);
+  return shore;
+}
+
+/** `landing`: one gets off a boat here. */
+function overlayCollisionKind(terrain: TerrainArray, docks: ReadonlySet<string>, tileX: number, tileY: number, activeElevation: number) {
+  const kind = terrainPlaneCollisionCellAt(terrain, tileX, tileY, activeElevation);
+  return kind === 'open' && landingAtWater(shoreOf(terrain, docks), tileX, tileY) ? 'landing' : kind;
+}
+
+function collisionColor(kind: ReturnType<typeof overlayCollisionKind>):
 readonly [number, number, number, number] {
+  if (kind === 'landing') return [98, 255, 126, 150];
   if (kind === 'transition') return [255, 255, 255, 190];
   if (kind === 'blocked') return [50, 52, 55, 176];
   return [255, 255, 255, 18];
@@ -104,13 +141,14 @@ export function mapEditorHeightOverlayPixels(
 export function mapEditorCollisionOverlayPixels(
   terrain: TerrainArray,
   activeElevation: number,
+  docks: ReadonlySet<string> = NO_DOCKS,
 ): Uint8ClampedArray {
   const pixels = new Uint8ClampedArray(terrain.width * terrain.height * 4);
   for (let tileY = 0; tileY < terrain.height; tileY += 1) {
     for (let tileX = 0; tileX < terrain.width; tileX += 1) {
       const index = tileY * terrain.width + tileX;
       pixels.set(collisionColor(
-        terrainPlaneCollisionCellAt(terrain, tileX, tileY, activeElevation),
+        overlayCollisionKind(terrain, docks, tileX, tileY, activeElevation),
       ), index * 4);
     }
   }
@@ -125,6 +163,7 @@ export class MapEditorOverlayCache {
   #collision: CachedRaster | null = null;
   #heightPending: PendingRaster | null = null;
   #collisionPending: PendingRaster | null = null;
+  #docks: ReadonlySet<string> = NO_DOCKS;
 
   constructor(
     private readonly image: MapEditorOverlayImageFactory,
@@ -144,8 +183,16 @@ export class MapEditorOverlayCache {
     return null;
   }
 
-  collision(terrain: TerrainArray, activeElevation: number): MapEditorOverlayRaster | null {
+  collision(terrain: TerrainArray, activeElevation: number, docks: ReadonlySet<string> = NO_DOCKS): MapEditorOverlayRaster | null {
     this.adopt(terrain);
+    // Every edit of an object makes a new list; only a dock that moved counts.
+    if (!sameDocks(this.#docks, docks)) {
+      this.cancelPending(this.#collisionPending);
+      this.release(this.#collision);
+      this.#collisionPending = null;
+      this.#collision = null;
+      this.#docks = docks;
+    }
     if (this.#collision?.activeElevation === activeElevation) return this.#collision;
     this.release(this.#collision);
     this.#collision = null;
@@ -220,8 +267,8 @@ export class MapEditorOverlayCache {
           const targetIndex = ((tileY - pending.nextY) * terrain.width + tileX) * 4;
           const color = kind === 'height'
             ? heightColor((terrain.elevations[sourceIndex] ?? 0) - activeElevation)
-            : collisionColor(terrainPlaneCollisionCellAt(
-              terrain, tileX, tileY, activeElevation,
+            : collisionColor(overlayCollisionKind(
+              terrain, this.#docks, tileX, tileY, activeElevation,
             ));
           pixels.set(color, targetIndex);
         }
@@ -263,7 +310,7 @@ function drawRaster(
  * to one or two visible-source blits regardless of map dimensions. */
 export function drawActiveMapEditorOverlays(
   context: CanvasRenderingContext2D,
-  _document: Pick<MapDocumentV3, 'width' | 'height'>,
+  document: OverlayDocument,
   terrain: TerrainArray,
   rangeSource: VisibleTileRange,
   viewport: UiRect,
@@ -279,6 +326,7 @@ export function drawActiveMapEditorOverlays(
   const visibleTiles = mapEditorOverlayVisibleTileCount(terrain, range);
   if (visibleTiles === 0) return 0;
   const size = TILE_SIZE_PIXELS * camera.zoom;
+  const docks = visibility.collision ? overlayDocks(document) : NO_DOCKS;
   context.save();
   context.beginPath();
   context.rect(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -286,7 +334,7 @@ export function drawActiveMapEditorOverlays(
   context.imageSmoothingEnabled = false;
   if (size < 5) {
     const height = visibility.height ? cache.height(terrain, activeElevation) : null;
-    const collision = visibility.collision ? cache.collision(terrain, activeElevation) : null;
+    const collision = visibility.collision ? cache.collision(terrain, activeElevation, docks) : null;
     if (height !== null) drawRaster(context, height, range, viewport, camera);
     if (collision !== null) drawRaster(context, collision, range, viewport, camera);
     context.restore();
@@ -311,7 +359,7 @@ export function drawActiveMapEditorOverlays(
         );
       }
       if (visibility.collision) {
-        const kind = terrainPlaneCollisionCellAt(terrain, tileX, tileY, activeElevation);
+        const kind = overlayCollisionKind(terrain, docks, tileX, tileY, activeElevation);
         if (kind === 'open') continue;
         const color = collisionColor(kind);
         const style = `rgba(${color[0]},${color[1]},${color[2]},${color[3] / 255})`;

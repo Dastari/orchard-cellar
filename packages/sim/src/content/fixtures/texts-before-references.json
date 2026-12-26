@@ -1,0 +1,491 @@
+{
+ "names": {
+  "item:fermentation_cask": [
+   "Fermentation Cask"
+  ],
+  "item:fruit_press": [
+   "Fruit Press"
+  ],
+  "item:pomace": [
+   "Pomace"
+  ],
+  "npc:delve_quartermaster": [
+   "Orrin"
+  ],
+  "npc:farmer_bob": [
+   "Farmer Bob",
+   "Bob"
+  ],
+  "npc:fisherman_fin": [
+   "Fisherman Fin",
+   "Fin"
+  ],
+  "npc:marlow": [
+   "Marlow"
+  ],
+  "npc:willow_archivist": [
+   "Iona"
+  ],
+  "npc:willow_carpenter": [
+   "Rowan"
+  ],
+  "npc:willow_cook": [
+   "Nell"
+  ],
+  "npc:willow_furnisher": [
+   "Ada"
+  ],
+  "npc:willow_harbour_guide": [
+   "Pip"
+  ],
+  "npc:willow_innkeeper": [
+   "Mara"
+  ],
+  "npc:willow_resident_farmer": [
+   "Otto"
+  ],
+  "npc:willow_resident_gardener": [
+   "Fern"
+  ],
+  "npc:willow_resident_orchard": [
+   "Wren"
+  ],
+  "npc:willow_resident_reader": [
+   "Ellis"
+  ],
+  "npc:willow_smith": [
+   "Bram"
+  ],
+  "npc:willow_storekeeper": [
+   "Tavi"
+  ],
+  "npc:yarrow_barn": [
+   "Pip"
+  ],
+  "npc:yarrow_general_store": [
+   "Sela"
+  ],
+  "place:willowharbour_landing": [
+   "Willowharbour landing"
+  ],
+  "quest:hearth_clear_ash_shore": [
+   "An Opening on the Ash Shore"
+  ],
+  "quest:hearth_furnish_room": [
+   "A Corner to Call Home"
+  ],
+  "quest:hearth_meet_carpenter": [
+   "Measure Twice"
+  ],
+  "quest:hearth_prepare_expedition": [
+   "Ready for the Ash Shore"
+  ],
+  "quest:hearth_return_basalt": [
+   "Stone from the Cinder Shore"
+  ],
+  "quest:hearth_willowharbour_arrival": [
+   "A Place Across the Water"
+  ],
+  "space:willow_guild": [
+   "Wayfarers Archive"
+  ]
+ },
+ "texts": [
+  [
+   "A working estate needs a product worth returning for. Press three pieces of fruit into Must, age that Must in a {name:item:fermentation_cask}, then sell me the finished Bottle. You can use any stations you already own. There is five gold in it for you when you return.",
+   "A working estate needs a product worth returning for. Press three pieces of fruit into Must, age that Must in a Fermentation Cask, then sell me the finished Bottle. You can use any stations you already own. There is five gold in it for you when you return."
+  ],
+  [
+   "After accepting, help defeat both ember slimes at the Ash Shore camp east of Cinderwake landing. Earn an eligible encounter reward. Collect your Expedition Reward and keep two basalt for {first:npc:willow_archivist}.",
+   "After accepting, help defeat both ember slimes at the Ash Shore camp east of Cinderwake landing. Earn an eligible encounter reward. Collect your Expedition Reward and keep two basalt for Iona."
+  ],
+  [
+   "Age 1 Bottle in a {name:item:fermentation_cask}",
+   "Age 1 Bottle in a Fermentation Cask"
+  ],
+  [
+   "Arrival registered. Here is your 150 bronze. {first:npc:willow_harbour_guide} can introduce you to {first:npc:willow_carpenter}, the village carpenter.",
+   "Arrival registered. Here is your 150 bronze. Pip can introduce you to Rowan, the village carpenter."
+  ],
+  [
+   "Bring 3 Strawberries to {name:npc:farmer_bob}",
+   "Bring 3 Strawberries to Farmer Bob"
+  ],
+  [
+   "Bring {first:npc:willow_archivist} two basalt from your expedition. Already-carried basalt counts. The two stones are consumed only when you complete this delivery; collect your reserved Expedition Reward if needed.",
+   "Bring Iona two basalt from your expedition. Already-carried basalt counts. The two stones are consumed only when you complete this delivery; collect your reserved Expedition Reward if needed."
+  ],
+  [
+   "Catch fish from {first:npc:fisherman_fin}'s teaching pool",
+   "Catch fish from Fin's teaching pool"
+  ],
+  [
+   "Deliver two basalt to {first:npc:willow_archivist}",
+   "Deliver two basalt to Iona"
+  ],
+  [
+   "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or active backpack. {first:npc:willow_smith} or {first:npc:willow_archivist} can inspect your current equipment; nothing is consumed.",
+   "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or active backpack. Bram or Iona can inspect your current equipment; nothing is consumed."
+  ],
+  [
+   "Every evening, just as {first:npc:willow_cook} puts the soup on, there's a knock at that window. Three taps. Never two.",
+   "Every evening, just as Nell puts the soup on, there's a knock at that window. Three taps. Never two."
+  ],
+  [
+   "Fetch the very important book from the table inside {first:npc:marlow}'s tent.",
+   "Fetch the very important book from the table inside Marlow's tent."
+  ],
+  [
+   "Find {first:npc:willow_carpenter} inside the carpenter workshop. {first:npc:willow_carpenter} can finish the introduction there; you do not need to walk back here.",
+   "Find Rowan inside the carpenter workshop. Rowan can finish the introduction there; you do not need to walk back here."
+  ],
+  [
+   "Finish: {name:quest:hearth_clear_ash_shore}",
+   "Finish: An Opening on the Ash Shore"
+  ],
+  [
+   "Finish: {name:quest:hearth_furnish_room}",
+   "Finish: A Corner to Call Home"
+  ],
+  [
+   "Finish: {name:quest:hearth_meet_carpenter}",
+   "Finish: Measure Twice"
+  ],
+  [
+   "Finish: {name:quest:hearth_prepare_expedition}",
+   "Finish: Ready for the Ash Shore"
+  ],
+  [
+   "Finish: {name:quest:hearth_return_basalt}",
+   "Finish: Stone from the Cinder Shore"
+  ],
+  [
+   "Finish: {name:quest:hearth_willowharbour_arrival}",
+   "Finish: A Place Across the Water"
+  ],
+  [
+   "Going down to the Delve? Leave a dry pair of boots here. {first:npc:yarrow_barn} can bring them over with the next cart.",
+   "Going down to the Delve? Leave a dry pair of boots here. Pip can bring them over with the next cart."
+  ],
+  [
+   "Good. {name:item:fruit_press} to make Must and {name:item:pomace}. Three Must go into the {name:item:fermentation_cask}. Bring the Bottle to my shop when it is ready.",
+   "Good. Fruit Press to make Must and Pomace. Three Must go into the Fermentation Cask. Bring the Bottle to my shop when it is ready."
+  ],
+  [
+   "Goodbye, {first:npc:farmer_bob}.",
+   "Goodbye, Bob."
+  ],
+  [
+   "Harvest {first:npc:farmer_bob}'s fast strawberries",
+   "Harvest Bob's fast strawberries"
+  ],
+  [
+   "Here is 200 bronze. {first:npc:willow_archivist} has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point.",
+   "Here is 200 bronze. Iona has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point."
+  ],
+  [
+   "I am {first:npc:willow_carpenter}, the carpenter. Let us start with an introduction to furniture plans and room building. There is 150 bronze toward your first project.",
+   "I am Rowan, the carpenter. Let us start with an introduction to furniture plans and room building. There is 150 bronze toward your first project."
+  ],
+  [
+   "I follow the safer paths, but even those change. {name:npc:farmer_bob} keeps a little holding to the south-east, around 382 east, 378 south. He knows more about soil than I ever will. Keep a lantern close after sunset and never trust a quiet cliff edge.",
+   "I follow the safer paths, but even those change. Farmer Bob keeps a little holding to the south-east, around 382 east, 378 south. He knows more about soil than I ever will. Keep a lantern close after sunset and never trust a quiet cliff edge."
+  ],
+  [
+   "Jane wrote the whole chain down. Pick three apples, pears, peaches, cherries or grapes. A ripe tree gives two. Strawberries will not press; she tried. Turn the fruit into Must in a {name:item:fruit_press}, age three Must in a {name:item:fermentation_cask}, then sell the finished Bottle. Do that and I will help mark out more room at your homestead.",
+   "Jane wrote the whole chain down. Pick three apples, pears, peaches, cherries or grapes. A ripe tree gives two. Strawberries will not press; she tried. Turn the fruit into Must in a Fruit Press, age three Must in a Fermentation Cask, then sell the finished Bottle. Do that and I will help mark out more room at your homestead."
+  ],
+  [
+   "Meet {first:npc:willow_carpenter} in Willowharbour's carpenter workshop. Ask about furniture plans and room building. {first:npc:willow_carpenter} or {first:npc:willow_harbour_guide} can complete the introduction.",
+   "Meet Rowan in Willowharbour's carpenter workshop. Ask about furniture plans and room building. Rowan or Pip can complete the introduction."
+  ],
+  [
+   "Meet {first:npc:willow_carpenter} inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms.",
+   "Meet Rowan inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms."
+  ],
+  [
+   "Pick up the book from {first:npc:marlow}'s table",
+   "Pick up the book from Marlow's table"
+  ],
+  [
+   "Place a seat, table, lamp and rug inside the original room of your own residence. Existing furniture counts, including pieces placed by your builders. Keep them placed until {first:npc:willow_carpenter} signs off; nothing is consumed.",
+   "Place a seat, table, lamp and rug inside the original room of your own residence. Existing furniture counts, including pieces placed by your builders. Keep them placed until Rowan signs off; nothing is consumed."
+  ],
+  [
+   "Plant all six of {first:npc:farmer_bob}'s unusually vigorous strawberry seeds outside his protected farm. Any clear overworld ground elsewhere is fine. Water them once, harvest all six plants, and bring three strawberries back for Jane.",
+   "Plant all six of Bob's unusually vigorous strawberry seeds outside his protected farm. Any clear overworld ground elsewhere is fine. Water them once, harvest all six plants, and bring three strawberries back for Jane."
+  ],
+  [
+   "Press three Fruit, age the three Must into one Bottle, then sell the Bottle here. The {name:item:pomace} is yours to reinvest elsewhere.",
+   "Press three Fruit, age the three Must into one Bottle, then sell the Bottle here. The Pomace is yours to reinvest elsewhere."
+  ],
+  [
+   "Press three apples, pears, peaches, cherries or grapes. Age the three Must into one Bottle, then sell it to {first:npc:marlow}, or fill {first:npc:willow_innkeeper}'s order at the Willowharbour inn. Jane's journal contains the station recipes if you read it from your inventory.",
+   "Press three apples, pears, peaches, cherries or grapes. Age the three Must into one Bottle, then sell it to Marlow, or fill Mara's order at the Willowharbour inn. Jane's journal contains the station recipes if you read it from your inventory."
+  ],
+  [
+   "Quiet water, steady hands. I am {first:npc:fisherman_fin}. If you have come to learn the lake, I can spare a rod and a little patience.",
+   "Quiet water, steady hands. I am Fin. If you have come to learn the lake, I can spare a rod and a little patience."
+  ],
+  [
+   "Remind me: {name:quest:hearth_clear_ash_shore}",
+   "Remind me: An Opening on the Ash Shore"
+  ],
+  [
+   "Remind me: {name:quest:hearth_furnish_room}",
+   "Remind me: A Corner to Call Home"
+  ],
+  [
+   "Remind me: {name:quest:hearth_meet_carpenter}",
+   "Remind me: Measure Twice"
+  ],
+  [
+   "Remind me: {name:quest:hearth_prepare_expedition}",
+   "Remind me: Ready for the Ash Shore"
+  ],
+  [
+   "Remind me: {name:quest:hearth_return_basalt}",
+   "Remind me: Stone from the Cinder Shore"
+  ],
+  [
+   "Remind me: {name:quest:hearth_willowharbour_arrival}",
+   "Remind me: A Place Across the Water"
+  ],
+  [
+   "Sell 1 Bottle to a buyer such as {first:npc:marlow}",
+   "Sell 1 Bottle to a buyer such as Marlow"
+  ],
+  [
+   "Speak with {first:npc:willow_carpenter} in the carpenter workshop",
+   "Speak with Rowan in the carpenter workshop"
+  ],
+  [
+   "Speak with {first:npc:willow_harbour_guide} at Willowharbour",
+   "Speak with Pip at Willowharbour"
+  ],
+  [
+   "Take care, {first:npc:farmer_bob}.",
+   "Take care, Bob."
+  ],
+  [
+   "Take the free ferry beside {name:npc:fisherman_fin} to Willowharbour. Visit the landing and speak with {first:npc:willow_harbour_guide}, just north of it. {first:npc:willow_harbour_guide} or {first:npc:fisherman_fin} can sign off your arrival.",
+   "Take the free ferry beside Fisherman Fin to Willowharbour. Visit the landing and speak with Pip, just north of it. Pip or Fin can sign off your arrival."
+  ],
+  [
+   "Thank you, {first:npc:farmer_bob}.",
+   "Thank you, Bob."
+  ],
+  [
+   "Thank you, {first:npc:fisherman_fin}.",
+   "Thank you, Fin."
+  ],
+  [
+   "Thanks, {first:npc:marlow}.",
+   "Thanks, Marlow."
+  ],
+  [
+   "The bottles {first:npc:willow_innkeeper} buys for the inn each day.",
+   "The bottles Mara buys for the inn each day."
+  ],
+  [
+   "The dish {first:npc:willow_cook} would rather not cook herself today.",
+   "The dish Nell would rather not cook herself today."
+  ],
+  [
+   "The dish {first:npc:willow_innkeeper} asks for today, for the guests of the inn.",
+   "The dish Mara asks for today, for the guests of the inn."
+  ],
+  [
+   "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. Either of us can sign off your arrival for 150 bronze.",
+   "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with Pip just north of it. Either of us can sign off your arrival for 150 bronze."
+  ],
+  [
+   "The shore of the lake where {first:npc:fisherman_fin} fishes and the ferry leaves.",
+   "The shore of the lake where Fin fishes and the ferry leaves."
+  ],
+  [
+   "The tent and the fire where {first:npc:marlow} sells tools.",
+   "The tent and the fire where Marlow sells tools."
+  ],
+  [
+   "The wine {first:npc:willow_storekeeper} buys this week for a ship from another land.",
+   "The wine Tavi buys this week for a ship from another land."
+  ],
+  [
+   "Use the ferry beside this dock. Speak with {first:npc:willow_harbour_guide} just north of the {name:place:willowharbour_landing}; you can finish with {first:npc:willow_harbour_guide} without returning here.",
+   "Use the ferry beside this dock. Speak with Pip just north of the Willowharbour landing; you can finish with Pip without returning here."
+  ],
+  [
+   "Use {first:npc:fisherman_fin}'s spare rod at the teaching pool beside his dock and catch exactly three fish.",
+   "Use Fin's spare rod at the teaching pool beside his dock and catch exactly three fish."
+  ],
+  [
+   "Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. The harbour square and shops are west of the landing. The return ferry is free.",
+   "Visit the landing and speak with Pip just north of it. The harbour square and shops are west of the landing. The return ferry is free."
+  ],
+  [
+   "Visit the {name:place:willowharbour_landing}",
+   "Visit the Willowharbour landing"
+  ],
+  [
+   "Welcome to the {name:space:willow_guild}. A good expedition begins with a question and a little preparation.",
+   "Welcome to the Wayfarers Archive. A good expedition begins with a question and a little preparation."
+  ],
+  [
+   "Your current equipment counts. {first:npc:willow_smith} sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection.",
+   "Your current equipment counts. Bram sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection."
+  ],
+  [
+   "{first:npc:farmer_bob}'s Fast Strawberry Seeds",
+   "Bob's Fast Strawberry Seeds"
+  ],
+  [
+   "{first:npc:fisherman_fin}'s First Catch",
+   "Fin's First Catch"
+  ],
+  [
+   "{first:npc:fisherman_fin}'s Fish & Fire Handbook",
+   "Fin's Fish & Fire Handbook"
+  ],
+  [
+   "{first:npc:fisherman_fin}'s dock",
+   "Fin's dock"
+  ],
+  [
+   "{first:npc:marlow}'s Book",
+   "Marlow's Book"
+  ],
+  [
+   "{first:npc:marlow}'s Camp",
+   "Marlow's Camp"
+  ],
+  [
+   "{first:npc:marlow}'s camp",
+   "Marlow's camp"
+  ],
+  [
+   "{first:npc:willow_archivist} lent me another book. I only meant to stop for an hour.",
+   "Iona lent me another book. I only meant to stop for an hour."
+  ],
+  [
+   "{first:npc:willow_carpenter} runs the carpenter workshop west of the harbour, around the village square. Meet {first:npc:willow_carpenter} and ask about plans and room building. {first:npc:willow_carpenter} or I can finish the introduction for 150 bronze.",
+   "Rowan runs the carpenter workshop west of the harbour, around the village square. Meet Rowan and ask about plans and room building. Rowan or I can finish the introduction for 150 bronze."
+  ],
+  [
+   "{first:npc:willow_cook} tends the kitchen in the rear of the inn. The shops around the square are open whenever you need them.",
+   "Nell tends the kitchen in the rear of the inn. The shops around the square are open whenever you need them."
+  ],
+  [
+   "{name:item:fruit_press} first, {name:item:fermentation_cask} second, a buyer last. {first:npc:marlow} will take it, or {first:npc:willow_innkeeper} at the inn over in Willowharbour. Jane never trusted {first:npc:marlow} around an unpriced bottle.",
+   "Fruit Press first, Fermentation Cask second, a buyer last. Marlow will take it, or Mara at the inn over in Willowharbour. Jane never trusted Marlow around an unpriced bottle."
+  ],
+  [
+   "{name:npc:delve_quartermaster}",
+   "Orrin"
+  ],
+  [
+   "{name:npc:farmer_bob}",
+   "Farmer Bob"
+  ],
+  [
+   "{name:npc:farmer_bob}'s Farm",
+   "Farmer Bob's Farm"
+  ],
+  [
+   "{name:npc:farmer_bob}'s farm",
+   "Farmer Bob's farm"
+  ],
+  [
+   "{name:npc:fisherman_fin}",
+   "Fisherman Fin"
+  ],
+  [
+   "{name:npc:fisherman_fin}'s Camp",
+   "Fisherman Fin's Camp"
+  ],
+  [
+   "{name:npc:marlow}",
+   "Marlow"
+  ],
+  [
+   "{name:npc:willow_archivist}",
+   "Iona"
+  ],
+  [
+   "{name:npc:willow_carpenter}",
+   "Rowan"
+  ],
+  [
+   "{name:npc:willow_cook}",
+   "Nell"
+  ],
+  [
+   "{name:npc:willow_furnisher}",
+   "Ada"
+  ],
+  [
+   "{name:npc:willow_harbour_guide}",
+   "Pip"
+  ],
+  [
+   "{name:npc:willow_innkeeper}",
+   "Mara"
+  ],
+  [
+   "{name:npc:willow_resident_farmer}",
+   "Otto"
+  ],
+  [
+   "{name:npc:willow_resident_gardener}",
+   "Fern"
+  ],
+  [
+   "{name:npc:willow_resident_orchard}",
+   "Wren"
+  ],
+  [
+   "{name:npc:willow_resident_reader}",
+   "Ellis"
+  ],
+  [
+   "{name:npc:willow_smith}",
+   "Bram"
+  ],
+  [
+   "{name:npc:willow_storekeeper}",
+   "Tavi"
+  ],
+  [
+   "{name:npc:yarrow_barn}",
+   "Pip"
+  ],
+  [
+   "{name:npc:yarrow_general_store}",
+   "Sela"
+  ],
+  [
+   "{name:quest:hearth_clear_ash_shore}",
+   "An Opening on the Ash Shore"
+  ],
+  [
+   "{name:quest:hearth_furnish_room}",
+   "A Corner to Call Home"
+  ],
+  [
+   "{name:quest:hearth_meet_carpenter}",
+   "Measure Twice"
+  ],
+  [
+   "{name:quest:hearth_prepare_expedition}",
+   "Ready for the Ash Shore"
+  ],
+  [
+   "{name:quest:hearth_return_basalt}",
+   "Stone from the Cinder Shore"
+  ],
+  [
+   "{name:quest:hearth_willowharbour_arrival}",
+   "A Place Across the Water"
+  ]
+ ]
+}

@@ -25,9 +25,15 @@ export interface InteractionCandidate {
   readonly kind: string;
   /** Optional priority for registered kinds; distance still wins. */
   readonly priority?: number;
+  /** People come last while this can be used, however close they stand: a free place beside somebody on a bench. */
+  readonly beforePeople?: boolean;
   /** Interaction point in the same fixed-point coordinate space as the player. */
   readonly x: number;
   readonly y: number;
+  /** The mark of its row: it is up on a deck. */
+  readonly deck?: boolean | undefined;
+  /** In a boat: under a bridge, never on it. */
+  readonly afloat?: boolean | undefined;
   /** Stable row/tile identity used only after distance and kind are tied. */
   readonly stableId: string;
 }
@@ -56,12 +62,30 @@ const TIE_PRIORITY: Readonly<Record<string, number>> = {
   lodestone: 16,
 };
 
-/** Where people gather to travel. Friends crowd round these, and a friend who stands closer must not turn the way into a trade. */
-const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone', 'travel_portal']);
+/**
+ * Places and people of the world where players naturally crowd: doorsteps,
+ * ferries, lodestones, travel portals, chests, stashes, and NPCs to talk to.
+ * A nearby player standing closer must not hijack E into a trade request
+ * (BUG-216).
+ */
+const GATHERING_PLACES: ReadonlySet<string> = new Set([
+  'lodestone',
+  'travel_portal',
+  'portal',
+  'rogue_entrance',
+  'rogue_door',
+  'ferry',
+  'chest',
+  'hearth_stash',
+  'hearth_supply_cache',
+  'merchant',
+  'own-shown',
+]);
 
 /** Resolves the one target represented by the interaction prompt and E key.
  * Type priority is deliberately only a tie-breaker: a closer target of any
- * kind always wins. Only at a gathering place do people come last. */
+ * kind always wins. Only at a gathering place (doors, ferries, lodestones,
+ * chests, NPCs) and before a free seat do player trade candidates yield. */
 export function nearestInteractionCandidate<T extends InteractionCandidate>(
   playerX: number,
   playerY: number,
@@ -69,7 +93,7 @@ export function nearestInteractionCandidate<T extends InteractionCandidate>(
 ): T | null {
   let nearest: T | null = null;
   let nearestDistanceSquared = Number.POSITIVE_INFINITY;
-  const all = [...candidates], gathering = all.some(candidate => GATHERING_PLACES.has(candidate.kind));
+  const all = [...candidates], gathering = all.some(candidate => candidate.beforePeople === true || GATHERING_PLACES.has(candidate.kind));
   for (const candidate of all) {
     if (gathering && candidate.kind === 'player') continue;
     const dx = candidate.x - playerX;

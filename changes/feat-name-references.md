@@ -1,1 +1,0 @@
-- Texts of the game can now point at a name instead of spelling it: `{name:npc:marlow}`, or `{first:npc:farmer_bob}` for what people call somebody. The name is filled in when the text is shown, in talks, quests, letters and item names. The check of the content refuses a name that points at nothing. No text reads differently yet.

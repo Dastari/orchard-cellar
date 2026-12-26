@@ -1,5 +1,5 @@
 import {
-  authoredMapContentPainterTie, runtimeLandmarkCampfirePlans, survivalDecorationBlocksTraversal, survivalDecorationObstacle,
+  authoredMapContentPainterTie, runtimeLandmarkPlaceablePlans, survivalDecorationBlocksTraversal, survivalDecorationObstacle,
   type CollisionObstacle, type ContentRegistry,
 } from '@orchard/sim';
 import type { ChunkWindowMapRecords, TopsideMapRecords } from '@orchard/engine/chunk-map-records';
@@ -67,11 +67,13 @@ function decorationLightCasters(decorations: readonly RuntimeSurvivalDecoration[
   registry: ContentRegistry, spaceId: number): readonly TopsideDecorationCaster[] {
   const result: TopsideDecorationCaster[] = [];
   const suppressions = new Set(records?.generatedSuppressions ?? []);
-  const landmarkCampfires = new Set(runtimeLandmarkCampfirePlans(registry)
-    .filter(plan => plan.spaceId === spaceId).map(plan => plan.runtimeId));
+  const landmarkPlaceables = new Map(runtimeLandmarkPlaceablePlans(registry)
+    .filter(plan => plan.spaceId === spaceId).map(plan => [plan.runtimeId, plan] as const));
   for (const decoration of decorations) {
     if (suppressions.has(`decoration-${decoration.id}`)) continue;
-    if (landmarkCampfires.has(BigInt(decoration.id))) continue;
+    const placeablePlan = landmarkPlaceables.get(BigInt(decoration.id));
+    if (placeablePlan !== undefined && placeablePlan.tileX === decoration.tileX
+      && placeablePlan.tileY === decoration.tileY) continue;
     if (!survivalDecorationBlocksTraversal(decoration.kind, 'ground', registry)) continue;
     // A pond reserves traversal space, but is below the light plane. Collision
     // is not optical height: water and other floor-level art cast no shadow.

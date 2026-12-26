@@ -1,7 +1,7 @@
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import {
-  boatPlacementClear, bootstrapContentRegistry, cellFlags, findBoatDismountPosition, isMountWithinReach,
+  boatPlacementClear, bootstrapContentRegistry, cellFlags, boatLanding, isMountWithinReach, launchesFrom,
   TILE_SIZE_FIXED, cargoChanges, cargoContainer, itemContainerContentResolver,
   moveItemStacks, quickMoveItemStack, runtimeConsumeCraftingRecipe, sortAndStackContainer, runtimeStoredStackCodec,
 } from '@orchard/sim';
@@ -43,7 +43,10 @@ it('leaves a launch tile within boarding reach beyond the swept hull at a two-ti
   expect(tilePlacementResult(shore.x, shore.y, 6, 5, water, false)).toBe('ok');
   expect(boatPlacementClear(at(6), water, kind)).toBe(true);
   expect(isMountWithinReach(shore, at(6), mount)).toBe(true);
-  expect(findBoatDismountPosition({ ...at(6), kind }, 'left', ground)).toEqual(shore);
+  // A pier is a landing: the ship is launched from it, and its pilot steps off onto it again.
+  const sea = { ground, water, biomeAt: () => 'water' as const }, landing = boatLanding({ ...at(6), kind }, 'left', sea);
+  expect(landing).toMatchObject({ x: shore.x, kind: 'dock' });
+  expect(launchesFrom(shore, { ...at(6), kind }, sea)).toBe(true);
 });
 
 it('conserves a split load across two hulls when the first sinks with a visitor aboard', () => {

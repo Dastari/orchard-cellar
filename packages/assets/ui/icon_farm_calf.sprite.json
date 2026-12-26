@@ -1,0 +1,68 @@
+{
+  "name": "icon_farm_calf",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000......",
+        ".....0a4530.....",
+        "....0aa45330....",
+        ".006aa3453bb600.",
+        "0a86a34455bb6cf0",
+        "08863944559b6cc0",
+        ".0003944559d000.",
+        "...033345bdd0...",
+        "...0667ee7660...",
+        "...2777777772...",
+        "...2199119982...",
+        "...2111111882...",
+        "...2111111882...",
+        "....22211222....",
+        ".......22......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#28120e",
+    "1": "#e2a698",
+    "2": "#30101a",
+    "3": "#e8bc84",
+    "4": "#ffffff",
+    "5": "#f8f5ec",
+    "6": "#3a1c16",
+    "7": "#f6d0c0",
+    "8": "#c07a78",
+    "9": "#120e18",
+    "a": "#f8e0b4",
+    "b": "#cc9058",
+    "c": "#8a4450",
+    "d": "#a0643c",
+    "e": "#54476a",
+    "f": "#6a3a26"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_calf.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_calf.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,5 +1,9 @@
 import progressionJson from '../../../assets/content/progression.json' with { type: 'json' };
+import weaponKindsJson from '../../../assets/content/weapon-kinds.json' with { type: 'json' };
 import worldRulesJson from '../../../assets/content/world-rules.json' with { type: 'json' };
+import landRulesJson from '../../../assets/content/land-rules.json' with { type: 'json' };
+import privateAreasJson from '../../../assets/content/private-areas.json' with { type: 'json' };
+import townLawJson from '../../../assets/content/town-law.json' with { type: 'json' };
 import balanceGroupsJson from '../../../assets/content/balance-groups.json' with { type: 'json' };
 import balanceJson from '../../../assets/content/balance.json' with { type: 'json' };
 import creaturesJson from '../../../assets/content/creatures.json' with { type: 'json' };
@@ -23,12 +27,19 @@ import resourcesJson from '../../../assets/content/resources.json' with { type: 
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
 import placesJson from '../../../assets/content/places.json' with { type: 'json' };
+import dyesJson from '../../../assets/content/dyes.json' with { type: 'json' };
+import gearSetsJson from '../../../assets/content/gear-sets.json' with { type: 'json' };
+import combatAbilitiesJson from '../../../assets/content/combat-abilities.json' with { type: 'json' };
+import seasJson from '../../../assets/content/seas.json' with { type: 'json' };
+import guildsJson from '../../../assets/content/guilds.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
+import spellTrailsJson from '../../../assets/content/spell-trails.json' with { type: 'json' };
 import spacesJson from '../../../assets/content/spaces.json' with { type: 'json' };
 import spawnsJson from '../../../assets/content/spawns.json' with { type: 'json' };
 import statisticsJson from '../../../assets/content/statistics.json' with { type: 'json' };
 import tilesetsJson from '../../../assets/content/tilesets.json' with { type: 'json' };
 import upgradesJson from '../../../assets/content/upgrades.json' with { type: 'json' };
+import zonesJson from '../../../assets/content/zones.json' with { type: 'json' };
 
 import { fillNamesIn } from './name-references.js';
 import {
@@ -39,10 +50,10 @@ import {
 
 const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
-  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
+  dyesJson, effectsJson, enemiesJson, encountersJson, framesJson, gearJson, gearSetsJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
-  questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson,
+  questsJson, recipesJson, resourcesJson, seasJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
+  statisticsJson, tilesetsJson, upgradesJson, weaponKindsJson, worldRulesJson, landRulesJson, combatAbilitiesJson, zonesJson, townLawJson, privateAreasJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;

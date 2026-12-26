@@ -1,0 +1,145 @@
+import { TRADES, type TradeId } from './content/definitions.js';
+import type { ContentRegistry } from './content/registry.js';
+import { runtimeRecipeBookSource, runtimeRecipeDefinition } from './content/runtime.js';
+import { leadsTo } from './discovery.js';
+import { delveCompletionRecipe } from './delve-keepsake.js';
+import { hearthLegendaryRecipeOffer } from './hearth-seal-exchange.js';
+import { VILLAGE_ORDER_RECIPES } from './village-order-milestones.js';
+
+/** How a recipe can be learned (wiki: Decisions/Craft-D6). Every recipe has at least one way; a test holds that. */
+export type RecipeWay =
+  /** Everybody knows it from the first day. */ | 'start'
+  /** The bench it is made at shows it to everybody. */ | 'bench'
+  /** The workbench shows it to whoever has made something in its trade. */ | 'trade'
+  /** A book or a plan one can get teaches it. */ | 'book'
+  /** A sheet found in a chest or in the sea teaches it. */ | 'drawing'
+  /** Whoever makes a similar thing by hand may see how it is made. */ | 'discovery'
+  | 'quest' | 'orders' | 'seals' | 'delve';
+
+type Registry = ContentRegistry;
+/** Whether a recipe is laid out in the nine places: by hand or at the workbench. */
+export const recipeAtGrid = (station: string | undefined): boolean => station === undefined || station === 'workbench';
+
+/** Whether the workbench shows a recipe to whoever has made something in its trade: the ordinary goods of that trade.
+ * Goods that are better than common, and those behind a plan, are found in other ways. */
+export function plainTradeRecipe(registry: Registry, recipeId: string): boolean {
+  const recipe = runtimeRecipeDefinition(registry, recipeId);
+  return recipe !== null && recipe.trade !== undefined && recipeAtGrid(recipe.station) && recipe.requiresKnowledge !== true
+    && registry.items.get(`item:${recipe.output.itemKind}`)?.quality === 'common';
+}
+
+interface TradeLists { readonly kinds: ReadonlySet<string>; readonly plain: readonly string[] }
+const lists = new WeakMap<Registry, ReadonlyMap<TradeId, TradeLists>>();
+/** What each trade makes, and which of its recipes the workbench shows. Worked out once for each version of the content. */
+function tradeLists(registry: Registry): ReadonlyMap<TradeId, TradeLists> {
+  const known = lists.get(registry);
+  if (known !== undefined) return known;
+  const recipes = Object.values(registry.compiled.recipes).filter(({ id }) => runtimeRecipeDefinition(registry, id) !== null);
+  const all = new Map(TRADES.map((trade) => {
+    const own = recipes.filter((recipe) => recipe.trade === trade);
+    return [trade, { kinds: new Set(own.map(({ output }) => output.itemKind)), plain: own.flatMap(({ id }) => plainTradeRecipe(registry, id) ? [id] : []) }];
+  }));
+  lists.set(registry, all);
+  return all;
+}
+
+/** The trades somebody has made something in. `made` holds the kinds of piece (`madeItemKinds`). */
+export function tradesBegun(registry: Registry, made: ReadonlySet<string>): readonly TradeId[] {
+  return [...tradeLists(registry)].flatMap(([trade, { kinds }]) => [...made].some((kind) => kinds.has(kind)) ? [trade] : []);
+}
+
+/** The recipes the workbench shows without anybody having learned them one by one. World and client both ask here, so
+ * nothing about it is stored or sent. */
+export function recipesShownByTrades(registry: Registry, made: ReadonlySet<string>): readonly string[] {
+  return tradesBegun(registry, made).flatMap((trade) => tradeLists(registry).get(trade)!.plain);
+}
+export function recipeShownByTrade(registry: Registry, recipeId: string, made: ReadonlySet<string>): boolean {
+  if (!plainTradeRecipe(registry, recipeId)) return false;
+  return tradesBegun(registry, made).includes(runtimeRecipeDefinition(registry, recipeId)!.trade!);
+}
+
+type Json = Readonly<Record<string, unknown>>;
+/** Every object inside a piece of content, however deep. */
+function* objectsIn(value: unknown): Generator<Json> {
+  if (value === null || typeof value !== 'object') return;
+  if (!Array.isArray(value)) yield value as Json;
+  for (const inner of Object.values(value)) yield* objectsIn(inner);
+}
+const live = <Row extends { readonly retired?: boolean }>(rows: ReadonlyMap<string, Row>): Row[] => [...rows.values()].filter((row) => row.retired !== true);
+
+/** What quests give: whole things and recipes. What a quest only asks for does not count. */
+function questGifts(registry: Registry): ReadonlySet<string> {
+  return new Set(live(registry.quests).flatMap((quest) => [...objectsIn(quest)]).flatMap((part) => part.kind === 'learnRecipe' ? [String(part.recipe)]
+    : part.kind === 'giveItems' ? [...objectsIn(part.items)].map(({ item }) => String(item))
+      : part.reward !== undefined ? [...objectsIn(part.reward)].map(({ item }) => String(item)) : []));
+}
+
+/** The books and plans that teach a recipe and that somebody sells, a quest gives or a find holds. */
+function teachingBooks(registry: Registry, gifts: ReadonlySet<string>): ReadonlySet<string> {
+  const keepers = new Set(live(registry.npcs).map(({ shop }) => shop));
+  const found = new Set([...gifts, ...live(registry.shops).filter(({ id }) => keepers.has(id)).flatMap(({ offers }) => offers.map(({ item }) => item as string)),
+    ...[...live(registry.loots), ...live(registry.enemies), ...live(registry.encounters)].flatMap((row) => [...objectsIn(row)].map(({ item }) => String(item)))]);
+  return new Set(live(registry.items).filter(({ id }) => found.has(id)).flatMap(({ onUse }) => onUse.flatMap(({ effects }) =>
+    effects.flatMap((effect): readonly string[] => 'learnRecipes' in effect ? effect.learnRecipes : []))));
+}
+
+/** The recipes that drawings teach, each with the loot tables, camps and foes that hold one. */
+function drawnIn(registry: Registry): ReadonlyMap<string, readonly string[]> {
+  const found = new Map<string, string[]>(), add = (recipe: string, id: string): void => { found.set(recipe, [...found.get(recipe) ?? [], id]); };
+  for (const { id, groups } of live(registry.loots)) for (const { target } of groups.flatMap(({ entries }) => entries)) {
+    if ('item' in target && target.recipe !== undefined) add(target.recipe, id);
+  }
+  for (const { id, drops } of [...live(registry.encounters).map(({ id, reward }) => ({ id, drops: reward.drops })), ...live(registry.enemies)])
+    for (const { recipe } of drops ?? []) if (recipe !== undefined) add(recipe, id);
+  return found;
+}
+
+/** Every way to learn each recipe. An empty list is a recipe nobody can find. For tests and tables, not for play. */
+export function recipeWays(registry: Registry): ReadonlyMap<string, readonly RecipeWay[]> {
+  const gifts = questGifts(registry), books = teachingBooks(registry, gifts), drawings = drawnIn(registry), delve = delveCompletionRecipe(registry)?.id;
+  const start = new Set<string>(live(registry.loadouts).flatMap(({ role, recipes }) => role === 'new_player' ? recipes ?? [] : []));
+  const found = new Set(live(registry.recipes).flatMap(({ id }) => leadsTo(registry, id.slice('recipe:'.length))));
+  const exchanges = live(registry.npcs).filter(({ commerce }) => commerce?.recipeExchange !== undefined);
+  return new Map(live(registry.recipes).map((recipe) => {
+    const id = recipe.id.slice('recipe:'.length), station = runtimeRecipeDefinition(registry, id)?.station;
+    const ways: readonly (readonly [RecipeWay, boolean])[] = [
+      ['start', start.has(recipe.id)], ['bench', !recipeAtGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
+      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
+      ['seals', exchanges.some((npc) => hearthLegendaryRecipeOffer(registry, npc.id, id) !== null)], ['delve', recipe.id === delve],
+    ];
+    return [recipe.id, ways.flatMap(([way, open]) => open ? [way] : [])];
+  }));
+}
+
+const waysOf = new WeakMap<Registry, ReadonlyMap<string, readonly RecipeWay[]>>();
+/** What the workbench may show as something one does not know yet: goods of the trades somebody has begun which they
+ * cannot make so far and which can be learned somewhere. A recipe without a way stays out, for nobody could find it. */
+export function recipesToFind(registry: Registry, made: ReadonlySet<string>, known: ReadonlySet<string>): readonly string[] {
+  const begun = new Set(tradesBegun(registry, made)); if (begun.size === 0) return [];
+  let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
+  return [...ways].flatMap(([rowId, open]) => {
+    const id = rowId.slice('recipe:'.length), recipe = open.length === 0 || known.has(id) ? null : runtimeRecipeDefinition(registry, id);
+    return recipe?.trade !== undefined && begun.has(recipe.trade) && recipeAtGrid(recipe.station) ? [id] : [];
+  });
+}
+const WHERE: Readonly<Partial<Record<RecipeWay, string>>> = {
+  discovery: 'Whoever makes similar things by hand may work it out.',
+  quest: 'Somebody teaches it for a job done.', orders: 'Fill orders from the village board.',
+  seals: 'It is traded for Hearth Seals.', delve: 'It waits at the end of a Delve.',
+};
+/** Which chest may hold the drawing, and who may carry it: of a camp that is its leader. The sea has no chest with a name. */
+function drawingHints(registry: Registry, recipeId: string): readonly string[] {
+  const tables = drawnIn(registry).get(`recipe:${recipeId}`) ?? [], chests = [...registry.townLaws.values()].flatMap(({ locked }) => locked.filter(({ loot }) => loot !== undefined && tables.includes(loot)).map(({ name }) => name));
+  const carriers = [...new Set(tables.flatMap((id) => registry.encounters.get(id)?.members.map(({ enemy }) => enemy).filter((enemy) => registry.enemies.get(enemy)?.rank === 'elite') ?? id).flatMap((id) => registry.enemies.get(id)?.displayName ?? []))];
+  return [...(chests.length > 0 ? [`A drawing of it may lie in the ${chests.join(' or the ')}.`] : []), ...(tables.some((id) => id.startsWith('loot:sea_')) ? ['A drawing of it may drift in the open sea.'] : []), ...(carriers.length > 0 ? [`${carriers.join(' or ')} may carry a drawing of it.`] : [])];
+}
+/** Where somebody can learn a recipe, one short line for each way. */
+export function recipeWayHints(registry: Registry, recipeId: string): readonly string[] {
+  let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
+  return (ways.get(`recipe:${recipeId}`) ?? []).flatMap((way) => {
+    if (way === 'drawing') return drawingHints(registry, recipeId);
+    if (way !== 'book') return WHERE[way] ?? [];
+    const book = runtimeRecipeBookSource(registry, recipeId);
+    return book === null ? [] : `Read ${book.bookName}${book.sellers.length > 0 ? `, sold by ${book.sellers.join(' and ')}` : ''}.`;
+  });
+}

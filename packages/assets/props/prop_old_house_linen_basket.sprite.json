@@ -1,0 +1,76 @@
+{
+  "name": "prop_old_house_linen_basket",
+  "category": "props",
+  "size": [
+    17,
+    20
+  ],
+  "anchor": [
+    7,
+    19
+  ],
+  "frames": {
+    "base": [
+      [
+        "....44444........",
+        "...40007644......",
+        "..4700007664.....",
+        ".40060007664.....",
+        ".400060007664....",
+        "4000060007662....",
+        "4000007000c7b2...",
+        "2b00007006c7b2...",
+        "2a90007766cb82...",
+        "21199999993182...",
+        "211a1a51a53132...",
+        "2aa11151351882...",
+        "2111a115331182...",
+        "21115115331832...",
+        ".215115331882....",
+        ".251155333182....",
+        ".251533538132....",
+        "..2533333182.....",
+        "...22313322......",
+        ".....2222........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "old_house"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#fffdf4",
+    "1": "#a37b38",
+    "2": "#1e1216",
+    "3": "#7a5628",
+    "4": "#322634",
+    "5": "#c8a154",
+    "6": "#f9f2de",
+    "7": "#eee2c8",
+    "8": "#50361f",
+    "9": "#f8e6ae",
+    "a": "#e4c67c",
+    "b": "#2a1a1c",
+    "c": "#d9c8b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_old_house_linen_basket.hd2.png",
+  "sourcePath": "packages/assets/detail/old-house/prop_old_house_linen_basket.hd2.png"
+}

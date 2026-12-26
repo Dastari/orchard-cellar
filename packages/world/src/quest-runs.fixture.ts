@@ -1,7 +1,10 @@
 import { SenderError } from 'spacetimedb/server';
-import type { ContentRegistry, LifecycleEvent } from '@orchard/sim';
+import { skillLevelForExperience, runtimeProgression, type ContentRegistry, type LifecycleEvent } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
-import type { QuestServices } from './quest-runs.js';
+import {
+  advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, joinPlayerGuild, leavePlayerGuild, playerGuildFacts,
+} from './guilds.js';
+import { questRowId, type QuestServices } from './quest-runs.js';
 
 /** A small world for one player and their quests: the tables quests write to, and a bag that can be full. */
 type Row = Record<string, unknown>;
@@ -19,16 +22,18 @@ class Table {
   readonly id = this.unique;
   readonly identity = this.unique;
   readonly by_identity = { filter: (identity: unknown) => [...this.rows.values()].filter((row) => this.at(row['identity']) === this.at(identity)).map((row) => ({ ...row })) };
+  readonly by_state = { filter: (state: unknown) => [...this.rows.values()].filter((row) => row['state'] === state).map((row) => ({ ...row })) };
   insert(row: Row): Row { if (this.rows.has(this.at(row[this.key]))) throw new Error('row exists already'); this.rows.set(this.at(row[this.key]), { ...row }); return row; }
   list(): string[] { return [...this.rows.values()].map(plain).sort(); }
 }
 
-const BY_ID = ['player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag'] as const;
+const BY_ID = ['player_quest', 'player_quest_run', 'player_quest_baseline', 'quest_world_item', 'player_quest_reach_presence', 'player_quest_flag', 'player_scene', 'player_guild', 'guild_clock', 'player_standing', 'quest_store'] as const;
 
 export class QuestWorld {
   readonly me = { toHexString: () => 'me', isEqual: (other: unknown) => other === this.me };
-  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['player_wallet', 'player_position', 'player_thought'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
-  readonly ctx = { sender: this.me, db: this.db } as unknown as Context;
+  readonly db = Object.fromEntries([...BY_ID.map((name) => [name, new Table('id')]), ...['player_wallet', 'player_position', 'player_thought', 'account_character', 'scene_trial'].map((name) => [name, new Table('identity')])]) as Record<string, Table>;
+  nowMicros = 1_000_000_000_000n;
+  readonly ctx: Context;
   readonly identity = this.me as unknown as Context['sender'];
   readonly statistics = new Map<string, bigint>();
   readonly bag = new Map<string, number>();
@@ -41,12 +46,16 @@ export class QuestWorld {
   homestead = 0;
   room = Infinity;
   tick = 100n;
+  /** What the world does when a quest has moved on. */
+  onStage: (tick: bigint) => void = () => undefined;
   /** What the world looks at after every count. */
   onCount: (kind: string, subject: string, amount: bigint) => void = () => undefined;
 
   /** The words of sealed quests. */
   readonly letters = new Map<string, readonly string[]>();
   constructor(readonly registry: ContentRegistry) {
+    this.ctx = { sender: this.me, db: this.db, timestamp: { microsSinceUnixEpoch: this.nowMicros } } as unknown as Context;
+    Object.defineProperty(this.ctx, 'timestamp', { get: () => ({ microsSinceUnixEpoch: this.nowMicros }) });
     this.db['player_wallet']!.insert({ identity: this.me, balanceBronze: 0n });
     this.db['player_position']!.insert({ identity: this.me, spaceId: 0, x: 0, y: 0 });
   }
@@ -94,11 +103,27 @@ export class QuestWorld {
     take: (_ctx, _identity, item, count) => this.take(item, count),
     experience: (_ctx, _identity, track, amount) => { this.experience.set(track, (this.experience.get(track) ?? 0n) + amount); },
     growHomestead: (_ctx, _identity, tier) => this.grow(tier),
-    learnSpell: (_ctx, _identity, spell) => { this.learned.push(spell); }, learnRecipe: (_ctx, _identity, recipe) => { this.learned.push(recipe); },
+    learnSpell: (_ctx, _identity, spell) => { this.learned.push(spell); }, learnRecipe: (_ctx, _identity, recipe) => { this.learned.push(recipe); }, learnMixture: (_ctx, _identity, mixture) => { this.learned.push(mixture); },
+    staged: (_ctx, _identity, tick) => this.onStage(tick),
     think: (_ctx, _identity, { body, tone, durationTicks }, tick) => {
       const row = { identity: this.me, body, tone, issuedTick: tick, expiresTick: tick + BigInt(durationTicks) }, table = this.db['player_thought']!;
       if (table.identity.find(this.me) === null) table.insert(row); else table.identity.update(row);
     },
+    guildFacts: (ctx, identity) => playerGuildFacts(ctx, this.registry, identity),
+    trackLevel: (_ctx, _identity, track) => skillLevelForExperience(this.experience.get(track) ?? 0n, runtimeProgression(this.registry)),
+    joinGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { joinPlayerGuild(ctx, this.registry, identity, guildId, throwOnRefusal); },
+    leaveGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { leavePlayerGuild(ctx, identity, guildId, throwOnRefusal); },
+    setGuildRank: (ctx, identity, guildId, rank, _tick, throwOnRefusal) => {
+      const guild = this.registry.guilds.get(guildId);
+      const trackExp = guild === undefined ? 0n : this.experience.get(guild.skillTrack) ?? 0n;
+      const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(this.registry));
+      advancePlayerGuildRank(ctx, this.registry, identity, guildId, rank, {
+        skillLevel,
+        trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(identity, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
+      }, throwOnRefusal);
+    },
+    finishGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { finishPlayerGuild(ctx, this.registry, identity, guildId, throwOnRefusal); },
+    changeStanding: (ctx, identity, holder, amount, duty, throwOnRefusal) => { changePlayerGuildStanding(ctx, this.registry, identity, holder, amount, { duty, throwOnRefusal }); },
   };
   /** Everything a player could notice. */
   seen(): Record<string, unknown> {

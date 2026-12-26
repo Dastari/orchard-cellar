@@ -73,7 +73,23 @@ describe('production feedback parent',()=>{
  it('projects the prompt once with the adopted HUD and preserves toast failure tone',()=>{
   const {ui}=fixture();ui.enableRetainedHud({} as UiKitArt);
   expect(ui.feedbackHud(0)).toMatchObject({prompt:{text:'[E] Use'},tooltip:null,toast:{text:'Full inventory',tone:'danger'}});
+  // Over an open talk window the message moves up, above its name plate; when the window closes, it goes back.
+  const at=ui.feedbackHud(0).toast!.anchor.y;ui.coverFrom(40);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(28);ui.coverFrom(null);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(at);
   ui.openWindow='inventory';expect(ui.feedbackHud(0).prompt).toBeNull();ui.disposeRetainedHud();
+ });
+ it.each(['crafting','inventory','chest'] as const)('keeps messages above goods in %s and restores the usual position on close',window=>{
+  const {ui,model}=fixture();
+  ui.update({...model,width:640,height:360,toast:'You worked out how to make: Steam Box',toastKind:'success'});
+  const bottom=()=>ui.feedbackHud(0).toast!.anchor.y;
+  const usual=bottom();
+  ui.openWindow=window;
+  expect(bottom()).toBeLessThan(usual);
+  expect(bottom()).toBeLessThan(90);
+  ui.update({...model,width:320,height:180});
+  expect(bottom()).toBeGreaterThanOrEqual(0);
+  ui.openWindow=null;
+  ui.update({...model,width:640,height:360});
+  expect(bottom()).toBe(usual);
  });
  it('names the hovered slot just above it, never over the window hotbar (owner item 7)',()=>{
   const {ui}=fixture(false);ui.openWindow='inventory';

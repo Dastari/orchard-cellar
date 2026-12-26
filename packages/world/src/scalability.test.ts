@@ -122,7 +122,7 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
     expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime)');
     expect(tick).not.toContain('compiledLiveIslandRuntime(ctx)');
     const compact = setup.replace(/\s+/gu, ' ');
-    expect(compact).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null');
+    expect(compact).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId)');
     expect(compact).toContain('collisionForSpace(ctx, spaceId, undefined, { resources, chests, combatTargets, chunkScope: new Set(chunkScope.keys()), }, liveMapRuntime)');
     expect(compact).toContain('waterCollisionForSpace( ctx, spaceId, liveMapRuntime, new Set(chunkScope.keys()), collision, )');
   });
@@ -401,6 +401,10 @@ describe('Architecture/World-SpacetimeDB: stage-2 scalability rules', () => {
     expect(connect).toContain('prepareConnection(ctx, waiting)');
     expect(connect.indexOf('enterWorld(ctx')).toBeGreaterThan(connect.indexOf('prepareConnection(ctx'));
     expect(connect).toContain('findSurvivalSpawnTile(');
+    // A house that came to the map later may stand on one of the first starts.
+    expect(connect).toMatch(/activeWorldPolicyBalance\(ctx\), \(tileX, tileY\) => !hasMap \|\| leadsAway\(openGround, tileX, tileY\),\n\s*\);/u);
+    // Many tiles are asked for, so each thing of the land is not looked at again for every one of them.
+    expect(connect).toContain('standingRoom(collisionForSpace(ctx, TOPSIDE_SPACE_ID))');
     expect(connect).not.toContain('Array.from({ length: 25 }');
   });
 });

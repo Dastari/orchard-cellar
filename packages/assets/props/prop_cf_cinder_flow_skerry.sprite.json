@@ -8814,11 +8814,11 @@
     "contour_31": "animation"
   },
   "sourcePalette": {
-    "r": "#0b3865ff",
-    "w": "#2083c2ff",
-    "x": "#35a6edff",
-    "y": "#87dfffff",
-    "z": "#e5faffff"
+    "r": "#26394eff",
+    "w": "#395264ff",
+    "x": "#4e6c7aff",
+    "y": "#76949eff",
+    "z": "#bed0d3ff"
   },
   "importedFrom": "cinderwake.palette.json",
   "sourcePath": "art/custom/cinderwake.palette.json",

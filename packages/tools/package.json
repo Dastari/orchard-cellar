@@ -1,6 +1,6 @@
 {
   "name": "@orchard/tools",
-  "version": "0.35.0",
+  "version": "0.42.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -43,7 +43,6 @@
     "extract:cute-fantasy-nature": "tsx src/extract-cute-fantasy-nature.ts",
     "extract:cute-fantasy-npcs": "tsx src/extract-cute-fantasy-npcs.ts",
     "extract:skill-icons": "tsx src/extract-skill-icons.ts",
-    "pwa:assets": "tsx src/build-pwa-assets.ts",
     "document:cute-fantasy": "tsx src/document-cute-fantasy.ts",
     "document:clockwork-raven": "tsx src/document-clockwork-raven.ts",
     "document:reference-library": "tsx src/document-reference-library.ts",
@@ -58,7 +57,14 @@
     "import:kit-hero": "tsx src/import-kit-hero.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",
     "import:villagers": "tsx src/import-villagers.ts",
+    "import:people": "tsx src/import-people.ts",
+    "import:clothes": "tsx src/import-clothes.ts",
+    "import:weapons": "tsx src/import-weapons.ts",
+    "import:pry-moves": "tsx src/import-pry-moves.ts",
+    "import:quiet-moves": "tsx src/import-quiet-moves.ts",
     "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
+    "import:spell-tools": "tsx src/import-spell-tools.ts",
+    "import:spell-icons": "tsx src/import-spell-icons.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",
     "ui:assets": "tsx src/copy-ui-public.ts",
     "actions:baseline": "tsx src/action-baseline.ts"

@@ -226,7 +226,8 @@ export function signInStyle(camp: string): string {
 --text:${LOOK.text};--muted:${LOOK.muted};--gold:${LOOK.gold};--gold-dark:${LOOK.goldDark};--link:${LOOK.link};--bad:${LOOK.bad};--soft:${LOOK.soft};--rim:${LOOK.rim};--night:${LOOK.night};--title:${LOOK.title};--ink:${TONES.peach.ink}}
 *{box-sizing:border-box}
 html.kit{height:100%;background:transparent;color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-.kit body{margin:0;min-height:100%;color:var(--text);font:16px/18px "Hearth text",sans-serif;font-synthesis:none;font-kerning:normal;image-rendering:pixelated;-webkit-font-smoothing:none;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+.kit body{margin:0;min-height:100%;color:var(--text);font:16px/18px "Hearth text",sans-serif;font-synthesis:none;font-kerning:normal;image-rendering:pixelated;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+.kit[data-smooth=off] body{-webkit-font-smoothing:none;-moz-osx-font-smoothing:auto}
 .kit p,.kit h1,.kit h2,.kit ul{margin:0;padding:0;font:inherit;list-style:none}
 .kit [hidden],.kit .required,.kit .subtitle,.kit footer:empty{display:none!important}
 .kit #kc-content-wrapper,.kit #kc-form-wrapper{display:flex;flex-direction:column}

@@ -23,6 +23,8 @@ export class StudioAssetPreview {
     const asset = this.asset(name);
     const source = typeof frame === 'object' ? frame : asset && (
       (asset.metadata.variants?.['default'] ?? asset.metadata.animations['default']
+        ?? asset.metadata.animations['idle_down'] ?? asset.metadata.animations['idle']
+        ?? asset.metadata.variants?.['base'] ?? asset.metadata.animations['base']
         ?? Object.values(asset.metadata.variants ?? {})[0] ?? Object.values(asset.metadata.animations)[0]
         ?? Object.values(asset.metadata.states ?? {}))[frame]);
     return asset && source ? ui.image(asset.image, source, {label:name,integerScale:scale,fit:'contain',layout:{width:'grow',height:'grow'}})

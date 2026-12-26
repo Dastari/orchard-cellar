@@ -34,8 +34,8 @@ describe('farming skills: rank 0, 1 and the last rank', () => {
     expect(doubled(1)).toBeCloseTo(0.15, 1);
     expect(doubled(3)).toBeCloseTo(0.45, 1);
     expect([0, 1, 3].map(sim.foresterStumpProgress)).toEqual([0, 1, 3]);
-    // One step of growth is one hour of the day.
-    expect(sim.TREE_REGROWTH_SWEEP_TICKS * 24).toBe(sim.AUTHORITY_TICKS_PER_DAY);
+    // One step of growth keeps its 37.5 real-second cadence (24 steps = 15 real minutes).
+    expect(sim.TREE_REGROWTH_SWEEP_TICKS * 24).toBe(sim.REAL_QUARTER_TICKS);
   });
 
   it('Herd Keeper gathers from the animals that grow wool or feathers, once a day', () => {
@@ -48,7 +48,7 @@ describe('farming skills: rank 0, 1 and the last rank', () => {
     expect(sim.animalCareAction(produce('sheep'), at('herd_keeper', 2), empty)).toBe('wait');
     expect(sim.animalCareAction(produce('cow'), at('herd_keeper', 2), ready)).toBe('none');
     expect([0, 1, 2].map((rank) => sim.animalProduceQuantity(at('herd_keeper', rank)))).toEqual([0, 1, 2]);
-    expect(sim.ANIMAL_PRODUCE_TICKS).toBe(BigInt(sim.AUTHORITY_TICKS_PER_DAY));
+    expect(sim.ANIMAL_PRODUCE_TICKS).toBe(BigInt(sim.REAL_QUARTER_TICKS));
   });
 
   it('Animal Friend befriends walking farm animals and nothing wild', () => {
@@ -78,7 +78,7 @@ describe('farming skills: rank 0, 1 and the last rank', () => {
 
   it('fills a kept beehive over time without losing the comb in progress', () => {
     const beehive = registry.objects.get('object:beehive')!.components.farming!.beehive!;
-    expect(beehive.ticksPerComb * 4).toBe(sim.AUTHORITY_TICKS_PER_DAY);
+    expect(beehive.ticksPerComb * 4).toBe(sim.REAL_QUARTER_TICKS);
     const check = (ticks: bigint, rank: number) => sim.beehiveHoneycombs(beehive, 100n, 100n + ticks, at('hive_keeper', rank));
     expect(check(4_499n, 0)).toEqual({ combs: 0, capacity: 4, fillingSinceTick: 100n });
     expect(check(10_000n, 0)).toEqual({ combs: 2, capacity: 4, fillingSinceTick: 9_100n });
@@ -94,7 +94,7 @@ describe('a following animal', () => {
     facing: 'down', moving: false, activity: 'rest', nextDecisionTick: 0 });
   const follow = (state: sim.AmbientWildlifeState, friend: sim.Vec2Fixed, ticks: number, collision = open) => {
     let next = state;
-    for (let tick = 1; tick <= ticks; tick += 1) next = sim.stepFollowingWildlife(next, { authorityTick: tick, collision, friend });
+    for (let tick = 1; tick <= ticks; tick += 1) next = sim.stepFollowingWildlife(next, { authorityTick: tick, collision, friend, pace: sim.USUAL_TRAVEL_PACE });
     return next;
   };
   it('walks up to its friend, then rests without changing', () => {
@@ -111,7 +111,7 @@ describe('a following animal', () => {
     let friend = { x: 11 * tile, y: 20 * tile };
     for (let tick = 0; tick < 200; tick += 1) {
       friend = { x: friend.x + 48, y: friend.y };
-      state = sim.stepFollowingWildlife(state, { authorityTick: tick, collision: open, friend });
+      state = sim.stepFollowingWildlife(state, { authorityTick: tick, collision: open, friend, pace: sim.USUAL_TRAVEL_PACE });
     }
     expect((friend.x - state.position.x) / tile).toBeLessThan(5);
   });

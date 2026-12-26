@@ -1,9 +1,9 @@
 ---
 name: asset-discovery
-description: Locate existing Orchard & Cellar game entities, tiles/tilesets, resources/items, skill icons, props, buildings, sprites, or animation sets. Use whenever an agent is hunting for visual game content, choosing source art for a gameplay concept, or deciding whether an asset should be a tile, blocking tile, entity, colliding entity, trigger, equipment layer, UI element, or effect.
+description: Locate existing Vespertine game entities, tiles/tilesets, resources/items, skill icons, props, buildings, sprites, or animation sets. Use whenever an agent is hunting for visual game content, choosing source art for a gameplay concept, or deciding whether an asset should be a tile, blocking tile, entity, colliding entity, trigger, equipment layer, UI element, or effect.
 ---
 
-# Asset Discovery — Orchard & Cellar
+# Asset Discovery — Vespertine
 
 Start with the committed Cute Fantasy source index instead of browsing licensed
 folders image by image:

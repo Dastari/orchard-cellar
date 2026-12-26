@@ -174,6 +174,12 @@ export function swingKeyIntent(actor: {
     : 'swing';
 }
 
+/** Whether F opens the gate in reach instead of swinging the tool. The hint at a gate offers it to everybody whose hand has no hint of its own; in front of a
+ * tree or a rock the tool stays the tool. */
+export function swingKeyOpensGate(intent: ReturnType<typeof swingKeyIntent>, resourceTargeted: boolean, definition: Parameters<typeof selectedItemUsePrompt>[0]): boolean {
+  return intent === 'swing' && !resourceTargeted && (selectedContextualWorldToolAction(definition) !== null || selectedItemUsePrompt(definition) === null);
+}
+
 /** A contextual world tool owns both whiff/direct use and target use. The
  * client uses this to avoid dispatching the direct callback ahead of a valid
  * resource/campfire/chest target. */
@@ -229,6 +235,12 @@ export function selectedItemUsePrompt(
   key = 'F',
 ): string | null {
   return selectedItemUseAction(definition) === null ? null : selectedItemLifecyclePrompt(definition, 'secondary', key);
+}
+
+/** Whether the words of the key come from what the tool would do in front of the player, not from the item. A farm tool names
+ * the tile (`farmActionPrompt`): "Use hoe" would hide "Till soil" and "Step closer". */
+export function selectedItemSpeaksOfItsTarget(definition: ItemContentDefinition | null | undefined): boolean {
+  return selectedContextualWorldToolAction(definition) !== null || selectedFarmToolAction(definition) !== null;
 }
 
 /** Hotbar use equips a switchable light (from the selected hotbar cell into the Off Hand) before invoking its

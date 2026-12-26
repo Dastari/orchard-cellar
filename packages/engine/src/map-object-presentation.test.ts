@@ -40,6 +40,7 @@ import {
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain.js';
 import { WebGLCanvasAdapter } from './webgl/canvas-adapter.js';
+import { litHouseLights } from './window-lights.js';
 
 /** Deterministic, position-dependent terrain answers. The adapter reaches them
  * through the mocked `terrain.ts`; the direct call uses its own sampler. */
@@ -68,13 +69,15 @@ vi.mock('@orchard/ui', async (original) => {
       metadata: {
         variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:name.startsWith('prop_cinder_harbour_')?{base:Array.from({length:64},(_,index)=>frame(index*16,16))}:{},
         image: `${name}.png`,
-        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
+        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)], ...(name === 'prop_willow_bell' && { ring: Array.from({ length: 8 }, (_, index) => frame(200 + index * 16)) }),
+          ...(name.startsWith('scenery_village_') && { run: [0, 16, 32, 48].map(x => frame(x)), east: [0, 16, 32, 48].map(x => frame(x)) }) },
         animationMeta: { sway: { fps: 5 } },
         states: {
           base: name === 'huge_canopy_fixture'
             ? { x: 0, y: 0, width: 160, height: 240, durationTicks: 1 }
             : frame(64, name === 'tile_native_ground_fixture' ? 16 : 32),
           on: frame(80, 40),
+          ...(name === 'scenery_village_sawmill' && { idle: frame(112) }),
         },
       },
       anchor: name === 'huge_canopy_fixture'
@@ -342,11 +345,14 @@ describe('map object presentation', () => {
     expect(JSON.stringify(output.draws)).toContain('"ground-source"');
     expect(Object.values(output.occluders).every((list) => list.length > 4)).toBe(true);
     expect(output.lights['22/false']!.length).toBeGreaterThan(0);
+    expect(output.lights['22/false']).toContainEqual(expect.objectContaining({ worldX: 264, profile: 'streetlamp' }));
     // BUG-061 added `steady` (the un-flickered light, for Basic) to flame lights after this golden was recorded: leave it
     // out so the golden still pins the pre-split output.
     const lights = Object.fromEntries(Object.entries(output.lights).map(([key, list]) => [key, list.map((light) => {
       const rest = { ...(light as object) } as Record<string, unknown>;
       delete rest['steady'];
+      // BUG-277 split streetlamps from steady lights after this recording.
+      if (rest['profile'] === 'streetlamp') rest['profile'] = 'steady';
       return rest;
     })]));
     await expect(goldenJson({ ...output, lights })).toMatchFileSnapshot('./map-object-presentation.golden.json');
@@ -377,6 +383,25 @@ describe('map object presentation', () => {
       visible: () => true, enqueue: () => undefined })).toBe(0);
     expect(mapObjectPointLights(null, registry, 0n)).toEqual([]);
     expect(mapObjectLightOccluders(null, FIXTURE_TERRAIN, directSampler, registry, 0)).toEqual([]);
+  });
+
+  it('lights window-lit map-object buildings like the farmhouse and barn at night only', async () => {
+    const base = fixtureDocument(), state = { kind: 'state', name: 'base' } as const;
+    const farm = prefab('farmhouse', { placements: [placement('visual', 'building_cf_farmhouse', state)] });
+    const barn = prefab('barn', { placements: [placement('visual', 'building_cf_barn', state)] });
+    const records = {
+      ...base,
+      prefabs: [farm, barn],
+      objects: [
+        { ...base.objects[0]!, id: 'farmhouse-1', prefabId: 'farmhouse', tileX: 10, tileY: 10 },
+        { ...base.objects[0]!, id: 'barn-1', prefabId: 'barn', tileX: 16, tileY: 8 },
+      ],
+    };
+    await preloadMapObjectAssets(records);
+    expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(12))).toEqual([]);
+    const lights = mapObjectPointLights(records, registry, 0n, false, undefined, tick(22)); expect(lights).toHaveLength(7);
+    // One light of each stands in the lowest row of its foot, beside its middle: only from there does the front take it.
+    for (const [x, y] of [[168, 176], [264, 144]] as const) expect(lights.filter(light => Math.abs(light.worldX - x) <= 8 && y - light.worldY <= 9 && light.radiusTiles >= 3), `${x},${y}`).toHaveLength(1);
   });
 });
 
@@ -584,6 +609,18 @@ it('a tall wall covers people with the picture it takes from its neighbours, a f
   expect(mapObjectLightOccluders(map, { version: 1 } as TerrainArray, directSampler, registry, 0)).toHaveLength(2);
 });
 
+it('the lanterns of a bridge burn at night, and its walls let their light over', async () => {
+  const of = (id: string, asset: string, tags: readonly string[]) => prefab(id, { tags, placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
+  const at = (prefabId: string, tileX: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY: 1, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const map = (tags: readonly string[]): MapObjectRecords => ({ id: 'bridge', layers: [{ id: 'objects', order: 0 }], prefabs: [of('wall', 'prop_bridge_stone_village_back', tags), of('lamp', 'prop_bridge_lantern_far', tags)], objects: [at('wall', 1), at('lamp', 1)] });
+  const bridge = map(['bridge']), wall = map([]); await preloadMapObjectAssets(bridge);
+  const occluders = (records: MapObjectRecords) => mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(occluders(bridge)).toEqual([]); expect(occluders(wall)).toHaveLength(1);
+  // The light lies in front of the near wall of a way of two tiles: it falls on the way and on both walls.
+  expect(mapObjectPointLights(bridge, registry, tick(22), false, undefined, tick(22))).toMatchObject([{ radiusTiles: 5, worldY: 32 + 48, receiverDirectionWorldY: 32 + 48 }]);
+  expect(mapObjectPointLights(bridge, registry, tick(12), false, undefined, tick(12))).toEqual([]);
+});
+
 it('a slanted wall is drawn in columns, each sorted by where the wall stands in it, and a gate pier over the wall beside it', async () => {
   const of = (id: string, asset: string) => prefab(id, { placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
   const at = (prefabId: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
@@ -713,10 +750,71 @@ it.each(['prop_village_lamp_quay', 'structure_village_lighthouse'])('%s shines a
   };
   // The age of the world says noon all the time; only the time of day moves.
   const lights = (hour: number) => mapObjectPointLights(records, registry, tick(12), true, undefined, tick(hour)).length;
-  for (const [hour, column, count] of [[12, 64, 0], [17, 64, 0], [18, 80, 1], [22, 80, 1], [5, 80, 1], [6, 64, 0]] as const) {
+  for (const [hour, column, count] of [[12, 64, 0], [19, 64, 0], [20, 80, 1], [22, 80, 1], [4, 80, 1], [7, 64, 0]] as const) {
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toBe(count);
   }
+});
+
+it('the bell of the town shows the picture of its swing, and hangs still without one', async () => {
+  const bell = prefab('map-bell', { placements: [placement('bell', 'prop_willow_bell', { kind: 'state', name: 'base' })] });
+  const records: MapObjectRecords = { id: 'bells', layers: [{ id: 'objects', order: 0 }], prefabs: [bell], objects: [{
+    id: 'bell', prefabId: bell.id, prefabRevision: bell.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
+  await preloadMapObjectAssets(records);
+  const drawn = (bellPicture?: number | null): unknown[] => {
+    const context = recordingContext();
+    enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, ...(bellPicture !== undefined && { bellPicture }),
+      calendarTick: tick(12), visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+    return context.log.filter(call => (call as unknown[])[0] === 'drawImage').map(call => (call as unknown[])[2]);
+  };
+  // 64 is the hanging bell; the swing begins at 200. No picture is kept for the next frame.
+  expect([undefined, 0, 2, 7, null].map(picture => drawn(picture))).toEqual([[64], [200], [232], [312], [64]]);
+});
+
+it('a moving piece of the map rests in its own picture, or in the first of its movement, and only while it is told to', async () => {
+  const run = (id: string, assetName: string, name: string) => prefab(`map-${id}`, { placements: [placement(id, assetName, { kind: 'animation', name })] });
+  const pieces = [run('saw', 'scenery_village_sawmill', 'run'), run('shaft', 'scenery_village_shaft', 'east'), run('wheel', 'scenery_village_waterwheel', 'run')];
+  const records: MapObjectRecords = { id: 'mill', layers: [{ id: 'objects', order: 0 }], prefabs: pieces, objects: pieces.map(({ id, revision }, at) => ({
+    id, prefabId: id, prefabRevision: revision, tileX: 5 + at * 4, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true })) };
+  await preloadMapObjectAssets(records);
+  /** The columns of the pictures in their sheets that are shown at four moments. */
+  const shows = (standsStill?: (assetName: string) => boolean): number[][] => {
+    const seen = pieces.map(() => new Set<number>());
+    for (const timeMs of [0, 200, 400, 600]) {
+      const context = recordingContext();
+      enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs, ...(standsStill && { standsStill }), calendarTick: tick(12), visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+      context.log.filter(call => (call as unknown[])[0] === 'drawImage').forEach((call, at) => seen[at]!.add((call as unknown[])[2] as number));
+    }
+    return seen.map(pictures => [...pictures]);
+  };
+  const turning = [0, 16, 32, 48];
+  expect(shows()).toEqual([turning, turning, turning]); expect(shows(() => false)).toEqual([turning, turning, turning]);
+  // Only the saw has a picture for its rest (112).
+  expect(shows(assetName => assetName !== 'scenery_village_waterwheel')).toEqual([[112], [0], turning]);
+});
+
+it.each([['building_willow_inn', 5.5, 6], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
+  const house = prefab('map-house', { placements: [placement('house', assetName, { kind: 'state', name: 'base' })] });
+  const records: MapObjectRecords = { id: 'houses', layers: [{ id: 'objects', order: 0 }], prefabs: [house], objects: [{
+    id: 'house', prefabId: house.id, prefabRevision: house.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
+  await preloadMapObjectAssets(records);
+  const image = vi.fn(), sink = { canvas: { width: 320, height: 320 } as HTMLCanvasElement, image, fill: vi.fn(), clear: vi.fn(), vector: vi.fn(), valid: vi.fn() };
+  const webgl = new WebGLCanvasAdapter(sink), canvas = recordingContext();
+  const drawn = (hour: number): unknown[] => {
+    image.mockClear(); canvas.log.length = 0;
+    for (const context of [canvas, webgl.context]) enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      calendarTick: tick(hour), materializedStreetlamps: true, visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+    return [canvas.log.filter(call => (call as unknown[])[0] === 'drawImage').map(call => (call as unknown[])[2]), image.mock.calls.map(call => call[1])];
+  };
+  const lights = (hour: number, box?: { left: number; top: number; right: number; bottom: number }) => mapObjectPointLights(records, registry, tick(12), true, box, tick(hour));
+  // 64 is the column of the day drawing, 80 that of the evening.
+  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, asleep === 6 ? 80 : 64]] as const) {
+    expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
+    expect(lights(hour), `${hour}:00`).toEqual(column === 64 ? [] : litHouseLights(assetName, 88, 96, hour).map(light => ({ ...light, terrainContactX: 88 })));
+  }
+  // Only houses near the screen cost anything.
+  expect(lights(19, { left: 0, top: 0, right: 200, bottom: 200 })).toHaveLength(lights(19).length);
+  expect(lights(19, { left: 900, top: 0, right: 1200, bottom: 200 })).toEqual([]);
 });
 
 // Isolate submission and projected culling from canvas and GPU timings.
@@ -1021,6 +1119,12 @@ it('a house painted tile by tile is drawn as one house, throws one shadow for ea
   expect(casters).toHaveLength(15 + mapObjectLightOccluders({ ...records, objects: records.objects.slice(-1) }, { version: 1 } as TerrainArray, directSampler, registry, 0).length);
 
   const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, registry, tick(22), false, undefined, tick(22));
-  expect(light(1)).toHaveLength(1);
+  expect(light(2)).toHaveLength(1);
   expect(light(2)[0]).toMatchObject({ worldX: light(1)[0]!.worldX, worldY: light(1)[0]!.worldY - HOUSE_STOREY });
+  // On the ground floor it also lights the ground before the wall, which stands in its own light otherwise.
+  const foot = 3 * 16, [onWall, onGround, ...more] = light(1);
+  expect(more).toEqual([]);
+  expect(onWall!.worldY).toBeLessThan(foot);
+  expect(onGround).toMatchObject({ worldX: onWall!.worldX, radiusTiles: onWall!.radiusTiles, receiverDirectionWorldY: foot });
+  expect(onGround!.worldY).toBeGreaterThan(foot);
 });

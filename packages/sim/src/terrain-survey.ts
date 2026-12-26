@@ -11,6 +11,7 @@ import { generateSurvivalResources, legacySurfaceOreSlot, SURVIVAL_WORLD_SEED } 
 import type { GeneratedSurvivalResource } from './survival-rules.js';
 import { rampPlacementFindings, TERRAIN_ELEVATION_LIMIT, TERRAIN_WALL_STEPS, type TerrainTransition } from './terrain-elevation.js';
 import { compiledMapElevationAt } from './terrain-plane-collision.js';
+import { deckCharAt } from './map-decks.js';
 import { terrainCliffTileSet } from './terrain-tilesets.js';
 
 /**
@@ -328,7 +329,8 @@ function surveyInputOf(document: MapDocumentV3, compiled: ReturnType<typeof comp
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
-    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1 && !belowTrees(document, x, y),
+    // The inside of a wall lies below the floor of a deck.
+    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1 && !belowTrees(document, x, y) && document.decks?.some(deck => deckCharAt(deck, x, y) !== ' ') !== true,
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),

@@ -18,8 +18,27 @@
  },
  "rules": [
   {
+   "id": "camp",
+   "description": "Character screen and camp: the camp theme loops.",
+   "priority": 1010,
+   "when": {
+    "scene": [
+     "title"
+    ],
+    "tags": [
+     "camp"
+    ]
+   },
+   "mode": "continuous",
+   "cues": [
+    "audition_camp"
+   ],
+   "fadeInSeconds": 3,
+   "fadeOutSeconds": 4
+  },
+  {
    "id": "title",
-   "description": "Account and title screens: the signature theme loops.",
+   "description": "Account and sign-in screens: the soft nylon guitar theme loops.",
    "priority": 1000,
    "when": {
     "scene": [
@@ -28,9 +47,11 @@
    },
    "mode": "continuous",
    "cues": [
-    "audition_camp"
+    "title"
    ],
-   "fadeInSeconds": 2.5
+   "fadeInSeconds": 2.5,
+   "fadeOutSeconds": 4,
+   "minPlaySeconds": 6
   },
   {
    "id": "crypt_guardian",
@@ -77,7 +98,7 @@
     "draft_cavern"
    ],
    "fadeInSeconds": 0.08,
-   "fadeOutSeconds": 1.6,
+   "fadeOutSeconds": 4,
    "exitHoldSeconds": 3,
    "afterSilenceSeconds": [
     30,
@@ -251,7 +272,8 @@
     "combat": true,
     "biome": [
      "volcanic_ash",
-     "lava"
+     "lava",
+     "black_beach"
     ]
    },
    "mode": "combat",
@@ -340,6 +362,37 @@
     30,
     90
    ]
+  },
+  {
+   "id": "sea_full_sail",
+   "description": "Under full sail on open sea water.",
+   "priority": 420,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "sea"
+    ],
+    "tags": [
+     "sail:full"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "full_sail"
+   ],
+   "entrySilenceSeconds": [
+    4,
+    12
+   ],
+   "silenceSeconds": [
+    120,
+    300
+   ],
+   "fadeInSeconds": 3,
+   "fadeOutSeconds": 6,
+   "exitHoldSeconds": 6
   },
   {
    "id": "willowharbour",
@@ -604,7 +657,8 @@
     ],
     "biome": [
      "volcanic_ash",
-     "lava"
+     "lava",
+     "black_beach"
     ]
    },
    "mode": "sparse",
@@ -740,7 +794,8 @@
     ],
     "zone": [
      "overworld",
-     "homestead"
+     "homestead",
+     "sea"
     ],
     "weather": [
      "rain"
@@ -778,7 +833,8 @@
     ],
     "zone": [
      "overworld",
-     "homestead"
+     "homestead",
+     "sea"
     ],
     "weather": [
      "rain"

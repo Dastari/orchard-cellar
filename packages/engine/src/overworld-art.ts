@@ -1,21 +1,28 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, BENCH_POSES, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
+import { DELVE_GROUND_ASSET_NAMES } from './delve-ground.js';
 import { litHousePicture } from './window-lights.js';
-import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
+import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
-import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { portraitEdge, portraitFrame } from './portrait-frame.js';
+import { afloatAnimation, groupFrame, hitFrame, livelyAnimation, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { FOE_EFFECTS, type FoeMissileSprite } from './foe-missiles.js';
+import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
-import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
+import { receiverColor } from './receiver-frame-source.js';
+import type { RgbColor } from './lighting.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
-import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
+import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, characterSheetFacing, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -47,6 +54,7 @@ import {
   PLAYER_RIG_SHIRT_ASSETS,
   PLAYER_RIG_SHOE_ASSETS,
 } from './player-rig-assets.js';
+import { cropShape } from "./crop-shape.js";
 import { applyStonePalette } from "./stone-palette.js";
 import {
   drawPixelText,
@@ -54,7 +62,7 @@ import {
   measurePixelText,
   type PixelUi,
 } from '@orchard/ui';
-import { selectAtlasFrame, type AtlasFrame, type AssetFrameSource } from '@orchard/ui';
+import { drawArt, selectAtlasFrame, type AtlasFrame, type AssetFrameSource } from '@orchard/ui';
 import { loadGameplayUiSkin, type UiSkin } from '@orchard/ui';
 
 /** The same cosmetic source extracted at matching locomotion, mount, and tool poses. */
@@ -94,8 +102,14 @@ export interface OverworldArt {
   readonly avatarAxe: LoadedAsset;
   readonly horse: LoadedAsset;
   readonly mountedHorse: LoadedAsset;
+  /** What a pedlar's horse carries, over a loose horse of any coat. */
+  readonly horsePack: LoadedAsset;
+  /** The dog that walks behind a shepherd. */
+  readonly sheepdog: LoadedAsset;
   readonly wildlife: Readonly<Record<string, readonly LoadedAsset[]>>;
   readonly rogueEnemies: Readonly<Record<string, LoadedAsset>>;
+  /** What our own monsters throw, and what it leaves where it lands (`foe-missiles.ts`). */
+  readonly foeEffects?: Readonly<Record<string, LoadedAsset>>;
   readonly mountedHorses: readonly LoadedAsset[];
   readonly beeHive: LoadedAsset;
   readonly beeNest: LoadedAsset;
@@ -369,13 +383,15 @@ async function loadRogueEnemyArt(): Promise<Readonly<Record<string, LoadedAsset>
     ['skeleton_swordman', 'enemy_cf_skeleton_swordman'],
     ['slime_small', 'enemy_cf_slime_small_blue'],
     ['slime_small_red', 'enemy_cf_slime_small_red'],
+    ['slime_small_green', 'enemy_cf_slime_small_green'], ['slime_big_green', 'enemy_cf_slime_big_green'],
     ['slime_big', 'enemy_cf_slime_big_blue'],
     ['cowling', 'enemy_cf_cowling_01'],
     ['cowling_mage', 'enemy_cf_cowling_mage_01'],
     ['flying_skull', 'enemy_cf_flying_skull'],
+    ...FOE_ACTORS,
   ] as const;
   return Object.fromEntries(await Promise.all(actors.map(async ([kind, actorId]) => [
-    kind, await loadCuteFantasyActor(actorId),
+    kind, await (actorId.startsWith('foe_') ? loadGeneratedAsset(actorId, 'summer') : loadCuteFantasyActor(actorId)),
   ] as const)));
 }
 
@@ -408,12 +424,13 @@ async function loadFruitTreeArt(): Promise<
   Readonly<Record<string, LoadedAsset>>
 > {
   return Object.fromEntries(
-    await Promise.all(
-      FRUIT_TREE_KINDS.map(async (kind) => [
+    await Promise.all([
+      ...FRUIT_TREE_KINDS.map(async (kind) => [
         `tree_${kind}`,
         await loadGeneratedAsset(`tree_cf_${kind}_fruiting`, "summer"),
-      ]),
-    ),
+      ] as const),
+      ...VINE_ART.map(async (name) => [name, await loadGeneratedAsset(name, "summer")] as const),
+    ]),
   );
 }
 
@@ -522,7 +539,9 @@ async function loadItemIconArt(
   const questIcons = await Promise.all(
     [
       ['quest_offer', 'icon_cf_quest_offer'],
-      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'], ['stolen_mark', 'icon_stolen_mark'],
+      ...['iron', 'brass', 'steel'].flatMap(kind => ['shut', 'open'].map(state => [`wild_chest_${kind}_${state}`, `prop_wild_chest_${kind}_${state}`])),
+      ...[0, 1, 2, 3].map(step => [`watch_eye_${step}`, `icon_watch_eye_${step}`]),
     ].map(async ([kind, asset]) => [kind!, await loadGeneratedAsset(asset!, 'summer')] as const),
   );
   return Object.fromEntries([...registryEntries, ...fenceVariants, ...questIcons]);
@@ -930,6 +949,7 @@ function lazyTerrainAssets(): Readonly<Record<string, LoadedAsset>> {
     tile_cf_cave_floor_2: 'tile_cf_cave_floor_2',
     tile_cf_cave_floor_decoration: 'tile_cf_cave_floor_decoration',
     tile_cf_cave_floor_middle: 'tile_cf_cave_floor_middle',
+    ...Object.fromEntries(DELVE_GROUND_ASSET_NAMES.map(name => [name, name])),
   });
 }
 
@@ -939,6 +959,8 @@ export const GAMEPLAY_ART_ASSET_NAMES = {
   avatarAxe: 'avatar_cf_farmer_axe',
   horse: 'horse_cf_bramble',
   mountedHorse: 'horse_cf_bramble_mounted',
+  horsePack: 'horse_pack',
+  sheepdog: 'sheepdog',
   merchantNpc: 'npc_cf_bartender_bruno',
   farmerBobNpc: 'npc_cf_farmer_bob',
   fishermanFinNpc: 'npc_cf_fisherman_fin',
@@ -985,11 +1007,17 @@ const WILDLIFE_BANKS: readonly (readonly [string, number])[] = [
   ["swan", 3], ["frog", 6], ["mouse", 4], ["butterfly", 1], ["bee", 1], ["camel", 3], ["scarab", 4], ["vulture", 4], ["snail", 4],
 ];
 
+/** Young and shorn animals of the farms; each coat of the shop's animals has one sheet of a family. */
+const FARM_ANIMAL_BANKS: readonly (readonly [string, number])[] = [
+  ["farm_sheep_young", 2], ["farm_sheep_shorn", 2], ["farm_sheep_half", 2], ["farm_cow_young", 4], ["farm_chicken_young", 1],
+];
+
 function lazyWildlifeArt(): Readonly<Record<string, readonly LoadedAsset[]>> {
   const numbered = (prefix: string, count: number, suffix = ''): readonly LoadedAsset[] =>
     lazyAssetList(Array.from({ length: count }, (_, variant) => `${prefix}${String(variant + 1).padStart(2, "0")}${suffix}`));
   return Object.fromEntries([
     ...WILDLIFE_BANKS.map(([species, count]) => [species, numbered(`wildlife_cf_${species}_`, count)] as const),
+    ...FARM_ANIMAL_BANKS.map(([family, count]) => [family, numbered(`${family}_`, count)] as const),
     ...["idle", "look", "submerged", "dive", "emerge", "bubbles"].map(animation =>
       [`capybara_${animation}`, numbered('wildlife_cf_capybara_', 2, `_${animation}`)] as const),
   ]);
@@ -1017,11 +1045,13 @@ function lazyHeldLight(kind: 'torch' | 'lantern'): HeldLightArt {
   return Object.freeze(light);
 }
 
-const ROGUE_ENEMY_ACTORS = [
+/** Every body an enemy of the Delve or of a camp may have: a kind that is not here is not drawn. */
+export const ROGUE_ENEMY_ACTORS = [
   ['skeleton', 'enemy_cf_skeleton'], ['skeleton_bowman', 'enemy_cf_skeleton_bowman'], ['skeleton_mage', 'enemy_cf_skeleton_mage'],
   ['skeleton_swordman', 'enemy_cf_skeleton_swordman'], ['slime_small', 'enemy_cf_slime_small_blue'], ['slime_small_red', 'enemy_cf_slime_small_red'],
-  ['slime_big', 'enemy_cf_slime_big_blue'], ['cowling', 'enemy_cf_cowling_01'], ['cowling_mage', 'enemy_cf_cowling_mage_01'],
-  ['flying_skull', 'enemy_cf_flying_skull'],
+  ['slime_small_green', 'enemy_cf_slime_small_green'], ['slime_big_green', 'enemy_cf_slime_big_green'],
+    ['slime_big', 'enemy_cf_slime_big_blue'], ['cowling', 'enemy_cf_cowling_01'], ['cowling_mage', 'enemy_cf_cowling_mage_01'],
+  ['flying_skull', 'enemy_cf_flying_skull'], ...FOE_ACTORS,
 ] as const;
 
 /** Item icons and crop sprites by runtime kind, named by the content registry (static world S6:
@@ -1035,7 +1065,9 @@ export function contentArtNames(registry: Pick<ContentRegistry, 'items' | 'crops
     ["fence_horizontal", "prop_cf_fence_horizontal"], ["fence_connected", "prop_cf_willow_boundary_wood_large_connected"],
     ["fence_vertical", "prop_cf_fence_vertical"], ["fence_corner", "prop_cf_fence_corner"], ["fence_left_end", "prop_cf_fence_left_end"],
     ['quest_offer', 'icon_cf_quest_offer'], ['quest_complete', 'icon_cf_quest_complete'],
-    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'], ['stolen_mark', 'icon_stolen_mark'],
+    ['wild_chest_iron_shut', 'prop_wild_chest_iron_shut'], ['wild_chest_iron_open', 'prop_wild_chest_iron_open'], ['wild_chest_brass_shut', 'prop_wild_chest_brass_shut'], ['wild_chest_brass_open', 'prop_wild_chest_brass_open'], ['wild_chest_steel_shut', 'prop_wild_chest_steel_shut'], ['wild_chest_steel_open', 'prop_wild_chest_steel_open'],
+    ['watch_eye_0', 'icon_watch_eye_0'], ['watch_eye_1', 'icon_watch_eye_1'], ['watch_eye_2', 'icon_watch_eye_2'], ['watch_eye_3', 'icon_watch_eye_3'],
   ] as const) items[kind] = asset;
   const crops: Record<string, string> = {};
   for (const definition of registry.crops.values()) {
@@ -1048,17 +1080,19 @@ type LazyGameplayArtKey = keyof typeof GAMEPLAY_ART_ASSET_NAMES | 'wildlife' | '
   | 'actionAssets' | 'hearthResources' | 'oreItems' | 'itemIcons' | 'crops' | 'groundItems';
 
 /** Adds the lazily loaded gameplay art (static world S6). */
-function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGameplayArtKey>,
+export function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGameplayArtKey>,
   registry: Pick<ContentRegistry, 'items' | 'crops'>): Omit<OverworldArt, LazyWorldArtKey> {
   const content = contentArtNames(registry);
   const art = {
     ...eager,
     wildlife: lazyWildlifeArt(),
     rogueEnemies: lazyAssetRecord(Object.fromEntries(ROGUE_ENEMY_ACTORS.map(([kind, actorId]) => {
+      if (actorId.startsWith('foe_')) return [kind, actorId];
       const entry = cuteFantasyActor(actorId);
       if (entry === undefined) throw new Error(`Unknown Cute Fantasy actor: ${actorId}`);
       return [kind, entry.asset];
     }))),
+    foeEffects: lazyAssetRecord(Object.fromEntries(FOE_EFFECTS.map(name => [name, name]))),
     mountedHorses: lazyAssetList(Array.from({ length: 5 }, (_, variant) => `wildlife_cf_horse_mounted_${String(variant + 1).padStart(2, "0")}`)),
     heldLights: Object.freeze({ torch: lazyHeldLight('torch'), lantern: lazyHeldLight('lantern') }),
     actionAssets: lazyAssetRecord(ACTION_TOOL_ASSET_NAMES),
@@ -1080,18 +1114,18 @@ type LazyWorldArtKey = keyof typeof WORLD_ART_ASSET_NAMES | 'terrainAssets' | 'p
   | 'oceanSurfaceDecorations' | 'fruitTrees' | 'fruits' | 'trees' | 'oreNodes';
 
 /** Adds the lazily loaded world art to the eagerly loaded rest. */
-function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
-  const art = {
-    ...eager,
+export function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
+  // Added to the same object: a copy (`...eager`) would read every lazy picture once, now, and keep its empty stand-in for ever.
+  const art = Object.assign(eager, {
     terrainAssets: lazyTerrainAssets(),
     poiDecorations: lazyAssetRecord({ ...LEGACY_LANDMARK_ASSET_NAMES, fisher_fixed_line: LEGACY_LANDMARK_ASSET_NAMES.camp_fishing_rod }),
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
-    fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
-    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
+    fruitTrees: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]), ...VINE_ART.map(name => [name, name])])),
+    fruits: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS, 'date', ...VINE_GRAPES].map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
-  };
+  });
   for (const [key, name] of Object.entries(WORLD_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
   return art as unknown as OverworldArt;
 }
@@ -1197,7 +1231,7 @@ function stoneFrameSource(source: AssetFrameSource): AssetFrameSource {
   return { image: stoneFrame(source), x: 0, y: 0, width: source.width, height: source.height };
 }
 
-function drawAnchored(
+export function drawAnchored(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
   animation: string,
@@ -1578,10 +1612,11 @@ export function drawOverworldCrop(
   cameraY: number,
   zoom: number,
 ): void {
+  const asset = art.crops[cropKind] ?? art.missingItem;
   drawAnchored(
     context,
-    art.crops[cropKind] ?? art.missingItem,
-    'base',
+    asset,
+    cropShape(asset, x, y),
     Math.max(0, Math.min(3, Math.floor(stage))),
     x,
     y,
@@ -1902,8 +1937,8 @@ export function drawOverworldPoiDecoration(
   frameIndex = 0,
   lit = true,
   waterShimmerFrame: number | null = null,
-  /** A house with an `on` drawing shows its lit windows. */
-  windowsLit = false,
+  /** The hour of the clock: a house with an `on` drawing shows its lit windows in the evening. */
+  hour = 12,
 ): void {
   if (kind === 'farm_fence' || kind === 'farm_gate') {
     drawOverworldPlaceable(
@@ -2012,7 +2047,7 @@ export function drawOverworldPoiDecoration(
   drawAnchored(
     context,
     asset,
-    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, windowsLit) ?? "base",
+    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, hour) ?? "base",
     kind === "camp_campfire" && lit ? frameIndex : 0,
     x,
     y,
@@ -2186,6 +2221,7 @@ export function drawAuthoredOverworldObject(
     destinationWidth,
     destinationHeight,
   );
+  wetSkinsOf(context)?.draw(context, asset, selected, destinationX, destinationY, zoom * assetScale, Math.floor(x) * 911 + Math.floor(y) * 13);
   const selectedOverlay = contentsOverlay === undefined || asset.name !== 'prop_basket_press'
     ? null : frame(asset, contentsOverlay, 0);
   const overlay = selectedOverlay === null ? null : worldAssetFrameSource(context, asset, selectedOverlay);
@@ -2206,15 +2242,27 @@ export function overworldPlaceableVisualScale(kind: string): number {
   return 1;
 }
 
+/** Multiply a literal hex fill by the active dynamic receiver light so
+ * procedural strips match lit sprites in both Canvas 2D and WebGL. */
+export function litHexColor(hex: string, light: RgbColor | undefined): string {
+  if (light === undefined || (light.r === 255 && light.g === 255 && light.b === 255)) return hex;
+  const value = parseInt(hex.slice(1), 16);
+  const r = Math.round(((value >> 16) & 255) * light.r / 255);
+  const g = Math.round(((value >> 8) & 255) * light.g / 255);
+  const b = Math.round((value & 255) * light.b / 255);
+  return `rgb(${r},${g},${b})`;
+}
+
 /** A tiny palette-matched arrow is rotated around its shaft so aiming is not
  * artificially limited to the character sheet's eight directional poses. */
 /** The stone of a sling: round, so it has no direction. */
 export function drawOverworldStone(
   context: CanvasRenderingContext2D, x: number, y: number, cameraX: number, cameraY: number, zoom: number,
 ): void {
+  const light = receiverColor(context);
   const previousFillStyle = context.fillStyle, left = Math.round((x - cameraX) * zoom), top = Math.round((y - cameraY) * zoom);
   const block = (color: string, dx: number, dy: number, width: number, height: number): void => {
-    context.fillStyle = color; context.fillRect(left + dx * zoom, top + dy * zoom, width * zoom, height * zoom);
+    context.fillStyle = litHexColor(color, light); context.fillRect(left + dx * zoom, top + dy * zoom, width * zoom, height * zoom);
   };
   block('#2c1b26', -1, -2, 3, 5); block('#2c1b26', -2, -1, 5, 3);
   block('#8b9bb4', -1, -1, 3, 3); block('#c0cbdc', -1, -1, 2, 1); block('#5a6988', 0, 1, 2, 1);
@@ -2232,7 +2280,9 @@ export function drawOverworldArrow(
   cameraY: number,
   zoom: number,
   hit: boolean,
+  emissive = false,
 ): void {
+  const light = emissive ? undefined : receiverColor(context);
   const screenX = Math.round((x - cameraX) * zoom);
   const screenY = Math.round((y - cameraY) * zoom);
   const previousFillStyle = context.fillStyle;
@@ -2242,12 +2292,13 @@ export function drawOverworldArrow(
   context.rotate(Math.atan2(velocityY, velocityX));
   // Keep the shaft visible on black basalt and bright lava, including the
   // first shot while the lazy arrow atlas is still loading.
-  context.fillStyle = "#2c1b26";
+  context.fillStyle = litHexColor("#2c1b26", light);
   context.fillRect(-8, -1, 15, 3);
-  const source = frame(art.itemArrow);
+  const selected = frame(art.itemArrow);
+  const source = selected === null ? null : worldAssetFrameSource(context, art.itemArrow, selected, undefined, !emissive);
   if (source !== null)
     context.drawImage(
-      art.itemArrow.image,
+      source.image,
       source.x,
       source.y,
       source.width,
@@ -2257,18 +2308,18 @@ export function drawOverworldArrow(
       source.width,
       source.height,
     );
-  context.fillStyle = "#fff0b2";
+  context.fillStyle = litHexColor("#fff0b2", light);
   context.fillRect(-7, 0, 10, 1);
   context.fillRect(-8, -2, 2, 1);
   context.fillRect(-8, 2, 2, 1);
-  context.fillStyle = "#f78c48";
+  context.fillStyle = litHexColor("#f78c48", light);
   context.fillRect(-7, -1, 3, 1);
   context.fillRect(-7, 1, 3, 1);
-  context.fillStyle = "#fff9df";
+  context.fillStyle = litHexColor("#fff9df", light);
   context.fillRect(3, -1, 2, 3);
   context.fillRect(5, 0, 2, 1);
   if (hit) {
-    context.fillStyle = "#f4dfb5";
+    context.fillStyle = litHexColor("#f4dfb5", light);
     context.fillRect(7, -2, 1, 1);
     context.fillRect(8, 0, 1, 1);
     context.fillRect(7, 2, 1, 1);
@@ -2328,7 +2379,7 @@ export function overworldItemIconKey(itemKind: string): string {
 }
 
 /** How a person carries themselves and the thing they have selected; nothing said = upright, with the thing at rest. */
-export interface ActorHolding { readonly hold?: HoldState; /** The bow is still being drawn. */ readonly drawing?: boolean; /** Both hands on a wall or a rope. */ readonly climbing?: boolean; /** The low walk. */ readonly low?: boolean }
+export interface ActorHolding { readonly hold?: HoldState; /** The bow is still being drawn. */ readonly drawing?: boolean; /** Both hands on a wall or a rope. */ readonly climbing?: boolean; /** The low walk. */ readonly low?: boolean; /** The blow they are in. */ readonly blow?: { readonly kind: string; readonly frame: number } }
 function figureAction(visual: ActionVisual, frame: number, holding: ActorHolding): NonNullable<ActorMotion["action"]> {
   return { kind: visual.animation.slice(0, visual.animation.lastIndexOf("_")), frame, ...(holding.drawing ? { drawing: true } : {}) };
 }
@@ -2359,9 +2410,11 @@ export function drawOverworldAvatar(
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
-  const look = appearanceLook(appearance, heldItemKind, heldLightLit);
-  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
-    hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
+  // Whoever works at a bench has put down what they carried.
+  const { held, ...bare } = appearanceLook(appearance, heldItemKind, heldLightLit), atBench = acting && BENCH_POSES[figureAction(actionVisual, 0, holding).kind] !== undefined;
+  const look = atBench || held === undefined ? bare : { ...bare, held };
+  const pose = actorPose(look, { facing, moving, frame: moving || acting || holding.blow !== undefined ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
+    hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: holding.blow ?? (acting ? figureAction(actionVisual, actionFrame, holding) : null) }, wardrobeArt.wardrobe);
   const figure = drawPlayerFigure(context, look, pose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
     context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
   if (figure !== undefined) return figure;
@@ -3010,19 +3063,18 @@ export function drawNpcPortrait(
       ? npc.npcKind === 'fisherman_fin' ? art.fishermanFinNpc
         : npc.npcKind === 'farmer_bob' ? art.farmerBobNpc : art.merchantNpc
       : (rogueEnemy ?? variants?.[npc.variant % Math.max(1, variants.length)] ??
-        art.missingItem));
+        (npc.npcKind === 'sea_serpent' ? artSlot('sea_serpent_head').loaded : undefined) ?? art.missingItem));
   const preferred = authored !== undefined || npc.npcKind === "merchant" || npc.npcKind === 'farmer_bob'
     || npc.npcKind === 'fisherman_fin' || rogueEnemy !== undefined
-    ? "idle_down" : "idle_side";
+    ? "idle_down" : npc.npcKind === 'sea_serpent' ? 'rear_se' : "idle_side";
   const animation = availableAnimation(asset, preferred);
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;
   const visible = opaquePortraitFrame(asset, selectedFrame);
-  const frame = framing === 'head'
-    ? { ...visible, height: Math.ceil(visible.height * 0.64) }
-    : visible;
-  const availableWidth = Math.max(1, destination.width - 2);
-  const availableHeight = Math.max(1, destination.height - 2);
+  const frame = portraitFrame(npc.npcKind, selectedFrame, visible, framing);
+  const edge = portraitEdge(npc.npcKind);
+  const availableWidth = Math.max(1, destination.width - edge);
+  const availableHeight = Math.max(1, destination.height - edge);
   const scale = Math.min(
     availableWidth / frame.width,
     availableHeight / frame.height,
@@ -3032,7 +3084,9 @@ export function drawNpcPortrait(
   const x = Math.round(destination.x + (destination.width - width) / 2);
   const y = Math.round(destination.y + (destination.height - height) / 2);
   context.imageSmoothingEnabled = false;
-  context.drawImage(
+  // The fine copy of the picture, as everything else in the world.
+  drawArt(
+    context,
     asset.image,
     frame.x,
     frame.y,
@@ -3116,7 +3170,8 @@ export function authoredWildlifeAnimationName(
   const direction = wildlifeDirection(facing);
   switch (presentation.animationProfile) {
     case 'waterfowl':
-      return activity === 'sleep' ? 'sleep_land' : moving ? 'swim_side' : 'idle_swim';
+      // Despite its name the row `swim_side` shows the bird asleep on the water, with its letters.
+      return activity === 'sleep' ? 'swim_side' : moving ? 'paddle_swim' : 'idle_swim';
     case 'goose':
       return activity === 'sleep' ? 'sleep_side' : moving ? 'walk_side' : 'idle_side';
     case 'frog': return moving ? 'hop_side' : 'idle_side';
@@ -3228,7 +3283,9 @@ function resolveAuthoredWildlifeVisual(
   const flip = authoredWildlifeFlipsForDirection(presentation, facing);
   const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
   if (hit !== null) return { asset, ...hit, flip };
-  const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const preferred = afloatAnimation(asset, authoredWildlifeAnimationName(presentation, facing, moving, activity), activity, moving, inWater);
+  const lively = livelyAnimation(asset, preferred, activity, moving, wildlifeDirection(facing), facing.startsWith('up'));
+  if (lively !== null) return { asset, animation: lively, frameIndex: groupFrame(asset, lively, animationFrame), flip };
   const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
     ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {
@@ -3420,10 +3477,13 @@ function rogueEnemyVisual(
   facing: Direction,
   moving: boolean,
   animationFrame: number,
+  moment?: FoeMoment,
 ): { readonly asset: LoadedAsset; readonly animation: string; readonly frameIndex: number; readonly flip: boolean } | null {
   const asset = art.rogueEnemies[kind];
   if (asset === undefined) return null;
   const cardinal = facing.includes('up') ? 'up' : facing.includes('down') ? 'down' : 'right';
+  const foe = moment === undefined ? null : foePicture(asset, activity, cardinal, moving, animationFrame, moment);
+  if (foe !== null) return { asset, ...foe, flip: facing.includes('left') };
   const directional = asset.metadata.animations[`idle_${cardinal}`] !== undefined;
   const defeated = activity === 'defeated';
   const attacking = activity === 'attack';
@@ -3453,8 +3513,9 @@ export function rogueEnemyWorldBounds(
   facing: Direction,
   moving: boolean,
   animationFrame: number,
+  moment?: FoeMoment,
 ): WorldVisualBounds | null {
-  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame);
+  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame, moment);
   return visual === null ? null : anchoredVisualBounds(
     visual.asset, visual.animation, visual.frameIndex, x, y, visual.flip,
   );
@@ -3474,8 +3535,9 @@ export function drawOverworldRogueEnemy(
   cameraY: number,
   zoom: number,
   hitFlash: boolean,
+  moment?: FoeMoment,
 ): void {
-  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame);
+  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame, moment);
   if (visual === null) return;
   const previousFilter = hitFlash ? context.filter : '';
   const savedTransform = saveSpriteTransform(context, false);
@@ -3486,6 +3548,19 @@ export function drawOverworldRogueEnemy(
   );
   if (hitFlash) context.filter = previousFilter;
   restoreSpriteTransform(context, savedTransform);
+}
+
+/** A stone, a web, a seed in flight, or what is left of it on the ground. Its shadow stays on the ground below. */
+export function drawFoeMissile(context: CanvasRenderingContext2D, art: OverworldArt, missile: FoeMissileSprite, cameraX: number, cameraY: number, zoom: number): void {
+  const asset = art.foeEffects?.[missile.name], frames = asset?.metadata.animations[missile.animation];
+  if (asset === undefined || frames === undefined) return;
+  const meta = asset.metadata.animationMeta?.[missile.animation], count = Math.floor(missile.seconds * (meta?.fps ?? 12));
+  if (missile.high > 0) {
+    context.fillStyle = 'rgba(0,0,0,0.3)'; context.beginPath();
+    context.ellipse((missile.x - cameraX) * zoom, (missile.y - cameraY) * zoom, 4 * zoom, 2 * zoom, 0, 0, Math.PI * 2); context.fill();
+  }
+  drawAnchored(context, asset, missile.animation, meta?.loop === false ? Math.min(count, frames.length - 1) : count % frames.length,
+    missile.x, missile.y - missile.high, cameraX, cameraY, zoom);
 }
 
 export function drawOverworldHive(
@@ -3562,6 +3637,8 @@ export function drawOverworldHorse(
   variant = 0,
   activity = "idle",
   holding: ActorHolding = {},
+  /** Draws what lies on the horse, under the rider. */
+  harness?: () => void,
 ): void {
   const flip = horseFlipsForDirection(facing, mounted);
   const frameIndex = horseFrameForDirection(
@@ -3611,6 +3688,7 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
+  harness?.();
   const look = appearanceLook(appearance);
   if (drawPlayerFigure(context, look, riderPose(look, { facing, ...holding }, frameIndex, wardrobeArt.wardrobe), flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {
@@ -3627,6 +3705,17 @@ export function drawOverworldHorse(
       flip,
     );
   }
+}
+
+/** The load on a horse that stands or walks beside its owner; drawn right after it, with the same clock. */
+export function drawHorsePack(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, moving: boolean, animationFrame: number, cameraX: number, cameraY: number, zoom: number): void {
+  drawAnchored(context, art.horsePack, `${moving ? "walk" : "idle"}_${wildlifeDirection(facing)}`, moving ? animationFrame : 0, x, y, cameraX, cameraY, zoom, horseFlipsForDirection(facing, false));
+}
+
+/** A dog at somebody's heel. */
+export function drawSheepdog(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, act: 'idle' | 'walk' | 'lie', clock: number, cameraX: number, cameraY: number, zoom: number): void {
+  const animation = `${act}_${facing.startsWith('up') ? 'up' : facing.startsWith('down') ? 'down' : 'right'}`;
+  drawAnchored(context, art.sheepdog, animation, groupFrame(art.sheepdog, animation, clock), x, y, cameraX, cameraY, zoom, facing.includes('eft'));
 }
 
 export function horseWorldBounds(
@@ -3665,6 +3754,19 @@ export function boatCardinalFacing(facing: Direction): 'up' | 'down' | 'left' | 
   return facing === 'left' || facing === 'upLeft' || facing === 'downLeft' ? 'left' : 'right';
 }
 
+/** The picture of the boat for each of the eight ways it steers. */
+const BOAT_WAYS: Readonly<Record<Direction, string>> = {
+  right: 'right', left: 'left', up: 'up', down: 'down',
+  downRight: 'down_right', downLeft: 'down_left', upRight: 'up_right', upLeft: 'up_left',
+};
+
+/** The group of a boat's picture: the whole boat, or one of the two parts round whoever sits in it. */
+export function boatPictureGroup(facing: Direction, part: 'whole' | 'behind' | 'before', moving: boolean): string {
+  const way = BOAT_WAYS[facing];
+  if (part === 'whole') return way === 'right' ? 'base' : way;
+  return `${part === 'before' ? 'front_' : ''}${moving ? 'row' : 'rest'}_${way}`;
+}
+
 export interface BoatRiderOffset {
   readonly x: number;
   readonly y: number;
@@ -3673,9 +3775,13 @@ export interface BoatRiderOffset {
 /** One calm stroke of the oars: how high the boat rides in each of its pictures. */
 const BOAT_STROKE_BOB = [0, 0, 1, 1, 1, 0] as const;
 
-/** Which picture of the stroke an animation frame shows. Two frames a picture: a stroke takes a second and a half. */
+/** How long a picture of the stroke stays. A stroke takes a bit more than two seconds, so at the pace of a rowing boat
+ * the water passes about as fast as the blades push it. */
+const BOAT_STROKE_FRAMES = 3;
+
+/** Which picture of the stroke an animation frame shows. */
 export function boatStroke(animationFrame: number): number {
-  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / 2) % strokes;
+  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / BOAT_STROKE_FRAMES) % strokes;
   return (picture + strokes) % strokes;
 }
 
@@ -3703,7 +3809,8 @@ export function boatRiderLayerMaximumRows(
 }
 
 /** Where the rider's feet anchor lies from the middle of the boat, so that they sit on the middle thwart and
- * ride up with the hull. Facing left is the mirrored picture. */
+ * ride up with the hull. Facing left is the mirrored picture. On the slant the thwart lies a little nearer when the bow
+ * points at us, and a little farther when it points away. */
 export function boatRiderOffset(
   facing: Direction,
   moving = false,
@@ -3713,7 +3820,8 @@ export function boatRiderOffset(
   const bob = boatTravelBob(moving, animationFrame);
   if (cardinal === 'down') return { x: 0, y: 14 - bob };
   if (cardinal === 'up') return { x: 0, y: 18 - bob };
-  return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
+  const seat = facing === 'downRight' || facing === 'downLeft' ? 13 : facing === 'upRight' || facing === 'upLeft' ? 15 : 14;
+  return { x: cardinal === 'left' ? 1 : -1, y: seat - bob };
 }
 
 /** The boat comes whole while nobody sits in it. With somebody in it, it comes in two parts: the hull behind them,
@@ -3733,10 +3841,7 @@ function drawBoatPart(
 ): void {
   const boat = art.itemIcons.boat ?? art.missingItem;
   const cardinal = boatCardinalFacing(facing);
-  const whole = part === 'whole', oars = moving ? 'row' : 'rest';
-  const group = whole ? cardinal === 'right' ? 'base' : cardinal
-    : `${part === 'before' ? 'front_' : ''}${oars}_${cardinal}`;
-  const authored = frame(boat, group, !whole && moving ? boatStroke(animationFrame) : 0);
+  const authored = frame(boat, boatPictureGroup(facing, part, moving), part !== 'whole' && moving ? boatStroke(animationFrame) : 0);
   // Placeholder art has one picture: the east one, mirrored or turned.
   const selected = authored ?? (part === 'before' ? null : frame(boat, 'base', 0));
   if (selected === null) return;
@@ -3982,6 +4087,11 @@ export function actionVisualForDirection(
   facing: Direction,
   authoredAsset?: LoadedAsset | null,
 ): ActionVisual | null {
+  if (BENCH_POSES[actionKind] !== undefined) {
+    // Work at a bench has no tool of its own: the bench shows it. The older figure keeps its arms still.
+    const animation = `${actionKind}_${characterSheetFacing(facing)}`;
+    return { asset: art.playerRig.base.action, animation, toolAnimation: animation, drawTool: false };
+  }
   const bodyOnly = actionKind === 'jump' || actionKind === 'sitting' || authoredAsset === null;
   const asset = bodyOnly
     ? art.playerRig.base.action

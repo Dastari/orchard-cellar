@@ -1,4 +1,5 @@
-import { authorityDayIndex, authorityDayProgress, dayProgressAtClockTime } from './time.js';
+import { daylightHoursAtTick } from './celestial-lighting.js';
+import { AUTHORITY_TICKS_PER_DAY, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress } from './time.js';
 import type { LandmarkAutomationDefinition } from './content/world-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
@@ -20,10 +21,15 @@ export function authoredCampfireSchedule(
   day: bigint,
   automation: LandmarkAutomationDefinition,
 ): DailyCampfireSchedule {
+  const { sunrise, sunset } = daylightHoursAtTick(
+    day * BigInt(AUTHORITY_TICKS_PER_DAY) + BigInt(AUTHORITY_TICKS_PER_DAY / 2),
+  );
+  const sunsetShift = Math.round((sunset - 18) * 60);
+  const sunriseShift = Math.round((sunrise - 6) * 60);
   return {
-    lightMinute: automation.lightMinute
+    lightMinute: automation.lightMinute + sunsetShift
       + scheduleJitter(day, BigInt(automation.lightSalt), automation.jitterMinutes),
-    extinguishMinute: automation.extinguishMinute
+    extinguishMinute: automation.extinguishMinute + sunriseShift
       + scheduleJitter(day, BigInt(automation.extinguishSalt), automation.jitterMinutes),
   };
 }
@@ -33,12 +39,12 @@ export function authoredCampfireShouldBeLit(
   automation: LandmarkAutomationDefinition,
 ): boolean {
   const schedule = authoredCampfireSchedule(authorityDayIndex(calendarTick), automation);
-  const progress = authorityDayProgress(calendarTick);
-  return progress < dayProgressAtClockTime(
-    Math.floor(schedule.extinguishMinute / 60), schedule.extinguishMinute % 60,
-  ) || progress >= dayProgressAtClockTime(
-    Math.floor(schedule.lightMinute / 60), schedule.lightMinute % 60,
-  );
+  const minute = clockMinutesAtDayProgress(authorityDayProgress(calendarTick));
+  const light = ((schedule.lightMinute % 1440) + 1440) % 1440;
+  const extinguish = ((schedule.extinguishMinute % 1440) + 1440) % 1440;
+  return light > extinguish
+    ? minute >= light || minute < extinguish
+    : minute >= light && minute < extinguish;
 }
 
 export interface RuntimeLandmarkCampfirePlan {

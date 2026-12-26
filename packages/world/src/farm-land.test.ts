@@ -113,7 +113,7 @@ describe('the ways in and out', () => {
   });
   it('builds stairs only for builders on their own farm, for a price, and lets nobody be shut in', () => {
     const who = source.slice(source.indexOf('function requireFarmStairBuilder'), source.indexOf('function changeFarmStairs'));
-    expect(who).toMatch(/requireAuthorizedSender[\s\S]*requireWorldModificationAuthorized[\s\S]*isFarmLand\(home\)[\s\S]*'builder'/);
+    expect(who).toMatch(/requireAuthorizedSender[\s\S]*requireWorldModificationAuthorized[\s\S]*checkSpaceLandAction[\s\S]*'build_stair'[\s\S]*isFarmLand\(home\)/);
     const build = source.slice(source.indexOf('export const buildFarmStair'), source.indexOf('export const removeFarmStair'));
     expect(build).toMatch(/requireFarmStairBuilder[\s\S]*farmStairRefusal[\s\S]*out_of_range[\s\S]*farm_stair_somebody[\s\S]*farm_stair_occupied[\s\S]*farm_stair_materials[\s\S]*removePlayerCarriedItem[\s\S]*changeFarmStairs/);
     const remove = source.slice(source.indexOf('export const removeFarmStair'), source.indexOf("/** Permanent estate upgrades"));
@@ -125,5 +125,5 @@ describe('the ways in and out', () => {
     expect(plans).toContain('publishedFarmSource(ctx.db.world_chunk_shadow');
     expect(between('function foundFarmAt(', 'function establishHomesteadAt(')).toContain('= planFarmAt(ctx, position, tileX, tileY)');
   });
-  it('is not open yet', () => { expect(FARM_LAND_OPEN).toBe(false); });
+  it('is open', () => { expect(FARM_LAND_OPEN).toBe(true); });
 });

@@ -12,6 +12,7 @@ import {
   type Resident,
 } from '../../sim/src/living/intentions.js';
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
+import { HOME_SEAT } from '../../sim/src/living/room-homes.js';
 import {
   MAX_SOCIAL_CANDIDATES,
   classifyRelationship,
@@ -33,7 +34,7 @@ import {
   type SocialMemory,
   type SocialRelationship,
 } from '../../sim/src/living/social.js';
-import { site, type Site } from './resident-route.js';
+import { present, site, type Site } from './resident-route.js';
 
 import type { ResidentClimate } from './resident-climate.js';
 
@@ -42,6 +43,7 @@ export type ResidentPurchase = {
   npcId: bigint;
   tick: number;
   activity: 'meal' | 'drink';
+  urgent: boolean;
   destination: Site;
 };
 export type SocialPeer = Site & {
@@ -60,6 +62,7 @@ export interface SocialEncounterEvent {
   stance: RelationshipStance;
   topic: string;
   valence: number;
+  recovery: number;
   destination: Site;
 }
 export interface EnterpriseResidentTarget {
@@ -75,13 +78,21 @@ export interface ResidentFerryCrossing {
   readonly inbound: { readonly from: Site; readonly to: Site };
 }
 export interface ResidentHooks {
+  /** How far one walks in a tick, in fixed units; three pixels when nobody says. */
+  stride?: number;
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
+  /** Somebody else moves them now: they lead a trespasser out of their house. Their own day waits. */
+  taken?: (npcId: bigint) => boolean;
   raining?: boolean;
   hot?: boolean;
   cold?: boolean;
   sheltered?: boolean;
   climate?: (actor: Site) => ResidentClimate;
+  /** Is somebody in the world who has played for less than this and has never spoken to them? */
+  awaited?: (npcId: bigint, playedTicks: bigint) => boolean;
+  /** Has a customer knocked or rung for them at night? */
+  called?: (npcId: bigint) => boolean;
   /** Active off-duty player workshop shift target for this resident. */
   enterprise?: EnterpriseResidentTarget;
   /** Per-resident lookup for active player workshop shift targets. */
@@ -89,7 +100,7 @@ export interface ResidentHooks {
   /** Cross-island ferry network used for off-duty enterprise commutes and return paths. */
   ferry?: ResidentFerryCrossing | null;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
-  canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
+  canBuy?: (npcId: bigint, activity: 'meal' | 'drink', urgent: boolean) => boolean;
   consume?: (
     request: ResidentPurchase,
   ) => { consumed: true; receipt: string } | { consumed: false; reason: string };
@@ -98,6 +109,10 @@ export interface ResidentHooks {
   care?: (npcId: bigint, tick: number, destination: Site) => boolean;
   /** Changes in actual coverage, including interruptions and resumption. */
   staffing?: (event: { npcId: bigint; role: string; tick: number; attending: boolean; post: Site }) => void;
+  /** Public place open to this off-duty visitor. */
+  meetingSpace?: number;
+  /** A reserved approach to a seat or a standing place in the public room. */
+  meetingPlace?: import('./inn-company.js').Place;
   /** A stationary, available conversation partner. Rechecked throughout the visit. */
   companion?: (npcId: bigint) => SocialPeer | undefined;
   /** Optional bounded local candidate set (at most 4 evaluated, no global scans). */
@@ -106,6 +121,8 @@ export interface ResidentHooks {
   peerPersonality?: (npcId: bigint) => ResidentPersonality | undefined;
   /** Optional notification when a resident-to-resident encounter finishes. */
   onSocialEncounter?: (event: SocialEncounterEvent) => void;
+  /** Optional resident currently dispatched on a freight/farm delivery so inn relief does not preempt them. */
+  delivering?: bigint;
 }
 
 type Goal = Desire & {
@@ -256,8 +273,9 @@ function remember(a: Autonomy, tick: number, cause: string, counterpart: string,
 
 export function failed(a: Autonomy, p: Resident, activity: Activity, reason: string) {
   // A neighbour can finish a short break while a visitor is in transit.
-  // Allow two game hours for a new window before leaving work again.
-  const wait = activity === 'drink' || activity === 'meal' || activity === 'visit' ? 1500 : 300;
+  // Try another local partner soon, but give blocked routes time to clear.
+  const wait = activity === 'visit' && reason === 'My neighbour left' ? 60
+    : activity === 'drink' || activity === 'meal' || activity === 'visit' ? 1500 : 300;
   a.retry[activity] = p.tick + wait;
   for (const g of a.desires) if (g.target === activity && g.status === 'active') g.blocked = reason;
   remember(a, p.tick, reason, '', -20);
@@ -304,6 +322,7 @@ export function settleAttendance(
   tick: number,
   hooks: ResidentHooks,
   outside: boolean,
+  behindCounter = false,
 ) {
   const now = p.tick + 1;
   a.memories = a.memories.filter((m) => m.expiresTick > now);
@@ -318,6 +337,7 @@ export function settleAttendance(
         npcId,
         tick,
         activity: action,
+        urgent: p.urgent.includes(routines[action][0]),
         destination,
       });
       if (!result?.consumed || !result.receipt)
@@ -385,6 +405,7 @@ export function settleAttendance(
           stance,
           topic: resolution.topic,
           valence: resolution.valence,
+          recovery: resolution.belongingRecovery,
           destination,
         });
       } else {
@@ -418,6 +439,7 @@ export function settleAttendance(
       hot: outside && !!hooks.hot,
       cold: outside && !!hooks.cold,
       ...(hooks.sheltered === undefined ? {} : { sheltered: hooks.sheltered }),
+      ...(behindCounter ? { behindCounter: true } : {}),
       experiences: experienceScore(a.memories, now),
       relationships: relationshipWellbeingScore(a.relationships),
       goals: 50 + a.desires.filter((g) => g.status === 'fulfilled').length * 15,
@@ -429,11 +451,18 @@ export function settleAttendance(
   Object.assign(p, wellbeing, { tick: now });
 }
 
+const SLEEP_DEPRIVATION_STEP = Math.round(day / (24 * 30));
+
 function healthChange(p: Resident, sleeping: boolean) {
-  if ((p.tick + 1) % 25 !== 0) return 0;
   const { satiety, hydration, warmth, hygiene, health } = p.levels;
   const distress = [satiety, hydration, warmth, hygiene].filter((level) => level < 150).length;
-  if (distress) return -distress;
+  if (distress) {
+    // Sustained deprivation costs 30 health per real hour while awake, and 30 health per calendar hour
+    // while locked in an 8-calendar-hour night of sleep (so a single unmet need overnight never drains 800->0).
+    const step = sleeping ? SLEEP_DEPRIVATION_STEP : 25;
+    return (p.tick + 1) % step === 0 ? -distress : 0;
+  }
+  if ((p.tick + 1) % 25 !== 0) return 0;
   return sleeping && health < 800 ? 1 : 0;
 }
 
@@ -443,6 +472,10 @@ const fixtures = new WeakMap<Site, string>();
 export function fixtureAt(point: Site) {
   return fixtures.get(point);
 }
+
+// Furniture says what one can do at it by the end of its name: HOME_SEAT, and these.
+const WASH = /_(washstand|wash_stand|bath|bathtub)$/;
+const READ = /_(bookshelf|bookcase|bookcase_narrow|writing_table|writing_desk|letter_table)$/;
 
 export function activitySites(furniture: readonly Furniture[], bed: Site) {
   const near = (pattern: RegExp) =>
@@ -460,9 +493,11 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
           return point;
         }),
       );
-  const table = near(/_(dining_table|writing_table|cupboard)$/);
-  const seat = near(/_(chair|armchair|bench|stool|loveseat)$/);
-  const wash = near(/_(washstand|bath)$/);
+  // Who has a table eats at it; the cupboard is for a room without one.
+  const tables = near(/_(dining_table|writing_table)$/);
+  const table = tables.length ? tables : near(/_cupboard$/);
+  const seat = near(HOME_SEAT);
+  const wash = near(WASH);
   return {
     meal: table,
     drink: table,
@@ -470,7 +505,7 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
     wash: wash.length ? wash : [bed],
     toilet: wash.length ? wash : [bed],
     rest: seat,
-    read: near(/_(bookshelf|writing_table)$/),
+    read: near(READ),
     care: [bed],
     shelter: [bed],
     retreat: [bed],
@@ -489,10 +524,10 @@ export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: A
   return p.urgent.some((n) => {
     if (n === 'health') return careAvailable(p, hooks, id, a);
     // A missing companion or book must not close a station indefinitely.
-    // An available urgent visit or reading break still wins in chooseTrip.
+    // Visits wait until a break or the end of the shift.
     if (n === 'purpose' || n === 'belonging' || n === 'enjoyment') return false;
     if (n !== 'satiety' && n !== 'hydration') return true;
-    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
+    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink', true) ?? true);
   });
 }
 
@@ -519,7 +554,8 @@ function collectPeers(
   const seen = new Set<bigint>();
   const add = (peer: SocialPeer | undefined) => {
     if (!peer || peer.id === npc.id || seen.has(peer.id)) return;
-    if (peer.spaceId !== post.spaceId && peer.spaceId !== homeSpaceId) return;
+    if (hooks.meetingSpace !== undefined ? peer.spaceId !== hooks.meetingSpace
+      : peer.spaceId !== post.spaceId && peer.spaceId !== homeSpaceId) return;
     seen.add(peer.id);
     list.push(peer);
   };
@@ -607,30 +643,33 @@ export function chooseTrip(
   for (const g of a.desires) if ((a.retry[g.target as Activity] ?? 0) <= p.tick) delete g.blocked;
   const profile = residentPersonality(p.seed, a);
   const peers =
-    mode === 'night' || (mode === 'duty' && !p.urgent.includes('belonging'))
+    mode === 'night' || mode === 'duty'
       ? []
       : collectPeers(npc, post, sites.sleep[0]?.spaceId, hooks);
   const chosenPeer = selectSocialPartner(p, a, profile, peers, hooks, collision);
   const partner = chosenPeer?.partner;
   const partnerEval = chosenPeer?.evaluation;
-  const visit = chosenPeer?.points ?? [];
+  const place = hooks.meetingPlace;
+  const visit = chosenPeer && place
+    ? [{ x: place.x, y: place.y, spaceId: place.spaceId }]
+    : chosenPeer?.points ?? [];
   const destinations: Partial<Record<Activity, Site[]>> = {
     ...sites,
     service: [post],
     visit,
   };
+  const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   const available = (id: Activity) =>
     (a.retry[id] ?? 0) <= p.tick &&
     destinations[id]?.length &&
     (id !== 'care' || careAvailable(p, hooks, npc.id, a)) &&
-    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
+    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id, needed(id)) ?? true));
   const exposed = hooks.raining || hooks.cold;
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
   if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id, a)) choices.unshift('service');
-  const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   // A remote post can be several game hours from a dining place. Allow
   // the walk back before the urgent threshold, with the same purchase gate.
   const commute = (id: Activity) =>
@@ -642,15 +681,19 @@ export function chooseTrip(
   const urgent = choices.filter((id) => needed(id) && available(id));
   // Attend to physical needs before optional visits and reading, including
   // when an unmet social need has no reachable destination for several days.
+  const seekingCompany = hooks.meetingSpace !== undefined && p.urgent.includes('belonging');
   const essentials = choices.filter(
     (id) =>
       (commute(id) ||
         (needed(id) && !['visit', 'read'].includes(id)) ||
-        (mode !== 'duty' &&
+        (mode !== 'duty' && !seekingCompany &&
           ['meal', 'drink', 'wash', 'toilet'].includes(id) &&
           p.levels[routines[id][0]] < 550)) &&
       available(id),
   );
+  // Wait at the meeting place for company. Only a completed visit
+  // restores belonging, and urgent physical needs still come first.
+  if (seekingCompany && !essentials.length && !mustSleep && !available('visit')) return;
   const offers: Opportunity[] = [];
   for (const id of essentials.length ? essentials : urgent.length ? urgent : choices) {
     if (!available(id)) continue;
@@ -714,7 +757,10 @@ export function chooseTrip(
   const offer = winner.offer;
   const points = destinations[offer.activity]!;
   const map = collision(points[0]!.spaceId);
-  const start = (a.approach?.[offer.activity] ?? 0) % points.length;
+  const here = offer.activity === 'visit' ? points.findIndex(point => present(point, npc)) : -1;
+  // Spread arrivals around a listener instead of all taking the same side.
+  const side = offer.activity === 'visit' && hooks.meetingSpace !== undefined ? Number(npc.id % 4n) : 0;
+  const start = here >= 0 ? here : (side + (a.approach?.[offer.activity] ?? 0)) % points.length;
   const destination =
     map && [...points.slice(start), ...points.slice(0, start)].find((point) => !positionCollides(point, map));
   if (!destination) {

@@ -1,5 +1,7 @@
-import { collisionTileIsBlocked, positionCollides } from './movement.js';
-import { facingHeading, hullBounds, sailingShip } from './sailing.js';
+import { collisionCellIndex, collisionTileIsBlocked, positionCollides } from './movement.js';
+import { belowDecks, standsUp, type DeckLayer } from './deck.js';
+import { deckTiles } from './map-decks.js';
+import { facingHeading, hullBounds, sailingShip, type Ship } from './sailing.js';
 import {
   FIXED_UNITS_PER_PIXEL,
   TILE_SIZE_FIXED,
@@ -26,6 +28,7 @@ export function projectileTraversalCollision(ground: CollisionMap, water: Collis
   if (ground.width !== water.width || ground.height !== water.height) throw new Error('collision_map_size_mismatch');
   return {
     ...ground,
+    ...(ground.decks === undefined ? {} : { footing: ground.footing ?? ground.blocked }),
     blocked: ground.blocked.map((blocked, index) => blocked !== 0 && (water.blocked[index] ?? 1) !== 0 ? 1 : 0),
   };
 }
@@ -54,21 +57,23 @@ export function findBoatDismountPosition(
   facing: BoatFacing,
   ground: CollisionMap,
 ): Vec2Fixed | null {
-  if (boat.kind === 'orchard_sloop') {
+  const ship = sailingShip(boat.kind ?? '');
+  if (ship !== null) {
     // Search tile centres within boarding range, including a pier approached
     // obliquely. A longer diagonal jump would strand the returning pilot.
     const size = TILE_SIZE_FIXED;
-    const [bx, by] = SLOOP_PORT[facing];
+    const [bx, by] = SHIP_PORT[facing], tiles = boardingTiles(ship), reach = shipReach(ship);
     let landing: Vec2Fixed | null = null;
     let best = Infinity;
-    for (let dy = -SLOOP_BOARDING_TILES; dy <= SLOOP_BOARDING_TILES; dy++) {
-      for (let dx = -SLOOP_BOARDING_TILES; dx <= SLOOP_BOARDING_TILES; dx++) {
+    for (let dy = -tiles; dy <= tiles; dy++) {
+      for (let dx = -tiles; dx <= tiles; dx++) {
         const x = (Math.floor(boat.x / size) + dx + 0.5) * size;
         const y = (Math.floor(boat.y / size) + dy + 0.5) * size;
         const distance = Math.hypot(x - boat.x, y - boat.y);
-        if (distance > SLOOP_BOARDING_TILES * size || distance < sloopReach()) continue;
+        if (distance > tiles * size || distance < reach) continue;
         const score = distance - Math.abs(dx * bx + dy * by);
-        if (score >= best || positionCollides({ x, y }, ground)) continue;
+        // Nobody steps from a boat onto a deck: it has its ends.
+        if (score >= best || standsUp({ x, y }, undefined, ground) || positionCollides({ x, y }, ground)) continue;
         landing = { x, y };
         best = score;
       }
@@ -93,27 +98,41 @@ export function findBoatDismountPosition(
         x: boat.x + offset.x * radius * TILE_SIZE_FIXED,
         y: boat.y + offset.y * radius * TILE_SIZE_FIXED,
       };
-      if (!positionCollides(candidate, ground)) return candidate;
+      if (!standsUp(candidate, undefined, ground) && !positionCollides(candidate, ground)) return candidate;
     }
   }
   return null;
 }
 
-/** From the sloop's own reach in its content, so that whoever steps off can board again. */
-export const SLOOP_BOARDING_TILES = 4;
+/** How far one steps from a ship to the quay, in tiles: its own half and a step more. The ship's row in the content has the same reach, so that whoever
+ * steps off can board again. */
+export const boardingTiles = ({ length }: Pick<Ship, 'length'>): number => Math.max(4, Math.ceil(length * FIXED_UNITS_PER_PIXEL / 2 / TILE_SIZE_FIXED) + 1);
 /** Where the port side lies from the middle, in pixels. */
-const SLOOP_PORT: Readonly<Record<BoatFacing, readonly [number, number]>> = {
+const SHIP_PORT: Readonly<Record<BoatFacing, readonly [number, number]>> = {
   up: [-22, 0], upRight: [-16, -16], right: [0, -22], downRight: [16, -16], down: [22, 0], downLeft: [16, 16], left: [0, 22], upLeft: [-16, 16],
 };
 
 // Reserve the swept circle so turning in place (including aiming) never
 // rotates the bow through a pier or leaves the player wedged broadside.
-// Asked for when needed: sailing.ts reads this file too.
-const sloopReach = (): number => sailingShip('orchard_sloop')!.length * FIXED_UNITS_PER_PIXEL / 2;
+const shipReach = ({ length }: Pick<Ship, 'length'>): number => length * FIXED_UNITS_PER_PIXEL / 2;
 
-/** How far the nearest solid thing is from the middle of the sloop, squared, and never more than its reach, squared. */
-function sloopRoom({ x, y }: Vec2Fixed, water: CollisionMap): number {
-  const reach = sloopReach(), size = TILE_SIZE_FIXED;
+const masted = new WeakMap<Uint8Array, { readonly decks: DeckLayer; readonly blocked: Uint8Array }>();
+/** The water for a ship with a mast, which passes below no deck. The very same map where there is none. */
+export function waterForMasts(water: CollisionMap): CollisionMap {
+  const decks = water.overhead;
+  if (decks === undefined) return water;
+  let known = masted.get(water.blocked);
+  if (known?.decks !== decks) {
+    const blocked = water.blocked.slice();
+    for (const deck of decks.decks) for (const { tileX, tileY } of deckTiles(deck)) { const index = collisionCellIndex(water, tileX, tileY); if (index >= 0) blocked[index] = 1; }
+    masted.set(water.blocked, known = { decks, blocked });
+  }
+  return belowDecks({ ...water, blocked: known.blocked });
+}
+
+/** How far the nearest solid thing is from the middle of the ship, squared, and never more than its reach, squared. */
+function shipRoom({ x, y }: Vec2Fixed, reach: number, water: CollisionMap): number {
+  const size = TILE_SIZE_FIXED;
   let room = reach * reach;
   const see = (left: number, top: number, right: number, bottom: number) => {
     const dx = Math.max(0, left - x, x - right);
@@ -129,23 +148,28 @@ function sloopRoom({ x, y }: Vec2Fixed, water: CollisionMap): number {
   return room;
 }
 
-export const sloopClear = (position: Vec2Fixed, water: CollisionMap): boolean => sloopRoom(position, water) === sloopReach() ** 2;
+/** Whether a ship of this kind, steered the old way, can lie and turn here. */
+export function shipClearOf(kind: string, position: Vec2Fixed, water: CollisionMap): boolean {
+  const ship = sailingShip(kind);
+  return ship === null || shipRoom(position, shipReach(ship), waterForMasts(water)) === shipReach(ship) ** 2;
+}
 
-/** A sloop may take a step into clear water. One that a longer hull or a new map has caught may also take a step that
+/** A ship may take a step into clear water. One that a longer hull or a new map has caught may also take a step that
  * brings it no nearer to anything than it lies already, so it always gets away and never through (BUG-196). */
-function sloopStep(to: Vec2Fixed, from: Vec2Fixed | undefined, water: CollisionMap): boolean {
-  const room = sloopRoom(to, water);
-  return room === sloopReach() ** 2 || from !== undefined && room > 0 && room >= sloopRoom(from, water);
+function shipStep(reach: number, to: Vec2Fixed, from: Vec2Fixed | undefined, water: CollisionMap): boolean {
+  const room = shipRoom(to, reach, water);
+  return room === reach ** 2 || from !== undefined && room > 0 && room >= shipRoom(from, reach, water);
 }
 
 export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kind: string): boolean {
-  return !positionCollides(position, water) && (kind !== 'orchard_sloop' || sloopClear(position, water));
+  return !positionCollides(position, water) && shipClearOf(kind, position, water);
 }
 
-export function vesselCollision(map: CollisionMap, kind: string | undefined): CollisionMap {
-  return kind === 'orchard_sloop' ? { ...map, clearance: (to, from) => sloopStep(to, from, map) } : map;
-}
-
-export function mountedSpeed(kind: string | undefined): number {
-  return kind === 'orchard_sloop' ? 3 : 2;
+export function vesselCollision(ground: CollisionMap, kind: string | undefined): CollisionMap {
+  const ship = sailingShip(kind ?? '');
+  if (ship === null && kind !== 'boat') return kind === undefined || ground.decks === undefined ? ground : { ...ground, weight: 'horse' };
+  // Whoever rows or sails is always below.
+  if (ship === null) return belowDecks(ground);
+  const map = belowDecks(waterForMasts(ground.overhead === undefined && ground.decks !== undefined ? { ...ground, overhead: ground.decks } : ground));
+  return { ...map, clearance: (to, from) => shipStep(shipReach(ship), to, from, map) };
 }

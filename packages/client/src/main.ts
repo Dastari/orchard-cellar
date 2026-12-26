@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { initializeLoadingScreen, setLoadingScreenStage, setLoadingTraveller } from '@orchard/engine/loading-screen';
 import { clearGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import {
@@ -14,7 +15,7 @@ const { hasOidcCallback: answered, oidcCallbackIsOurs, relayOidcPopupCallback } 
 const relayed = document.documentElement.hasAttribute('data-account-answer') || relayOidcPopupCallback();
 if (isStandaloneWebApp()) document.documentElement.classList.add('installed-web-app');
 if (!relayed) {
-  setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Looking for your account', progress: 12 });
+  setLoadingScreenStage({ title: 'Opening the camp', detail: 'Looking for your account', progress: 12 });
   if (playingInThisTab() && !new URLSearchParams(location.search).has('camp')) setLoadingTraveller({ hero: rememberedHero() });
   // The screen says what goes on, and nothing waits for its pictures. When it cannot open at all, the previous page's
   // frame must not stay up.
@@ -97,14 +98,14 @@ async function launchClient(): Promise<void> {
     await (await import('./camp-main.js')).openCharacterCamp();
   } else if (signedIn) {
     // A refresh while playing goes on in the world.
-    document.title = 'Orchard & Cellar — Shared Overworld';
+    document.title = GAME_NAME;
     setLoadingScreenStage({ title: 'Packing your wagon', detail: 'Preparing the world', progress: 24 });
     const canvas = document.querySelector<HTMLCanvasElement>('#game');
     canvas?.classList.add('custom-cursor');
-    canvas?.setAttribute('aria-label', 'Orchard and Cellar shared overworld');
+    canvas?.setAttribute('aria-label', `${GAME_NAME}, the world`);
     await import('./overworld-main.js');
   } else {
-    document.title = 'Orchard & Cellar';
+    document.title = GAME_NAME;
     await import('./account-main.js');
   }
 }

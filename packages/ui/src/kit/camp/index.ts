@@ -8,6 +8,7 @@ export type { CampArt, CampLooks } from './figure.js';
 export { bindCampCanvas, CampHost, campSize, type CampHostOptions, type CampScreen } from './host.js';
 export { loadingScreen, type CampLoadingModel } from './loading.js';
 export { CAMP_TABS, levelLine, looksChoices, nameCheck, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen, type CampSheet } from './model.js';
+export { anyLooks, catalogueChoices } from '../components/looks/choices.js';
 export { CampPictures, type CampPictureName } from './pictures.js';
 export { CampSettings, type CampSound, type CampVolume } from './settings.js';
 export { arrivalScreen, signInScreen, type CampFrameRoom, type CampSignInModel } from './signin.js';

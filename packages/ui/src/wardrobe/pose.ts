@@ -1,5 +1,7 @@
 import type { Direction } from '@orchard/sim';
 import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
+import { blowStride } from './blow-stride.js';
+import { isQuietMove, quietStride } from './quiet-moves.js';
 import { grips, swing } from '../rig-anchors.js';
 import type { CarryClass, Wardrobe } from './catalogue.js';
 import { FIGURE_FOOT, FIGURE_SIZE, type FigureOptions } from './compose.js';
@@ -44,12 +46,32 @@ type Stride = NonNullable<FigureOptions['stride']>;
 const SNEAK_BOB = [2, 3, 3, 2, 3, 3] as const, CROUCH_BOB = [3, 3, 4, 4, 4, 3] as const;
 function lowStride(face: string, moving: boolean, frame: number): Stride { const index = frame % 6; return moving ? { group: `sneak_${face}`, index, bob: SNEAK_BOB[index]! } : { group: `crouch_${face}`, index, bob: CROUCH_BOB[index]! }; }
 function jumpStride(face: string, frame: number): Stride { const index = Math.min(5, Math.max(0, frame)); return { group: `jump_${face}`, index, bob: JUMP_BOB[index]! }; }
+/** A blow out of the low walk is a short thrust: drawn back on bent knees, one step into it, held, and down again. The arms keep the thing as it is held
+ * ready, so it fits everything that is carried so, and there is no white arc of an open swing. The legs are those of the low walk, so it fits all clothes. */
+const THRUST = {
+  right: [['crouch', 2, 4, -3], ['sneak', 1, 2, 4], ['sneak', 1, 3, 5], ['crouch', 0, 3, 1]],
+  up: [['crouch', 2, 5, 0], ['sneak', 1, 0, 0], ['sneak', 1, -1, 0], ['crouch', 0, 3, 0]],
+  down: [['crouch', 2, 1, 0], ['sneak', 1, 5, 0], ['sneak', 1, 6, 0], ['crouch', 0, 3, 0]],
+} as const;
+function thrustStride(face: 'down' | 'right' | 'up', frame: number): Stride {
+  const steps = THRUST[face], [legs, index, bob, shift] = steps[Math.min(steps.length - 1, Math.max(0, frame))]!;
+  return { group: `${legs}_${face}`, index, bob, shift };
+}
 /** The frames of a bow: 0 ready, 1 to 3 drawing, 4 loosed, 5 lowering. A shot has been drawn before, so it is only loosed. */
 const DRAWN = [1, 2, 3] as const, LOOSED = 4, LOWERED = 5;
 const BLOW = /^swing_(axe|pickaxe|hoe)$/;
 /** After the blow the thing goes straight back to where it is held ready. */
 const BLOW_FRAMES = 4;
 
+/** How the hands move at a trade bench: pictures of heavier work, played slowly and to and fro. `fps` is their own speed. */
+export const BENCH_POSES: Readonly<Record<string, { readonly fps: number; readonly steps: readonly (readonly [group: string, index: number])[] }>> = {
+  work_scrape: { fps: 6, steps: [['swing_hoe', 3], ['swing_hoe', 2], ['swing_hoe', 1], ['swing_hoe', 1], ['swing_hoe', 2], ['swing_hoe', 3]] },
+  work_stitch: { fps: 4, steps: [['idle_carry', 0], ['idle_carry', 0], ['water', 2], ['water', 3], ['water', 3], ['water', 2]] },
+  work_turn: { fps: 6, steps: [['swing_axe', 3], ['swing_axe', 2], ['swing_axe', 1], ['swing_axe', 2], ['swing_axe', 3], ['swing_axe', 4]] },
+  work_stir: { fps: 5, steps: [['water', 2], ['water', 5], ['water', 3], ['water', 4], ['water', 5], ['water', 2]] },
+  work_hammer: { fps: 7, steps: [['swing_pickaxe', 4], ['swing_pickaxe', 0], ['swing_pickaxe', 0], ['swing_pickaxe', 1], ['swing_pickaxe', 1], ['swing_pickaxe', 2], ['swing_pickaxe', 3]] },
+  work_saw: { fps: 8, steps: [['swing_hoe', 3], ['swing_hoe', 2], ['swing_hoe', 1], ['swing_hoe', 2]] },
+};
 /** The arms for a thing in the hand, or undefined when there is none. */
 function handPose(look: WardrobeLook, wardrobe: Wardrobe | undefined, carry: CarryClass | undefined, facing: Direction): string | undefined {
   const size = look.held?.thing === undefined ? undefined : wardrobe?.things[look.held.thing];
@@ -73,13 +95,24 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
   if (cast) return arms('cast', cast.gesture === 'call' ? 2 : cast.released ? 1 : 0);
   // The first moment of a use, when the thing comes off the back.
   if (action && !jump && hold === 'reach' && carry?.rest === 'back') return arms('reach');
+  if (action && action.kind.startsWith('quiet_')) {
+    const move = action.kind.slice('quiet_'.length);
+    if (isQuietMove(move)) return { group: `quiet_${move}_${face}`, index: action.frame, stride: quietStride(move, face, action.frame, move === 'drag' && moving ? frame : undefined) };
+  }
+  if (action && action.kind.startsWith('blow_')) {
+    const lean = blowStride(action.kind, face, action.frame, moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined);
+    return { group: `${action.kind}_${face}`, index: action.frame, stride: lean };
+  }
   if (action && !jump) {
+    const bench = BENCH_POSES[action.kind]?.steps;
+    if (bench) { const [group, index] = bench[action.frame % bench.length]!; return { group: `${group}_${face}`, index }; }
     if (action.kind === 'ranged_weapon') {
       const step = action.drawing ? DRAWN[Math.min(2, action.frame)]! : action.frame >= LOWERED ? LOWERED : LOOSED;
       // A sling has no string to draw: it is gathered and thrown.
       return carry?.ready === 'bow' || !hand ? arms(hand ?? 'bow', step) : step === LOWERED ? arms(hand) : arms('cast', step === LOOSED ? 1 : 0);
     }
     if (hand && carry?.rest !== 'hand' && BLOW.test(action.kind) && action.frame >= BLOW_FRAMES) return arms(hand);
+    if (low && action.kind === 'swing_sword' && (hand === 'one' || hand === 'two')) return { group: `low_${hand}_${face}`, index: 0, stride: thrustStride(face, action.frame) };
     return { group: `${action.kind}_${face}`, index: action.frame };
   }
   const flame = Math.max(0, Math.floor(motion.flame ?? frame)) % 6;

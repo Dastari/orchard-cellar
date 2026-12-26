@@ -31,6 +31,10 @@ import { WORLD_CHUNK_AUTHORITY_SCHEMA_V2, type WorldChunkAuthoritySchema } from 
 import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import { decksOver } from '@orchard/sim/deck';
+import { worldChunkMapDecks } from '@orchard/sim/map-decks';
+import { mapHouses } from '@orchard/sim/map-houses';
+import { connectedObjectCatalogue, mapObjectConnectionMasks } from '@orchard/sim/connected-objects';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
@@ -68,6 +72,15 @@ function assetStrings(value: unknown, result: Set<string>): void {
     if (['asset', 'assetId', 'assetName', 'sheetAssetId', 'insetAssetId', 'rampAssetId', 'waterfallAssetId', 'stairAssetId', 'ladderAssetId'].includes(key) && typeof item === 'string') result.add(item);
     else assetStrings(item, result);
   }
+}
+/** The pictures of each object that joins its neighbours, by the id of the object. It is drawn from the sheets of its family and not from
+ * the picture its prefab names, and the families are asked the same way as when it is drawn (map-object-presentation.ts). */
+function joinedPictures(document: MapDocumentV3): ReadonlyMap<string, ReadonlySet<string>> {
+  const families = new Map<string, Set<string>>();
+  for (const family of connectedObjectCatalogue().families) {
+    const pictures = new Set<string>(); assetStrings(family, pictures); families.set(family.id, pictures);
+  }
+  return new Map([...mapObjectConnectionMasks(document)].map(([id, { family }]) => [id, families.get(family) ?? new Set<string>()]));
 }
 function collisionMetadata(collision: CollisionMap): ChunkJson {
   return json({
@@ -274,7 +287,7 @@ export function captureWorldChunkSnapshot(row: LiveMapDocumentRow, registry: Con
     biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
     // Authored global policy and definitions are retained losslessly, separate from terrain.
     document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document),
-      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
+      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions, decks: document.decks }),
   } };
 }
 export interface MaterializedWorldChunks { readonly manifest: WorldChunkManifest; readonly blobs: readonly Uint8Array[]; }
@@ -337,22 +350,38 @@ export function materializeWorldChunks(snapshot: WorldChunkSnapshot, row: LiveMa
   // Conservative terrain closure until per-biome art dependency analysis is integrated.
   assetStrings(TERRAIN_CLIFF_FAMILIES, commonAssets);
   assetStrings(TERRAIN_SURFACE_FAMILIES, commonAssets);
-  for (const tileset of registry.tilesets.values()) assetStrings(tileset, commonAssets);
+  for (const { ruleCatalogue, ...ground } of registry.tilesets.values()) {
+    assetStrings(ground, commonAssets);
+    // Walls, fences and hedges that join themselves are written down with the tilesets, but they are objects: see `joinedPictures`.
+    for (const family of ruleCatalogue?.families ?? []) if (family.kind !== 'connect4') assetStrings(family, commonAssets);
+  }
   for (const id of chunkTerrainAssetIds()) commonAssets.add(id);
+  const joined = joinedPictures(snapshot.document);
   const byChunk = new Map<string, WorldChunkRecord[]>();
   for (const record of sourceRecords) {
     const key = `${Math.floor(record.tileX / WORLD_CHUNK_SIZE)}:${Math.floor(record.tileY / WORLD_CHUNK_SIZE)}`;
     const list = byChunk.get(key) ?? []; list.push(record); byChunk.set(key, list);
   }
+  // Painted houses derive their roof, gable and part sheets from the whole house topology, not only the base prefab placement.
+  const houseSheetsByChunk = new Map<string, Set<string>>();
+  for (const piece of mapHouses(snapshot.document).pieces) {
+    const key = `${Math.floor(piece.tileX / WORLD_CHUNK_SIZE)}:${Math.floor(piece.tileY / WORLD_CHUNK_SIZE)}`;
+    let set = houseSheetsByChunk.get(key);
+    if (set === undefined) { set = new Set(); houseSheetsByChunk.set(key, set); }
+    set.add(piece.sheet);
+  }
   for (let cy = 0; cy < Math.ceil(height / WORLD_CHUNK_SIZE); cy++) for (let cx = 0; cx < Math.ceil(width / WORLD_CHUNK_SIZE); cx++) {
     const records = byChunk.get(`${cx}:${cy}`) ?? [];
     const assets = new Set(commonAssets);
+    const houseSheets = houseSheetsByChunk.get(`${cx}:${cy}`);
+    if (houseSheets !== undefined) for (const sheet of houseSheets) assets.add(sheet);
     for (const record of records) {
       assetStrings(record.value, assets);
       const value = record.value as Record<string, ChunkJson>;
       if (record.kind === 'objects') {
         const prefab = snapshot.document.prefabs.find(prefab => prefab.id === value['prefabId']);
         if (prefab) assetStrings(prefab, assets);
+        for (const asset of joined.get(String(value['id'])) ?? []) assets.add(asset);
       }
       if (record.kind === 'generatedResource') {
         const resource = [...registry.resources.values()].find(resource => resource.runtimeKind === value['kind']);
@@ -449,7 +478,7 @@ export function rebuildAuthorityCollision(store: ChunkTerrainStore, manifest: Wo
     // SW-D1: no water horse-jump channel; absent is all false, as the server supplies.
     horseJumpableTerrain: horse === undefined ? new Uint8Array(store.width * store.height) : cellFlags(horse),
     ...(Object.hasOwn(meta, 'terrainTransitions') ? { terrainTransitions: store.records(`${prefix}transition`).map(record => record.value as unknown as NonNullable<CollisionMap['terrainTransitions']>[number]) } : {}),
-    obstacles };
+    obstacles, ...decksOver(medium, worldChunkMapDecks(manifest)) };
 }
 /** Deep, ordered comparison of every authority channel cell and record against the server oracle. */
 export function verifyAuthorityParity(store: ChunkTerrainStore, manifest: WorldChunkManifest, reference: WorldChunkAuthorityReference): void {

@@ -1,3 +1,5 @@
+import { QUIET_GREETINGS } from './quiet-greetings.js';
+
 export const MAX_SOCIAL_MEMORIES = 16;
 export const MAX_SOCIAL_RELATIONSHIPS = 8;
 export const MAX_SOCIAL_CANDIDATES = 4;
@@ -623,8 +625,8 @@ const TEMPERAMENT_GREETINGS: Record<PersonalityTemperament, Record<RelationshipS
     friend: 'Hello. Nice to have a quiet word with someone I trust.',
     acquaintance: 'Hello. Quiet day, mostly.',
     stranger: 'Oh. Hello.',
-    strained: 'I would rather keep to myself today.',
-    rival: 'Please give me some space.',
+    strained: QUIET_GREETINGS.withdrawn,
+    rival: QUIET_GREETINGS.distant,
   },
   spirited: {
     close_friend: 'Ha! Now the day is finally looking up!',
@@ -649,7 +651,7 @@ export function buildDialogueCue(ctx: DialogueCueContext): ResidentDialogueCue {
       tone: curt ? 'curt' : 'guarded',
       stance,
       temperament: personality.temperament,
-      greeting: curt ? 'Not right now—please give me a little privacy.' : 'Excuse me, now is not a good moment.',
+      greeting: curt ? QUIET_GREETINGS.curt : QUIET_GREETINGS.busy,
       remark: 'We can speak properly once I am free.',
       memoryCue: null,
       availability: 'busy',
@@ -675,7 +677,7 @@ export function buildDialogueCue(ctx: DialogueCueContext): ResidentDialogueCue {
       tone: 'hurried',
       stance,
       temperament: personality.temperament,
-      greeting: stance === 'rival' ? 'Not now.' : 'Sorry to cut it short—',
+      greeting: stance === 'rival' ? QUIET_GREETINGS.brief : 'I only have a moment.',
       remark,
       memoryCue: null,
       availability: 'busy',

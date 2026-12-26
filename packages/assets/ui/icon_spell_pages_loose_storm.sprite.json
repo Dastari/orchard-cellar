@@ -1,0 +1,58 @@
+{
+  "name": "icon_spell_pages_loose_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....000000000...",
+        "...001511222000.",
+        ".00235551141220.",
+        ".02325551111220.",
+        ".02321511111220.",
+        ".02231444411320.",
+        ".02322224411320.",
+        ".02321111211320.",
+        "..0231444111320.",
+        "..0321441141320.",
+        "..0321441141320.",
+        "..023121111130..",
+        "..022222333330..",
+        "..023330000000..",
+        "..00000........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#f3deb0",
+    "2": "#dfbe8a",
+    "3": "#4a2c26",
+    "4": "#46303c",
+    "5": "#d97d0a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_pages_loose_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_pages_loose_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

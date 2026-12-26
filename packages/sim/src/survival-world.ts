@@ -1559,14 +1559,31 @@ export function survivalSpawnPosition(
   };
 }
 
-/** Finds the next free natural tile without imposing a player-slot ceiling. */
+/** Is this open ground from which one can walk `far` tiles away? A yard without a gate or a clearing in a closed wood is no place to begin. */
+export function leadsAway(open: (tileX: number, tileY: number) => boolean, tileX: number, tileY: number, far = 16): boolean {
+  if (!open(tileX, tileY)) return false;
+  const seen = new Set([`${tileX},${tileY}`]), next: (readonly [number, number])[] = [[tileX, tileY]];
+  for (const [x, y] of next) {
+    if (Math.max(Math.abs(x - tileX), Math.abs(y - tileY)) >= far) return true;
+    for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      if (seen.has(`${a},${b}`)) continue;
+      seen.add(`${a},${b}`);
+      if (open(a, b)) next.push([a, b]);
+    }
+  }
+  return false;
+}
+
+/** Finds the next free natural tile without imposing a player-slot ceiling. The natural island is the one of the first day: `open` says what stands on
+ * the published map today, where a house or a wood may have come to one of these tiles. */
 export function findSurvivalSpawnTile(
   occupiedTiles: ReadonlySet<string>,
   registry: SurvivalResourceRegistry = BOOTSTRAP_RESOURCE_REGISTRY,
   policy: WorldPolicyBalanceProfile = BOOTSTRAP_WORLD_POLICY_BALANCE,
+  open: (tileX: number, tileY: number) => boolean = () => true,
 ): SurvivalSpawnTile | null {
   for (const legacy of survivalSpawnTiles()) {
-    if (!occupiedTiles.has(`${legacy.tileX},${legacy.tileY}`)) return legacy;
+    if (!occupiedTiles.has(`${legacy.tileX},${legacy.tileY}`) && open(legacy.tileX, legacy.tileY)) return legacy;
   }
   const centerX = worldTile(160);
   const centerY = worldTile(160);
@@ -1579,6 +1596,7 @@ export function findSurvivalSpawnTile(
         if (occupiedTiles.has(`${tileX},${tileY}`)) continue;
         if (survivalBiomeBlocksMovement(survivalBiomeAt(SURVIVAL_WORLD_SEED, tileX, tileY))) continue;
         if (generatedSurvivalResourceAt(SURVIVAL_WORLD_SEED, tileX, tileY, registry) !== null) continue;
+        if (!open(tileX, tileY)) continue;
         return { slot: occupiedTiles.size, tileX, tileY };
       }
     }
@@ -1716,6 +1734,9 @@ interface RareOreLayout {
 }
 
 const rareOreLayoutCaches = new WeakMap<object, Map<number, RareOreLayout>>();
+
+/** The biome of every tile, worked out once: ask this when a whole island is looked at more than one time. */
+export function survivalBiomeLookup(seed: number): SurvivalBiomeLookup { return biomeLookupFor(biomeGridFor(seed)); }
 
 function biomeGridFor(seed: number): readonly SurvivalBiome[] {
   return Array.from({ length: SURVIVAL_WORLD_SIZE * SURVIVAL_WORLD_SIZE }, (_, index) =>
@@ -2177,6 +2198,17 @@ function rareOreLayout(seed: number, registry: SurvivalResourceRegistry): RareOr
   const generated = buildRareOreLayout(seed, registry);
   cache.set(seed, generated);
   return generated;
+}
+
+/** How a map says that no ore stands or comes back on a tile people have built on, a paved yard for one: among its `generatedSuppressions`, by this name. */
+export const oreFreeTile = (tileX: number, tileY: number): string => `ore-at-${tileX}-${tileY}`;
+/** The names for all ground where `built` says so, to add to a map. Only places where ore can be are named. */
+export function oreFreeTiles(
+  built: (tileX: number, tileY: number) => boolean,
+  seed = SURVIVAL_WORLD_SEED,
+  registry: SurvivalResourceRegistry = BOOTSTRAP_SURVIVAL_REGISTRY,
+): readonly string[] {
+  return generateSurfaceOreSpawnSites(seed, registry).filter(({ tileX, tileY }) => built(tileX, tileY)).map(({ tileX, tileY }) => oreFreeTile(tileX, tileY));
 }
 
 export function generateSurfaceOreSpawnSites(

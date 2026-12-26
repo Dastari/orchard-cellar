@@ -10,7 +10,7 @@
  */
 import { farmLandRule, type FarmLandRule } from './farm-land-rules.js';
 import { hash2, valueNoise } from './farm-land-noise.js';
-import { TERRAIN_TRANSITION_DIRECTIONS, type TerrainTransition } from './terrain-elevation.js';
+import { TERRAIN_TRANSITION_DIRECTIONS, TRAIL_LONG, type TerrainTransition } from './terrain-elevation.js';
 
 /** Farm tiles along one side of an island tile. Owner, 2026-12-24. */
 export const FARM_BLOCK = 8;
@@ -311,36 +311,57 @@ export function farmLand(source: FarmIsland, x: number, y: number, width: number
 /** The sea keeps its shore where the island has it. */
 const SEA: ReadonlySet<string> = new Set(['water', 'water:sea']);
 
-interface Flight { readonly contour: number; readonly kind: TerrainTransition['kind']; readonly direction: TerrainTransition['direction']; readonly x: number; readonly y: number; readonly wide: number }
+interface Flight {
+  readonly contour: number;
+  readonly kind: TerrainTransition['kind'];
+  readonly direction: TerrainTransition['direction'];
+  readonly look?: TerrainTransition['look'];
+  readonly long?: TerrainTransition['long'];
+  readonly x: number;
+  readonly y: number;
+  readonly wide: number;
+}
 /** Lanes side by side are one stair, whatever order the map names them in. */
 function flights(stairs: readonly TerrainTransition[]): readonly Flight[] {
-  const key = (s: TerrainTransition, by = 0): string => { const [dx] = DELTA[s.direction]; return [s.contourLevel, s.kind, s.direction, s.lowerTileX + (dx === 0 ? by : 0), s.lowerTileY + (dx === 0 ? 0 : by)].join(); };
+  const key = (s: TerrainTransition, by = 0): string => {
+    const [dx] = DELTA[s.direction];
+    return [s.contourLevel, s.kind, s.direction, s.look ?? '', s.long ?? '', s.lowerTileX + (dx === 0 ? by : 0), s.lowerTileY + (dx === 0 ? 0 : by)].join();
+  };
   const all = new Set(stairs.map(stair => key(stair))), found: Flight[] = [];
   for (const stair of stairs) {
     if (all.has(key(stair, -1))) continue;
     let wide = 1;
     while (all.has(key(stair, wide))) wide += 1;
-    found.push({ contour: stair.contourLevel, kind: stair.kind, direction: stair.direction, x: stair.lowerTileX, y: stair.lowerTileY, wide });
+    found.push({
+      contour: stair.contourLevel, kind: stair.kind, direction: stair.direction,
+      ...(stair.look === undefined ? {} : { look: stair.look }),
+      ...(stair.long === undefined ? {} : { long: stair.long }),
+      x: stair.lowerTileX, y: stair.lowerTileY, wide,
+    });
   }
   return found.sort((p, q) => p.contour - q.contour || p.y - q.y || p.x - q.x);
 }
 
 interface Placed { readonly steps: readonly TerrainTransition[]; readonly ground: readonly { readonly x: number; readonly y: number; readonly to: number }[] }
 /**
- * One stair, three tiles wide, where the cliff runs straight nearest to the middle of its block. The rule for stairs asks for two more tiles of straight cliff
- * on each side and two rows of high ground; where the cliff bends, the few tiles that are missing are made straight.
+ * One way up where the cliff runs straight nearest to the middle of its block: plain stairs and trails are three tiles wide, ladders and ropes one, and
+ * natural ramps keep their narrow 1- or 2-tile width. The rule for stairs asks for two more tiles of straight cliff on each side and two rows of high ground
+ * (or half `long` level tiles on each side of a trail); where the cliff bends, the few tiles that are missing are made straight.
  */
-function stairPlace({ contour, kind, direction, x, y, wide }: Flight, level: (x: number, y: number) => number): Placed | null {
-  const [dx, dy] = DELTA[direction], across = dx === 0 ? [1, 0] as const : [0, 1] as const, broad = kind === 'ladder' || kind === 'rope' ? 1 : STAIR_WIDE;
+function stairPlace({ contour, kind, direction, look, long, x, y, wide }: Flight, level: (x: number, y: number) => number): Placed | null {
+  const [dx, dy] = DELTA[direction], across = dx === 0 ? [1, 0] as const : [0, 1] as const;
+  const broad = kind === 'ladder' || kind === 'rope' ? 1 : look === 'ramp' ? Math.min(2, Math.max(1, wide)) : STAIR_WIDE;
+  const first = -Math.floor((broad - 1) / 2), last = first + broad - 1;
+  const sideLow = first - STAIR_STRAIGHT, sideHigh = last + STAIR_STRAIGHT;
+  const depth = look === 'trail' ? Math.max(2, (long ?? TRAIL_LONG) / 2) : 2;
   // Middle of the edge between the lower and the upper island tile, in farm tiles.
   const mx = dx === 0 ? Math.floor((x + wide / 2) * B) : (x + (dx > 0 ? 1 : 0)) * B - (dx > 0 ? 1 : 0), my = dy === 0 ? Math.floor((y + wide / 2) * B) : (y + (dy > 0 ? 1 : 0)) * B - (dy > 0 ? 1 : 0);
-  const half = (broad - 1) / 2, side = half + STAIR_STRAIGHT;
   let best: Placed | null = null, least = Infinity;
   for (let away = -B; away <= B; away += 1) for (let along = -6; along <= 6; along += 1) {
     const cx = mx + across[0] * along + dx * away, cy = my + across[1] * along + dy * away;
     const ground: { x: number; y: number; to: number }[] = [];
     let cost = Math.abs(along) * .11 + Math.abs(away) * .1;
-    for (let s = -side; s <= side && cost < least; s += 1) for (let deep = -2; deep < 2; deep += 1) {
+    for (let s = sideLow; s <= sideHigh && cost < least; s += 1) for (let deep = -depth; deep < depth; deep += 1) {
       const fx = cx + across[0] * s - dx * deep, fy = cy + across[1] * s - dy * deep, to = deep < 0 ? contour : contour - 1, is = level(fx, fy);
       if (Number.isNaN(is)) return null;
       if (is !== to) { ground.push({ x: fx, y: fy, to }); cost += 1; }
@@ -348,8 +369,13 @@ function stairPlace({ contour, kind, direction, x, y, wide }: Flight, level: (x:
     if (cost >= least) continue;
     least = cost;
     best = { ground, steps: Array.from({ length: broad }, (_, n) => {
-      const lowerTileX = cx + across[0] * (n - half), lowerTileY = cy + across[1] * (n - half);
-      return { contourLevel: contour, kind, direction, lowerTileX, lowerTileY, upperTileX: lowerTileX + dx, upperTileY: lowerTileY + dy };
+      const lowerTileX = cx + across[0] * (first + n), lowerTileY = cy + across[1] * (first + n);
+      return {
+        contourLevel: contour, kind, direction,
+        ...(look === undefined ? {} : { look }),
+        ...(long === undefined ? {} : { long }),
+        lowerTileX, lowerTileY, upperTileX: lowerTileX + dx, upperTileY: lowerTileY + dy,
+      };
     }) };
   }
   return best;

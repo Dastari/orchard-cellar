@@ -81,6 +81,10 @@ export class StudioToolRegistry {
   resolve(path: string, role: string | null): StudioToolRoute | null {
     return this.routes(role).find((route) => route.path === path) ?? null;
   }
+
+  hasRoute(path: string): boolean {
+    return this.tools().some((tool) => tool.routes.includes(path));
+  }
 }
 
 export const defaultStudioToolRegistry = new StudioToolRegistry();

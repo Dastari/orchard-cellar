@@ -18,7 +18,7 @@ export const HELM_SILENCE_MICROS = 3_000_000n;
 export interface ShipBerth { readonly x: number; readonly y: number; readonly facing: Direction; readonly spaceId: number }
 interface Boat { readonly id: bigint; readonly health: number; readonly rider: Identity | undefined }
 
-const sailingOf = (row: ShipHelmRow): Sailing => ({
+export const sailingOf = (row: ShipHelmRow): Sailing => ({
   x: row.x, y: row.y, heading: row.heading, partX: row.partX, partY: row.partY, speed: row.speed, rudder: row.rudder, steer: row.steer as Helm,
   throttle: row.throttle, pole: row.pole as Helm, anchor: row.anchor as Sailing['anchor'], anchorSteps: row.anchorSteps, touching: row.touching,
   openX: row.openX, openY: row.openY,
@@ -43,7 +43,7 @@ export const keepCourse = (row: Pick<ShipHelmRow, 'throttle'> | null, ship: Ship
 export type HelmAnswer = 'taken' | 'heard' | 'not_aboard';
 /** An order from the client. The first one takes the helm. One that arrives twice only says that somebody is still there. */
 export function orderHelm(db: HelmDb, boat: Boat | null, pilot: Identity, ship: Ship, berth: ShipBerth, sequence: number, order: HelmOrder,
-  water: CollisionMap, keepOpen: readonly NoAnchor[], tick: bigint, nowMicros: bigint): HelmAnswer {
+  water: () => CollisionMap, keepOpen: readonly NoAnchor[], tick: bigint, nowMicros: bigint): HelmAnswer {
   if (boat === null || boat.health === 0 || boat.rider?.isEqual(pilot) !== true) return 'not_aboard';
   const row = db.ship_helm.boatId.find(boat.id), manned = row?.pilot?.isEqual(pilot) === true;
   if (row !== null && manned && sequence <= row.sequence) {

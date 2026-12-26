@@ -1,2 +1,0 @@
-- Old house furniture: 59 pieces to build at the workbench, from chairs that turn four ways, a laid dining table and a curtained bed to portraits, carpets and windows. Candles and fires can be lit and put out; chests, wardrobes and bookcases hold things. Four books of plans at the furnisher's teach them. Amethyst dust gives a placed piece the pale colours, topaz dust the dark ones again.
-- Windows seen from inside, in the mage tower and at home, turn dark at the same hours at which the windows of the houses outside are lit: from six in the evening to six in the morning.

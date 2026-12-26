@@ -1,14 +1,18 @@
+import { isTaughtMixture } from '../alchemy.js';
 import { validateQuestObjective } from '../quest-objective-rules.js';
 import {
   MAX_QUEST_ANSWERS_PER_PAGE, MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_PAGES_PER_TALK, MAX_QUEST_STAGES, MAX_QUEST_TALKS_PER_STAGE,
   QUEST_TALK_MENU,
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
+import { questCondition } from './content.js';
+import { keepsStanding } from './steps.js';
+import { questSceneEnds, questSceneIssues } from './scene.js';
 
 export type QuestIssueCode =
   | 'too_many' | 'duplicate_id' | 'missing_start' | 'missing_target' | 'unreachable' | 'dead_end' | 'no_way_out' | 'may_stick'
   | 'no_good_ending' | 'endless_loop' | 'never_tried' | 'impossible_goal' | 'bad_clock' | 'missing_reference' | 'choice_not_offered'
-  | 'choice_unknown' | 'memory_never_written' | 'invalid_goal' | 'invalid_reward';
+  | 'choice_unknown' | 'memory_never_written' | 'invalid_goal' | 'invalid_reward' | 'bad_scene' | 'invalid_guild';
 
 export interface QuestIssue {
   readonly code: QuestIssueCode;
@@ -23,7 +27,7 @@ export interface QuestIssue {
   readonly message: string;
 }
 
-export type QuestReferenceKind = 'item' | 'npc' | 'spell' | 'recipe' | 'guild' | 'quest' | 'skill' | 'place';
+export type QuestReferenceKind = 'item' | 'npc' | 'spell' | 'recipe' | 'mixture' | 'guild' | 'quest' | 'skill' | 'place';
 
 /** What the rest of the content knows. A part that is missing is not checked. */
 export interface QuestCheckWorld {
@@ -33,6 +37,8 @@ export interface QuestCheckWorld {
   /** Whether a player can get this item at all. */
   readonly obtainable?: (itemKind: string) => boolean;
   readonly guildRank?: (guildId: string, rank: string) => boolean;
+  /** Trial quest id (without `quest:` prefix) required for a guild rank, null when the rank has no trial, or undefined when unknown. */
+  readonly guildRankTrial?: (guildId: string, rank: string) => string | null | undefined;
   /** Whether a quest has this ending. */
   readonly questEnding?: (questId: string, endingId: string) => boolean;
   /** Answers that something beside the quest's own talk offers. Absent: nobody knows, and nothing is said about missing ones. */
@@ -59,6 +65,12 @@ const covers = (lines: readonly QuestLine[]): boolean => lines.some(free)
 const falls = (stage: QuestStage, line: QuestLine): boolean => free(line) && (line.trigger.kind === 'when'
   || (line.trigger.kind === 'done' && (stage.need === 0 || !stage.goals.some((goal) => goal.optional !== true))));
 
+/** Whoever can think well or badly of somebody: a guild, one side of two that do not get on, or a person. */
+function checkHolder(holder: string, world: QuestCheckWorld, add: Add, where: Where): void {
+  if (holder.startsWith('guild:')) { if (world.has?.('guild', holder) === false) add({ code: 'missing_reference', ...where, message: `asks for guild ${holder}, which is not there` }); }
+  else if (!keepsStanding(holder)) add({ code: 'missing_reference', ...where, message: `${holder} is no guild, no side and no person, so nobody keeps this standing` });
+}
+
 function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: Add, where: Where): void {
   const missing = (kind: QuestReferenceKind, id: string) => {
     if (world.has?.(kind, id) === false) add({ code: 'missing_reference', ...where, message: `asks for ${kind} ${id}, which is not there` });
@@ -77,16 +89,44 @@ function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: 
     const { id, rankAtLeast } = condition.guild;
     missing('guild', id);
     if (rankAtLeast !== undefined && world.guildRank?.(id, rankAtLeast) === false) add({ code: 'missing_reference', ...where, message: `asks for the rank ${rankAtLeast}, which ${id} does not have` });
-  } else if ('standing' in condition) { if (condition.standing.with.startsWith('guild:')) missing('guild', condition.standing.with); }
+  } else if ('standing' in condition) checkHolder(condition.standing.with, world, add, where);
   else if ('knowsSpell' in condition) missing('spell', condition.knowsSpell);
   else if ('knowsRecipe' in condition) missing('recipe', condition.knowsRecipe);
   else if ('wears' in condition) missing('item', condition.wears);
   else if ('hasItem' in condition) missing('item', condition.hasItem.itemKind);
   else if ('skillRank' in condition) missing('skill', condition.skillRank.skillId);
   else if ('inPlace' in condition) missing('place', condition.inPlace);
+  else if ('storeHolds' in condition) missing('item', condition.storeHolds.itemKind);
 }
 
-function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, add: Add, where: Where): void {
+interface EffectCheckContext {
+  readonly questId: string;
+  readonly requiredQuests: ReadonlySet<string>;
+  readonly isSuccessEnding: boolean;
+}
+
+function turnedInQuests(conditions: readonly QuestCondition[] | undefined): readonly string[] {
+  if (conditions === undefined) return [];
+  const found: string[] = [];
+  const visit = (condition: QuestCondition): void => {
+    if ('allOf' in condition) condition.allOf.forEach(visit);
+    else if ('questState' in condition && condition.questState.state === 'turned_in') found.push(condition.questState.questId);
+  };
+  conditions.forEach(visit);
+  return found;
+}
+
+function withRequired(base: EffectCheckContext, conditions: readonly QuestCondition[] | undefined, isSuccessEnding = false): EffectCheckContext {
+  const extra = turnedInQuests(conditions);
+  if (extra.length === 0 && base.isSuccessEnding === isSuccessEnding) return base;
+  return {
+    questId: base.questId,
+    requiredQuests: extra.length === 0 ? base.requiredQuests : new Set([...base.requiredQuests, ...extra]),
+    isSuccessEnding,
+  };
+}
+
+function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, add: Add, where: Where, context?: EffectCheckContext): void {
   const missing = (kind: QuestReferenceKind, id: string) => {
     if (world.has?.(kind, id) === false) add({ code: 'missing_reference', ...where, message: `uses ${kind} ${id}, which is not there` });
   };
@@ -97,9 +137,23 @@ function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, a
     else if (effect.kind === 'offerReward') effect.options.forEach(({ reward }) => reward.items.forEach((item) => missing('item', item.itemKind)));
     else if (effect.kind === 'learnSpell') missing('spell', effect.spellId);
     else if (effect.kind === 'learnRecipe') missing('recipe', effect.recipeId);
+    else if (effect.kind === 'learnMixture' && !isTaughtMixture(`mixture:${effect.mixture}`)) missing('mixture', `mixture:${effect.mixture}`);
+    else if (effect.kind === 'changeStanding') checkHolder(effect.with, world, add, where);
     else if ('guildId' in effect) {
       missing('guild', effect.guildId);
-      if (effect.kind === 'setGuildRank' && world.guildRank?.(effect.guildId, effect.rank) === false) add({ code: 'missing_reference', ...where, message: `gives the rank ${effect.rank}, which ${effect.guildId} does not have` });
+      if (effect.kind === 'setGuildRank') {
+        if (world.guildRank?.(effect.guildId, effect.rank) === false) {
+          add({ code: 'missing_reference', ...where, message: `gives the rank ${effect.rank}, which ${effect.guildId} does not have` });
+        } else if (context !== undefined && world.guildRankTrial !== undefined) {
+          const trial = world.guildRankTrial(effect.guildId, effect.rank);
+          if (trial !== undefined && trial !== null) {
+            const satisfied = (context.questId === trial && context.isSuccessEnding) || context.requiredQuests.has(trial);
+            if (!satisfied) {
+              add({ code: 'invalid_guild', ...where, message: `gives the rank ${effect.rank} of ${effect.guildId} without its trial quest ${trial}` });
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -125,6 +179,10 @@ function checkGoal(goal: QuestGoal, world: QuestCheckWorld, add: Add, where: Whe
   if (goal.kind === 'talk' || goal.kind === 'give') for (const npcId of goal.npcIds) {
     if (world.has?.('npc', npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `asks for person ${npcId}, who is not there` });
   }
+  if (goal.kind === 'work') for (const { takes = [] } of goal.steps) for (const { itemKind } of takes) {
+    if (world.has?.('item', itemKind) === false) add({ code: 'missing_reference', ...where, message: `uses up ${itemKind}, which is not there` });
+    else if (world.obtainable?.(itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${itemKind}` });
+  }
   const counter = goal.kind === 'statistic' ? goal : goal.kind === 'action' ? { statisticKind: 'quest_actions', subjectKind: goal.actionKind } : null;
   if (counter !== null && world.countable?.({ statisticKind: counter.statisticKind, subjectKind: counter.subjectKind }) === false) {
     add({ code: 'impossible_goal', ...where, message: `nothing in the game counts ${counter.statisticKind} ${counter.subjectKind}`.trimEnd() });
@@ -140,7 +198,7 @@ function reach(from: Iterable<string>, next: (id: string) => Iterable<string>): 
 const pullOf = ({ pulls }: QuestTalkAnswer): string | undefined => pulls === undefined ? undefined : pulls.kind === 'choice' ? `choice ${pulls.choiceId}` : pulls.kind;
 const answersOf = (talk: QuestTalk): readonly QuestTalkAnswer[] => talk.pages.flatMap(({ answers }) => answers);
 /** One talk: every page is there and can be reached, and every answer does something that can be done where it stands. */
-function checkTalk(talk: QuestTalk, stage: QuestStage | undefined, world: QuestCheckWorld, add: Add): void {
+function checkTalk(talk: QuestTalk, stage: QuestStage | undefined, world: QuestCheckWorld, add: Add, baseEffects: EffectCheckContext): void {
   const where = { ...(stage === undefined ? {} : { at: stage.id }), talk: talk.id }, pages = new Map(talk.pages.map((page) => [page.id, page])), [first] = talk.pages;
   if (world.has?.('npc', talk.npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `is said by person ${talk.npcId}, who is not there` });
   if (first === undefined) { add({ code: 'dead_end', ...where, message: `the talk ${talk.id} has no page` }); return; }
@@ -157,7 +215,7 @@ function checkTalk(talk: QuestTalk, stage: QuestStage | undefined, world: QuestC
     for (const answer of page.answers) {
       const { pulls, effects = [], to } = answer;
       answer.conditions?.forEach((condition) => checkCondition(condition, world, add, where));
-      checkEffects(effects, world, add, where);
+      checkEffects(effects, world, add, where, withRequired(withRequired(baseEffects, talk.conditions), answer.conditions));
       if (to !== undefined && to !== QUEST_TALK_MENU && !pages.has(to)) add({ code: 'missing_target', ...where, message: `the answer ${answer.id} leads to ${to}, which is not there` });
       if (effects.length > MAX_QUEST_EFFECTS_PER_STEP) add({ code: 'too_many', ...where, message: `the answer ${answer.id} does ${effects.length} things at once; ${MAX_QUEST_EFFECTS_PER_STEP} are allowed` });
       const fits = stage === undefined ? effects.length === 0 && (pulls === undefined || pulls.kind === 'accept') : pulls === undefined || stage.lines.some(({ trigger }) => pulls.kind === 'choice' ? trigger.kind === 'choice' && trigger.choiceId === pulls.choiceId : trigger.kind === pulls.kind);
@@ -176,11 +234,16 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
   for (const id of new Set(ids.filter((id, index) => ids.indexOf(id) !== index))) add({ code: 'duplicate_id', at: id, message: `the name ${id} is used twice` });
   if (!stages.has(graph.start)) add({ code: 'missing_start', message: `begins at ${graph.start}, which is not a stage` });
   if (!graph.endings.some((ending) => ending.outcome === 'success')) add({ code: 'no_good_ending', message: 'has no ending that is a success' });
+  const baseEffects: EffectCheckContext = {
+    questId: graph.id,
+    requiredQuests: new Set([...(graph.prerequisiteQuestIds ?? []), ...turnedInQuests(graph.offerWhen)]),
+    isSuccessEnding: false,
+  };
   graph.offerWhen?.forEach((condition) => checkCondition(condition, world, add, {}));
-  checkEffects([...graph.onStart ?? [], ...graph.onAbandon ?? []], world, add, {});
+  checkEffects([...graph.onStart ?? [], ...graph.onAbandon ?? []], world, add, {}, baseEffects);
 
   const talks = [...graph.offer === undefined ? [] : [{ talk: graph.offer, stage: undefined }], ...graph.stages.flatMap((stage) => (stage.talks ?? []).map((talk) => ({ talk, stage })))];
-  for (const { talk, stage } of talks) checkTalk(talk, stage, world, add);
+  for (const { talk, stage } of talks) checkTalk(talk, stage, world, add, baseEffects);
   for (const id of new Set(talks.map(({ talk }) => talk.id).filter((id, index, all) => all.indexOf(id) !== index))) add({ code: 'duplicate_id', talk: id, message: `two talks have the name ${id}` });
   if (graph.offer !== undefined && !answersOf(graph.offer).some(({ pulls }) => pulls?.kind === 'accept')) add({ code: 'choice_not_offered', talk: graph.offer.id, message: 'the offer has no answer that takes the quest' });
 
@@ -193,15 +256,22 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
     if ((stage.talks?.length ?? 0) > MAX_QUEST_TALKS_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.talks?.length} talks; ${MAX_QUEST_TALKS_PER_STAGE} are allowed` });
     if (stage.need !== undefined && (!Number.isInteger(stage.need) || stage.need < 0 || stage.need > required.length)) add({ code: 'impossible_goal', at, message: `needs ${stage.need} of ${required.length} goals` });
     stage.goals.forEach((goal) => checkGoal(goal, world, add, { at, goal: goal.id }));
-    checkEffects([...stage.onEnter ?? [], ...(stage.moments ?? []).flatMap((moment) => moment.effects)], world, add, { at });
+    checkEffects([...stage.onEnter ?? [], ...(stage.moments ?? []).flatMap((moment) => moment.effects)], world, add, { at }, baseEffects);
     if (new Set(stage.moments?.map(({ id }) => id)).size !== (stage.moments?.length ?? 0)) add({ code: 'duplicate_id', at, message: 'has two moments with the same name' });
     if (stage.clockTicks !== undefined && (!Number.isSafeInteger(stage.clockTicks) || stage.clockTicks <= 0)) add({ code: 'bad_clock', at, message: 'the clock must run for some time' });
     const timeouts = stage.lines.filter((line) => line.trigger.kind === 'timeout');
     if (stage.clockTicks === undefined && timeouts.length > 0) add({ code: 'bad_clock', at, line: timeouts[0]?.id ?? '', message: 'waits for a clock the stage does not have' });
     if (stage.clockTicks !== undefined && !covers(timeouts)) add({ code: 'bad_clock', at, message: 'the clock can run out with nowhere to go' });
+    const after = stage.lines.filter((line) => line.trigger.kind === 'scene'), scene = typeof stage.scene === 'string' ? undefined : stage.scene;
+    if (stage.scene === undefined && after.length > 0) add({ code: 'dead_end', at, line: after[0]!.id, message: 'waits for a scene the stage does not have' });
+    // A sealed scene was looked at before it was sealed.
+    const sceneLeads = scene === undefined ? after.length > 0 : questSceneEnds(scene).every((index) => covers(after.filter(({ trigger }) => trigger.kind === 'scene' && (trigger.ends === undefined || trigger.ends === scene.steps[index]!.ends))));
+    if (scene !== undefined) for (const message of questSceneIssues(scene)) add({ code: 'bad_scene', at, message });
+    scene?.when?.map(questCondition).forEach((condition) => checkCondition(condition, world, add, { at }));
+    if (after.length > 0 && !sceneLeads && !stage.lines.some((line) => falls(stage, line))) add({ code: 'may_stick', at, message: 'the scene can end in a way that leads nowhere' });
     if (stage.lines.length === 0) add({ code: 'dead_end', at, message: 'no line leads on' });
     // A player can always do something only if some way on asks for nothing beyond itself.
-    else if (!['done', 'handIn', 'timeout', 'choice', 'when'].some((kind) => covers(stage.lines.filter((line) => line.trigger.kind === kind)))) {
+    else if (!sceneLeads && !['done', 'handIn', 'timeout', 'choice', 'when'].some((kind) => covers(stage.lines.filter((line) => line.trigger.kind === kind)))) {
       add({ code: 'may_stick', at, severity: 'warning', message: 'every line that leads on has a condition; a player who meets none stays here' });
     }
     const passed: QuestLine[] = [];
@@ -215,7 +285,7 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
       line.conditions?.forEach((condition) => checkCondition(condition, world, add, where));
       const ending = endings.get(line.to), after = stages.get(line.to)?.onEnter ?? ending?.effects ?? [], size = (line.effects?.length ?? 0) + after.length;
       if (size > MAX_QUEST_EFFECTS_PER_STEP) add({ code: 'too_many', ...where, message: `does ${size} things at once; ${MAX_QUEST_EFFECTS_PER_STEP} are allowed` });
-      checkEffects(line.effects ?? [], world, add, where);
+      checkEffects(line.effects ?? [], world, add, where, withRequired(baseEffects, line.conditions, ending?.outcome === 'success'));
       if (line.trigger.kind === 'event') {
         if (!Number.isSafeInteger(line.trigger.count) || line.trigger.count <= 0) add({ code: 'impossible_goal', ...where, message: 'must wait for at least one event' });
         if (world.countable?.(line.trigger.counter) === false) add({ code: 'impossible_goal', ...where, severity: 'warning', message: `nothing in the game counts ${line.trigger.counter.statisticKind}` });
@@ -230,7 +300,7 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
   for (const choice of world.offeredChoices ?? []) if (!usedChoices.has(choice)) add({ code: 'choice_unknown', message: `a talk offers the answer ${choice}, which no stage waits for` });
   for (const ending of graph.endings) {
     const rewards = [...ending.reward === undefined ? [] : [ending.reward], ...ending.chooseOne?.map(({ reward }) => reward) ?? []];
-    checkEffects([...ending.effects ?? [], ...rewards.map((reward) => ({ kind: 'reward', reward } as const))], world, add, { at: ending.id });
+    checkEffects([...ending.effects ?? [], ...rewards.map((reward) => ({ kind: 'reward', reward } as const))], world, add, { at: ending.id }, { ...baseEffects, isSuccessEnding: ending.outcome === 'success' });
     if (ending.chooseOne !== undefined && (ending.chooseOne.length < 2 || ending.chooseOne.length > 4 || new Set(ending.chooseOne.map(({ id }) => id)).size !== ending.chooseOne.length)) add({ code: 'invalid_reward', at: ending.id, message: 'a choice needs two to four different rewards' });
   }
 

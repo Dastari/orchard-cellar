@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Identity, Timestamp } from 'spacetimedb';
 import { bootstrapContentRows, contentDefinitionRowsHash, parseQuestDefinition } from '@orchard/sim';
-import { sealQuest, type QuestLetters } from '@orchard/sim/quest-engine';
+import { questSeals, sealQuest, type QuestLetters } from '@orchard/sim/quest-engine';
 import { DbConnection } from '@orchard/world-bindings';
 import { chunkHistoryFixture } from '../../../world/src/live-map-chunk-history.fixture.js';
 import { StudioConnection } from './studio-connection.js';
@@ -77,7 +77,9 @@ describe('Studio startup authority isolation', () => {
     const shown = (adapter: StudioConnection) => studioLiveContentSnapshot(adapter).definitions?.find(({ id }) => id === quest.id);
     const told = vi.fn(async () => [letters]), known = connectFixture(undefined, [row], told).adapter;
     expect(shown(known)).toEqual(quest); await flush();
-    expect(shown(known)).toEqual(open); expect(told.mock.calls).toEqual([[{ seals: [letters.seal] }]]);
+    // The quests of the repository are sealed too: one question for all of them, and the ones nobody answers stay sealed.
+    const all = [letters.seal, ...bootstrapContentRows().filter(({ kind }) => kind === 'quest').flatMap(({ json }) => questSeals(parseQuestDefinition(json)))].sort();
+    expect(shown(known)).toEqual(open); expect(told).toHaveBeenCalledOnce(); const [[asked]] = told.mock.calls as unknown as [[{ readonly seals: readonly string[] }]]; expect([...asked.seals].sort()).toEqual(all);
     known.disconnect(); expect(known.view()).toMatchObject({ contentHead: null, contentDefinitions: [] });
     // Somebody who may not write quests keeps the marks, and is not asked about them again.
     const refused = vi.fn(async (): Promise<QuestLetters[]> => { throw new Error('studio_scope_required:narrative'); }), other = connectFixture(undefined, [row], refused).adapter;

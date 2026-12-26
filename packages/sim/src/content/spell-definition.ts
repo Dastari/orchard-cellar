@@ -38,7 +38,7 @@ export const SPELL_KINDS = {
   storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
   /** Fills storm jars. */
   charge: ['jars', 'jarTicks'],
-  /** Lets every crop of a field give one more, once a season. */
+  /** Lets every crop of a field give one more, once a season, or once a night where a day is longer than 46 minutes. */
   moon: ['radiusTiles', 'durationTicks'],
   /** Freezes a path over still fresh water, for whoever walks. */
   ice: ['targets', 'durationTicks'],
@@ -52,6 +52,26 @@ export const SPELL_KINDS = {
   mark: [],
   /** Takes the caster to the place in a memory stone. */
   recall: [],
+  /** Hangs a light over one place, for everybody. A new one takes the place of the old. */
+  lantern: ['durationTicks'],
+  /** Lifts an enemy off its feet, and lets loose goods that lie there float to the caster. */
+  lift: ['holdTicks', 'targets', 'radiusTiles', 'goods'],
+  /** Everybody near the caster gets the effect that has the name of the spell (`effect:<spell>`). */
+  boon: ['targets', 'radiusTiles'],
+  /** Creatures in a ring forget their quarrel until somebody hurts them. The undead do not listen. */
+  calm: ['holdTicks', 'targets', 'reachPixels'],
+  /** Mist over a place: nobody sees who stands in it. */
+  veil: ['reachPixels', 'durationTicks'],
+  /** Every blow on a player does less for a while. */
+  guard: ['guardPercent', 'durationTicks'],
+  /** Sends the next shots back to whoever shot them. */
+  mirror: ['targets', 'durationTicks'],
+  /** Gives Health at once, and again to the next one near who needs it. */
+  relay: ['healCenti', 'jumpCenti', 'targets', 'radiusTiles'],
+  /** A dome over a place that no shot from outside goes through. */
+  dome: ['reachPixels', 'durationTicks'],
+  /** A spirit that stays with the caster, bites enemies and brings loose goods. */
+  servant: ['damageCenti', 'strikeEveryTicks', 'durationTicks', 'radiusTiles'],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
@@ -77,6 +97,10 @@ export const SPELL_NUMBERS = [
   /** Tiles round the middle one; for an arc, how far it jumps. */ 'radiusTiles',
   /** World pixels round the middle, for a ring. */ 'reachPixels',
   /** How long it stays. */ 'durationTicks',
+  /** The part of each blow that a guard keeps off. */ 'guardPercent',
+  /** At most this many piles of loose goods. */ 'goods',
+  /** 1: who is struck falls, wet or dry. */ 'fells',
+  /** 1: takes the water off everybody, friend and enemy. */ 'dries',
 ] as const;
 export type SpellNumber = typeof SPELL_NUMBERS[number];
 /** What training may change besides the numbers of the row. */
@@ -121,7 +145,7 @@ export interface SpellTraining {
 }
 
 /** The rule of the spell budget it must keep (`spell-budget.ts`). */
-export const SPELL_BUDGETS = ['single', 'area', 'heal', 'hold', 'servant', 'move', 'help'] as const;
+export const SPELL_BUDGETS = ['single', 'area', 'heal', 'hold', 'guard', 'servant', 'move', 'help'] as const;
 export type SpellBudgetRule = typeof SPELL_BUDGETS[number];
 export const SPELL_SOUND_PHASES = ['charge', 'cancel', 'release', 'impact', 'end'] as const;
 export type SpellSoundPhase = typeof SPELL_SOUND_PHASES[number];
@@ -295,6 +319,7 @@ export interface SpellDefinitionIssue { readonly id: SpellDefinitionId; readonly
 export function spellDefinitionIssues(
   spells: readonly SpellContentDefinition[],
   nodes: readonly { readonly id: string; readonly maxRank: number; readonly capabilities?: readonly string[] | undefined }[],
+  trailSpells: ReadonlySet<SpellDefinitionId> = new Set(),
 ): readonly SpellDefinitionIssue[] {
   const issues: SpellDefinitionIssue[] = [], active = spells.filter((spell) => spell.retired !== true);
   const add = (spell: SpellContentDefinition, path: string, message: string) => { issues.push({ id: spell.id, path, message }); };
@@ -305,7 +330,9 @@ export function spellDefinitionIssues(
     // The emblem of a skill, or one of its own when it shares the skill that teaches it with another spell.
     if (!byId.has(spell.icon) && spell.icon !== `magic_${spell.road}_${spell.id.slice('spell:'.length)}`) add(spell, 'icon', `no skill ${spell.icon}`);
     if (spell.learn.skill !== undefined && !byId.has(spell.learn.skill)) add(spell, 'learn.skill', `no skill ${spell.learn.skill}`);
-    if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined) add(spell, 'learn', 'nobody can learn or read it');
+    if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined && !trailSpells.has(spell.id)) {
+      add(spell, 'learn', 'nobody can learn or read it');
+    }
     spell.training.forEach(({ capability }, index) => {
       if (!capabilities.has(capability)) add(spell, `training[${index}].capability`, `no skill gives ${capability}`);
     });

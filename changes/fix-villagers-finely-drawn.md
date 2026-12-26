@@ -1,2 +1,0 @@
-- The villagers with a trade are drawn as finely as everybody else. They are the same people in the same clothes: Farmer Bob under his straw hat, Fisherman Fin under his dark one, also while he fishes. New are their working, eating, washing and sitting in the fine drawing (BUG-195).
-- `npm run import:villagers -w @orchard/tools -- <art folder>` adds the drawings of these people to the wardrobe. `import:wardrobe` does the same at its end.

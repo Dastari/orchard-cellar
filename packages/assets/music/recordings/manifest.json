@@ -1,0 +1,100 @@
+{
+  "format": "orchard-recorded-music-v1",
+  "cues": {
+    "title": {
+      "file": "title.mp3",
+      "fallbackScore": "audition_camp",
+      "durationSeconds": 78.0,
+      "tonic": 7,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -5.0
+    },
+    "audition_camp": {
+      "file": "camp.mp3",
+      "fallbackScore": "audition_camp",
+      "durationSeconds": 102.0,
+      "tonic": 7,
+      "minor": false,
+      "integratedLufs": -20.0,
+      "truePeakDbtp": -7.9
+    },
+    "draft_cavern": {
+      "file": "cavern_guardian.mp3",
+      "fallbackScore": "draft_cavern",
+      "durationSeconds": 125.31,
+      "tonic": 0,
+      "minor": true,
+      "integratedLufs": -16.5,
+      "truePeakDbtp": -5.2,
+      "loop": {
+        "startSeconds": 22.3,
+        "endSeconds": 97.0,
+        "crossfadeSeconds": 2.0
+      }
+    },
+    "draft_willowharbour": {
+      "file": "willowharbour.mp3",
+      "fallbackScore": "draft_willowharbour",
+      "durationSeconds": 58.0,
+      "tonic": 7,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -6.2
+    },
+    "the_well_star": {
+      "file": "night_island.mp3",
+      "fallbackScore": "the_well_star",
+      "durationSeconds": 77.0,
+      "tonic": 4,
+      "minor": true,
+      "integratedLufs": -21.1,
+      "truePeakDbtp": -2.0
+    },
+    "draft_delve_cavern": {
+      "file": "cave.mp3",
+      "fallbackScore": "draft_delve_cavern",
+      "durationSeconds": 63.0,
+      "tonic": 0,
+      "minor": true,
+      "integratedLufs": -21.4,
+      "truePeakDbtp": -6.2
+    },
+    "audition_day": {
+      "file": "island_day.mp3",
+      "fallbackScore": "audition_day",
+      "durationSeconds": 53.0,
+      "tonic": 0,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -8.1
+    },
+    "draft_farm": {
+      "file": "farm.mp3",
+      "fallbackScore": "draft_farm",
+      "durationSeconds": 59.0,
+      "tonic": 0,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -5.9
+    },
+    "hearth_thread": {
+      "file": "houses.mp3",
+      "fallbackScore": "hearth_thread",
+      "durationSeconds": 69.0,
+      "tonic": 0,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -4.6
+    },
+    "full_sail": {
+      "file": "full_sail.mp3",
+      "fallbackScore": "audition_day",
+      "durationSeconds": 90.0,
+      "tonic": 5,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -5.9
+    }
+  }
+}

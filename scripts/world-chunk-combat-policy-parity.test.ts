@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, bootstrapContentRegistry, CombatRegionPolicy, createLiveIslandMapDocument, HEARTH_COMBAT_REGIONS,
-  LIVE_ISLAND_MAP_ID, runtimeTraversalPolicy, serializeMapDocumentV3, TOPSIDE_SPACE_ID, type ContentRegistry,
+  LIVE_ISLAND_MAP_ID, runtimeTraversalPolicy, serializeMapDocumentV3, TOPSIDE_SPACE_ID, type ContentRegistry, policyWithCamps,
 } from '@orchard/sim';
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { decodeWorldChunk, WORLD_CHUNK_AUTHORITY_SCHEMA, WORLD_CHUNK_AUTHORITY_SCHEMA_V2 } from '@orchard/sim/world-chunk';
@@ -46,7 +46,7 @@ function serverCombatFunctions(dependencies: Record<string, unknown>): {
   liveIslandCombatPolicy(ctx: unknown): LiveIslandCollisionRuntime['combatPolicy'] | undefined;
 } {
   const source = ts.createSourceFile('index.ts', readFileSync(new URL('../packages/world/src/index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveIslandCombatPolicy'];
+  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'publishedRuntime', 'liveIslandCombatPolicy', 'withCampGrounds'];
   const text = names.map(name => {
     const fn = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
     if (fn === undefined) throw new Error(`missing ${name}`);
@@ -111,6 +111,8 @@ describe('S3a combat policy parity on the production (Hearth) combat regions', (
       const functions = serverCombatFunctions({
         chunkAuthorityMode, TOPSIDE_SPACE_ID, LIVE_ISLAND_MAP_ID, chunkAuthorityDispatcher: dispatcher,
         contentRegistry: () => registry, runtimeTraversalPolicy,
+        // The map alone is compared here; what a camp adds has its own tests.
+        policyWithCamps, activeHearthEncounterDefinitions: () => [],
       });
       const ctx = { db: {
         space_admin_flag: { spaceId: { find: () => flagsJson === null ? null : { flagsJson } } },

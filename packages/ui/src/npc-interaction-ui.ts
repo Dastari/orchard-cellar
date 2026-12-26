@@ -1,13 +1,18 @@
+import { watchBook, type WatchBook } from './game-host/watch-book.js';
 import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
+import { askedPrice, paidPrice } from '@orchard/sim/town-law';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
+import { plainestFirst, STARS_MAXIMUM, starredSale } from '@orchard/sim/stars';
+import { villageOrderDefinition } from '@orchard/sim/village-orders';
 import { ITEM_ECONOMY, merchantOffers, coinPurseFromBronze } from '@orchard/sim/commerce';
 import { dialogueDefinition, runtimeDialogueDefinition, dialogueNode, dialogueWorkChoice } from '@orchard/sim/dialogue';
 import { hearthRecipeExchangeNpcForRuntimeId } from '@orchard/sim/hearth-seal-exchange';
 import { accessibleBackpackCapacity } from '@orchard/sim/inventory-layout';
 import { BASE_BACKPACK_CAPACITY, itemDefinition, maxStackFor } from '@orchard/sim/item-containers';
+import { wantsQuiet } from '@orchard/sim/living/quiet-greetings';
 import { runtimeQuestDefinition, questDefinition } from '@orchard/sim/quests';
 import { furnitureShopDetails } from './furniture-shop-details.js';
 import type { OverworldUiInventorySlot, OverworldUiItemArt } from './overworld-ui.js';
@@ -16,12 +21,14 @@ import type { UiRect } from './geometry.js';
 import { boundedStepperValue } from './bounded-stepper.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiDialogue, type UiDialogueChoice, type UiDialogueElement, type UiDialogueTime } from './kit/components/dialogue.js';
-import { uiMerchant, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
+import { uiMerchant, type UiMerchantModel, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
 import { uiFixed } from './kit/layout/box.js';
 import { shopFullness, shopWishRows } from './shop-fullness.js';
+import { unionChoice, unionPanel, unionStep, type GuildStanding, type UnionStep } from './farmers-union-panel.js';
+import { farmersUnion, memberBuyPrice, memberSale, openShelves, paidRank } from '@orchard/sim/farmers-union';
 import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
 export interface NpcInteractionModel {
@@ -42,8 +49,15 @@ export interface NpcInteractionModel {
     /** Effective player capacity already projected from equipment and unlocks. */
     readonly backpackSlotCapacity?: number;
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
+    /** What this shop asks more and pays less now, in thousandths, because it remembers the player. The overrides hold it already. */
+    readonly dearerPermille?: number;
+    /** What a keeper who was called out of bed asks more. They pay as always. */
+    readonly nightDearerPermille?: number;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
+    /** The guilds the player has to do with, and the real time their dues are counted by. */
+    readonly guilds?: readonly GuildStanding[];
+    readonly realMicros?: bigint;
     /** Changes whenever the carried inventory does; the Sell tab's work is cached by it (0 or omitted: never cached). */
     readonly inventoryRevision?: number;
     /** The player's selected hotbar slot, marked on the Sell tab's footer hotbar. */
@@ -53,6 +67,10 @@ export interface NpcInteractionModel {
         readonly state: string;
     }[];
     readonly questTalk?: NpcQuestTalk | null;
+    /** This person has jobs to give away. */
+    readonly hasWork?: boolean;
+    /** What this person says of the day in place of the first words of their dialogue; a quest goes before it. */
+    readonly greeting?: string;
     readonly touchControls?: boolean;
     readonly contentRegistry?: ContentRegistry;
 }
@@ -65,7 +83,9 @@ export interface NpcQuestTalk {
     readonly page?: {
         readonly speaker: string;
         readonly body: string;
-        readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
+        readonly book?: WatchBook;
+        readonly shop?: Required<Pick<UiMerchantModel, 'tab' | 'rows' | 'offers' | 'notice'>>;
+        readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly note?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
     } | undefined;
     /** What this person says to this player first, in place of their usual words. */
     readonly greeting?: string | undefined;
@@ -85,6 +105,10 @@ export function npcInteractionFrame(model: NpcInteractionModel): FrameContentDef
 export interface NpcInteractionCallbacks {
     readonly unlockHearthLegendaryRecipe?: (offer: HearthSealOffer) => Promise<void>;
     readonly fulfillVillageOrder?: (offer: VillageOrderOffer) => Promise<void>;
+    /** Opens the board with the jobs of the person one speaks with. */
+    readonly openWork?: () => void;
+    readonly payUnionDues?: (periods: number) => Promise<void>;
+    readonly leaveGuild?: (guildId: string) => Promise<void>;
     readonly chooseDialogueOption: (choiceId: string) => void;
     readonly closeDialogue: () => void;
     /** Sorts the player's backpack (the merchant's Sell pane offers the same sort as every inventory pane). */
@@ -163,6 +187,9 @@ function itemPresentationName(itemKind: string, registry?: ContentRegistry): str
         : definition.displayName;
 }
 /** A stable retained root; the game runtime owns blocking priority and native input. */
+/** What one came back for stands first, then what is new; everything else keeps its place. */
+const questsFirst = (choices: readonly NpcChoice[]): readonly NpcChoice[] => (['complete', 'offer', undefined] as const).flatMap(sign => choices.filter(choice => choice.questMarker === sign));
+
 export class NpcInteractionUi {
     readonly root: UiRoot;
     readonly sealFlow = new HearthSealFlow();
@@ -182,9 +209,14 @@ export class NpcInteractionUi {
     private sealsOpen = false;
     private sealPage = 0;
     private ordersOpen = false;
+    private unionOpen = false;
+    private unionStep: UnionStep | null = null;
+    private unionPending = false;
+    private unionNotice = '';
     private inspectingItemKind: string | null = null;
     private readonly host: UiElement;
     private viewKey = '';
+    private book: ReturnType<typeof watchBook> | null = null;
     private dialogue: UiDialogueElement | null = null;
     private merchant: UiMerchantElement | null = null;
     private panel: UiMerchantPanelElement | null = null;
@@ -196,11 +228,13 @@ export class NpcInteractionUi {
     get active(): boolean { return this.model !== null; }
     private get node() { const model = this.model; if (!model)
         return null; const said = this.questPage; if (said)
-        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk;
-        return node === null || definition === null || (talk?.greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk!.standIn ?? node.speaker, body: talk!.greeting !== undefined && node.id === definition.initialNodeId ? talk!.greeting : node.body }; }
+        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk, greeting = talk?.greeting ?? (talk?.standIn === undefined ? model.greeting : undefined);
+        return node === null || definition === null || (greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk?.standIn ?? node.speaker, body: greeting !== undefined && node.id === definition.initialNodeId ? greeting : node.body }; }
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
-    get shopOpen(): boolean { return this.node?.mode === 'shop'; }
+    get shopOpen(): boolean { return !!this.questPage?.shop || this.node?.mode === 'shop'; }
+    /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
+    get windowTop(): number | null { const open = this.book?.frame ?? this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
@@ -225,6 +259,10 @@ export class NpcInteractionUi {
             this.notice = '';
             this.sealsOpen = false;
             this.ordersOpen = false;
+            this.unionOpen = false;
+            this.unionStep = null;
+            this.unionPending = false;
+            this.unionNotice = '';
             this.sealPage = 0;
             this.inspectingItemKind = null;
             this.pointed = '';
@@ -242,7 +280,7 @@ export class NpcInteractionUi {
         this.refresh();
     }
     private retireView(): void { for (const child of [...this.host.children])
-        child.dispose(); this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
+        child.dispose(); this.book = null; this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
     private refresh(): void {
         // A held confirmation belongs to the displayed tab, quantities and prices.
         // Retain controls/focus for ordinary snapshots, but never reinterpret its
@@ -282,14 +320,16 @@ export class NpcInteractionUi {
                 this.host.append(this.panel);
             }
             else if (this.shopOpen) {
-                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => { this.tab = tab; this.inspectingItemKind = null; this.refresh(); }, onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
+                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => this.selectTab(tab),
+                    onOffer: id => this.callbacks.chooseDialogueOption(id), onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
                         this.inspectingItemKind = id;
                         this.refresh();
                     } } });
                 this.host.append(this.merchant);
             }
             else {
-                this.dialogue = uiDialogue({ touch: model.touchControls, typewriter: true, model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
+                this.dialogue = uiDialogue({ touch: model.touchControls, typewriter: true, model: this.dialogueModel(),
+                    onLink: target => { if (target.kind === 'page' && target.anchor === 'watch-book') this.openBook(); }, choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
                 this.host.append(this.dialogue);
             }
         }
@@ -299,6 +339,11 @@ export class NpcInteractionUi {
             this.panel?.updatePanel(panelModel);
         // Keep the conversation low so the world remains visible above the speaker.
         (this.panel ?? this.merchant ?? this.dialogue)?.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)), visible: true });
+        if (this.book && this.questPage?.book) {
+            this.dialogue?.setStyle({ display: 'none' });
+            this.book.frame.setStyle({ maxWidth: uiFixed(model.width - 8), maxHeight: uiFixed(model.height - 12) });
+            this.book.update(this.questPage.book, model.height, model.questTalk?.time);
+        }
         this.root.arrange();
         if (this.dialogue && !this.root.focus.current)
             this.focus();
@@ -309,7 +354,12 @@ export class NpcInteractionUi {
             this.root.focus.set(target ?? this.host, 'keyboard');
         }
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: [this.model?.questTalk?.greeting === undefined ? this.model?.socialGreeting : undefined, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
+    /** The first words and what follows them. Whoever asks to be left alone says only that; the answers stay. */
+    private words(): string {
+        const first = this.model?.questTalk?.greeting === undefined ? this.model?.socialGreeting : undefined;
+        return wantsQuiet(first) ? first! : [first, this.node?.body].filter(Boolean).join(' ');
+    }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: this.words(), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private saleState(): ShopSaleState | undefined { return this.model?.shopSale && { ...this.model.shopSale, buyer: this.model.npcId }; }
@@ -317,21 +367,64 @@ export class NpcInteractionUi {
     private salePlan(lines: readonly MerchantCartLine[]): ShopSalePlan | null {
         const registry = this.model?.contentRegistry, sale = this.saleState();
         if (registry === undefined || sale === undefined) return null;
-        const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice]));
-        return planShopSale(registry, lines.map(line => ({ ...line, unitPriceBronze: prices.get(line.itemKind) ?? 0 })), sale);
+        return planShopSale(registry, this.starredLines(registry, lines), sale);
     }
-    private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
+    /** The picked goods by what they pay: the plainest of them go first, as the world takes them. */
+    private starredLines(registry: ContentRegistry, lines: readonly MerchantCartLine[]) {
+        const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice])), capacity = this.backpackCapacity();
+        const carried = (this.model?.inventory ?? []).filter(slot => isAccessibleCarriedCell(slot, capacity) && isOccupiedCell(slot));
+        return memberSale(registry, starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0), this.model?.npcId, this.unionRank());
+    }
+    /** What one of the picked goods brings on average, for its line in the ledger. */
+    private pickedPrice(row: ShopRow): number {
+        const registry = this.model?.contentRegistry, quantity = this.sellQuantities.get(row.itemKind) ?? 0;
+        if (registry === undefined || quantity < 1) return row.unitPrice;
+        const lines = this.starredLines(registry, [{ itemKind: row.itemKind, quantity }]);
+        return lines.length === 0 ? row.unitPrice : Math.floor(lines.reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0) / lines.reduce((sum, line) => sum + line.quantity, 0));
+    }
+    private selectTab(tab: 'buy' | 'sell'): void {
+        if (this.questPage?.shop) { this.callbacks.chooseDialogueOption(`shop:${tab}`); return; }
+        this.tab = tab;
+        this.inspectingItemKind = null;
+        this.refresh();
+    }
+    private merchantModel() {
+        const shop = this.questPage?.shop;
+        if (shop) return { ...shop, speaker: this.questPage!.speaker, title: this.questPage!.speaker,
+            balanceBronze: this.model!.balanceBronze, totalBronze: 0n, canCommit: false, pending: false, filter: '', touch: !!this.model?.touchControls };
+        const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
         ...(selling ? { sell: this.sellInventory(), ...(plan ? { wishes: shopWishRows(this.model!.contentRegistry!, this.saleState()!) } : {}) } : {}),
-        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
+        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0).map(row => ({ ...row, unitPrice: this.pickedPrice(row) })) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, width: this.model?.width, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
+    /** What an order wants, with the stars it asks for. */
+    private orderedGoods({ id, itemKind, quantity }: VillageOrderOffer): string {
+        const registry = this.model?.contentRegistry, stars = registry === undefined ? undefined : villageOrderDefinition(registry, id)?.stars;
+        return `${quantity} ${itemPresentationName(itemKind, registry)}${stars === undefined ? '' : stars === STARS_MAXIMUM ? `, ${stars} stars` : `, ${stars} ${stars === 1 ? 'star' : 'stars'} or more`}`;
+    }
+    /** The rank the shops of the farmers' union go by. The world decides by the same rule. */
+    private unionRank(): number {
+        const registry = this.model?.contentRegistry;
+        return registry === undefined ? 0 : paidRank(farmersUnion(registry), this.model?.guilds ?? [], this.model?.realMicros ?? 0n);
+    }
+    private askUnion(): void {
+        const step = this.unionStep, registry = this.model?.contentRegistry, rules = registry === undefined ? null : farmersUnion(registry);
+        if (step === null || rules === null || this.unionPending) return;
+        const epoch = this.epoch, current = () => epoch === this.epoch && !this.root.disposed;
+        this.unionPending = true; this.unionNotice = ''; this.refresh();
+        void (step.kind === 'pay' ? this.callbacks.payUnionDues!(step.periods) : this.callbacks.leaveGuild!(rules.guild))
+            .then(() => { if (current()) this.unionStep = null; }, () => { if (current()) this.unionNotice = 'That did not work. Nothing was paid.'; })
+            .finally(() => { if (current()) { this.unionPending = false; this.refresh(); } });
+    }
     private panelModel(): UiMerchantPanelModel | null {
+        if (this.unionOpen && this.model?.contentRegistry !== undefined)
+            return unionPanel({ registry: this.model.contentRegistry, guilds: this.model.guilds ?? [], npcId: this.model.npcId, nowMicros: this.model.realMicros ?? 0n, balanceBronze: this.model.balanceBronze, step: this.unionStep, pending: this.unionPending, notice: this.unionNotice });
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;
             return { id: review ? `seal:${review.recipeId}:${review.expectedContentHash}` : `seals:${this.sealPage}`, title: 'Legendary recipe exchange', lines: review ? [review.title, `Unlock recipe: ${review.expectedSeals} guardian seals`, 'Seals must be in your hotbar or backpack.', 'Close the shop; press O to claim rewards.', 'Learn once; craft copies at a workbench.'] : flow.offers.length ? [] : ['No legendary recipes available.'], rows: review ? [] : flow.offers.slice(this.sealPage * 6, this.sealPage * 6 + 6).map((offer, index) => ({ id: offer.recipeId, label: `${index + 1}. ${offer.title}`, detail: `${offer.expectedSeals} seals` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Unlock' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close', page: this.sealPage, pages: Math.max(1, Math.ceil(flow.offers.length / 6)) };
         }
         if (this.ordersOpen) {
             const flow = this.orderFlow, review = flow.review;
-            return { id: review ? `order:${review.id}:${review.revision}:${review.contentHash}` : 'orders', title: 'Village orders', lines: [flow.milestone?.milestoneTitle ?? '', flow.milestone?.milestoneProgress ?? '', ...(review ? ['You deliver', `${review.quantity} ${itemPresentationName(review.itemKind, this.model?.contentRegistry)}`, `Sale value: ${review.saleValueBronze} bronze`, `Order bonus: ${review.bonusBronze} bronze`, `You receive: ${review.totalBronze} bronze`] : flow.offers.length ? [] : ['No orders available.'])].filter(Boolean), rows: review ? [] : flow.offers.slice(0, 3).map((offer, index) => ({ id: offer.id, label: `${index + 1}. ${offer.quantity} ${itemPresentationName(offer.itemKind, this.model?.contentRegistry)}`, detail: `Receive ${offer.totalBronze} bronze` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Deliver' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close' };
+            return { id: review ? `order:${review.id}:${review.revision}:${review.contentHash}` : 'orders', title: 'Village orders', lines: [flow.milestone?.milestoneTitle ?? '', flow.milestone?.milestoneProgress ?? '', ...(review ? ['You deliver', this.orderedGoods(review), `Sale value: ${review.saleValueBronze} bronze`, `Order bonus: ${review.bonusBronze} bronze`, `You receive: ${review.totalBronze} bronze`] : flow.offers.length ? [] : ['No orders available.'])].filter(Boolean), rows: review ? [] : flow.offers.map((offer, index) => ({ id: offer.id, label: `${index + 1}. ${this.orderedGoods(offer)}`, detail: `Receive ${offer.totalBronze} bronze` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Deliver' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close' };
         }
         const detail = this.inspectingItemKind ? furnitureShopDetails(this.model?.contentRegistry, this.inspectingItemKind) : null;
         if (detail) {
@@ -343,7 +436,11 @@ export class NpcInteractionUi {
     private selectPanel(id: string): void { if (this.sealsOpen)
         this.sealFlow.select(id);
     else if (this.ordersOpen)
-        this.orderFlow.select(id); this.refresh(); }
+        this.orderFlow.select(id);
+    else if (this.unionOpen && !this.unionPending) {
+        this.unionStep = unionStep(id);
+        this.unionNotice = '';
+    } this.refresh(); }
     private confirmPanel(event: UiButtonModifiers = {}): void {
         if (this.sealsOpen && this.callbacks.unlockHearthLegendaryRecipe) {
             const epoch = this.epoch;
@@ -355,12 +452,29 @@ export class NpcInteractionUi {
             void this.orderFlow.deliver(this.callbacks.fulfillVillageOrder).finally(() => { if (epoch === this.epoch && !this.root.disposed)
                 this.refresh(); });
         }
+        else if (this.unionOpen)
+            this.askUnion();
         else if (this.inspectingItemKind && !this.transactionPending) {
             const row = this.allShopRows('buy').find(row => row.itemKind === this.inspectingItemKind);
             if (row)
                 this.setQuantity(row.itemKind, boundedStepperValue(this.cartQuantities('buy').get(row.itemKind) ?? 0, 1, 0, row.maximumQuantity, { shift: event.shiftKey, control: event.ctrlKey }));
             this.inspectingItemKind = null;
         }
+        this.refresh();
+    }
+    private openBook(): void {
+        const page = this.questPage;
+        if (!page?.book || this.book || !this.dialogue) return;
+        this.book = watchBook(page.book, () => this.closeBook(), this.model?.touchControls === true);
+        this.host.append(this.book.frame);
+        this.focus();
+        this.refresh();
+    }
+    private closeBook(): void {
+        this.book?.frame.dispose();
+        this.book = null;
+        this.dialogue?.setStyle({ display: 'flex' });
+        this.focus();
         this.refresh();
     }
     private back(close = false): void { if (this.sealsOpen) {
@@ -375,6 +489,12 @@ export class NpcInteractionUi {
         else
             this.ordersOpen = false;
     }
+    else if (this.unionOpen) {
+        if (!close && this.unionStep !== null && !this.unionPending)
+            this.unionStep = null;
+        else
+            this.unionOpen = false;
+    }
     else if (this.inspectingItemKind)
         this.inspectingItemKind = null;
     else if (this.shopOpen)
@@ -384,6 +504,10 @@ export class NpcInteractionUi {
     private key(event: UiElementKey): boolean {
         if (!this.active)
             return false;
+        if (this.book) {
+            if (event.key === 'Escape' || event.key === 'Backspace') { this.closeBook(); return true; }
+            return this.book.keyScroll(event.key);
+        }
         if (this.root.focus.current?.props['editor']) {
             if (event.key === 'Escape') {
                 if (this.filterText)
@@ -405,7 +529,7 @@ export class NpcInteractionUi {
             return true;
         }
         if (this.dialogue && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-            const replies = this.root.entries().filter(entry => entry.element.id.startsWith('dialogue:'));
+            const replies = this.root.entries().filter(({ element }) => element.id.startsWith('dialogue:') || (element.id === 'dialogue.speech' && element.focusable));
             if (replies.length) {
                 const index = replies.findIndex(entry => entry.element === this.root.focus.current);
                 const next = event.key === 'ArrowDown' ? index + 1 : (index < 0 ? replies.length : index) - 1;
@@ -429,12 +553,12 @@ export class NpcInteractionUi {
         }
         if (event.key === 'Enter' && this.root.focus.current?.kind === 'button')
             return false;
-        if (this.sealsOpen || this.ordersOpen) {
+        if (this.sealsOpen || this.ordersOpen || this.unionOpen) {
             if (event.key === 'Enter' && this.panelModel()?.canConfirm) {
                 this.confirmPanel();
                 return true;
             }
-            if (this.ordersOpen && event.key.toLowerCase() === 'x') {
+            if ((this.ordersOpen || this.unionOpen) && event.key.toLowerCase() === 'x') {
                 this.back(true);
                 return true;
             }
@@ -461,8 +585,7 @@ export class NpcInteractionUi {
         }
         if (this.shopOpen) {
             if (event.key === '1' || event.key === '2') {
-                this.tab = event.key === '1' ? 'buy' : 'sell';
-                this.refresh();
+                this.selectTab(event.key === '1' ? 'buy' : 'sell');
                 return true;
             }
             if (event.key.toLowerCase() === 'l' && this.sealExchangeAvailable()) {
@@ -507,8 +630,12 @@ export class NpcInteractionUi {
         } });
     }
     private chooseChoice(id: string): void { if (!this.allDialogueChoices().some(choice => choice.id === id))
-        return; if (id === '__village_orders') {
+        return; if (id === 'watch:book' && this.questPage?.book) { this.openBook(); return; } if (id === '__work') { this.callbacks.openWork?.(); return; } if (id === '__village_orders') {
         this.ordersOpen = true;
+        this.refresh();
+    }
+    else if (id === '__union') {
+        this.unionOpen = true;
         this.refresh();
     }
     else
@@ -546,7 +673,10 @@ export class NpcInteractionUi {
                 const shop = registry.shops.get(`shop:${shopId}`);
                 if (shop === undefined || shop.retired === true)
                     return [];
-                return shop.offers.flatMap(({ item }): ShopRow[] => {
+                const shelves = openShelves(registry, this.model.guilds ?? [], this.model.realMicros ?? 0n), npcId = this.model.npcId, rank = this.unionRank();
+                return shop.offers.flatMap(({ item, membersOf }): ShopRow[] => {
+                    if (membersOf !== undefined && !shelves.includes(membersOf))
+                        return [];
                     const itemKind = item.slice('item:'.length);
                     const definition = registry.items.get(item);
                     if (definition === undefined || definition.retired === true || definition.economy.buy === null)
@@ -554,7 +684,7 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: definition.economy.buy,
+                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(definition.economy.buy, (this.model?.dearerPermille ?? 0) + (this.model?.nightDearerPermille ?? 0))),
                             maximumQuantity: definition.maxStack,
                         }];
                 });
@@ -594,7 +724,7 @@ export class NpcInteractionUi {
                 return [{
                         itemKind,
                         name: definition.displayName,
-                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? definition.economy.sell,
+                        unitPrice: this.model?.sellPriceOverrides?.[itemKind] ?? paidPrice(definition.economy.sell, this.model?.dearerPermille ?? 0),
                         maximumQuantity: quantity,
                         ownedQuantity: quantity,
                     }];
@@ -626,7 +756,7 @@ export class NpcInteractionUi {
     /** The Sell tab's rows and pane model, rebuilt only when the inventory, capacity, content or prices change. */
     private sellWork(): { readonly rows: ShopRow[]; readonly inventory: UiMerchantSellInventory } {
         const model = this.model, revision = model?.inventoryRevision;
-        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.selectedSlot ?? -1}` : '';
+        const key = revision ? `${revision}:${model!.backpackSlotCapacity ?? ''}:${model!.contentRegistry?.contentHash ?? ''}:${JSON.stringify(model!.sellPriceOverrides ?? {})}:${model!.dearerPermille ?? 0}:${model!.selectedSlot ?? -1}` : '';
         if (key && this.sellCache?.key === key) return this.sellCache;
         const rows = this.computeSellRows(), inventory = this.buildSellInventory(rows);
         this.sellCache = key ? { key, rows, inventory } : null;
@@ -639,7 +769,7 @@ export class NpcInteractionUi {
         for (const slot of this.model?.inventory ?? []) {
             if (!isAccessibleCarriedCell(slot, capacity) || !isOccupiedCell(slot)) continue;
             (slot.container === 'hotbar' ? hotbar : backpack).set(slot.index, { itemKind: slot.itemKind, quantity: slot.quantity,
-                ...(slot.durability === undefined ? {} : { durability: slot.durability }), ...(slot.lit === undefined ? {} : { lit: slot.lit }) });
+                ...(slot.durability === undefined ? {} : { durability: slot.durability }), ...(slot.lit === undefined ? {} : { lit: slot.lit }), ...(slot.label === undefined ? {} : { label: slot.label }) });
         }
         const sellable = new Set(rows.map(row => row.itemKind));
         return { hotbar, backpack, capacity, sellable: itemKind => sellable.has(itemKind),
@@ -686,17 +816,31 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
+    private unionChoices(): readonly NpcChoice[] {
+        const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
+        return name === null ? [] : [{ id: '__union', label: name, nextNodeId: null }];
+    }
+    /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
+     * between a question and its answers. The union comes last, before the goodbye. */
+    private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
+        if (!first) return choices;
+        return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []),
+            ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []),
+            ...choices.slice(0, -1), ...this.unionChoices(), ...choices.slice(-1)];
+    }
     private allDialogueChoices(): readonly NpcChoice[] {
         if (this.model === null)
             return [];
         if (this.questPage)
-            return this.questPage.answers.map(({ id, label, tone, lacks, final }) => ({ id, label, nextNodeId: null, tone: tone === 'accept' || tone === 'decline' ? tone : 'normal',
+            return this.questPage.answers.map(({ id, label, tone, note, lacks, final }) => ({ id, label, nextNodeId: null, tone: tone === 'accept' || tone === 'decline' ? tone : 'normal',
+                ...(note === undefined ? {} : { note }),
                 ...(lacks === undefined ? final ? { note: 'Cannot be changed later' } : {} : { note: lacks, disabled: true }) }));
         const definition = (this.model.contentRegistry === undefined ? dialogueDefinition(this.model.dialogueId)
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
+            ? questsFirst([...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })),
+                ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
             : [];
     }
 }

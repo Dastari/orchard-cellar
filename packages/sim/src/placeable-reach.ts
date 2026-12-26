@@ -1,8 +1,8 @@
-import { runtimeObjectOccupiesTile, type ObjectContentReference } from './content/object-capabilities.js';
+import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile, type ObjectContentReference } from './content/object-capabilities.js';
 import type { ContentRegistry } from './content/registry.js';
 import { runtimePlaceableBlocksMovement } from './crafting.js';
 import { TILE_SIZE_FIXED, type Direction } from './state.js';
-import { facedTileTarget } from './tile-targeting.js';
+import { facedTileTarget, tileTargetWithinFixedReach } from './tile-targeting.js';
 
 export interface PlaceableReachRow extends ObjectContentReference {
   readonly open: boolean; readonly tileX: number; readonly tileY: number;
@@ -31,4 +31,13 @@ export function placeableReach(
   if (runtimeObjectOccupiesTile(registry, row, facedTileTarget(actor.x, actor.y, actor.facing))) return 'faced';
   const own = { tileX: Math.floor(actor.x / TILE_SIZE_FIXED), tileY: Math.floor(actor.y / TILE_SIZE_FIXED) };
   return runtimeObjectOccupiesTile(registry, row, own) && runtimePlaceableBlocksMovement(registry, row) ? 'leaning' : null;
+}
+
+/** Whether an object that says how far one may stand from it is near enough: any tile it stands on counts, so the right
+ * end of a wide bench is as good as the left one. */
+export function placeableWithinTiles(
+  registry: Pick<ContentRegistry, 'objects'>, row: PlaceableReachRow, actor: Pick<PlaceableReachActor, 'x' | 'y'>, tiles: number,
+): boolean {
+  const ground = runtimeObjectFootprintTiles(registry, row);
+  return (ground.length > 0 ? ground : [row]).some((tile) => tileTargetWithinFixedReach(actor.x, actor.y, tile, tiles * TILE_SIZE_FIXED));
 }

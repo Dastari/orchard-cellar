@@ -1,9 +1,9 @@
 import { Identity } from 'spacetimedb';
-import { FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, shotObstructed, TILE_SIZE_FIXED as T, type SpellTargetKind } from '@orchard/sim';
+import { checkSpaceLandAction, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, runtimeHearthEnemyDefinition, shotObstructed, TILE_SIZE_FIXED as T, type SpellTargetKind } from '@orchard/sim';
 import { distance, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context } from './index.js';
 import type { SpellMoment } from './spell-kinds.js';
-import { npcSubject, spellState } from './spell-state.js';
+import { npcSubject, RESISTED_AS, spellState } from './spell-state.js';
 import { chunkAt } from './world-rules.js';
 
 /** What the caster asked for: the point chosen, the id of a creature or placed object, and a name for anything else
@@ -14,6 +14,7 @@ export interface SpellAim extends Point { readonly target?: bigint; readonly sub
 /** Why it cannot be cast. Shown to the player. */
 export type Refusal = string;
 
+export type Struck = Npc;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 /** Ticks for which a fallen enemy can still be called upon. */
 export const FALLEN_TICKS = 200n;
@@ -23,8 +24,19 @@ const POINTED = 24 * U, DODGED = 12 * U;
 /** Whether a spell from `origin` may hurt this enemy: outdoors where a sword may, in a delve the enemies of the caster's
  * own run in the line of sight, and nowhere in a protected place. */
 export function enemyAllowed({ ctx, s, cast }: SpellMoment, npc: Npc, origin: Point): boolean {
-  if (isProtectedPlace(s.contentRegistry(ctx), npc.spaceId, Math.floor(npc.x / T), Math.floor(npc.y / T))) return false;
+  const registry = s.contentRegistry(ctx);
   const profile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
+  const space = s.activeSpaceDefinition(ctx, npc.spaceId, s.instanceForSpace(ctx, npc.spaceId));
+  const protectedHere = isProtectedPlace(registry, npc.spaceId, Math.floor(npc.x / T), Math.floor(npc.y / T));
+  const fight = checkSpaceLandAction(registry, {
+    spaceId: npc.spaceId,
+    generator: profile ? 'roguelike' : space?.generator ?? (space?.environment === 'underground' ? 'cellar' : undefined),
+    home: s.homesteadForSpace?.(ctx, npc.spaceId) ?? null,
+    isProtected: protectedHere,
+    role: 'visitor',
+    action: 'fight',
+  });
+  if (protectedHere || !fight.allowed) return false;
   if (!profile) return s.outdoorEnemyDamageAllowed(ctx, npc, cast.owner, origin);
   return npc.health > 0 && npc.spaceId === cast.spaceId && s.rogueRunForIdentity(ctx, cast.owner)?.id === profile.runId
     && !shotObstructed(origin, npc, s.collisionForSpace(ctx, npc.spaceId));
@@ -46,6 +58,14 @@ export const hitCenti = ({ ctx, s, tick, cast, numbers }: SpellMoment) => number
 export const WET = { ticks: 200n, slowPercent: 30, reach: 2 } as const;
 export const isWet = ({ ctx, s, cast, tick }: SpellMoment, npcId: bigint): boolean =>
   spellState(ctx.db, npcSubject(npcId), 'wet', tick) !== null || s.rainFallsIn(ctx, cast.spaceId);
+
+/** For how long it works on this enemy: a row that resists it shortens it, down to nothing. */
+export function resistedTicks({ ctx, s }: SpellMoment, npcId: bigint, kind: keyof typeof RESISTED_AS, ticks: number): number {
+  const profile = ctx.db.outdoor_enemy_profile.npcId.find(npcId), registry = s.contentRegistry(ctx);
+  const known = profile && runtimeHearthEnemyDefinition(registry, profile.enemyKind), row = known && registry.enemies.get(known.definitionId as `enemy:${string}`);
+  const resist = (row as { readonly resist?: Readonly<Partial<Record<string, number>>> } | null | undefined)?.resist?.[RESISTED_AS[kind]] ?? 0;
+  return Math.floor(ticks * (1000 - Math.min(1000, resist)) / 1000);
+}
 
 /** Living enemies round a point, the nearest first. Wildlife and villagers are none. */
 export function enemiesNear({ ctx, cast }: SpellMoment, at: Point, reach: number): Npc[] {

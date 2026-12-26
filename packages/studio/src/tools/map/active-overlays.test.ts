@@ -10,6 +10,7 @@ import {
   type MapEditorOverlayImageTarget,
   type MapEditorOverlayScheduler,
 } from './active-overlays.js';
+import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { cellFlags } from '@orchard/sim/cell-flags';
 
 function terrainFixture(width = 20, height = 20): TerrainArray {
@@ -180,6 +181,24 @@ describe('active Map Editor world overlays', () => {
     cache.height(terrain, 0);
     cache.collision(terrain, 1);
     expect(image).toHaveBeenCalledTimes(4);
+  });
+
+  it('shows where one gets off a boat: at a beach or a dock, not at rock nor on higher ground', () => {
+    const [water, beach, ash] = (['water', 'beach', 'volcanic_ash'] as const).map(biome => SURVIVAL_BIOMES.indexOf(biome)) as [number, number, number];
+    // A row of water, then a row of beach, ash, raised beach and ash with the floor of a dock on it, then the same land once more.
+    const row = [beach, ash, beach, ash], terrain = { ...terrainFixture(4, 3), biomes: Uint8Array.from([water, water, water, water, ...row, ...row]),
+      blocked: cellFlags([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]), elevations: Int16Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]) };
+    const map = (tileX: number) => ({ width: 4, height: 3, objects: [{ enabled: true, prefabId: 'floor', tileX, tileY: 1 }], prefabs: [{ id: 'floor', placements: [{ assetName: 'prop_cinder_harbour_floor_joined' }] }] }) as unknown as Parameters<typeof drawActiveMapEditorOverlays>[1];
+    const green = (pixels: Uint8ClampedArray) => Array.from({ length: 12 }, (_, i) => i).filter(i => pixels[i * 4] === 98);
+    const scheduler = new TestScheduler(), targets: TestTarget[] = [], cache = new MapEditorOverlayCache(imageFactory(targets), undefined, scheduler);
+    const draw = (tileX: number, zoom: number, context = drawingContext()) => { drawActiveMapEditorOverlays(context, map(tileX), terrain, { minimumX: 0, minimumY: 0, maximumX: 4, maximumY: 3 },
+      { x: 0, y: 0, width: 64, height: 48 }, { x: 0, y: 0, zoom }, 0, { height: false, collision: true }, cache); scheduler.flushAll(); return context; };
+    draw(3, 0.25); expect(green(targets[0]!.pixels)).toEqual([4, 7]);
+    // Another object that is no dock changes nothing; a dock that moved draws the view again.
+    draw(3, 0.25); expect(targets).toHaveLength(1); draw(1, 0.25); expect(targets[0]!.disposed).toBe(true); expect(green(targets[1]!.pixels)).toEqual([4, 5]);
+    expect(green(mapEditorCollisionOverlayPixels(terrain, 0))).toEqual([4]);
+    const styles: unknown[] = [], near = drawingContext(); vi.mocked(near.fillRect).mockImplementation((x, y) => { if (String(near.fillStyle).startsWith('rgba(98')) styles.push([x / 16, y / 16]); });
+    draw(3, 1, near); expect(styles).toEqual([[0, 1], [3, 1]]);
   });
 
   it('bounds first 832x832 activation to scheduled chunks and cancels hidden work independently', () => {

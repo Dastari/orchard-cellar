@@ -46,7 +46,8 @@ describe('wild herbs', () => {
   });
   it('closes Moonwort and Graveroot by day', () => {
     const open = (kind: string, tick: bigint) => resourceIsOpen(registry, { kind, definitionId: `resource:${kind}` }, tick);
-    expect(['wild_fireleaf', 'wild_moonwort', 'wild_graveroot', 'loose_stone'].map(kind => [open(kind, 1_000n), open(kind, 12_000n)]))
+    // 1_000n is daytime (~06:26); 36_800n is 22:00 on the 46-min day (night).
+    expect(['wild_fireleaf', 'wild_moonwort', 'wild_graveroot', 'loose_stone'].map(kind => [open(kind, 1_000n), open(kind, 36_800n)]))
       .toEqual([[true, true], [false, true], [false, true], [true, true]]);
     const gather = readFileSync(new URL('./index.ts', import.meta.url), 'utf8').split('export const gatherWorldResource =')[1]!;
     expect(gather.indexOf("'resource_closed'")).toBeGreaterThan(0);

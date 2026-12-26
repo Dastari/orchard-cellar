@@ -1,5 +1,5 @@
 import { tendProvisions } from './resident-provisions.js';
-import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { REAL_QUARTER_TICKS, type ContentRegistry } from '@orchard/sim';
 import { gap, type EconomyAttendance } from './economy.js';
 import type { InnState } from './inn-orders.js';
 import { ingredients } from './resident-care.js';
@@ -39,7 +39,7 @@ export function workInputs(
     registry.items.has('item:raw_fish')
   ) {
     s.fish.bins.find((b) => b.id === 'landing')!.units++;
-    (e.harvest ??= {}).fish = tick + day;
+    (e.harvest ??= {}).fish = tick + REAL_QUARTER_TICKS;
   }
   const orchard = attendance.payroll?.workers.has('resident_orchard');
   const garden = attendance.payroll?.workers.has('resident_gardener');

@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TRAVEL } from '@orchard/sim/travel';
 import { QUEST_SCENE_BEGIN, questSceneAnswered, questSceneCalled, questSceneNext, questSceneShown, testScene, type QuestScene, type QuestScenePath } from '@orchard/sim/quest-engine';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
-import { dimmedLight, SAY_NOTHING, SceneStage, type SceneHost } from './scene-stage.js';
+import { dimmedLight, escortScreen, SAY_NOTHING, SceneStage, type SceneHost } from './scene-stage.js';
 
 const scene = testScene(0, 20, 30), QUESTION = 1250;
 /** The rows that the world would send, one for each step, when the question is answered at once. */
 const rows: OwnSceneRecord[] = [];
 for (let path: QuestScenePath | null | undefined = QUEST_SCENE_BEGIN, tick = 1000; path; ) {
   const step: QuestScene['steps'][number] = scene.steps[path.at(-1)!]!, asks: boolean = step.ask !== undefined;
-  rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), shown: JSON.stringify(questSceneShown(scene, path)) });
+  rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), tries: false, canSkip: false, shown: JSON.stringify(questSceneShown(scene, path)) });
   tick += asks ? 0 : step.ticks; path = asks ? questSceneAnswered(scene, path, 'yes') : questSceneNext(scene, path);
 }
 const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), look: vi.fn<SceneHost['look']>(), takeTime: vi.fn<SceneHost['takeTime']>(), silence: vi.fn<SceneHost['silence']>(), ready: vi.fn<SceneHost['ready']>(() => true), unhurried: () => false });
@@ -96,4 +96,63 @@ describe('a scene only this player sees', () => {
   it('fetches the pictures of the next seconds while it plays', () => {
     host.ready.mockReturnValue(false); run(1000, 1010); expect(host.ready).toHaveBeenLastCalledWith(questSceneShown(scene, QUEST_SCENE_BEGIN)!.soon); expect(JSON.stringify(host.ready.mock.lastCall)).toContain('farmer_green'); expect(stage.playing).toBe(true);
   });
+
+  it('drives screen effects, hides HUD on hold/cover/bars, calms shake and flash, and clears on disconnect', () => {
+    const fxScene: QuestScene = {
+      spaceId: 0, tileX: 20, tileY: 30, withinTiles: 5, cast: scene.cast,
+      steps: [
+        { ticks: 20, does: [{ kind: 'show', who: 'tester' }, { kind: 'hold', on: true }, { kind: 'cover', on: true, way: 'iris', colour: 'black', round: 'tester' }, { kind: 'look', look: 'bars', level: 100 }, { kind: 'look', look: 'shake', level: 80 }, { kind: 'flash' }, { kind: 'camera', to: 'tester', near: 150 }] },
+        { ticks: 20, does: [{ kind: 'words', body: 'Three days later' }] },
+        { ticks: 20, does: [{ kind: 'cover', on: false }, { kind: 'look', look: 'bars', level: 0 }, { kind: 'look', look: 'shake', level: 0 }, { kind: 'camera', back: true }, { kind: 'hold', on: false }] },
+      ],
+    };
+    const row1: OwnSceneRecord = { spaceId: 0, step: 1, stepTick: 2000n, dueTick: 2020n, tries: false, canSkip: false, shown: JSON.stringify(questSceneShown(fxScene, [0])) };
+    const row2: OwnSceneRecord = { spaceId: 0, step: 2, stepTick: 2020n, dueTick: 2040n, tries: false, canSkip: true, shown: JSON.stringify(questSceneShown(fxScene, [0, 1])) };
+    const project = (x: number, y: number) => ({ x, y });
+
+    // Normal motion: shake, flash, iris and near zoom all active; HUD hidden; cannot skip on 1st viewing.
+    stage.update(row1, { tick: 2004, spaceId: 0, calm: false });
+    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, false]); expect([stage.hushes(false), stage.hushes(true)]).toEqual([true, false]);
+    const normal = stage.screenState(800, 600, project)!;
+    expect(normal.cover?.way).toBe('iris');
+    expect(normal.bars).toBeGreaterThan(0);
+    expect(normal.shake?.level).toBeGreaterThan(0);
+    expect(normal.flash).toBeGreaterThan(0);
+    expect(normal.near?.times).toBeGreaterThan(1);
+    expect(stage.camera(100, 100, () => 0)).not.toBeNull();
+
+    // Reduced motion (`calm: true`): turns shaking, flashing and zoom OFF, and iris becomes plain fade!
+    stage.update(row1, { tick: 2004, spaceId: 0, calm: true });
+    const calm = stage.screenState(800, 600, project)!;
+    expect(calm.shake).toBeUndefined();
+    expect(calm.flash).toBeUndefined();
+    expect(calm.near).toBeUndefined();
+    expect(calm.cover?.way).toBe('fade');
+
+    // Step 2: standing cover + bars + hold persist across steps, words show, and canSkip reflects server flag.
+    stage.update(row2, { tick: 2030, spaceId: 0, calm: false });
+    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, true]);
+    expect(stage.words()).toEqual({ body: 'Three days later', level: 1, on: 'black' });
+
+    // Disconnect (`null`): leaves zero dark screen, hold, words, camera lock, or hidden HUD behind!
+    stage.update(null, { tick: 2031, spaceId: 0, calm: false });
+    expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]); expect(stage.hushes(false)).toBe(false);
+  });
+
+  it('keeps the interface away while words stand in the middle of the screen, without bars as well', () => {
+    const spoken: QuestScene = { spaceId: 0, tileX: 20, tileY: 30, withinTiles: 5, cast: scene.cast, steps: [{ ticks: 60, does: [{ kind: 'words', body: 'The water is quite smooth.' }] }, { ticks: 60, does: [] }] };
+    const row = (step: number): OwnSceneRecord => ({ spaceId: 0, step, stepTick: 2000n + BigInt(step) * 60n, dueTick: 2060n + BigInt(step) * 60n, tries: false, canSkip: false, shown: JSON.stringify(questSceneShown(spoken, [...Array(step + 1).keys()])) });
+    stage.update(row(0), { tick: 2030, spaceId: 0, calm: false }); expect([stage.words()?.level, stage.hidesHud]).toEqual([1, true]);
+    stage.update(row(1), { tick: 2100, spaceId: 0, calm: false }); expect([stage.words(), stage.hidesHud]).toEqual([null, false]);
+  });
+});
+
+it('uses the same four seconds after a reconnect, and never takes over a later scene', () => {
+  const start = 5_000_000n;
+  const show = (ms: number, cell = true) => stage.update(null, { tick: 1, spaceId: 1, calm: false, escort: escortScreen(start, cell, start + BigInt(ms) * 1_000n) });
+  show(500); expect(stage.screen().cover?.level).toBe(.5); expect(stage.words()).toBeNull(); expect(stage.held).toBe(true);
+  show(1_000); expect(stage.words()?.body).toBe('You are led to the watch house.');
+  stage = new SceneStage(host); show(2_500, false); expect(stage.words()?.body).toBe('You are led outside.');
+  show(3_500); expect(stage.screen().cover).toMatchObject({ level: .5, leaves: true }); expect(stage.words()).toBeNull();
+  show(4_000); expect(stage.hidesHud).toBe(false); expect(stage.held).toBe(false);
 });

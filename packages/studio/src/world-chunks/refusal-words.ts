@@ -1,4 +1,5 @@
 import { readMapChangeRefusal, type MapChangeRefusal, type MapChangeRowFate } from '@orchard/sim';
+import { TERRAIN_PICTURE_SQUARE } from '@orchard/sim/terrain-pictures';
 
 /** What a new map would do to a thing, in the words of the map editor. */
 export const FATE_WORDS: Readonly<Record<Exclude<MapChangeRowFate, 'stays'>, string>> = {
@@ -12,6 +13,10 @@ const ANSWERS: readonly (readonly [code: string, words: string])[] = [
   ['chunk_asset_revision_changed', 'the pictures of the game have changed. The island has to be released with them first'],
   ['island_new_look_not_confirmed', 'a land you painted would change the look of the whole island, and nobody has said yes to that yet'],
   ['island_new_look_not_painted', 'the island gets a new look, but its pictures are not painted yet'],
+  ['chunk_manifest_too_large', 'the chunk manifest is over the 4 MiB world limit'],
+  ['developer_map_publishing_paused', 'map publishing from Developer Mode is paused'],
+  ['developer_mode_disabled', 'Developer Mode is switched off'],
+  ['access_changed', 'your map editing rights changed'],
   ['terrain_picture_missing_wood', 'something changed in or near a painted forest, and its trees have to be painted first'],
   ['revision_conflict', 'somebody else went live first. Nothing of yours is lost'],
   ['map_publish_role_required', 'you may look at the map, but not publish it'],
@@ -30,6 +35,13 @@ export function mapRefusalWords(message: string): string {
   }
   const tree = /map_resource_destination_blocked:([^\s"]+)/u.exec(message)?.[1];
   if (tree !== undefined) return `Not published: something stands where the wild tree or stone "${tree}" should go.`;
+  const wood = /terrain_picture_missing_wood:(-?\d+),(-?\d+)/u.exec(message);
+  if (wood !== null) {
+    const tileX = Number(wood[1]) * TERRAIN_PICTURE_SQUARE + TERRAIN_PICTURE_SQUARE / 2;
+    const tileY = Number(wood[2]) * TERRAIN_PICTURE_SQUARE + TERRAIN_PICTURE_SQUARE / 2;
+    return `Not published: something changed in or near a painted forest around ${tileX}, ${tileY}, and its trees have to be painted first.`;
+  }
   const answer = ANSWERS.find(([code]) => message.includes(code))?.[1];
-  return answer === undefined ? message : `Not published: ${answer}.`;
+  // A procedure of the world puts this before its own word.
+  return answer === undefined ? message.replace(/^The module instance encountered a fatal error: /u, '') : `Not published: ${answer}.`;
 }

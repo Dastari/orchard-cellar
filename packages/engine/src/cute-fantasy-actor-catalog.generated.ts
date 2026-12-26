@@ -817,8 +817,13 @@ export const CUTE_FANTASY_ACTOR_CATALOG = [
       "walk_down",
       "walk_right",
       "walk_up",
-      "special",
-      "defeat"
+      "defeat",
+      "attack_down",
+      "attack_right",
+      "attack_up",
+      "hurt_down",
+      "hurt_right",
+      "hurt_up"
     ],
     "sourcePath": "references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Chief.png",
     "companions": []
@@ -840,8 +845,13 @@ export const CUTE_FANTASY_ACTOR_CATALOG = [
       "walk_down",
       "walk_right",
       "walk_up",
-      "special",
-      "defeat"
+      "defeat",
+      "attack_down",
+      "attack_right",
+      "attack_up",
+      "hurt_down",
+      "hurt_right",
+      "hurt_up"
     ],
     "sourcePath": "references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Grunt.png",
     "companions": []
@@ -863,8 +873,13 @@ export const CUTE_FANTASY_ACTOR_CATALOG = [
       "walk_down",
       "walk_right",
       "walk_up",
-      "special",
-      "defeat"
+      "defeat",
+      "attack_down",
+      "attack_right",
+      "attack_up",
+      "hurt_down",
+      "hurt_right",
+      "hurt_up"
     ],
     "sourcePath": "references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Peon.png",
     "companions": []
@@ -1494,8 +1509,8 @@ export const CUTE_FANTASY_ACTOR_CATALOG = [
     "kind": "enemy",
     "family": "Skeletons",
     "size": [
-      32,
-      32
+      64,
+      64
     ],
     "animations": [
       "idle_down",
@@ -1508,9 +1523,6 @@ export const CUTE_FANTASY_ACTOR_CATALOG = [
       "attack_down",
       "attack_right",
       "attack_up",
-      "special_down",
-      "special_right",
-      "special_up",
       "hurt_down",
       "hurt_right",
       "hurt_up"

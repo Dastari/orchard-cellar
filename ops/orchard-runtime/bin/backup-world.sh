@@ -17,8 +17,7 @@ destination=$1
 repository=/home/toby/projects/orchard-cellar
 data_directory=$repository/.spacetime-data
 service=orchard-world.service
-archive_partial=$destination/spacetime-data.tar.gz.partial
-archive=$destination/spacetime-data.tar.gz
+archive=$destination/spacetime-data.tar.zst
 rollback_archive=$destination/rollback-artifacts.tar.gz
 rollback_source=${WORLD_ROLLBACK_ARTIFACTS_FILE:-}
 leave_stopped=${WORLD_BACKUP_LEAVE_STOPPED:-false}
@@ -75,12 +74,9 @@ if pgrep -u toby -f 'spacetimedb-standalone start.*orchard-cellar/.spacetime-dat
   exit 70
 fi
 
-# SpaceTimeDB's data tree can contain multiple directory entries for the same
-# inode. GNU tar otherwise records later entries as hard-link members, while the
-# restore guard deliberately accepts directories and regular files only.
-tar --one-file-system --hard-dereference -C "$repository" -czf "$archive_partial" .spacetime-data
-chmod 0600 "$archive_partial"
-mv "$archive_partial" "$archive"
+# Packs with zstd, unpacks again and compares every file with the quiesced
+# original. Without that proof there is no archive, and the backup fails here.
+"$repository/ops/orchard-runtime/bin/world-archive.sh" pack "$repository" .spacetime-data "$archive"
 
 # Preserve the exact static sites and service policy that were serving before
 # the release. A guarded release can capture this before overwriting dist; a
@@ -159,7 +155,7 @@ chmod 0600 "$destination/DEPLOYED-PROGRAMS.sha256"
 }
 (
   cd "$destination"
-  sha256sum spacetime-data.tar.gz > SHA256SUMS
+  sha256sum spacetime-data.tar.zst > SHA256SUMS
   sha256sum -c SHA256SUMS >/dev/null
   sha256sum rollback-artifacts.tar.gz DEPLOYED-PROGRAMS.sha256 > ROLLBACK-SHA256SUMS
   sha256sum -c ROLLBACK-SHA256SUMS >/dev/null
@@ -168,7 +164,9 @@ chmod 0600 "$destination/DEPLOYED-PROGRAMS.sha256"
     printf 'source=%s\n' "$data_directory"
     printf 'service=%s\n' "$service"
     printf 'database=orchard-cellar-world\n'
-    printf 'archive_bytes=%s\n' "$(stat -c %s spacetime-data.tar.gz)"
+    printf 'archive=spacetime-data.tar.zst\n'
+    printf 'archive_compared_with_original=true\n'
+    printf 'archive_bytes=%s\n' "$(stat -c %s spacetime-data.tar.zst)"
     printf 'rollback_bundle_version=1\n'
     printf 'rollback_archive=rollback-artifacts.tar.gz\n'
     printf 'deployed_program_inventory=DEPLOYED-PROGRAMS.sha256\n'

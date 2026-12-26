@@ -1,1 +1,0 @@
-- The helm of a ship stands over the hotbar, or over the purse where the hotbar and the frames fill the middle: the wind, the sails and the anchor, and a compass rose for captains who carry a Pocket Compass. On touch screens there is a tiller for the left thumb and buttons for the sails and the anchor.

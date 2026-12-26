@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   bootstrapContentRegistry,
@@ -302,5 +303,17 @@ describe('W4 administration object and container kernel', () => {
     expect(repaired.after.entities[1]?.slots[0]).toEqual({
       itemKind: 'removed_legacy_item', quantity: 400,
     });
+  });
+
+  it('stores admin-spawned objects without an owner under the database identity (BUG-011)', () => {
+    const spawned = plan(state(), mutation({
+      operation: 'spawn_entity', dryRun: true, definitionId: 'object:furnace', spaceId: '0', tileX: 2, tileY: 3,
+    }));
+    const created = spawned.after.entities.find((candidate) => !state().entities.some(({ entityId }) => entityId === candidate.entityId));
+    expect(created?.ownerIdentity).toBeNull();
+    const source = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
+    expect(source).toContain(
+      'const owner = entity.ownerIdentity === null ? ctx.databaseIdentity : parseAdminIdentity(entity.ownerIdentity);',
+    );
   });
 });

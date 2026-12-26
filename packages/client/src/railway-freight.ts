@@ -158,12 +158,14 @@ const REFUSED: Readonly<Record<string, string>> = {
   nothing_to_stow: 'You carry nothing that fits in here.',
   inventory_full: 'Not enough inventory space.',
 };
-const REFUSED_SEAT: Readonly<Record<string, string>> = {
+const FAR = 'That did not work. Stand within four tiles of it, with nothing in between.', NO_ROOM = 'That did not work. Stand within four tiles, and choose track with room for it.';
+const REFUSED_DEED: Readonly<Record<string, string>> = {
   board: 'To get on, stand right beside a car that stands still, at the same height.',
   disembark: 'You cannot get off here. Stop where there is free ground beside the car, at the same height.',
+  place: FAR, toggle: FAR, spawn: NO_ROOM, couple: NO_ROOM,
 };
 /** Why the world refused, in words where there are any. */
 export function railRefusal(message: string, op = '') {
   const reason = /\w+$/.exec(message)?.[0] ?? '';
-  return (reason === 'rail_rejected' ? REFUSED_SEAT[op] : undefined) ?? REFUSED[reason] ?? message;
+  return (reason === 'rail_rejected' ? REFUSED_DEED[op] : undefined) ?? REFUSED[reason] ?? message;
 }

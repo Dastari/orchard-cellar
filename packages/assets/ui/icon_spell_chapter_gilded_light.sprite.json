@@ -1,0 +1,64 @@
+{
+  "name": "icon_spell_chapter_gilded_light",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........444...",
+        "..444444441774..",
+        "..217531111552..",
+        ".2811300000a332.",
+        "..4111000000132.",
+        "..41110000b0132.",
+        "..4111006600132.",
+        "..4118006609132.",
+        ".28111006b00132.",
+        "..2111000000132.",
+        "..4111000000132.",
+        ".2811300000a332.",
+        "..2175399935532.",
+        "..4433333333332.",
+        "....2222222222..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1b2650",
+    "1": "#a87424",
+    "2": "#3a1018",
+    "3": "#5a1a1c",
+    "4": "#4a260c",
+    "5": "#fff0ae",
+    "6": "#ffffff",
+    "7": "#6a3c14",
+    "8": "#ffec86",
+    "9": "#ffcb3a",
+    "a": "#10142e",
+    "b": "#f8d470"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_gilded_light.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_gilded_light.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

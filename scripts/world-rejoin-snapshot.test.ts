@@ -3,10 +3,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   OBSERVER_EFFECT_STATISTICS,
+  PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
+  PRE_FRIENDS_REJOIN_EXCLUSIONS,
+  PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
+  PRE_FISH_REJOIN_EXCLUSIONS,
+  PRE_THROWING_REJOIN_EXCLUSIONS,
+  PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  PRE_CROSSING_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
-  PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
+  PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -279,7 +287,19 @@ describe('world rejoin snapshot normalization', () => {
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
-      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownPrivatePlaces',
+      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownNearbySpellPages',
+      'ownBoardOrders',
+      'ownPartyInvites',
+      'villageWork', 'villageThanks',
+      'seaDrift', 'seaHunt', 'passageRider',
+      'ownFarmVisits',
+      'fishBest',
+      'ownFarmhands',
+      'ownRest', 'ownDelveState',
+      'ownTownLock',
+      'ownPrivateAreas', 'ownNightShop', 'nearDarts',
+      'nearLures', 'ownLockCrack',
+      'ownUntoldRecipes', 'ownPrivatePlaces',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -376,15 +396,97 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -5) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.filter(({ accessor }) => accessor !== 'fishBest') }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 
-  it('accepts the exact exclusion list from before private places', () => {
-    expect(createHash('sha256').update(JSON.stringify(PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS)).digest('hex'))
-      .toBe('c91f15570140a329be8ba55d5deb689d7e1b8a7a1a98e936a375cd327a9ac7ee');
+  it('keeps friends and the party over an update, whoever plays at that moment, also for a world that had none', () => {
+    const friend = { id: 1n, name: 'Ada', state: 'friend' }, before = snapshot();
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFriends: rows, ownParty: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([{ ...friend, online: false }]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([{ ...friend, online: true }]), having([])).map(({ table }) => table)).toEqual(expect.arrayContaining(['owner:ownFriends', 'owner:ownParty']));
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownFriends' && name !== 'ownParty'));
+    const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FRIENDS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
+    expect(compareWorldRejoinSnapshots(previous, having([friend]))).toEqual([]);
+  });
+
+  it('keeps what somebody has given to a village exact over an update, also from a world where nobody could give', () => {
+    const before = snapshot(), having = (sumBronze: bigint) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownVillageGift: [{ id: 'own', sumBronze }] }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having(5n), having(4n)).map(({ table }) => table)).toEqual(['owner:ownVillageGift']);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownVillageGift'));
+    const previous = parseWorldRejoinSnapshot({ ...before, exclusions: PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] });
+    expect(compareWorldRejoinSnapshots(previous, having(5n))).toEqual([]);
+  });
+
+  it('keeps the notebook of an angler exact over an update, also from a world without one', () => {
+    const before = snapshot(), line = { id: 'identity-a/pike', identity: 'identity-a', itemKind: 'pike', caught: 3, heaviestGrams: 4_100 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFishRecords: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownFishRecords'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps what lies under the coat and what a town remembers, but not what hands and guards do just then', () => {
+    const before = snapshot(), row = { takenGoods: ['smith_goblet'], takenDays: [20_810], carriedGoods: ['smith_goblet'], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
+      warnedUntil: 9n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 20_810, clearedToday: 0, soldTo: ['fence:anybody'], soldDays: [20_810], soldBronze: [400], trust: 0 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTownLaw: rows }, 'identity-a') }] });
+    for (const lost of [{ carriedGoods: [] }, { takenGoods: [], takenDays: [] }, { soldBronze: [0] }, { warnedUntil: 0n }, { dearerUntil: 5n }]) expect(compareWorldRejoinSnapshots(having([row]), having([{ ...row, ...lost }])).map(({ table }) => table)).toEqual(['owner:ownTownLaw']);
+    // Leaving in the middle of a chase ends the chase, and the guard keeps the face in mind.
+    expect(compareWorldRejoinSnapshots(having([{ ...row, soughtStage: 'held', soughtDueTick: 7n, guard: 3n, handStage: 'warned', handGood: 'smith_goblet' }]), having([{ ...row, soughtUntil: 99n }]))).toEqual([]);
+    const reaching = { ...row, takenGoods: [], takenDays: [], carriedGoods: [], warnedUntil: 0n, day: 0, soldTo: [], soldDays: [], soldBronze: [], handGood: 'smith_goblet', handStage: 'asked' };
+    expect(compareWorldRejoinSnapshots(having([reaching]), having([]))).toEqual([]);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTownLaw'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_TOWN_LAW_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('still takes a snapshot of a world where nothing was thrown yet', () => {
+    const before = snapshot(); expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_THROWING_REJOIN_EXCLUSIONS }), before)).toEqual([]);
+  });
+
+  it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {
+    const before = snapshot(), spot = { identity: 'identity-a', spaceId: 0, tileX: 7, tileY: 9, beside: 'tree_oak', readMicros: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTreasureSpot: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([spot]), having([{ ...spot, tileX: 8 }])).map(({ table }) => table)).toEqual(['owner:ownTreasureSpot']);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTreasureSpot'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps every parcel in the post exact over an update, also from a world without a post', () => {
+    const before = snapshot(), parcel = { id: 1n, incoming: true, name: 'Ada', itemKind: 'wheat', quantity: 12 };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownParcels: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([parcel]), having([parcel]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([parcel]), having([{ ...parcel, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:ownParcels']);
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownParcels'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('keeps the goods and the rent of a market stall exact over an update, also from a world without a market', () => {
+    const before = snapshot(), good = { id: 1n, owner: 'identity-a', itemKind: 'wheat', quantity: 12, priceBronze: 5n };
+    const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), marketGood: rows }, 'identity-a') }] });
+    expect(compareWorldRejoinSnapshots(having([good]), having([good]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(having([good]), having([{ ...good, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:marketGood']);
+    expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall' && name !== 'ownMarketTill'));
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before recipes that are told to nobody', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS)).digest('hex')).toBe('75c926f8de1fdaf24104488c6a180e2181905bdc69a62b262444818454ebd02a');
+    const current = snapshot(), previous = { ...current, exclusions: PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before the orders on a notice board', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
+    const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before the crossing north', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_CROSSING_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
     const current = snapshot();
-    const previous = { ...current, exclusions: PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS };
+    const previous = { ...current, exclusions: PRE_CROSSING_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 

@@ -1,4 +1,6 @@
 import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
+import { withFreePixels } from './device-pixels.js';
+import { readSmoothLetters, type SmoothLetters } from './smooth-letters-setting.js';
 
 /** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
  * never counted. `pixel-ui.ts` decides which face and size a line of text gets; this file knows the letters. */
@@ -146,9 +148,131 @@ function cell(face: Face): { readonly width: number; readonly height: number } {
   return { width: face.widest + 2, height: face.below - face.above + 2 };
 }
 
+const CORNERS: readonly (readonly [sx: -1 | 1, sy: -1 | 1])[] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+
+/** Fraction of subpixel `(u, v)` inside the right triangle `px / a + py / b <= 1` at corner `(sx, sy)`. */
+function cornerCoverage(u: number, v: number, zoom: number, sx: -1 | 1, sy: -1 | 1, a: number, b: number): number {
+  const step = 1 / zoom, lx = sx < 0 ? u * step : (zoom - 1 - u) * step, ly = sy < 0 ? v * step : (zoom - 1 - v) * step;
+  if (lx / a + ly / b >= 1) return 0;
+  if ((lx + step) / a + (ly + step) / b <= 1) return 1;
+  let hits = 0;
+  for (let j = 0; j < 4; j += 1) {
+    const py = ly + (j + .5) * step * .25;
+    for (let i = 0; i < 4; i += 1) {
+      if ((lx + (i + .5) * step * .25) / a + py / b <= 1) hits += 1;
+    }
+  }
+  return hits / 16;
+}
+
+interface Bevel { readonly sx: -1 | 1; readonly sy: -1 | 1; readonly a: number; readonly b: number; readonly strength: number }
+
+/** Paints one glyph cell into a sheet, softening only the steps on slants and curves while upright and level strokes stay sharp. */
+function paintSmoothedGlyph(
+  context: CanvasRenderingContext2D, glyph: Glyph, left: number, top: number, rim: boolean, zoom: number, smooth: Exclude<SmoothLetters, 'off'>,
+): void {
+  const w = glyph.width, h = glyph.rows.length, stride = w + 2, totalRows = h + 2;
+  const mask = new Uint8Array(stride * totalRows);
+  for (let row = 0; row < h; row += 1) {
+    const bits = glyph.rows[row]!;
+    for (let x = 0; x < w; x += 1) {
+      if (Math.floor(bits / 2 ** (w - 1 - x)) % 2 === 0) continue;
+      if (!rim) { mask[(row + 1) * stride + (x + 1)] = 1; continue; }
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) mask[(row + 1 + dy) * stride + (x + 1 + dx)] = 1;
+    }
+  }
+  const at = (x: number, y: number): 0 | 1 => x < -1 || y < -1 || x > w || y > h ? 0 : mask[(y + 1) * stride + (x + 1)] as 0 | 1;
+  const full = smooth === 'full';
+  const put = (x: number, y: number, width: number, height: number, alpha: number): void => {
+    if (alpha <= .01) return;
+    context.globalAlpha = Math.min(1, alpha);
+    context.fillRect(x, y, width, height);
+  };
+
+  if (zoom === 1) {
+    // At one screen pixel per letter pixel, filled ink stays 100% solid (no grey haze) and rims never expand outward.
+    const alphas = full ? [.48, .34, .22] as const : [.28, .20, .13] as const;
+    for (let y = -1; y <= h; y += 1) for (let x = -1; x <= w; x += 1) {
+      if (at(x, y) === 1) { put(left + x, top + y, 1, 1, 1); continue; }
+      if (rim) continue;
+      let best = 0;
+      for (const [sx, sy] of CORNERS) {
+        if (at(x + sx, y) !== 1 || at(x, y + sy) !== 1) continue;
+        let runH = 0, runV = 0;
+        while (runH < 4 && at(x - runH * sx, y) === 0 && at(x - runH * sx, y + sy) === 1) runH += 1;
+        while (runV < 4 && at(x, y - runV * sy) === 0 && at(x + sx, y - runV * sy) === 1) runV += 1;
+        if (Math.min(runH, runV) !== 1) continue;
+        const span = Math.max(runH, runV);
+        if (span > 3) continue;
+        const diag = at(x + sx, y + sy);
+        const hCont = diag === 0 || at(x + 2 * sx, y) === 1 || at(x + sx, y - sy) === 1 || at(x + 2 * sx, y - sy) === 1;
+        const vCont = diag === 0 || at(x, y + 2 * sy) === 1 || at(x - sx, y + sy) === 1 || at(x - sx, y + 2 * sy) === 1;
+        if (!hCont || !vCont) continue;
+        best = Math.max(best, alphas[span - 1]!);
+      }
+      if (best > 0) put(left + x, top + y, 1, 1, best);
+    }
+    context.globalAlpha = 1;
+    return;
+  }
+
+  // At two or more screen pixels per letter pixel, slant/curve steps are beveled at native subpixel resolution.
+  const reach = full ? .82 : .56;
+  const fillStrength = full ? 1 : .78;
+  const cutStrength = full ? (rim ? .85 : .95) : (rim ? .55 : .68);
+  for (let y = -1; y <= h; y += 1) for (let x = -1; x <= w; x += 1) {
+    const px = (left + x) * zoom, py = (top + y) * zoom;
+    if (at(x, y) === 1) {
+      const cuts: Bevel[] = [];
+      for (const [sx, sy] of CORNERS) {
+        if (at(x + sx, y) !== 0 || at(x, y + sy) !== 0 || at(x + sx, y + sy) !== 0) continue;
+        const stepH = at(x - sx, y + sy) === 1, stepV = at(x + sx, y - sy) === 1;
+        const backed = at(x - sx, y) === 1 && at(x, y - sy) === 1;
+        const both2 = backed && at(x - 2 * sx, y + sy) === 1 && at(x + sx, y - 2 * sy) === 1;
+        if (!((backed && (stepH || stepV || both2)) || (stepH && stepV))) continue;
+        const a = stepH && stepV ? reach : both2 ? reach * .9 : stepV ? reach * 1.08 : reach * .64;
+        const b = stepH && stepV ? reach : both2 ? reach * .9 : stepH ? reach * 1.08 : reach * .64;
+        cuts.push({ sx, sy, a, b, strength: cutStrength });
+      }
+      if (cuts.length === 0) { put(px, py, zoom, zoom, 1); continue; }
+      for (let v = 0; v < zoom; v += 1) for (let u = 0; u < zoom; u += 1) {
+        let cut = 0;
+        for (const bevel of cuts) cut += cornerCoverage(u, v, zoom, bevel.sx, bevel.sy, bevel.a, bevel.b) * bevel.strength;
+        put(px + u, py + v, 1, 1, Math.max(0, 1 - cut));
+      }
+      continue;
+    }
+    if (rim) continue;
+    const fills: Bevel[] = [];
+    for (const [sx, sy] of CORNERS) {
+      if (at(x + sx, y) !== 1 || at(x, y + sy) !== 1) continue;
+      let runH = 0, runV = 0;
+      while (runH < 4 && at(x - runH * sx, y) === 0 && at(x - runH * sx, y + sy) === 1) runH += 1;
+      while (runV < 4 && at(x, y - runV * sy) === 0 && at(x + sx, y - runV * sy) === 1) runV += 1;
+      if (Math.min(runH, runV) !== 1) continue;
+      const span = Math.max(runH, runV);
+      if (span > 3) continue;
+      const diag = at(x + sx, y + sy);
+      const hCont = diag === 0 || at(x + 2 * sx, y) === 1 || at(x + sx, y - sy) === 1 || at(x + 2 * sx, y - sy) === 1;
+      const vCont = diag === 0 || at(x, y + 2 * sy) === 1 || at(x - sx, y + sy) === 1 || at(x - sx, y + 2 * sy) === 1;
+      if (!hCont || !vCont) continue;
+      const a = runH === runV ? reach : runH > runV ? reach * 1.12 : reach * (span === 2 ? .66 : .52);
+      const b = runH === runV ? reach : runV > runH ? reach * 1.12 : reach * (span === 2 ? .66 : .52);
+      fills.push({ sx, sy, a, b, strength: fillStrength });
+    }
+    if (fills.length === 0) continue;
+    for (let v = 0; v < zoom; v += 1) for (let u = 0; u < zoom; u += 1) {
+      let alpha = 0;
+      for (const bevel of fills) alpha = Math.max(alpha, cornerCoverage(u, v, zoom, bevel.sx, bevel.sy, bevel.a, bevel.b) * bevel.strength);
+      put(px + u, py + v, 1, 1, alpha);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
 /** All letters of a face in one colour, with one free pixel around each. `rim` draws their outline instead. */
-function sheetOf(name: HearthFace, color: string, rim: boolean, zoom: number): HearthSheet | null {
-  const key = `${name}:${color.toLowerCase()}:${rim ? 'rim' : 'ink'}:${zoom}`, known = sheets.get(key);
+function sheetOf(name: HearthFace, color: string, rim: boolean, zoom: number, smooth: SmoothLetters): HearthSheet | null {
+  const key = `${name}:${color.toLowerCase()}:${rim ? 'rim' : 'ink'}:${zoom}:${smooth}`, known = sheets.get(key);
   if (known !== undefined) return known;
   const face = faceOf(name), { width, height } = cell(face), glyphs = [...face.glyphs.values()];
   const image = document.createElement('canvas');
@@ -158,6 +282,7 @@ function sheetOf(name: HearthFace, color: string, rim: boolean, zoom: number): H
   context.fillStyle = color;
   glyphs.forEach((glyph, index) => {
     const left = index % COLUMNS * width + 1, top = Math.floor(index / COLUMNS) * height + 1 + glyph.top - face.above;
+    if (smooth !== 'off') { paintSmoothedGlyph(context, glyph, left, top, rim, zoom, smooth); return; }
     glyph.rows.forEach((bits, row) => {
       for (let x = 0; x < glyph.width; x += 1) {
         if (Math.floor(bits / 2 ** (glyph.width - 1 - x)) % 2 === 0) continue;
@@ -166,7 +291,7 @@ function sheetOf(name: HearthFace, color: string, rim: boolean, zoom: number): H
       }
     });
   });
-  if (sheets.size > 200) sheets.clear();
+  if (sheets.size > 240) sheets.clear();
   const sheet = { image, zoom };
   sheets.set(key, sheet); sheetFaces.set(image, name);
   return sheet;
@@ -183,22 +308,26 @@ function placeOf(name: HearthFace, character: string): number {
  * context's units. `screen` is how many real pixels a letter pixel covers: whole numbers stay sharp, others are smoothed. */
 export function drawHearthLine(
   context: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, name: HearthFace, color: string,
-  screen: number, rim = false,
+  screen: number, rim = false, smooth: SmoothLetters = readSmoothLetters(),
 ): void {
   const whole = Math.abs(screen - Math.round(screen)) < .01 && screen > .99;
-  const sheet = sheetOf(name, color, rim, whole ? 1 : Math.min(4, Math.max(2, Math.ceil(screen) * 2)));
+  const zoom = whole
+    ? (smooth === 'off' ? 1 : Math.min(4, Math.max(1, Math.round(screen))))
+    : Math.min(4, Math.max(2, Math.ceil(screen) * 2));
+  const sheet = sheetOf(name, color, rim, zoom, smooth);
   if (sheet === null) return;
   const face = faceOf(name), { width, height } = cell(face), pens = hearthPens(text, name);
   const smoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = !whole;
   let index = 0;
-  for (const character of text) {
+  // The line stands on the screen's pixels as one piece; letters moved one by one would stand unevenly.
+  withFreePixels(context, () => { for (const character of text) {
     const glyph = glyphOf(face, character), pen = pens[index]!; index += 1;
     if (glyph.rows.length === 0) continue;
     const place = placeOf(name, character), shown = glyph.width + 2;
     context.drawImage(sheet.image, place % COLUMNS * width * sheet.zoom, Math.floor(place / COLUMNS) * height * sheet.zoom,
       shown * sheet.zoom, height * sheet.zoom,
       x + (pen + glyph.left - 1) * size, y + (face.above - 1) * size, shown * size, height * size);
-  }
+  } });
   context.imageSmoothingEnabled = smoothing;
 }

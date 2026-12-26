@@ -2,11 +2,17 @@ import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
 import {columnFrame,connectedObjectPicture,drawConnectedObject,slantColumns,type PictureColumn} from '@orchard/engine/connected-objects';
 import type { ActorCover } from '@orchard/engine/player-cover';
-import { connectedObjectAsset, connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, connectedObjectIsTall } from '@orchard/sim/connected-objects';
+import { connectedObjectAsset, connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, connectedObjectIsTall, type ConnectedObjectCell } from '@orchard/sim/connected-objects';
 import { selectAtlasFrame } from '@orchard/ui';
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { hayInRack, nestLook, rackLook } from './farm-animals.js';
+import { farmSignLook } from './farm-visits.js';
+import { hutLook, INSIDE_HUT } from './farmhands.js';
+import { treadingTubLook } from '@orchard/sim/vines';
+import { placedPosts } from '@orchard/sim/object-bounds';
+import { isClockLampAsset } from '@orchard/sim/streetlamp';
 import { crystalBedPieces } from '@orchard/sim/farming-skills';
 import { objectSmelts, runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { runtimeSpaceSurfaceDefinition } from '@orchard/sim/content/runtime';
@@ -19,7 +25,8 @@ import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { clockFace, forecastFace } from '@orchard/engine/clock-faces';
-import { insidePicture, litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
+import { insidePicture, litHousePicture, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { travelPace } from '@orchard/sim/travel-pace';
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -29,7 +36,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
   'visible' | 'enqueueWorldDepth' | 'drawSouthFacingReceiver' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'projectionAt' | 'targetableEntities' |
-  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel'
+  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands' | 'skyTick'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -43,14 +50,14 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
     context, art, cameraX, cameraY, scale,
-    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel,
+    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel, eggsInNests, farmhands,
   } = input;
   let {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
   } = input;
   const nowMs = performance.now();
-  const calendarTick = calendarTickForSnapshot(snapshot);
-  const windowsLit = windowsLitAt(calendarTick);
+  const calendarTick = input.skyTick ?? calendarTickForSnapshot(snapshot);
+  const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {
     if (animatedOpenChestId !== null) closingChestId = animatedOpenChestId;
@@ -137,13 +144,18 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     const ensureJoinMask = () => {
       if (joinMask !== undefined) return joinMask;
       const catalogue = ensureConnectionCatalogue();
-      const fenceCells = [];
+      const fenceCells: ConnectedObjectCell[] = [];
       for (const row of snapshot.placeables) {
         if (row.carriedBy !== undefined) continue;
         const rx = row.tileX * 16 + 8;
         const ry = (row.tileY + 1) * 16;
-        if (rx < fenceLeft || rx > fenceRight || ry < fenceTop || ry > fenceBottom) continue;
+        // The piers of a gate stand some tiles beside its middle.
+        if (rx < fenceLeft - 128 || rx > fenceRight + 128 || ry < fenceTop || ry > fenceBottom) continue;
         const definition = placeableObjectDefinition(snapshot.content.registry, row);
+        for (const post of placedPosts(snapshot.content.registry, definition, row.tileX, row.tileY)) {
+          fenceCells.push({ ...post, elevation: terrainElevationAtWorldFoot(input.terrain, post.tileX * 16 + 8, ry), space: row.spaceId });
+        }
+        if (rx < fenceLeft || rx > fenceRight) continue;
         const family = connectedObjectDefinitionFamily(definition, catalogue);
         if (!family) continue;
         fenceCells.push({
@@ -170,6 +182,19 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       }
       furnitureScene = hearthFurnitureScene(snapshot.content.registry, nearby);
       return furnitureScene;
+    };
+    /** It covers people with the picture it takes from its neighbours, and on a slant each column is sorted by itself. */
+    const enqueueTallWall = (tie: string, family: string, mask: number, x: number, y: number, catalogue: ReturnType<typeof connectedObjectCatalogue>, look: 'base' | 'on' = 'base') => {
+      const draw = (column?: PictureColumn) => { drawSouthFacingReceiver(x, y, () => { drawConnectedObject(context, family, mask, x, y, cameraX, cameraY, scale, catalogue, look, column); }); };
+      const cover = (column?: PictureColumn): ActorCover | undefined => {
+        const picture = connectedObjectPicture(family, mask, x, y, catalogue), frame = picture && selectAtlasFrame(picture.asset.metadata, look, picture.frame);
+        if (!frame) return undefined;
+        const part = column === undefined ? { frame, shift: 0 } : columnFrame(picture.asset, frame, column);
+        return part.frame.width > 0 ? { asset: picture.asset, frame: part.frame, left: x - picture.asset.anchor[0] + part.shift, top: y - picture.asset.anchor[1], scale: 1 } : undefined;
+      };
+      for (const [index, [column, foot]] of (slantColumns(mask) ?? [[undefined, 0] as const]).entries()) {
+        enqueueWorldDepth(x, y, { footY: y, depthOffset: foot, tie: `${tie}:${index}`, cover: () => cover(column), draw: () => { draw(column); } });
+      }
     };
     let occupiedSeats: Set<bigint> | undefined;
     for (const player of snapshot.players) {
@@ -221,7 +246,9 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       const connectionFamily=connectedObjectDefinitionFamily(authoredDefinition,catalogue);
       const tallWall = connectionFamily !== null && connectedObjectIsTall(connectionFamily);
       // A tall wall and a pavilion still show when their feet are far below the view.
-      if (!worldPointVisible(x, y, tallWall || authoredDefinition?.components.sprite?.parts !== undefined ? { ...visible, bottom: nearBottom } : visible)) continue;
+      if (!worldPointVisible(x, y, tallWall || authoredDefinition?.components.sprite?.parts !== undefined ? { ...visible, bottom: nearBottom }
+        // Nor may the pier of a gate vanish while the middle of the gate is just outside.
+        : authoredDefinition?.components.sprite?.posts !== undefined ? { ...visible, left: nearLeft, right: nearRight, bottom: nearBottom } : visible)) continue;
       const storedDefinitionId = placeable.definitionId?.trim() ?? '';
       // Durable authored identity is exact. A missing or retired explicit id must
       // not reveal similarly-named compiled art; only pre-schema blank ids retain
@@ -239,18 +266,14 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
           ? snapshot.openPlaceableSlots.get(pressInputSlot) : undefined,
         processor);
       if (tallWall) {
-        // It covers people with the picture it takes from its neighbours, and on a slant each column is sorted by itself.
-        const draw = (column?: PictureColumn) => { drawSouthFacingReceiver(x, y, () => { drawConnectedObject(context, connectionFamily, fenceMask, x, y, cameraX, cameraY, scale, catalogue, 'base', column); }); };
-        const cover = (column?: PictureColumn): ActorCover | undefined => {
-          const picture = connectedObjectPicture(connectionFamily, fenceMask, x, y, catalogue), frame = picture && selectAtlasFrame(picture.asset.metadata, 'base', picture.frame);
-          if (!frame) return undefined;
-          const part = column === undefined ? { frame, shift: 0 } : columnFrame(picture.asset, frame, column);
-          return part.frame.width > 0 ? { asset: picture.asset, frame: part.frame, left: x - picture.asset.anchor[0] + part.shift, top: y - picture.asset.anchor[1], scale: 1 } : undefined;
-        };
-        for (const [index, [column, foot]] of (slantColumns(fenceMask) ?? [[undefined, 0] as const]).entries()) {
-          enqueueWorldDepth(x, y, { footY: y, depthOffset: foot, tie: `placeable:${placeable.id}:${index}`, cover: () => cover(column), draw: () => { draw(column); } });
-        }
+        enqueueTallWall(`placeable:${placeable.id}`, connectionFamily, fenceMask, x, y, catalogue);
         continue;
+      }
+      for (const [index, post] of placedPosts(snapshot.content.registry, authoredDefinition, placeable.tileX, placeable.tileY).entries()) {
+        const postX = post.tileX * 16 + 8;
+        const mask = ensureJoinMask()({ ...post, elevation: terrainElevationAtWorldFoot(input.terrain, postX, y), space: placeable.spaceId });
+        enqueueTallWall(`placeable:${placeable.id}:post-${index}`, post.family, mask, postX, y, catalogue,
+          windowsLit && isClockLampAsset(connectedObjectAsset(post.family, catalogue)) ? 'on' : 'base');
       }
       for (const [index, { asset, rowsBack, flat }] of (presentation.parts ?? []).entries()) {
         const footY = y - rowsBack * 16;
@@ -261,8 +284,17 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
           draw: () => { if (flat) draw(); else drawSouthFacingReceiver(x, footY, draw); },
         }, footY, flat ? 'flat' : 'south');
       }
-      enqueueWorldDepth(x, y, {
-        footY: y,
+      // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
+      const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
+      const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
+      const feeder = authoredDefinition?.components.farming?.feeder;
+      const hutHand = authoredDefinition?.components.farming?.hut === true ? farmhands.find(({ hutId }) => hutId === placeable.id) : undefined;
+      const yardLook = authoredDefinition?.components.farming?.hut === true
+        ? hutLook(hutHand, hutHand !== undefined && snapshot.npcs.get(hutHand.npcId)?.wanderDirection === INSIDE_HUT, hour) : feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+        : authoredDefinition?.components.farming?.visitSign === true ? farmSignLook(snapshot.homesteads.get(placeable.spaceId))
+        : authoredDefinition?.components.farming?.nest !== undefined ? nestLook(eggsInNests.get(placeable.id) ?? 0) : tubLook;
+      enqueueWorldDepth(x, footY, {
+        footY,
         tie: `placeable:${placeable.id}`,
         // A fence reaches to the waist and hides nobody.
         ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
@@ -278,8 +310,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, windowsLit) ?? authoredSprite.animation
-                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
+                context, authoredSprite.asset, yardLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
+                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
                 x, y, cameraX, cameraY,
@@ -350,7 +382,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         : drawOverworldHive(context, art, hive.kind, hive.variant, x, y, cameraX, cameraY, scale),
     });
   }
-  const horseAnimationFrame = Math.floor(performance.now() / 125);
+  // Eight pictures a second at a pace of a thousand; the feet of townspeople and horses keep step with the way they make.
+  const horseAnimationFrame = Math.floor(performance.now() * travelPace(snapshot.content.registry).walk / 125_000);
   return { horseAnimationFrame, animatedOpenChestId, closingChestId, chestAnimationStartedAtMs };
 }
 

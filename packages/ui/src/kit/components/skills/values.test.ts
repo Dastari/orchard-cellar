@@ -1,3 +1,4 @@
+import { nothingYet } from './bench.js';
 import { SKILL_NODE_DEFINITIONS as nodes, type SkillNodeDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { describe, expect, it } from 'vitest';
@@ -43,4 +44,9 @@ describe('what a skill gives now and next', () => {
   it('words every value differently at rank 0 and at the last rank', () => {
     for (const entry of nodes) { const value = skillValueOf(entry, { ranks: {}, nodes }); if (value) expect(value.at(0), entry.id).not.toBe(value.at(entry.maxRank)); }
   });
+});
+
+it('says before the first rank how much there is in the measure of what comes', () => {
+  expect(['1', '3 tiles', '1 tile', '20%', '+2', '60 s', '0.5'].map(nothingYet)).toEqual(['0', '0 tiles', '0 tiles', '0%', '0', '0 s', '0']);
+  expect(nothingYet('a Plank')).toBe('not learnt yet');
 });

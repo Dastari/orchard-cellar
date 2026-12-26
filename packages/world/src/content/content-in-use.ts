@@ -16,14 +16,16 @@ import type { CommercialShipment, DeliveryLedger, WarehouseState } from '@orchar
 import { legacyPlayerStorage } from '../container-cells.js';
 import type { WorldReducerContext } from '../index.js';
 
-type Db = Pick<WorldReducerContext['db'], 'player_container_cell' | 'inventory_cursor' | 'inventory_overflow' | 'player_trade_offer' | 'player_cooking_job' | 'outdoor_reward_claim'
+type Db = Pick<WorldReducerContext['db'], 'player_container_cell' | 'inventory_cursor' | 'inventory_overflow' | 'player_trade_offer' | 'player_cooking_job' | 'bookbinding_job' | 'outdoor_reward_claim'
   | 'inventory_migration' | 'player_survival' | 'inventory_slot' | 'hearth_stash_slot' | 'placeable_container_cell' | 'placeable_container_copy' | 'world_placeable_slot'
-  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'container' | 'freight_lot' | 'workshop' | 'rail_network'
-  | 'world_placeable' | 'player_quest' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'>;
+  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'parcel' | 'container' | 'freight_lot' | 'workshop' | 'rail_network'
+  | 'world_placeable' | 'player_quest' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'> & {
+  readonly player_guild?: Pick<WorldReducerContext['db']['player_guild'], 'iter'>;
+};
 
 /** Where things are, in the words of the answer. */
 export type InUsePlace = 'carried' | 'worn' | 'in storage' | 'on the ground' | 'on ships' | 'on the way or in a warehouse' | 'in workshops' | 'on trains' | 'offered in a trade' | 'being made' | 'waiting to be collected'
-  | 'placed' | 'growing' | 'bought for a homestead' | 'under way';
+  | 'placed' | 'growing' | 'bought for a homestead' | 'under way' | 'joined';
 export interface ContentInUse { readonly id: string; readonly name: string; readonly places: ReadonlyMap<InUsePlace, number> }
 
 interface Goods { readonly itemKind: string; readonly quantity: number }
@@ -83,8 +85,13 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
     // A hold with a number has its goods in the shared table; the list in its row is a copy of them.
     for (const { cells, container } of db.ship_hold.iter()) if (container === undefined) goods(cells, 'on ships');
     for (const { ledger } of db.freight_lot.iter()) goods(freightGoods(ledger), 'on the way or in a warehouse');
+    // A parcel is the sender's or the friend's until somebody takes it out of the post.
+    goods(db.parcel.iter(), 'on the way or in a warehouse');
     goods(db.player_trade_offer.iter(), 'offered in a trade');
     for (const { inputKind, outputKind, quantity } of db.player_cooking_job.iter()) goods([...new Set([inputKind, outputKind])].map(itemKind => ({ itemKind, quantity })), 'being made');
+    for (const { outputItemKind, inputsJson } of db.bookbinding_job.iter()) {
+      goods([{ itemKind: outputItemKind, quantity: 1 }, ...(JSON.parse(inputsJson) as Goods[])], 'being made');
+    }
     for (const { claimed, itemsJson } of db.outdoor_reward_claim.iter()) if (!claimed) goods(JSON.parse(itemsJson) as Goods[], 'waiting to be collected');
     for (const { stateJson } of db.rail_network.iter()) goods(piles((JSON.parse(stateJson) as { readonly trains?: unknown }).trains), 'on trains');
   }
@@ -113,6 +120,9 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
   // Taken and not yet handed in, also when everything is done.
   if (some('quest')) for (const { questId, state } of db.player_quest.iter()) {
     const quest = before.quests.get(`quest:${questId}`); if (state !== 'turned_in' && quest !== undefined && gone.has(quest.id)) add({ id: quest.id, displayName: quest.title }, 'under way', 1);
+  }
+  if (some('guild') && db.player_guild !== undefined) for (const { guildId, state } of db.player_guild.iter()) {
+    const guild = before.guilds.get(guildId); if (state !== 'none' && guild !== undefined && gone.has(guild.id)) add({ id: guild.id, displayName: guild.displayName }, 'joined', 1);
   }
   return [...found].map(([id, { name, places }]) => ({ id, name, places })).sort((a, b) => a.id.localeCompare(b.id));
 }

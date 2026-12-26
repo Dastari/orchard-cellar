@@ -363,7 +363,7 @@ export interface MapEditorInteractionSnapshot {
   readonly eyedropperActive: boolean;
   readonly groupDrag: { readonly ids: readonly string[]; readonly deltaX: number; readonly deltaY: number } | null;
   readonly dragDestination: {
-    readonly kind: 'object' | 'landmark' | 'anchor' | 'resource';
+    readonly kind: 'object' | 'landmark' | 'anchor' | 'resource' | 'live-object';
     readonly id: string;
     readonly tileX: number;
     readonly tileY: number;
@@ -684,15 +684,17 @@ export function mapEditorLiveMarkers(liveRows: StudioLiveRows | null, registry: 
       label: row.displayName?.trim() || identity.slice(0, 8), spaceId: row.spaceId, tileX, tileY,
       worldX: row.x / FIXED_UNITS_PER_PIXEL, worldY: row.y / FIXED_UNITS_PER_PIXEL,
       elevation: null, footprint: Object.freeze({ width: 1, height: 1 }), layer: 'gameplay',
-      color: row.online === false ? MAP_SPATIAL_COLOURS.offlinePlayer : MAP_SPATIAL_COLOURS.onlinePlayer, facing: liveMarkerFacing(row.facing),
+      color: row.online === true ? MAP_SPATIAL_COLOURS.onlinePlayer : MAP_SPATIAL_COLOURS.offlinePlayer, facing: liveMarkerFacing(row.facing),
       moving: row.moving, activity: row.equippedKind, appearance: row.appearance,
-      online: row.online, animationPhase: identity.length % 19 });
+      // As in the game: somebody is here only when the world says so. A profile that has not come yet says nothing.
+      online: row.online === true, animationPhase: identity.length % 19 });
   }
   return Object.freeze(markers);
 }
 
 interface DragState {
-  readonly kind: 'object' | 'landmark' | 'anchor' | 'resource';
+  readonly kind: 'object' | 'landmark' | 'anchor' | 'resource' | 'live-object';
+  readonly entityKind?: 'placeable' | 'chest';
   readonly id: string;
   readonly offsetX: number;
   readonly offsetY: number;
@@ -702,6 +704,14 @@ interface DragState {
   destinationX: number;
   destinationY: number;
   destinationElevation: number;
+}
+
+export interface MapEditorLiveObjectDragHandler {
+  readonly canDrag: (marker: MapEditorLiveMarker) => boolean;
+  readonly onDrop: (
+    marker: MapEditorLiveMarker,
+    target: { readonly tileX: number; readonly tileY: number; readonly elevation: number },
+  ) => void;
 }
 
 type PaintStroke = {
@@ -787,6 +797,7 @@ export class MapEditorController {
   #placedMarkerSource: readonly MapEditorLiveMarker[] | null = null;
   #placedMarkerDocument: MapDocumentV3 | null = null;
   #placedMarkers: readonly MapEditorLiveMarker[] = [];
+  #liveObjectDrag: MapEditorLiveObjectDragHandler | null = null;
   #disposed = false;
 
   constructor(
@@ -1303,6 +1314,10 @@ export class MapEditorController {
     this.#liveMarkers = Object.freeze([...this.#staticLiveMarkers, ...this.#dynamicLiveMarkers]);
   }
 
+  setLiveObjectDragHandler(handler: MapEditorLiveObjectDragHandler | null): void {
+    this.#liveObjectDrag = handler;
+  }
+
   liveMarkers(): readonly MapEditorLiveMarker[] {
     const document=this.model.document();
     if(this.#placedMarkerDocument!==document||this.#placedMarkerSource!==this.#liveMarkers) {
@@ -1316,8 +1331,15 @@ export class MapEditorController {
       this.#placedMarkerDocument=document;this.#placedMarkerSource=this.#liveMarkers;
     }
     const drag=this.#drag;
-    return drag?.kind==='resource'?this.#placedMarkers.map(marker=>marker.entityKind==='resource'&&marker.id===drag.id
-      ?{...marker,tileX:drag.destinationX,tileY:drag.destinationY,elevation:drag.destinationElevation,...tileMarkerPosition(drag.destinationX,drag.destinationY)}:marker):this.#placedMarkers;
+    if (drag?.kind === 'resource') {
+      return this.#placedMarkers.map(marker=>marker.entityKind==='resource'&&marker.id===drag.id
+        ?{...marker,tileX:drag.destinationX,tileY:drag.destinationY,elevation:drag.destinationElevation,...tileMarkerPosition(drag.destinationX,drag.destinationY)}:marker);
+    }
+    if (drag?.kind === 'live-object') {
+      return this.#placedMarkers.map(marker=>marker.entityKind===drag.entityKind&&marker.id===drag.id
+        ?{...marker,tileX:drag.destinationX,tileY:drag.destinationY,elevation:drag.destinationElevation,...tileMarkerPosition(drag.destinationX,drag.destinationY)}:marker);
+    }
+    return this.#placedMarkers;
   }
 
   /** Reuses terrain which the renderer has already received from its worker.
@@ -1700,6 +1722,15 @@ export class MapEditorController {
     try {
       if(drag.kind==='resource'){
         this.model.moveResource(drag.id,drag.sourceX,drag.sourceY,drag.destinationX,drag.destinationY);
+      } else if (drag.kind === 'live-object') {
+        const marker = this.#placedMarkers.find((candidate) => candidate.entityKind === drag.entityKind && candidate.id === drag.id);
+        if (marker !== undefined) {
+          this.#liveObjectDrag?.onDrop(marker, {
+            tileX: drag.destinationX,
+            tileY: drag.destinationY,
+            elevation: drag.destinationElevation,
+          });
+        }
       } else if (drag.kind === 'object') {
         this.model.moveObject(drag.id, drag.destinationX, drag.destinationY, drag.destinationElevation);
       } else if (drag.kind === 'landmark') {
@@ -2190,8 +2221,22 @@ export class MapEditorController {
     pointerTileX: number,
     pointerTileY: number,
   ): void {
-    if (selected.kind === 'live' && (selected.entityKind!=='resource'||selected.layer!=='canopy'||selected.spaceId!==LIVE_ISLAND_SPACE_ID
-      ||this.liveMarkers().some(marker=>marker.entityKind==='resource'&&marker.id===selected.id&&marker.fixedResourceSite))) return;
+    let dragKind: DragState['kind'] = selected.kind === 'live' ? 'resource' : selected.kind;
+    let entityKind: DragState['entityKind'];
+    if (selected.kind === 'live') {
+      if (selected.entityKind === 'resource') {
+        if (selected.layer !== 'canopy' || selected.spaceId !== LIVE_ISLAND_SPACE_ID
+          || this.liveMarkers().some(marker => marker.entityKind === 'resource' && marker.id === selected.id && marker.fixedResourceSite)) return;
+      } else if ((selected.entityKind === 'placeable' || selected.entityKind === 'chest')
+        && selected.spaceId === LIVE_ISLAND_SPACE_ID) {
+        const live = this.liveMarkers().find((marker) => marker.entityKind === selected.entityKind
+          && marker.id === selected.id && marker.spaceId === selected.spaceId);
+        if (live === undefined || live.ownership !== 'world' || live.mapMaterialized === true
+          || this.#liveObjectDrag?.canDrag(live) !== true) return;
+        dragKind = 'live-object';
+        entityKind = selected.entityKind;
+      } else return;
+    }
     if (selected.kind === 'anchor' && this.selectedAuthoredAnchor() === null) return;
     if (!this.layerEditableAndVisible(selected.layer)) return;
     if (selected.kind === 'object' && this.model.selectedObjectIds().length > 1) {
@@ -2200,7 +2245,8 @@ export class MapEditorController {
       return;
     }
     this.#drag = {
-      kind: selected.kind==='live'?'resource':selected.kind,
+      kind: dragKind,
+      ...(entityKind === undefined ? {} : { entityKind }),
       id: selected.id,
       offsetX: pointerTileX - selected.tileX,
       offsetY: pointerTileY - selected.tileY,

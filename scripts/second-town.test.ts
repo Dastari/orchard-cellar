@@ -33,6 +33,7 @@ import {
 } from '../packages/sim/src/survival-rules.js';
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { runtimeSuppressesGeneratedResource } from '../packages/world/src/content/live-island-composition.js';
+import { delveTrail } from '../packages/world/src/resident-housing.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { compileTownRoster } from '../packages/world/src/town-authority.js';
 import { site, route } from '../packages/world/src/resident-route.js';
@@ -59,16 +60,19 @@ it('adds two distinct staffed homes without moving any legacy worker or quest', 
   const original = bootstrapContentRegistry();
   expect(() => secondTownCandidate(original)).toThrow(/Yarrow/);
   const legacy = residentRoster(original);
-  expect(legacy).toHaveLength(16);
+  expect(legacy).toHaveLength(30);
   expect(residentRoster(registry)).toEqual(legacy);
   expect(registry.quests).toEqual(original.quests);
   for (const [id, actor] of original.npcs) expect(registry.npcs.get(id)).toEqual(actor);
+  // Two spaces with one number would be neither: the rooms of the second town keep theirs, and new places take others.
+  const numbers = [...registry.spaces.values()].map(({ spaceId }) => spaceId);
+  expect(numbers.filter((id, at) => numbers.indexOf(id) !== at)).toEqual([]);
   const review = reviewTown(registry, decode(JSON.stringify(pkg)), 0, null);
   const verified = verifyTownPackage(registry, 'yarrow-fold', JSON.parse(review.raw), null, []);
   expect(verified.notes).toContain('2 coverage intervals for 2 shifts');
   const staff = compiled!.roster(compiled!.jobs[1]!.job.start, () => true);
   expect(staff).toHaveLength(2);
-  expect(new Set([...legacy, ...staff.map((s) => s.plan)].map((p) => p.id)).size).toBe(18);
+  expect(new Set([...legacy, ...staff.map((s) => s.plan)].map((p) => p.id)).size).toBe(32);
   for (const { plan, job } of staff) {
     expect(job).toBeTruthy();
     const home = plan.home!;
@@ -208,13 +212,7 @@ it.skipIf(!fixture)(
     const delveThreshold = site(0, HEARTH_DELVE_APPROACH.threshold.tileX, HEARTH_DELVE_APPROACH.threshold.tileY);
     const checkpoints = [
       site(0, orchard.arrival.tileX, orchard.arrival.tileY),
-      site(0, 406, 305),
-      site(0, 429, 305),
-      site(0, 429, 351),
-      trail,
-      site(0, 485, 365),
-      site(0, 511, 375),
-      site(0, 511, 418),
+      ...delveTrail,
       delveReturn,
       delveThreshold,
     ];

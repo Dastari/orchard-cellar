@@ -1,4 +1,5 @@
 import { QUEST_SCENE_LIMITS, type QuestScene, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep } from '../content/quest-scene.js';
+import { questSceneScreenFault, questSceneScreenLeft, questSceneScreenStanding, questSceneScreenStandingEmpty, type QuestSceneScreenStanding } from './scene-screen.js';
 import type { QuestShownFigure, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
 
 /** Where a scene is: every step that was taken, the last one runs now. It is all that has to be kept. */
@@ -23,6 +24,9 @@ export function questSceneAnswered(scene: QuestScene, path: QuestScenePath, answ
 }
 /** Every way on from here: silence or the end of the step first, then each answer. */
 const ways = (scene: QuestScene, path: QuestScenePath): readonly (QuestScenePath | null)[] => [questSceneNext(scene, path), ...(at(scene, path)?.ask?.answers ?? []).map(({ id }) => questSceneAnswered(scene, path, id)!)];
+/** Whether somebody can have come this way through the scene. */
+export const questSceneLeads = (scene: QuestScene, path: QuestScenePath): boolean => path.length > 0 && path[0] === QUEST_SCENE_BEGIN[0] && at(scene, path) !== undefined
+  && path.every((step, index) => index === 0 || ways(scene, path.slice(0, index)).some((next) => next?.at(-1) === step));
 /** Whether the last step of this path is where only an answer leads, and not silence. */
 function spokenFor(scene: QuestScene, path: QuestScenePath): boolean {
   const before = path.slice(0, -1), ask = at(scene, before)?.ask, here = path.at(-1);
@@ -46,6 +50,8 @@ export interface QuestSceneShown {
   readonly figures: readonly QuestSceneFigure[];
   readonly doors: readonly QuestSceneDoor[];
   readonly light: number;
+  /** Screen effects, camera and hold left standing by earlier steps. Omitted when none stand. */
+  readonly screen?: QuestSceneScreenStanding;
   readonly does: readonly QuestSceneMove[];
   /** Who comes in with this step. */
   readonly coming: readonly QuestSceneFigure[];
@@ -117,9 +123,10 @@ function standing(scene: QuestScene, path: QuestScenePath): Omit<QuestSceneShown
     case 'door': if (move.open) doors.set(move.id, { id: move.id, tileX: move.tileX, tileY: move.tileY }); else doors.delete(move.id); break;
     default: break;
   }
-  const { ask } = step;
+  const { ask } = step, screen = questSceneScreenStanding(scene, path.slice(0, -1));
   return {
-    ticks: step.ticks, figures: [...seen].flatMap((who) => cast.get(who) ?? []), doors: [...doors.values()], light, does: step.does,
+    ticks: step.ticks, figures: [...seen].flatMap((who) => cast.get(who) ?? []), doors: [...doors.values()], light,
+    ...(questSceneScreenStandingEmpty(screen) ? {} : { screen }), does: step.does,
     coming: step.does.flatMap((move) => move.kind === 'show' && !seen.has(move.who) ? cast.get(move.who) ?? [] : []),
     ...(ask === undefined ? {} : { ask: { who: ask.who, body: ask.body, answers: ask.answers.map(({ id, label }) => ({ id, label })) } }),
   };
@@ -130,6 +137,18 @@ export function questWalkFacing(from: { readonly tileX: number; readonly tileY: 
   return dx === 0 && dy === 0 ? from.facing ?? 'down' : Math.abs(dx) >= Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down';
 }
 
+/** Every last step that a way through the scene comes to. Empty for a scene without an end. */
+export function questSceneEnds(scene: QuestScene): readonly number[] {
+  const seen = new Set<number>(), last = new Set<number>();
+  const walk = (path: QuestScenePath): void => {
+    const here = path.at(-1)!;
+    if (seen.has(here)) return;
+    seen.add(here);
+    for (const next of ways(scene, path)) if (next === null) last.add(here); else walk(next);
+  };
+  if (scene.steps.length > 0) walk(QUEST_SCENE_BEGIN);
+  return [...last];
+}
 /** Everything that would leave a player in a scene without an end, or with something that is not there. */
 export function questSceneIssues(scene: QuestScene): readonly string[] {
   const issues: string[] = [], cast = new Set(scene.cast.map(({ id }) => id)), names = new Map<string, number>(), { steps } = scene;
@@ -146,6 +165,7 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
     for (const move of step.does) {
       if ('who' in move && !cast.has(move.who)) issues.push(`${here}: nobody is called ${move.who}`);
       if (move.kind === 'light' && (move.level < 0 || move.level > FULL_LIGHT)) issues.push(`${here}: light goes from 0 to ${FULL_LIGHT}`);
+      const fault = questSceneScreenFault(move, cast); if (fault !== null) issues.push(`${here}: ${fault}`);
     }
     if (step.ask !== undefined && !cast.has(step.ask.who)) issues.push(`${here}: nobody is called ${step.ask.who}`);
     if (step.ask?.answers.length === 0) issues.push(`${here} asks and has no answer`);
@@ -154,18 +174,23 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
   });
   if (issues.length > 0) return issues;
   // Every way must come to an end, with the light back and the doors shut, and none may be longer than a player will watch.
-  const walk = (path: QuestScenePath, length: number): void => {
+  const walk = (path: QuestScenePath, length: number, heldLength: number, wasHeld: boolean): void => {
     if (issues.length > 0) return;
     const step = at(scene, path)!, here = step.id ?? `step ${path.at(-1)! + 1}`, until = step.ask === undefined ? length + step.ticks : 0;
     if (path.indexOf(path.at(-1)!) !== path.length - 1) { issues.push(`${here} comes again and again`); return; }
     if (until > QUEST_SCENE_LIMITS.ticksWithoutQuestion) { issues.push(`${here} comes later than ${QUEST_SCENE_LIMITS.ticksWithoutQuestion / 20} seconds after the last question`); return; }
+    let endHeld = wasHeld;
+    for (const move of step.does) if (move.kind === 'hold') endHeld = move.on;
+    const heldNow = wasHeld || endHeld, nextHeld = step.ask !== undefined ? 0 : heldNow ? heldLength + step.ticks : 0;
+    if (nextHeld > QUEST_SCENE_LIMITS.holdTicksWithoutQuestion) { issues.push(`${here} holds the player for more than ${QUEST_SCENE_LIMITS.holdTicksWithoutQuestion / 20} seconds without a question`); return; }
     for (const next of ways(scene, path)) {
-      if (next !== null) { walk(next, until); continue; }
+      if (next !== null) { walk(next, until, nextHeld, endHeld); continue; }
       const left = standing({ ...scene, steps: [...steps, { ticks: 1, does: [] }] }, [...path, steps.length])!;
       if (left.light !== FULL_LIGHT) issues.push(`the light does not come back after ${here}`);
       if (left.doors.length > 0) issues.push(`a door stays open after ${here}`);
+      for (const fault of questSceneScreenLeft(scene, path)) issues.push(`${fault} after ${here}`);
     }
   };
-  walk(QUEST_SCENE_BEGIN, 0);
+  walk(QUEST_SCENE_BEGIN, 0, 0, false);
   return issues;
 }

@@ -1,11 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
+import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_SPELL_SLUG, TEST_GRIMOIRE_TRAIL_SLUG } from '@orchard/sim/grimoire-fixture';
 import type { MagicCast } from '@orchard/world-bindings/types';
-import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, slotRests, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
 const book = spellBook(bootstrapContentRegistry()), of = (spell: string) => book.spells.get(spell)!;
 const row = (spell: string, slot = 0, readyTick = 0n) => ({ spell, slot, learned: true, readyTick, cooldownTicks: 40 });
 const wand = { container: 'backpack', index: 4, itemKind: 'ash_wand', quantity: 1, durability: 9 };
+
+describe('what rests in a slot, by the clock of the world', () => {
+  const registry = bootstrapContentRegistry(), pause = (kind: string, from: bigint, to: bigint) => ({ kind, startedTick: from, readyTick: to });
+  it('gives a scroll the rest of its spell, also when the spell was never learned', () => {
+    const rest = slotRests(100n, [{ ...row('wisp', -1, 120n), learned: false }], null, registry, book);
+    expect(rest('spell:wisp', false)).toEqual({ fraction: .5, seconds: 1 });
+    expect(rest('wisp_scroll', false)).toEqual({ fraction: .5, seconds: 1 });
+    for (const kind of ['mend_scroll', 'spell:fire', 'sword', 'apple', 'aether_primer', 'toString']) expect(rest(kind, true), kind).toBeNull();
+    expect(slotRests(120n, [row('wisp', 0, 120n)], null, registry, book)('wisp_scroll', false)).toBeNull();
+  });
+  it('shows the pause after a spell on spells, scrolls and the weapon in the hand, without a number', () => {
+    const rest = slotRests(100n, [row('wisp', 0, 130n)], pause('recovery', 99n, 104n), registry, book), short = { fraction: .8 };
+    expect([rest('spell:fire', false), rest('mend_scroll', false), rest('sword', true)]).toEqual([short, short, short]);
+    // What rests longer by itself keeps its own time; what no spell or blow holds up shows nothing.
+    expect(rest('spell:wisp', false)).toEqual({ fraction: .75, seconds: 1.5 });
+    expect([rest('sword', false), rest('apple', true), rest('axe', false)]).toEqual([null, null, null]);
+    expect(slotRests(100n, [], pause('block', 99n, 104n), registry, book)('spell:fire', false)).toBeNull();
+    // A broken guard: three seconds, long enough for a number.
+    expect(slotRests(100n, [row('wisp', 0, 110n)], pause('recovery', 80n, 140n), registry, book)('spell:wisp', false)).toEqual({ fraction: 40 / 60, seconds: 2 });
+  });
+});
 
 describe('spell bar entries', () => {
   const state = { tick: 100n, manaCenti: 1000, carried: [wand], offHand: null };
@@ -27,9 +49,53 @@ describe('spell bar entries', () => {
     const dust = (quantity: number, container = 'hotbar') => ({ container, index: 3, itemKind: 'charged_dust', quantity, durability: 0 });
     const frost = (carried: readonly typeof wand[], more = {}) => spellBarEntries([row('frost_shard')], { ...state, manaCenti: 9000, carried: [wand, ...carried], itemName: () => 'Charged Dust', ...more }, book)[0]!;
     expect(frost([dust(2)], { opened: new Map([['frost_shard', 7]]) })).toMatchObject({ lack: null, uses: 47, ingredient: 'Charged Dust' });
+    expect(frost([], { pouchGoods: [{ itemKind: 'charged_dust', quantity: 3 }] })).toMatchObject({ lack: null, uses: 60, ingredient: 'Charged Dust' });
+    expect(frost([dust(2)], { pouchGoods: [{ itemKind: 'charged_dust', quantity: 3 }], opened: new Map([['frost_shard', 5]]) })).toMatchObject({ lack: null, uses: 105 });
     expect(frost([], { opened: new Map([['frost_shard', 1]]) })).toMatchObject({ lack: null, uses: 1 });
     expect(frost([])).toMatchObject({ lack: 'item', uses: 0 });
     expect(frost([], { delve: true })).toEqual({ spell: 'frost_shard', row: of('frost_shard'), slot: 0, lack: null, cooldown: null });
+  });
+
+  it('shows bound grimoire spells as active when carried and grey with the book name when stored away', () => {
+    const grimoireReg = registryWithTestGrimoire(bootstrapContentRegistry(), { enabled: true });
+    const grimoireBook = spellBook(grimoireReg);
+    const trailsBySpell = new Map([[TEST_GRIMOIRE_SPELL_SLUG, { trailSlug: TEST_GRIMOIRE_TRAIL_SLUG, chapterItemKind: TEST_GRIMOIRE_CHAPTER_KIND }]]);
+    const barRows = [row('fire', 0), { ...row(TEST_GRIMOIRE_SPELL_SLUG, 4), learned: false }];
+
+    // When switched off, only ordinary learned spells appear.
+    const offEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: { enabled: false, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]), carriedChapters: new Map() },
+    }, grimoireBook);
+    expect(offEntries.map((e) => e.spell)).toEqual(['fire']);
+
+    // When on and carried in a Field Grimoire, the bound spell is active on its bar slot.
+    const carriedEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: {
+        enabled: true, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]),
+        carriedChapters: new Map([[TEST_GRIMOIRE_CHAPTER_KIND, { bookName: 'Field Grimoire' }]]),
+      },
+    }, grimoireBook);
+    expect(carriedEntries.find((e) => e.spell === TEST_GRIMOIRE_SPELL_SLUG)).toMatchObject({ slot: 4, lack: null });
+
+    // When the grimoire is left in a chest, the spell keeps its bar slot, turns grey (`lack: 'book'`), and names the book.
+    const storedEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: {
+        enabled: true, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]),
+        carriedChapters: new Map(),
+        stowedChapters: new Map([[TEST_GRIMOIRE_CHAPTER_KIND, { bookName: 'Field Grimoire' }]]),
+      },
+    }, grimoireBook);
+    const stored = storedEntries.find((e) => e.spell === TEST_GRIMOIRE_SPELL_SLUG)!;
+    expect(stored).toMatchObject({ slot: 4, lack: 'book', book: 'Field Grimoire' });
+
+    const tell = vi.fn(), cast = vi.fn();
+    const caster = new SpellCaster({ cast, cancel: vi.fn(), tell, entries: () => storedEntries, charging: () => null });
+    caster.press(TEST_GRIMOIRE_SPELL_SLUG);
+    expect(cast).not.toHaveBeenCalled();
+    expect(tell).toHaveBeenCalledWith('Test Prism Spark is in your Field Grimoire');
   });
 });
 

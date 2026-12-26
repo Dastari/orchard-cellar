@@ -48,6 +48,15 @@ describe('preserved provision authority transaction', () => {
     const stale = fixture(); stale.state.item.itemKind = 'wood';
     expect(() => stale.apply()).toThrow('food_not_edible'); expect(stale.state.writes).toEqual([]);
   });
+  it('lets somebody who is not hungry eat a good dish for what it does', () => {
+    const dishes = [...registry.items.values()].filter(item => item.tags.includes('food.dish'));
+    expect(dishes.map(item => item.id).sort()).toEqual(['item:cranberry_rice', 'item:date_cake', 'item:fish_pie', 'item:fruit_tart', 'item:hearty_stew', 'item:meat_pie', 'item:omelette', 'item:saffron_rice', 'item:vegetable_pie']);
+    for (const dish of dishes) {
+      const kind = dish.id.slice('item:'.length), f = fixture(); f.state.survival.hungerCenti = 10000; f.state.item.itemKind = kind;
+      f.apply([{consumeSelected: 1}, {restoreHunger: sim.runtimeFoodRestoreCenti(registry, kind)!}, {statistic: {kind: 'food_eaten', subject: kind}}]);
+      expect(f.state.survival.hungerCenti).toBe(10000); expect(f.state.item).toMatchObject({itemKind: 'empty', quantity: 0});
+    }
+  });
   it('rejects unauthorized actors, changed amounts and incomplete batches without writes', () => {
     const actor = fixture(); expect(() => actor.apply(batch, false)).toThrow(); expect(actor.state.writes).toEqual([]);
     for (const effects of [[{restoreHunger: 1600}], [{consumeSelected: 1}, {restoreHunger: 5000}]] as sim.Effect[][]) {

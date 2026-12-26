@@ -1,11 +1,12 @@
 import { SPELL_EFFECTS, SPELL_STATE_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
-import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
+import { FOCUS_SIGNS } from '@orchard/engine/spell-effects-focus';
+import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, spellChance, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
   type SpellDepth, type SpellEffect, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
 import { readIce } from '@orchard/sim/spell-ice';
 import { focuses, readStrikes, wallPlaces, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
@@ -50,8 +51,10 @@ export interface SpellSceneInput {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 interface Slot {
   key: bigint | string; used: boolean; /** Of a state; a cast has none. */ subject: string | null; seen: number; owner: string; focus: string; scroll: boolean; sounds: StageSounds | undefined; /** What a state counted last. */ amount: number; hidden: boolean; space: number;
+  /** Of something that goes about: where it is drawn, unprojected. */
+  readonly roam: SpellPoint;
   /** Foot of the caster at the cast, its last anchor, and the tip relative to that anchor, projected. */
-  readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; actor: MagicAnchor | undefined;
+  readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; /** The staff has come down in the throw, and the spell starts from there. */ thrown: boolean; actor: MagicAnchor | undefined;
   readonly view: SpellView;
   /** Unprojected ground rows of caster and target, for the painter's order; and the lift of each. */
   casterX: number; casterY: number; targetY: number; targetX: number; casterLevel: number; targetLevel: number; side: number;
@@ -137,8 +140,8 @@ export class SpellStage {
       else { let oldest: Slot | undefined; for (const slot of this.slots) if (slot.seen !== this.frame && (oldest === undefined || slot.view.start < oldest.view.start)) oldest = slot; if (oldest === undefined) return undefined; free = oldest; }
     }
     const { view } = free;
-    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.amount = 0; free.tipKnown = false; free.actor = undefined;
-    view.effect = effect; view.start = view.release = view.impact = view.cancelled = view.ended = view.hit = -1; view.charge = SPELL_CHARGE_TICKS; view.stay = view.reach = 0; view.wide = false; view.cellCount = 0;
+    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.amount = 0; free.tipKnown = free.thrown = false; free.actor = undefined; free.roam.x = Number.NaN;
+    view.effect = effect; view.start = view.release = view.impact = view.cancelled = view.ended = view.hit = -1; view.charge = SPELL_CHARGE_TICKS; view.stay = view.reach = 0; view.wide = view.walking = false; view.heading = 1; view.cellCount = 0;
     view.places.follower.x = view.places.origin.x = Number.NaN;
     return free;
   }
@@ -150,6 +153,8 @@ export class SpellStage {
     slot.amount = row.amount; view.ended = -1;
     slot.seen = this.frame; slot.subject = row.subject; slot.space = row.spaceId; view.start = view.release = view.impact = since;
     view.id = since % 65536; this.stand(slot, input);
+    // Neighbouring tiles that caught fire together do not burn in step.
+    if (row.subject.startsWith('grass:')) { const own = spellChance(...tileOf(row.subject.slice(6))); view.id = Math.floor(own * 65536); view.impact = since - Math.floor(own * 8); }
   }
   private stand(slot: Slot, input: SpellSceneInput): void {
     const subject = slot.subject!, name = subject.slice(subject.indexOf(':') + 1), { places } = slot.view;
@@ -157,14 +162,15 @@ export class SpellStage {
       const anchor = input.anchors.get(name); slot.hidden = anchor === undefined; if (anchor === undefined) return;
       slot.foot.x = slot.casterX = anchor.x; slot.foot.y = anchor.y; slot.casterY = anchor.y + (anchor.lift ?? 0); slot.casterLevel = input.elevationAt?.(slot.casterX, slot.casterY - SHOES) ?? 0;
     } else {
-      const at = subject.startsWith('npc:') ? input.target?.(BigInt(name)) : undefined; slot.hidden = at === undefined || input.visible !== undefined && !input.visible(at.x, at.y); if (at === undefined) return;
+      const at = subject.startsWith('npc:') ? input.target?.(BigInt(name)) : subject.startsWith('grass:') ? tileMiddle(name) : undefined; slot.hidden = at === undefined || input.visible !== undefined && !input.visible(at.x, at.y); if (at === undefined) return;
       slot.foot.x = at.x; slot.foot.y = at.y - input.project(at.x, at.y) + SHOES; slot.casterX = at.x; slot.casterY = at.y + SHOES; slot.casterLevel = input.elevationAt?.(at.x, at.y) ?? 0;
     }
     places.caster.x = slot.foot.x; places.caster.y = slot.foot.y - SHOES;
   }
   /** Takes over what the row says. */
   private follow(slot: Slot, row: MagicCast, input: SpellSceneInput, warn: number): void {
-    const { view } = slot, { places, effect } = view, x = row.x / U, y = row.y / U, aimX = row.aimX / U, aimY = row.aimY / U;
+    const { view } = slot, { places, effect } = view, x = row.x / U, y = row.y / U; let aimX = row.aimX / U, aimY = row.aimY / U;
+    if (effect.roams && row.release && input.tick >= Number(row.impact)) ({ x: aimX, y: aimY } = this.roam(slot, row, aimX, aimY, input));
     slot.seen = this.frame; slot.hidden = input.visible !== undefined && !input.visible(x, y);
     slot.foot.x = x; slot.foot.y = y - input.project(x, y); slot.casterX = x; slot.casterY = y; slot.targetX = aimX; slot.targetY = aimY; slot.side = aimX < x ? -1 : 1;
     slot.casterLevel = input.elevationAt?.(x, y) ?? 0; slot.targetLevel = input.elevationAt?.(aimX, aimY) ?? 0;
@@ -186,11 +192,27 @@ export class SpellStage {
     if (effect.jumps && view.impact >= 0 && row.subject !== '') for (const id of row.subject.split(',').slice(1)) {
       const at = input.target?.(BigInt(id), true); if (at !== undefined) this.cell(view, at.x, at.y, input);
     }
+    // Friends are named by who they are, and stand where they are drawn.
+    if (effect.friends && view.impact >= 0 && row.subject !== '') for (const id of row.subject.split(',').slice(1)) {
+      const at = input.anchors.get(id); if (at === undefined || view.cellCount >= MAX_SPELL_CELLS) continue;
+      view.cells[view.cellCount * 2] = at.x; view.cells[view.cellCount * 2 + 1] = at.y - SHOES; view.cellAt[view.cellCount] = 0; view.cellCount += 1;
+    }
     const points = input.points?.(row.id);
     if (points !== undefined) for (const point of points) if (view.cellCount < MAX_SPELL_CELLS) { view.cells[view.cellCount * 2] = point.x; view.cells[view.cellCount * 2 + 1] = point.y; view.cellAt[view.cellCount] = point.at ?? 0; view.cellCount += 1; }
     const actor = input.anchors.get(slot.owner); slot.actor = actor;
     const target = input.target?.(row.target);
     if (target !== undefined && Math.hypot(target.x - aimX, target.y - aimY) < 64) { places.target.x = target.x; places.target.y = target.y - input.project(target.x, target.y); } else { places.target.x = places.ground.x; places.target.y = places.ground.y; }
+  }
+  /** The server moves it in steps; here it walks between them, looks where it goes or at its enemy, and bites when the count of its bites rises. */
+  private roam(slot: Slot, row: MagicCast, goalX: number, goalY: number, input: SpellSceneInput): SpellPoint {
+    const { view, roam } = slot;
+    if (Number.isNaN(roam.x) || input.calm || Math.hypot(goalX - roam.x, goalY - roam.y) > 96) { roam.x = goalX; roam.y = goalY; slot.amount = row.cells; }
+    const away = Math.hypot(goalX - roam.x, goalY - roam.y), step = Math.min(away, Math.max(1.4, away * .3) * this.step);
+    view.walking = away > .8;
+    if (view.walking) { const aside = goalX - roam.x; roam.x += (goalX - roam.x) / away * step; roam.y += (goalY - roam.y) / away * step; if (Math.abs(aside) > 1) view.heading = aside < 0 ? -1 : 1; }
+    else { roam.x = goalX; roam.y = goalY; const enemy = row.target ? input.target?.(row.target) : undefined; if (enemy !== undefined && Math.abs(enemy.x - roam.x) > 1) view.heading = enemy.x < roam.x ? -1 : 1; }
+    if (row.cells > slot.amount) view.hit = input.tick; slot.amount = row.cells;
+    return roam;
   }
   /** One more place that the spell touches. */
   private cell(view: SpellView, x: number, y: number, input: SpellSceneInput, at = 0): void {
@@ -262,7 +284,7 @@ export class SpellStage {
       const item: Mutable<WorldDepthItem> = { footY: 0, tie: TIES[index * 3 + i]!, elevationLayer: 0, depthPhase: depth === 'ground' ? 'surface' : 'entity', draw: () => this.draw(slot, depth) };
       indices.set(item, index * 3 + i); return item;
     });
-    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, amount: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
+    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, amount: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, thrown: false, actor: undefined, roam: { x: Number.NaN, y: 0 },
       view: createSpellView(SPELL_EFFECTS.values().next().value!), casterX: 0, casterY: 0, targetY: 0, targetX: 0, casterLevel: 0, targetLevel: 0, side: 1, items };
     return slot;
   }
@@ -274,6 +296,13 @@ export class SpellStage {
       // The figure has been drawn by now, so its hand is known to the pixel.
       const { tip, origin } = view.places; if (view.cancelled < 0) { slot.actor = this.anchors.get(slot.owner) ?? slot.actor; this.tip(slot, slot.actor); if (view.effect.start !== 'caster') { origin.x = tip.x; origin.y = tip.y; } }
       this.focus(context, slot);
+    } else if (depth === 'front' && slot.subject === null && !slot.thrown && view.release >= 0 && view.tick < view.release + 3) {
+      // The staff swings as the spell leaves it: flash and flight begin at the tip as it is now, not where it was raised.
+      const anchor = this.anchors.get(slot.owner);
+      if (anchor?.tip !== undefined || anchor?.hand !== undefined) {
+        slot.thrown = true; this.tip(slot, anchor);
+        if (view.effect.start !== 'caster') { const { tip, origin } = view.places; origin.x = tip.x; origin.y = tip.y; placeSpellHead(view); }
+      }
     }
     if (painter.has(view, depth, true, options)) {
       const hit = spellPhaseTime(view, 'impact') >= 0 && view.effect.path !== 'none';
@@ -282,7 +311,13 @@ export class SpellStage {
       else painter.paint(context, view, depth, true, camera, options);
     }
     painter.paint(context, view, depth, false, camera, options);
+    this.sign(context, slot, depth);
     context.restore();
+  }
+  /** A higher staff or wand shows its own sign at the tip, whatever the spell. */
+  private sign(context: CanvasRenderingContext2D, { view, focus, subject }: Slot, depth: SpellDepth): void {
+    const sign = subject === null ? FOCUS_SIGNS.get(focus) : undefined; if (sign === undefined || spellPhaseTime(view, 'release') > SIGN_TICKS) return;
+    const { effect } = view; view.effect = sign; this.painter.paint(context, view, depth, false, this.camera, this.options); view.effect = effect;
   }
   /** Corners round the ground that will be touched; they close in while the spell gathers. */
   private marker(context: CanvasRenderingContext2D, view: SpellView): void {
@@ -318,13 +353,20 @@ export class SpellStage {
 const isStaff = (focus: string): boolean => Object.hasOwn(focuses, focus) && focuses[focus]!.hands === 2;
 /** A player's anchor lies this far below the soles, see `terrainContactWorldYForPlayer`. */
 const SHOES = 8;
+/** For so long after the release the sign of a staff or wand is still seen. */
+const SIGN_TICKS = 14;
 /** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
 const BLAST = 10;
 const DEPTHS: readonly SpellDepth[] = ['ground', 'behind', 'front'];
 type StageSounds = Readonly<Partial<Record<SpellSoundPhase | 'hit', string>>>;
 const PHASES: readonly (SpellSoundPhase | 'hit')[] = ['charge', 'cancel', 'release', 'impact', 'hit', 'end'];
 /** States that can be heard. */
-const STATE_SOUNDS: Readonly<Record<string, StageSounds>> = { warded: { hit: 'spell_ward_hit', end: 'spell_ward_break' } };
+const STATE_SOUNDS: Readonly<Record<string, StageSounds>> = { warded: { hit: 'spell_ward_hit', end: 'spell_ward_break' }, mirrored: { hit: 'spell_ward_hit', end: 'spell_ward_break' },
+  stoneskin: { end: 'spell_root_snare' }, frozen: { impact: 'spell_frost_hit' }, jolted: { impact: 'spell_spark' }, reflected: { impact: 'spell_ward_hit' }, ablaze: { impact: 'spell_kindle' } };
+/** Of `<space>:<tileX>:<tileY>`. */
+const tileOf = (name: string): [number, number] => { const [, x, y] = name.split(':').map(Number); return [x!, y!]; };
+/** The middle of a tile, a little aside, so that a burning field is no grid. */
+function tileMiddle(name: string): SpellPoint { const [x, y] = tileOf(name); return { x: x * 16 + 8 + (spellChance(x, y, 1) - .5) * 9, y: y * 16 + 8 + (spellChance(x, y, 2) - .5) * 7 }; }
 /** Pixels from the middle of the view. */
 const HEARD = 190;
 const TIES: readonly string[] = Array.from({ length: MAX_STAGED_SPELLS * 3 }, (_, index) => `spell:${index}`);
@@ -341,4 +383,35 @@ export function frozenPaths(states: Iterable<{ readonly kind: string; readonly s
   const paths: string[] = [];
   for (const row of states) if (row.kind === 'ice' && row.spaceId === space && row.until > tick) paths.push(row.subject.slice('ice:'.length));
   return paths;
+}
+
+/**
+ * Delay in milliseconds before a jumping spell's arc reaches `targetId`,
+ * matching `SpellPainter`'s arc `hop` cadence so damage numbers and hit
+ * feedback appear as each lightning jump arrives instead of all on tick 0.
+ */
+export function spellJumpImpactDelayMs(
+  rows: Iterable<MagicCast>,
+  book: SpellBook,
+  spaceId: number,
+  targetId: bigint,
+  authorityTick?: bigint,
+  effects: ReadonlyMap<string, SpellEffect> = SPELL_EFFECTS,
+): number {
+  const targetKey = targetId.toString();
+  let delayMs = 0;
+  for (const row of rows) {
+    if (row.spaceId !== spaceId || row.impact <= 0n || row.subject === '') continue;
+    if (authorityTick !== undefined && Math.abs(Number(row.impact - authorityTick)) > 4) continue;
+    const spell = book.spells.get(row.spell);
+    const effect = spell === undefined ? undefined : effects.get(spell.effect);
+    if (effect?.jumps !== true) continue;
+    const arc = effect.layers.find((layer) => layer.kind === 'arc' && layer.hop !== undefined);
+    if (arc === undefined || arc.kind !== 'arc' || arc.hop === undefined) continue;
+    const jumpIndex = row.subject.split(',').slice(1).indexOf(targetKey);
+    if (jumpIndex < 0) continue;
+    const candidateMs = Math.round(((arc.from ?? 0) + (jumpIndex + 1) * arc.hop) * AUTHORITY_TICK_MS);
+    if (candidateMs > delayMs) delayMs = candidateMs;
+  }
+  return delayMs;
 }

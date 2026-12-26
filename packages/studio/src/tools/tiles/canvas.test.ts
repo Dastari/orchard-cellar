@@ -29,3 +29,24 @@ it('protects unapplied JSON and requires confirmation before discarding the draf
   pressKit(render(), 'tiles-discard');
   expect(editor.snapshot().value).toBe(original);
 });
+
+it('renders topology fixture cards as full-height button frames with a picture for donut_hole (BUG-158)', () => {
+  const controller = new StudioShellController(async () => { throw new Error('offline'); }, null);
+  controller.navigate('/build/tiles');
+  const bounds = { x: 0, y: 0, width: 840, height: 640 };
+  const surface = buildTilesCanvasTool({
+    controller,
+    route: controller.activeRoute(),
+    bounds,
+    controlsBounds: bounds,
+    workspaceBounds: bounds,
+    inspectorBounds: bounds,
+    invalidate: () => {},
+  });
+  const donutCard = kitElement(surface, 'tiles-fixture-donut_hole');
+  expect(donutCard).toBeDefined();
+  expect(donutCard?.props['row']).toBe(true);
+  expect(donutCard?.props['buttonSurface']).toBeUndefined();
+  const stack = donutCard?.children[0]?.children[0];
+  expect(stack?.children.length).toBeGreaterThan(0);
+});

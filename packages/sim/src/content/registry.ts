@@ -1,12 +1,23 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
+import type { LandRulesContentDefinition } from './land-rules-definition.js';
+import type { PrivateAreaDefinition } from './private-area-definition.js';
+import type { TownLawDefinition } from './town-law-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
+import type { CombatAbilityContentDefinition } from './combat-ability-definition.js';
+import type { GuildContentDefinition } from './guild-definition.js';
+import type { DyeContentDefinition } from './dye-definition.js';
+import type { GearSetContentDefinition } from './gear-set-definition.js';
+import type { ZoneContentDefinition } from './zone-definition.js';
+import type { SeaContentDefinition } from './sea-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
+import type { WeaponKindContentDefinition } from './weapon-kind-definition.js';
+import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
 import { fillNamesIn } from './name-references.js';
 import { naturalObjectProjections } from './natural-object.js';
-import { contentDefinitionsHash, contentDefinitionRowIdentityHash } from './payload-hash.js';
+import { canonicalText, contentDefinitionsHash, contentDefinitionRowIdentityHash } from './payload-hash.js';
 export { contentDefinitionsHash, contentDefinitionRowIdentityHash, contentDefinitionRowsHash } from './payload-hash.js';
 import { compiledProjection, type CompiledContentProjection } from './compiled-projection.js';
 export type { CompiledContentProjection, CompiledItemDefinition, CompiledRecipeDefinition, CompiledEffectDefinition } from './compiled-projection.js';
@@ -109,8 +120,29 @@ export interface ContentRegistry {
   readonly machines: ReadonlyMap<string, MachineContentDefinition>;
   /** `spellBook` (spell-book.ts) is the view the game reads. */
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
+  /** Found-spell page trails (`grimoireCatalogue` compiles these). */
+  readonly spellTrails: ReadonlyMap<string, SpellTrailContentDefinition>;
+  /** How each kind of weapon and shield strikes, shoots and covers. */
+  readonly weaponKinds: ReadonlyMap<string, WeaponKindContentDefinition>;
   /** Named places: `placeAreas` (place-definition.ts) measures them. */
   readonly places: ReadonlyMap<string, PlaceContentDefinition>;
+  /** Action permissions by land and role: `checkLandAction` (land-rules.ts) reads them. */
+  readonly landRules: ReadonlyMap<string, LandRulesContentDefinition>;
+  /** What belongs to whom in a town, who watches it and what it costs: `town-law.ts` reads it. */
+  readonly townLaws: ReadonlyMap<string, TownLawDefinition>;
+  /** Where not everybody may be at every hour: `private-areas.ts` reads it. */
+  readonly privateAreas: ReadonlyMap<string, PrivateAreaDefinition>;
+  /** Authored guild definitions. */
+  readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
+  /** Clothes that belong together: `gear-sets.ts` reads them. */
+  readonly gearSets: ReadonlyMap<string, GearSetContentDefinition>;
+  /** Colours for clothes: `dyeing.ts` reads them. */
+  readonly dyes: ReadonlyMap<string, DyeContentDefinition>;
+  /** What enemies and fighting people can do: `combat-ability.ts` reads them. */
+  readonly combatAbilities: ReadonlyMap<string, CombatAbilityContentDefinition>;
+  /** Parts of a land with a range of levels: ask `zoneAt` (zone-definition.ts). */
+  readonly zones: ReadonlyMap<string, ZoneContentDefinition>;
+  readonly seas: ReadonlyMap<string, SeaContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -145,13 +177,38 @@ function invalidBuildReport(
   });
 }
 
+/** What an editor keeps from one build to the next, so that a change reads only what it changed. A row is known by its
+ * `json` object: hand in the same frozen object for the same content, and a new one for new content. */
+export class ContentBuildMemory {
+  readonly #parsed = new WeakMap<object, SupportedContentDefinition>();
+  readonly #written = new WeakMap<SupportedContentDefinition, string>();
+
+  parse(row: ContentDefinitionRow): SupportedContentDefinition {
+    const { kind, json } = row, key = typeof json === 'object' && json !== null && Object.isFrozen(json) ? json : null;
+    const known = key === null ? undefined : this.#parsed.get(key);
+    if (known?.kind === kind) return known;
+    const parsed = parseFrozen(row);
+    if (key !== null) this.#parsed.set(key, parsed);
+    return parsed;
+  }
+
+  readonly written = (definition: SupportedContentDefinition): string => {
+    let text = this.#written.get(definition);
+    if (text === undefined) this.#written.set(definition, text = canonicalText(definition));
+    return text;
+  };
+}
+
+const parseFrozen = (row: ContentDefinitionRow): SupportedContentDefinition => deepFreeze(parseContentDefinition(row.kind, row.json));
+
 /** `authoredIds` names the definitions being authored now (see
  * `ContentValidationOptions.authoredIds`). Loading a live head omits it, so a
  * newer authoring rule can never make existing content fail to load. */
 export function buildContentRegistry(
   rows: readonly ContentDefinitionRow[],
-  options: Pick<ContentValidationOptions, 'authoredIds'> = {},
+  options: Pick<ContentValidationOptions, 'authoredIds'> & { readonly memory?: ContentBuildMemory } = {},
 ): BuildContentRegistryResult {
+  const { memory } = options;
   const allowLegacyStageA=contentDefinitionRowIdentityHash(rows)==='0c7aa788';
   const parsed: SupportedContentDefinition[] = [];
   const parsingErrors: ContentValidationIssue[] = [];
@@ -166,7 +223,7 @@ export function buildContentRegistry(
       continue;
     }
     try {
-      const definition = deepFreeze(parseContentDefinition(row.kind, row.json));
+      const definition = memory === undefined ? parseFrozen(row) : memory.parse(row);
       const expectedSlug = definitionSlug(definition.id);
       if (definition.id !== row.id || (row.slug !== undefined && row.slug !== expectedSlug)) {
         parsingErrors.push({
@@ -188,6 +245,13 @@ export function buildContentRegistry(
   }
 
   const sorted = [...parsed].sort((left, right) => left.id.localeCompare(right.id));
+  const registry = registryOf(sorted, contentDefinitionsHash(sorted, memory?.written));
+  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
+}
+
+/** The registry of definitions that are parsed, frozen, sorted by id and checked already. `contentHash` is their
+ * `contentDefinitionsHash`. Anything that has not been checked goes through `buildContentRegistry`. */
+export function registryOf(sorted: readonly SupportedContentDefinition[], contentHash: string): ContentRegistry {
   const written = new Map(sorted.map((definition) => [definition.id, definition] as const));
   const shown = sorted.map((definition) => { const filled = fillNamesIn(definition, written); return filled === definition ? definition : deepFreeze(filled); });
   const items = shown.filter((definition): definition is ItemContentDefinition => definition.kind === 'item');
@@ -220,8 +284,19 @@ export function buildContentRegistry(
   const gear = shown.filter((definition): definition is GearContentDefinition => definition.kind === 'gear');
   const machines = shown.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
   const spells = shown.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
+  const spellTrails = shown.filter((definition): definition is SpellTrailContentDefinition => definition.kind === 'spell_trail');
+  const weaponKinds = shown.filter((definition): definition is WeaponKindContentDefinition => definition.kind === 'weapon_kind');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
-  const registry: ContentRegistry = Object.freeze({
+  const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
+  const privateAreas = shown.filter((definition): definition is PrivateAreaDefinition => definition.kind === 'private_area');
+  const townLaws = shown.filter((definition): definition is TownLawDefinition => definition.kind === 'town_law');
+  const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
+  const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
+  const dyes = shown.filter((definition): definition is DyeContentDefinition => definition.kind === 'dye');
+  const gearSets = shown.filter((definition): definition is GearSetContentDefinition => definition.kind === 'gear_set');
+  const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
+  const zones = shown.filter((definition): definition is ZoneContentDefinition => definition.kind === 'zone');
+  return Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
     recipes: new ImmutableMap(recipes.map((definition) => [definition.id, definition] as const)),
@@ -253,10 +328,20 @@ export function buildContentRegistry(
     gear: new ImmutableMap(gear.map(definition => [definition.id, definition] as const)),
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
+    spellTrails: new ImmutableMap(spellTrails.map(definition => [definition.id, definition] as const)),
+    weaponKinds: new ImmutableMap(weaponKinds.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
-    contentHash: contentDefinitionsHash(sorted),
+    landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
+    privateAreas: new ImmutableMap(privateAreas.map(definition => [definition.id, definition] as const)),
+    townLaws: new ImmutableMap(townLaws.map(definition => [definition.id, definition] as const)),
+    seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),
+    guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
+    dyes: new ImmutableMap(dyes.map(definition => [definition.id, definition] as const)),
+    gearSets: new ImmutableMap(gearSets.map(definition => [definition.id, definition] as const)),
+    combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),
+    zones: new ImmutableMap(zones.map(definition => [definition.id, definition] as const)),
+    contentHash,
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),
   });
-  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
 }

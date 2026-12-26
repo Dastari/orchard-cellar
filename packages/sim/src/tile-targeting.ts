@@ -1,6 +1,7 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Direction } from './state.js';
 import type { RuntimeToolDefinition } from './content/runtime.js';
+import { deckAt } from './deck.js';
 import { collisionCellIndex, playerInteractionOrigin } from './movement.js';
 
 export interface TileTarget {
@@ -22,6 +23,9 @@ export const TILE_INTERACTION_REACH_FIXED = TILE_INTERACTION_REACH_TILES * TILE_
  * hands-pickup remains a separate faced-tile action. */
 export const CHEST_INTERACTION_REACH_TILES = 2;
 export const CHEST_INTERACTION_REACH_FIXED = CHEST_INTERACTION_REACH_TILES * TILE_SIZE_FIXED;
+/** How near a door of the Delve opens. The game offers "Enter" and the world lets through by this one number: with two
+ * numbers a player reads the offer, presses and nothing happens. */
+export const ROGUE_DOOR_REACH_FIXED = 2.5 * TILE_SIZE_FIXED;
 /** Fires are communal crafting stations and need a little more room than
  * storage interactions so their light, cooking, and dismantle actions agree. */
 export const CAMPFIRE_INTERACTION_REACH_TILES = 3;
@@ -229,6 +233,8 @@ export function tileTargetIsBlocked(
   if (!Number.isInteger(tile.tileX) || !Number.isInteger(tile.tileY)) return true;
   const tileIndex = collisionCellIndex(map, tile.tileX, tile.tileY);
   if (tileIndex < 0 || (map.blocked[tileIndex] ?? 1) !== 0) return true;
+  // Nothing is built on a deck, nor in the way below it.
+  if (map.decks !== undefined && deckAt(map, tile.tileX, tile.tileY) !== undefined) return true;
   if (map.fixedTerrainPlane !== undefined && map.terrainPlaneBlocked !== undefined) {
     const stride = map.width * map.height;
     const planeIndex = map.fixedTerrainPlane - (map.terrainMinimumElevation ?? 0);

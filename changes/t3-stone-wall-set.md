@@ -1,2 +1,0 @@
-- A full wall set for Studio in two stones: pale garden stone, 3 steps and 1 step high, and old dark stone, 6 steps and 2 steps high. One step is one cliff step. Paint any outline: straight, at a slant, corners, branches, crosses and ends join by themselves, and buttresses, ivy and piers with and without a lamp go anywhere in the line.
-- For the old stone also a big iron gate, shut, open, or with only its small door open, side gates, gate piers and a gatehouse. Nothing of it is placed anywhere yet.

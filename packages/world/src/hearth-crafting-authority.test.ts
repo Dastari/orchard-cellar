@@ -9,7 +9,7 @@ const statement = source.statements.filter(ts.isVariableStatement).flatMap(node 
 if (!statement.initializer || !ts.isCallExpression(statement.initializer)) throw new Error('missing reducer');
 const callback = statement.initializer.arguments.find(ts.isArrowFunction)!;
 // The reducer reads and writes through the actual sparse-cell inventory adapters.
-const helpers = ['loadPlayerInventory', 'writePlayerInventory', 'requireRecipeAllowed', ...PLAYER_CELL_HELPER_NAMES].map(name => source.statements
+const helpers = ['craftFromGrid', 'loadPlayerInventory', 'writePlayerInventory', 'requireRecipeAllowed', ...PLAYER_CELL_HELPER_NAMES].map(name => source.statements
   .find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
 const code = ts.transpileModule(`${helpers}\nreturn (${callback.getText(source)});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 function fixture(wood: number, blocked = false, requiresKnowledge = false) {
@@ -41,14 +41,14 @@ function fixture(wood: number, blocked = false, requiresKnowledge = false) {
     world_placeable: { by_chunk: { filter: () => station ? [{ spaceId: 1, tileX: 5, tileY: 5, kind: 'workbench' }] : [] } },
   } };
   const dependencies = { ...sim, ...playerCellDependencies, SenderError: Error, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, advancePlayerStats: () => {}, requireAuthorizedSender: () => {}, requirePersistentInventoryAvailable: () => {},
-    contentRegistry: () => registry, activeWorldPolicyBalance: () => sim.runtimeWorldPolicyBalance(registry), equippedInventoryCapacity: () => 2,
+    makerRegistry: () => registry, contentRegistry: () => registry, activeWorldPolicyBalance: () => sim.runtimeWorldPolicyBalance(registry), equippedInventoryCapacity: () => 2,
     accessibleInventoryContainerCapacity: (id: string) => id === 'crafting' ? 9 : 2,
     playerDebugBackpackSlots: () => 0, playerSkillRanks: () => ({}),
     storedStack: (_ctx: unknown, itemKind: string, quantity: number) => itemKind === 'empty' ? null : { itemKind, quantity },
     storedDurability: () => 0, storedLit: () => false,
     playerInventoryCursor: () => cursor, writePlayerInventoryCursor: (_ctx: unknown, _identity: unknown, next: sim.ItemStack | null) => { cursor = next; },
     sameStoredStack: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
-    merchantContent: () => sim.BOOTSTRAP_ITEM_CONTAINER_CONTENT, updateEquippedForIdentity: () => {}, recordCrafted: () => {},
+    merchantContent: () => sim.BOOTSTRAP_ITEM_CONTAINER_CONTENT, updateEquippedForIdentity: () => {}, recordMadeByHand: () => {},
   };
   const craft = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
   return { rows, updates, craft: (recipeId: string, craftAll = true) => craft(ctx, { recipeId, craftAll }),

@@ -7,7 +7,7 @@ export const anchorsSpecimen: UiLabSpecimen = {
     const tone = props['tone'] as UiTone;
     return ui.frame({ header: { title: 'World anchors' }, layout: { width: 'grow', height: 'grow' }, children: [ui.scrollArea({ gap: 8 }, [
       ui.speechBubble({ name: 'Mara', text: 'The orchard is ready. Bring your fruit to the press. '.repeat(props['longLabels'] ? 8 : 2), tone, tail: props['tail'] as 'up' | 'down' | 'left' | 'right' }),
-      ui.speechBubble({ text: 'Mara — Orchard keeper', tone, nameplate: true }), ui.ribbon({ label: 'SANCTUARY', tone }), ui.banner({ label: 'Orchard & Cellar', subtitle: 'Early autumn', tone }), ui.badge({ label: 'Well rested', tone }),
+      ui.speechBubble({ text: 'Mara — Orchard keeper', tone, nameplate: true }), ui.ribbon({ label: 'SANCTUARY', tone }), ui.banner({ label: 'Vespertine', subtitle: 'Early autumn', tone }), ui.badge({ label: 'Well rested', tone }),
       ui.flex({ direction: 'row', gap: 8 }, [ui.loadingSpinner(), ui.crosshair()]), ui.button({ label: 'Inspect anchor', onPress: () => mock.activate('anchor') }),
     ])] });
   },

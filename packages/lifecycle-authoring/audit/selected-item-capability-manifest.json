@@ -8,8 +8,11 @@
     "engine-control"
   ],
   "explicitSelectedKinds": [
+    "anglers_notebook",
     "empty",
-    "field_map"
+    "field_map",
+    "sea_chart",
+    "treasure_map"
   ],
   "derivedCapabilityRules": [
     {
@@ -95,16 +98,58 @@
     },
     {
       "id": "contextual-prompts",
-      "anchor": "const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(",
+      "anchor": "const selectedUsePrompt = lockBreaking.prompt(breakingView(snapshot)) ?? (selectedWorldTool ? null : selectedItemUsePrompt(",
       "selectedKinds": [
         "axe",
         "pickaxe",
         "lantern",
-        "torch"
+        "torch",
+        "force-derived",
+        "lure-derived"
       ],
       "classification": "pure-presentation",
       "status": "keep",
-      "reason": "Prompt selection follows lifecycle metadata or target context."
+      "reason": "Prompt selection follows lifecycle metadata or target context, including locks in reach and throwable lures."
+    },
+    {
+      "id": "lure-aim-preview",
+      "anchor": "lureThrows.drawAim(scene, selectedItem(snapshot)",
+      "selectedKinds": [
+        "lure-derived"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Draws the projected landing spot for a throw."
+    },
+    {
+      "id": "lure-keyboard",
+      "anchor": "lureThrows.use(selectedUseKind, lureAim())",
+      "selectedKinds": [
+        "lure-derived"
+      ],
+      "classification": "engine-control",
+      "status": "keep",
+      "reason": "Sends the aim to the world, which checks the selected lure, spends it and resolves the landing."
+    },
+    {
+      "id": "lure-pointer",
+      "anchor": "lureThrows.use(equipped, lureAim())",
+      "selectedKinds": [
+        "lure-derived"
+      ],
+      "classification": "engine-control",
+      "status": "keep",
+      "reason": "Pointer input sends the same throw as the keyboard."
+    },
+    {
+      "id": "strike-wild-lock",
+      "anchor": "lockBreaking.use(breakingView(snapshot))",
+      "selectedKinds": [
+        "force-derived"
+      ],
+      "classification": "object-tile-entity-owned-lifecycle",
+      "status": "keep",
+      "reason": "The world checks the targeted lock, tool and strength and owns the cracks and loot."
     },
     {
       "id": "generic-direct-secondary",
@@ -260,6 +305,36 @@
       "classification": "pure-presentation",
       "status": "keep",
       "reason": "Opens the local exploration view without sending a selected-item command."
+    },
+    {
+      "id": "open-anglers-notebook",
+      "anchor": "selectedUseKind === 'anglers_notebook'",
+      "selectedKinds": [
+        "anglers_notebook"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the list of the player's own catches without sending a selected-item command."
+    },
+    {
+      "id": "read-treasure-map",
+      "anchor": "selectedUseKind === 'treasure_map'",
+      "selectedKinds": [
+        "treasure_map"
+      ],
+      "classification": "engine-control",
+      "status": "keep",
+      "reason": "Where the cross lies and who may dig is decided by the world's own action useTreasureMap; the item itself authors nothing."
+    },
+    {
+      "id": "open-sea-chart",
+      "anchor": "selectedUseKind === 'sea_chart'",
+      "selectedKinds": [
+        "sea_chart"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the chart of the water this player has sailed. Drawing a stream on it is a request of its own."
     }
   ],
   "specializedSurfaces": [
@@ -285,6 +360,7 @@
         "interactEntity",
         "interactHorse",
         "interactNpc",
+        "strikeLock",
         "toggleHomesteadGate",
         "usePortal",
         "placeHomesteadBuildable",
@@ -299,6 +375,7 @@
         "interactEntity",
         "interactHorse",
         "interactNpc",
+        "strikeLock",
         "toggleHomesteadGate",
         "usePortal",
         "placeHomesteadBuildable",
@@ -311,11 +388,13 @@
       "id": "inventory-selection-and-drop",
       "clientMethods": [
         "selectHotbar",
-        "dropSelected"
+        "dropSelected",
+        "throwLure"
       ],
       "serverReducers": [
         "selectHotbar",
-        "dropSelected"
+        "dropSelected",
+        "throwLure"
       ],
       "classification": "engine-control",
       "disposition": "keep"

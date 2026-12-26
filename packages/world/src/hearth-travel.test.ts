@@ -1,3 +1,4 @@
+import * as decks from './decks.js';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect} from 'vitest';
@@ -23,7 +24,7 @@ function fixture(registry:sim.ContentRegistry=sim.bootstrapContentRegistry()){
   const transitions:Record<string,unknown>[]=[];
   const ctx={sender:'player',senderAuth:{jwt:{}},db:{membership:{identity:{find:()=>null}},player_position:{identity:{find:()=>position}},
     world_clock:{id:{find:()=>({authorityTick:20n})}},outdoor_encounter:{id:{find:()=>ready?{}:null}}}};
-  const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:health}),
+  const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:health}),
     contentRegistry:()=>registry,
     clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
@@ -52,21 +53,21 @@ describe('authoritative ferry departure',()=>{
       world_placeable:{by_carrier:{filter:()=>[placeable]},id:{update:(row:Row)=>{placeable=row;}}},
       farm_entry:{identity:{find:()=>null}},active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
-    const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
+    const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,combatElevationAt:()=>0,
-      homesteadForSpace:()=>null,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
+      homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       combatRecovery:(_ctx:unknown,_id:unknown,_tick:unknown,readyTick:bigint)=>{defense={readyTick};},
       spendPlayerHunger:()=>{hungerSpends++;},updateEquippedForIdentity:()=>{equipmentRefreshes++;},
       cancelFishingCastFor:()=>{},chunkAt:(value:number)=>Math.floor(value/(16*unit)),syncLegacyChestGenericMirror:()=>{},
-      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},
+      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
     },['clearBowCharge','authorityBowChargeMs','usePortalRow','teleportPlayer']);
     travel(ctx,{fromDock:'orchard',toDock:'willowharbour'});
     expect(charge).toBeNull();expect(stats.vigourCenti).toBeLessThan(10000);expect(hungerSpends).toBe(1);expect(equipmentRefreshes).toBe(1);
-    expect(position).toMatchObject({spaceId:0,x:204.5*unit,y:400.5*unit,actionKind:'none'});
+    expect(position).toMatchObject({spaceId:0,x:204.5*unit,y:400.5*unit+sim.PLAYER_HITBOX_FOOT_OFFSET,actionKind:'none'});
     expect(chest).toMatchObject({tileX:204,tileY:400,carriedBy:'player',itemCount:12});
     expect(placeable).toMatchObject({tileX:204,tileY:400,carriedBy:'player',quantity:1});expect(custody).toEqual(before);
-    position={...position,x:209.5*unit,y:400.5*unit};travel(ctx,{fromDock:'willowharbour',toDock:'orchard'});
-    expect(hungerSpends).toBe(1);expect(position).toMatchObject({x:407.5*unit,y:317.5*unit});expect(custody).toEqual(before);
+    position={...position,x:209.5*unit,y:400.5*unit+sim.PLAYER_HITBOX_FOOT_OFFSET};travel(ctx,{fromDock:'willowharbour',toDock:'orchard'});
+    expect(hungerSpends).toBe(1);expect(position).toMatchObject({x:407.5*unit,y:317.5*unit+sim.PLAYER_HITBOX_FOOT_OFFSET});expect(custody).toEqual(before);
   });
   it('uses the shared portal transition with a fixed destination and no wallet or inventory access',()=>{
     const f=fixture();f.travel(f.ctx,{fromDock:'orchard',toDock:'willowharbour'});
@@ -106,5 +107,39 @@ describe('authoritative ferry departure',()=>{
     for(let y=397;y<=403;y++)for(let x=201;x<=207;x++)f.collision.blocked[y*832+x] = 1;
     expect(()=>f.travel(f.ctx,{fromDock:'orchard',toDock:'willowharbour'})).toThrow('ferry_landing_blocked');
     expect(f.transitions).toHaveLength(0);
+  });
+  it('leaves and arrives on a one-tile-tall dock and places the traveller clear of water (BUG-214)',()=>{
+    type Row=Record<string,unknown>;
+    const unit=sim.TILE_SIZE_FIXED,width=832,registry=sim.bootstrapContentRegistry();
+    const blocked=new Uint8Array(width*width).fill(1);
+    for(let y=314;y<=320;y++)for(let x=403;x<=406;x++)blocked[y*width+x]=0;
+    for(let x=407;x<=409;x++)blocked[317*width+x]=0;
+    for(let y=399;y<=401;y++)for(let x=201;x<=210;x++)blocked[y*width+x]=0;
+    const collision={width,height:width,blocked,elevations:new Int16Array(width*width)};
+    let position:Row={identity:'player',spaceId:0,x:409.5*unit,y:318*unit+sim.PLAYER_HITBOX_FOOT_OFFSET,authorityTick:20n,actionKind:'none'};
+    const deleted=()=>{};
+    const ctx={sender:'player',senderAuth:{jwt:{}},db:{membership:{identity:{find:()=>null}},
+      world_clock:{id:{find:()=>({authorityTick:20n})}},player_position:{identity:{find:()=>position,update:(row:Row)=>{position=row;}}},
+      player_stats:{identity:{update:deleted}},bow_charge:{identity:{find:()=>null,delete:deleted}},
+      player_seat:{identity:{delete:deleted}},player_combat_state:{identity:{find:()=>null}},player_jump_state:{identity:{delete:deleted}},player_input:{identity:{find:()=>null}},
+      world_chest:{by_carrier:{filter:()=>[]}},world_combat_target:{by_carrier:{filter:()=>[]}},world_placeable:{by_carrier:{filter:()=>[]}},
+      farm_entry:{identity:{find:()=>null}},active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
+    const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
+    const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:10000}),
+      contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
+      homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
+      clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},cancelFishingCastFor:()=>{},
+      chunkAt:(value:number)=>Math.floor(value/(16*unit)),clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
+    },['usePortalRow','teleportPlayer']);
+    travel(ctx,{fromDock:'orchard',toDock:'willowharbour'});
+    expect(sim.positionCollides({x:Number(position.x),y:Number(position.y)},collision)).toBe(false);
+    position={...position,x:209.5*unit,y:400.5*unit+sim.PLAYER_HITBOX_FOOT_OFFSET};
+    travel(ctx,{fromDock:'willowharbour',toDock:'orchard'});
+    const arrived={x:Number(position.x),y:Number(position.y)};
+    expect(arrived).toEqual(sim.hearthFerryStandPoint(407,317));
+    expect(sim.positionCollides(arrived,collision)).toBe(false);
+    let walked:sim.PlayerState={position:arrived,facing:'left',moving:false,location:'estate'};
+    for(let step=0;step<24;step++)walked=sim.movePlayer(walked,'left',collision);
+    expect(Math.floor(walked.position.x/unit)).toBeLessThanOrEqual(406);
   });
 });

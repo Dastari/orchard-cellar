@@ -1,1 +1,0 @@
-- Old house rooms: windows seen from inside, by day and by night, in seven sizes and for a dark and a pale house front; low, single and double doors, shut and open; a gallery arch with its rail; stairs up and down, and a wide main stair. In the pale colours cloth is now a calm grey blue, bricks are warm, and the strip under a door is old brass. Nothing in the game uses them yet.

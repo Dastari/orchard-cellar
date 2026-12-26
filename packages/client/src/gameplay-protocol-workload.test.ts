@@ -32,7 +32,7 @@ it('pins actual artwork season, closes the panel, measures a real sky RGB step a
   const workload = await createGameplayProtocolWorkload(input)(new RenderMetrics(), game);
   expect(workload.identity).toMatchObject({ seed: 59, season: 'summer', contentRevision: 'registry:map:2:3' });
   expect(input.uiWindow).toBeNull(); expect(input.lightPreview).toBe('lantern');
-  expect(input.lightingPreview?.continuousDay).toBe(10.5);
+  expect(input.lightingPreview?.continuousDay).toBe(4.5);
   workload.begin(); workload.advance(1_000);
   const before = celestialLightingAtCalendar(input.lightingPreview!);
   expect(before.season.from).toBe('summer');

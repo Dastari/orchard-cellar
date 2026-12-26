@@ -6,9 +6,9 @@ import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
 import type {WorldDepthItem} from '@orchard/engine/renderer';
 vi.mock('@orchard/engine/hearth-seating-scene',()=>({drawHearthSeatedGroup:vi.fn(()=>true)}));
 describe('seating in actual gameplay painter producers',()=>{
-  it.each([true,false])('keeps local=%s seated actor, label and parent visible despite displaced prediction/interpolation',local=>{
+  it.each([[true,'furniture_townhouse_loveseat'],[false,'furniture_townhouse_loveseat'],[true,'garden_bench'],[false,'garden_bench']] as const)('keeps local=%s seated actor, label and parent (%s) visible despite displaced prediction/interpolation',(local,kind)=>{
     const identity={toHexString:()=>'abc'},player={identity,spaceId:2,x:128*P,y:134*P,facing:'down',actionKind:'sitting',actionStartedTick:0n,equippedKind:'empty'};
-    const seat={id:1n,spaceId:2,tileX:7,tileY:7,kind:'furniture_townhouse_loveseat',definitionId:'object:furniture_townhouse_loveseat',stateJson:'{}'};
+    const seat={id:1n,spaceId:2,tileX:7,tileY:7,kind,definitionId:`object:${kind}`,stateJson:'{}'};
     const projection=vi.fn((_x:number,y:number)=>y===128?4:99);
     const queue:WorldDepthItem[]=[],labels:{x:number;y:number}[]=[],anchors=new Map();
     const drift={x:9000*P,y:9000*P,facing:'down'};
@@ -24,6 +24,14 @@ describe('seating in actual gameplay painter producers',()=>{
       enqueueWorldDepth:(_x:number,_y:number,item:WorldDepthItem)=>queue.push(item),context:{},cameraX:0,cameraY:0,scale:1,
       reducedMotionPreference:{matches:false},frameLightingModel:'unified',animatedOpenChestId:null,closingChestId:null,chestAnimationStartedAtMs:0,
     };
+    if(kind==='garden_bench'){
+      // The bench is drawn by itself; whoever sits on it comes just before it, at its foot line and not at their own.
+      enqueueGameplayPlayers(input as unknown as Parameters<typeof enqueueGameplayPlayers>[0]);
+      expect(queue).toHaveLength(1);expect(queue[0]).toMatchObject({tie:'player:abc',footY:128,depthOffset:1});
+      expect(projection).toHaveBeenCalledWith(128,128);
+      expect(labels[0]).toMatchObject({x:128,y:134});expect(anchors.get('abc')).toEqual({x:128,y:134,lift:4});
+      return;
+    }
     enqueueGameplayPlaceables(input as unknown as Parameters<typeof enqueueGameplayPlaceables>[0]);
     expect(queue).toHaveLength(0);
     enqueueGameplayPlayers(input as unknown as Parameters<typeof enqueueGameplayPlayers>[0]);

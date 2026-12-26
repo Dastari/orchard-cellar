@@ -1,3 +1,5 @@
+import { calendarAt } from '@orchard/sim/calendar-pace';
+import { levelOf } from './painter-level.js';
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
 import { spriteCover } from '@orchard/engine/player-cover';
@@ -8,12 +10,14 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { naturalObjectId } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
-import { cropGrowthAt } from '@orchard/sim/crops';
+import { cropGrowthAt, winterCover } from '@orchard/sim/crops';
 import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
 import { treeVariantFrame } from '@orchard/engine/tree-art';
+import { vineLook, vineRowEnds } from '@orchard/sim/vines';
+import { pickedFruitAt, pickedLeaves } from './fruit-picking.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -48,6 +52,9 @@ function sameResource<T extends object>(a: T, b: T): boolean {
   for (const key in a) if (a[key] !== b[key]) return false;
   return true;
 }
+
+/** Which of the four mats lies on a tile, so that a row does not repeat. */
+export const strawMatAt = (tileX: number, tileY: number): number => (Math.imul(tileX, 0x9e3779b1) ^ Math.imul(tileY, 0x85ebca6b)) >>> 13 & 3;
 
 interface IndexedResource {
   readonly order: number;
@@ -128,10 +135,10 @@ type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'worldResourcesIncludingPersonalQuest' | 'snapshot' | 'homesteadSurroundingResources' | 'seed' |
   'liveMapSuppressesGeneratedResource' | 'visible' | 'windTrees' | 'renderWeather' | 'weatherVisualTick' |
   'enqueueWorldDepth' | 'context' | 'art' | 'cameraX' | 'cameraY' |
-  'scale' | 'visualTickClock' | 'treeShakeRemaining' | 'resourceGlanceRemaining' | 'effectPhase' | 'drawSouthFacingReceiver' |
+  'scale' | 'visualTickClock' | 'treeShakeRemaining' | 'resourceGlanceRemaining' | 'fruitPicks' | 'effectPhase' | 'drawSouthFacingReceiver' |
   'miningClassFromWire' | 'cropDefinitionForSnapshot' | 'renderAuthorityTick' | 'cropAutomaticallyWateredForSnapshot' | 'cropCalendarOffsetForSnapshot' |
   'cropGreenhouseProtectedForSnapshot' | 'collectLights' | 'lightVisible' | 'pointLights' |
-  'projectedLight' | 'objectPresentations'
+  'projectedLight' | 'objectPresentations' | 'upper'
 > & { readonly farmGround?: ReadonlySet<string> };
 
 /** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
@@ -162,7 +169,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     scale, visualTickClock, treeShakeRemaining, resourceGlanceRemaining, effectPhase, drawSouthFacingReceiver,
     miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot, cropCalendarOffsetForSnapshot,
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
-    projectedLight, objectPresentations, farmGround,
+    objectPresentations, farmGround, fruitPicks,
   } = input;
   // Fruit that falls from one of these is drawn on its way down.
   const fruitTrees: { readonly tree: RenderWorldResource; readonly places: () => readonly HangPoint[] }[] = [];
@@ -173,6 +180,10 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     ];
     // The crown of a tall tree is in view before its foot is.
     const reach = { ...visible, bottom: visible.bottom + TREE_OVERHANG_PIXELS };
+    // Vines join along a row; asked for only when one is drawn.
+    let vineTiles: ReadonlySet<string> | undefined;
+    const vineAt = (tileX: number, tileY: number): boolean => (vineTiles ??= new Set(resourceLists.flatMap(list => visibleResourceList(list, { ...reach, left: reach.left - 32, right: reach.right + 32 })
+      .filter(row => runtimeResourceDefinition(snapshot.content.registry, row)?.vine !== undefined).map(row => `${row.tileX}:${row.tileY}`)))).has(`${tileX}:${tileY}`);
     for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, reach)) {
     const resourceX = resource.tileX * 16 + 8;
     const resourceY = (resource.tileY + 1) * 16;
@@ -191,7 +202,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     const visualScale = appearance?.sprite?.scale ?? 1;
     const visualKind = resolvedVisual.asset;
     if (!resource.depleted && definition.visual.kind === 'tree'
-      && (resource as RenderWorldResource).ambientOnly !== true) {
+      && (resource as RenderWorldResource).ambientOnly !== true && definition.vine === undefined) {
       windTrees.push({
         id: Number(resource.id & 0x7fffffffn),
         x: resourceX,
@@ -201,13 +212,16 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         canopyWidth: definition.visual.leaf?.[1],
       });
     }
-    const sway = treeSwayOffset(
+    // Posts and wire hold a vine in the wind.
+    const sway = definition.vine !== undefined ? [0, 0] as const : treeSwayOffset(
       renderWeather,
       weatherVisualTick,
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
-    const shapeOf = (tree: LoadedAsset): string => definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
+    const hanging = (): number => harvest === undefined ? 0 : hangingFruit(resource, harvest, renderAuthorityTick, harvest.seasons === undefined ? 0n : cropCalendarOffsetForSnapshot(snapshot));
+    const shapeOf = (tree: LoadedAsset): string => definition.vine !== undefined ? vineLook(resource, hanging(), calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick))
+      : definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     // Asked for only when something is drawn or covers somebody, not for each tree in each frame.
     const treeArt = () => definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
     const treeShape = (tree = treeArt()): string => tree === undefined ? 'base' : shapeOf(tree);
@@ -217,7 +231,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       if (harvest === undefined) return;
       const [swayX, swayY] = sway, tree = treeArt();
       // The crown bends in the wind in proportion to its height above the foot.
-      for (const [x, y] of hangingFruitPoints(places(tree), hangingFruit(resource, harvest, renderAuthorityTick), swayX, swayY, tree?.anchor[1] ?? 1)) {
+      for (const [x, y] of hangingFruitPoints(places(tree), hanging(), swayX, swayY, tree?.anchor[1] ?? 1)) {
         drawHangingFruit(context, art, harvest.item.slice('item:'.length), resourceX + shiftX + x, resourceY + y, cameraX, cameraY, scale);
       }
     };
@@ -260,7 +274,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           if (definition.wild !== undefined) {
             // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.
             drawOverworldCrop(context, art, resolvedVisual.asset.slice('crop_cf_'.length),
-              resourceIsOpen(snapshot.content.registry, resource, renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot)) ? 3 : 2,
+              resourceIsOpen(snapshot.content.registry, resource, calendarAt(cropCalendarOffsetForSnapshot(snapshot), renderAuthorityTick)) ? 3 : 2,
               resourceX, resourceY, cameraX, cameraY, scale * visualScale);
             return;
           }
@@ -292,9 +306,27 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           resourceX + shakeX, resourceY, cameraX, cameraY, scale * visualScale,
           'mixed', 1, 0, swayX, swayY, treeShape(),
         );
+        const ends = definition.vine === undefined ? null : vineRowEnds(vineAt, resource.tileX, resource.tileY), row = ends === null ? undefined : treeArt();
+        if (ends !== null && row !== undefined) for (const side of ['left', 'right'] as const) {
+          if (ends[side]) drawAuthoredOverworldObject(context, row, `end_${side}`, 0, resourceX, resourceY, cameraX, cameraY, scale * visualScale);
+        }
         drawFruit(shakeX);
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
+    // On its way from the leaves to the hands: over the plant and over whoever picks it.
+    for (const { place, startedTick, to } of harvest === undefined ? [] : fruitPicks?.of(resource.id) ?? []) {
+      const at = places()[place], age = visualTickClock.renderTick - startedTick;
+      if (at === undefined) continue;
+      const from = { x: resourceX + at[0], y: resourceY + at[1] };
+      enqueueWorldDepth(resourceX, resourceY, { footY: Math.max(resourceY, to.y + 18), tie: `pick:${resource.id}:${startedTick}`, draw: () => {
+        for (const leaf of pickedLeaves(from, age, resourceY)) {
+          context.fillStyle = definition.vine === undefined ? '#5f8f3a' : '#6d8a38';
+          context.fillRect(Math.round((leaf.x - cameraX) * scale), Math.round((leaf.y - cameraY) * scale), Math.max(1, Math.round(1.5 * scale)), Math.max(1, Math.round(scale)));
+        }
+        const fruit = pickedFruitAt(from, to, age);
+        if (fruit !== null) drawHangingFruit(context, art, harvest!.item.slice('item:'.length), fruit.x, fruit.y, cameraX, cameraY, scale);
+      } });
+    }
     }
   }
   if (!debugEntitiesHidden) for (const crop of snapshot.crops) {
@@ -313,7 +345,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       soil.watered,
       cropAutomaticallyWateredForSnapshot(snapshot, crop.spaceId, crop.tileX, crop.tileY),
       cropCalendarOffsetForSnapshot(snapshot),
-      cropGreenhouseProtectedForSnapshot(snapshot, crop.spaceId),
+      winterCover(cropGreenhouseProtectedForSnapshot(snapshot, crop.spaceId), crop),
     );
     const objectId = naturalObjectId(`crop:${crop.cropKind}`);
     const object = snapshot.content.registry.objects.get(objectId);
@@ -323,6 +355,8 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       footY: y,
       tie: `crop:${crop.id}`,
       draw: () => {
+        // The plant stands in its straw.
+        if (crop.strawAtTick > 0n) drawAuthoredOverworldObject(context, art.itemIcons.bed_straw ?? art.missingItem, 'base', strawMatAt(crop.tileX, crop.tileY), x, y, cameraX, cameraY, scale);
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
           const sprite = objectPresentations.resolve(snapshot.content, { id: crop.id, kind: crop.cropKind,
             definitionId: objectId, stateJson: JSON.stringify(state), open: false, lit: false }).sprite;
@@ -349,7 +383,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       const flicker = itemLight.profile === 'flicker'
         ? deterministicFlameFlicker(item.id, visualTickClock.renderTick)
         : { radiusOffset: 0, strengthPerMille: 1000 };
-      pointLights.push(projectedLight({
+      pointLights.push(levelOf(input, item.deck).projectedLight({
         worldX: x,
         worldY: y + (itemLight.offsetY ?? 0),
         receiverDirectionWorldY: y,
@@ -375,7 +409,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     ) && runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'ammo.arrow')
       ? recoverableArrowDirection(item.durability)
       : null;
-    enqueueWorldDepth(x, y, {
+    levelOf(input, item.deck).enqueueWorldDepth(x, y, {
       footY: y,
       tie: `item:${item.id}`,
       draw: () => {
@@ -391,6 +425,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
             cameraY,
             scale,
             false,
+            item.lit && itemLight !== undefined,
           );
           return;
         }
@@ -398,7 +433,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           context, art, item.itemKind, x + shiftX, y, arcHeight, cameraX, cameraY, scale, item.lit,
         );
       },
-    });
+    }, undefined, landedArrowDirection === null ? undefined : 'omni');
   }
 }
 

@@ -4,7 +4,7 @@ import {
   type CreatureSenses, type QuietBlow, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
-import type { Watch } from './watching.js';
+import type { NoticeOf, Watch } from './watching.js';
 
 /** An enemy that knows of somebody. No row means that it does not, so a camp nobody woke holds none. */
 export const enemy_alarm = table({ name: 'enemy_alarm' }, {
@@ -18,7 +18,10 @@ export const enemy_alarm = table({ name: 'enemy_alarm' }, {
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 type Place = { readonly x: number; readonly y: number };
-export interface Watcher { readonly npc: Npc; readonly senses: CreatureSenses }
+/** `noticeOf`: one far above somebody spots them from further away, one far below looks the other way. */
+export interface Watcher { readonly npc: Npc; readonly senses: CreatureSenses; readonly noticeOf?: NoticeOf;
+  /** It calls its friends this far, whatever they hear. */
+  readonly callTiles?: number }
 
 export function alarmEnemy(ctx: Context, npcId: bigint, { x, y }: Place, tick: bigint): void {
   const row = { npcId, seenTick: tick, x: Math.round(x), y: Math.round(y) };
@@ -41,22 +44,26 @@ export type EnemyMood =
 export type CampMoods = ReadonlyMap<bigint, EnemyMood>;
 
 /** One look of a whole camp. Whoever is sure of somebody calls out, and those who hear it are awake as well. */
-export function watchCamp(ctx: Context, watch: Watch, watchers: readonly Watcher[], among: readonly Player[], tick: bigint): CampMoods {
+export function watchCamp(ctx: Context, watch: Watch, watchers: readonly Watcher[], among: readonly Player[], tick: bigint,
+  /** Somebody was found out who was not known before. */ noticed?: (player: Player) => void): CampMoods {
   for (const watcher of watchers) {
     const { npc, senses } = watcher;
     if (ctx.db.enemy_alarm.npcId.find(npc.id) !== null) continue;
-    const found = watch.look(npc, senses, false, among);
+    const found = watch.look(npc, senses, false, among, watcher.noticeOf);
     if (found.mood !== 'sure') continue;
     alarmEnemy(ctx, npc.id, found.towards, tick);
-    for (const other of within(watchers, npc, 'call')) if (ctx.db.enemy_alarm.npcId.find(other.npc.id) === null) alarmEnemy(ctx, other.npc.id, found.towards, tick);
+    noticed?.(found.towards);
+    const called = watcher.callTiles === undefined ? [] : watchers.filter(other => other.npc.id !== npc.id && other.npc.health > 0 && !far(other.npc, npc, watcher.callTiles!));
+    for (const other of new Set([...within(watchers, npc, 'call'), ...called])) if (ctx.db.enemy_alarm.npcId.find(other.npc.id) === null) alarmEnemy(ctx, other.npc.id, found.towards, tick);
   }
-  return new Map(watchers.map(({ npc, senses }): readonly [bigint, EnemyMood] => {
+  return new Map(watchers.map(({ npc, senses, noticeOf }): readonly [bigint, EnemyMood] => {
     const alarm = ctx.db.enemy_alarm.npcId.find(npc.id);
     if (alarm === null) {
       const doubt = ctx.db.npc_doubt.npcId.find(npc.id);
       return [npc.id, doubt === null ? { mood: 'calm' } : { mood: 'doubt', place: doubt, stares: doubt.seen }];
     }
-    const { seen, heard } = watch.notices(npc, alarmedSenses(senses), among), last = seen ?? heard;
+    // Once awake it overlooks nobody any more.
+    const { seen, heard } = watch.notices(npc, alarmedSenses(senses), among, noticeOf === undefined ? undefined : player => Math.max(1000, noticeOf(player))), last = seen ?? heard;
     if (last === undefined && tick >= alarm.seenTick + BigInt(GIVE_UP_TICKS)) {
       forgetEverybody(ctx, npc.id);
       return [npc.id, { mood: 'calm' }];

@@ -2,19 +2,23 @@ import { spriteCover, type ActorCover } from '@orchard/engine/player-cover';
 import {enqueueHearthArchitectureFeatures} from '@orchard/engine/hearth-architecture-scene';
 import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
-import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace } from '@orchard/sim';
-import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from '@orchard/engine/hearth-lobby-scene';
+import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable, roomPlanForSpace, turnedWheels } from '@orchard/sim';
+import { roomPlanSightGround } from '@orchard/sim/sight-field';
+import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights, delveLobbyLights} from '@orchard/engine/hearth-lobby-scene';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
-import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
+import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, hasPublishedGround, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkPlaceablePlans, fenceJoinMask } from '@orchard/sim';
 import { drawAuthoredOverworldObject, drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
+import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
+import { enqueueRoomWater } from '@orchard/engine/room-water';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
-import { litHouseLights, litLandmarkLights, windowsLitAt } from '@orchard/engine/window-lights';
+import { litHouseLights, litLandmarkLights, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { pieceOnDeck } from '@orchard/engine/deck-view';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, drawFarmPlotTile, farmGroundTiles } from './farm-miniature.js';
@@ -23,6 +27,10 @@ import { FARM_TENT_ASSET } from './farm-miniature-plan.js';
 import { farmPiecePlace } from './farm-neighbours.js';
 import { farmPlotTiles } from '@orchard/sim/farm-site';
 import type { ContentRegistry } from '@orchard/sim';
+import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
+import { placeableObjectDefinition } from '@orchard/sim/crafting';
+import { placedPosts } from '@orchard/sim/object-bounds';
+import { isClockLampAsset } from '@orchard/sim/streetlamp';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
 
 const DECORATION_CELL_PIXELS = 256;
@@ -49,9 +57,9 @@ interface DecorationSpatialIndex {
 const decorationSpatialCache = new WeakMap<readonly RuntimeSurvivalDecoration[], DecorationSpatialIndex>();
 const suppressionSetCache = new WeakMap<readonly string[], ReadonlySet<string>>();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
-const landmarkCampfireCache = new WeakMap<
+const landmarkPlaceableCache = new WeakMap<
   ContentRegistry,
-  Map<number, ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]>>
+  Map<number, ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkPlaceablePlans>[number]>>
 >();
 const homesteadBoundaryCache = new Map<number, readonly {
   readonly tile: ReturnType<typeof homesteadBoundaryTiles>[number];
@@ -70,18 +78,18 @@ function cachedSuppressions(suppressions: readonly string[] | undefined): Readon
   return cached;
 }
 
-function cachedLandmarkCampfires(
+function cachedLandmarkPlaceables(
   registry: ContentRegistry,
   spaceId: number,
-): ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]> {
-  let bySpace = landmarkCampfireCache.get(registry);
+): ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkPlaceablePlans>[number]> {
+  let bySpace = landmarkPlaceableCache.get(registry);
   if (bySpace === undefined) {
     bySpace = new Map();
-    landmarkCampfireCache.set(registry, bySpace);
+    landmarkPlaceableCache.set(registry, bySpace);
   }
   let plans = bySpace.get(spaceId);
   if (plans === undefined) {
-    plans = new Map(runtimeLandmarkCampfirePlans(registry)
+    plans = new Map(runtimeLandmarkPlaceablePlans(registry)
       .filter(plan => plan.spaceId === spaceId)
       .map(plan => [plan.runtimeId, plan]));
     bySpace.set(spaceId, plans);
@@ -178,48 +186,56 @@ function visibleDecorations(
 }
 
 type Inputs = Pick<GameplayPainterInputs,
-  'collectLights' | 'snapshot' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
+  'collectLights' | 'snapshot' | 'skyTick' | 'terrain' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
-  'topsideDecorations' | 'topsideMapRecords' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
+  'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt'
->;
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt' | 'decks' | 'upper'
+> & { readonly openCell?: { readonly x: number; readonly y: number } | null };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: ReadonlySet<string> } {
   const {
     collectLights, snapshot, objectPresentations, lightVisible, pointLights,
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
-    topsideDecorations, topsideMapRecords, visible, enqueueWorldDepth, context, art,
-    cameraX, cameraY, scale, visualTickClock, renderWeather,
+    topsideDecorations, topsideMapRecords, roomsShown, visible, enqueueWorldDepth, context, art,
+    terrain, cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture, farmNeighbours, farmNeighbourArt,
   } = input;
-  const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
+  const calendarTick = input.skyTick ?? calendarTickForSnapshot(snapshot);
+  const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
     if(state)enqueueHearthArchitectureFeatures(context,art,state.cells,cameraX,cameraY,scale,
       ()=>input.renderedPlayerAnchors.values(),enqueueWorldDepth);
   }
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='village_interior'){
-    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth,calendarTickForSnapshot(snapshot));
+    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth,calendarTick);
     if(collectLights)for(const light of hearthInteriorPointLights(activeSpaceDefinition.spaceId,snapshot.content.registry,art,snapshot.clock?.authorityTick??0n)){
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light,light.receiverDirectionWorldY));
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
-    const registry = snapshot.content.registry, plan = roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
+    const registry = snapshot.content.registry, found = roomPlanForSpace(registry, activeSpaceDefinition.spaceId), plan = roomsShown?.plan ?? found?.plan;
     if (plan !== undefined) {
-      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(), enqueue: enqueueWorldDepth });
-      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient));
+      const door = input.openCell;
+      const appeared = !door ? roomsShown?.appeared : (x: number, y: number) => x === door.x && y === door.y ? 0 : roomsShown?.appeared(x, y) ?? 1;
+      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
+        ...(appeared ? { appeared } : {}), enqueue: enqueueWorldDepth });
+      if (plan.waters !== undefined || plan.sluices !== undefined) enqueueRoomWater(plan, turnedWheels(registry, snapshot.placeables), { context, cameraX, cameraY, scale, visible, now: performance.now(), enqueue: enqueueWorldDepth });
+      // Where one does not look through walls, no lamp shines through them.
+      if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient, windowsLit, found?.sight === 'full' ? roomPlanSightGround(registry, found.plan, found.sizeTiles) : undefined));
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const tick=snapshot.clock?.authorityTick ?? 0n;
-    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n));
+    enqueueHearthLobbyFurniture(context, art, snapshot.content.registry, cameraX, cameraY, scale, enqueueWorldDepth,Number(tick*8n/BigInt(AUTHORITY_HZ)%8n),Number(tick));
     if(collectLights) for(const light of hearthLobbyPointLights(tick,snapshot.content.registry)) {
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))
         pointLights.push(projectedLight({...light,color:{r:255,g:142,b:62}}));
     }
+    if(collectLights)for(const light of delveLobbyLights(tick,snapshot.content.registry))
+      if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light));
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
     const { facade, threshold } = HEARTH_DELVE_APPROACH;
@@ -232,15 +248,20 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
         && portal.fromTileY === threshold.tileY && authoredSpacePortalPrompt(registry, portal).prompt !== null)) {
         enqueueWorldDepth(x, y, {
           footY: y, elevationLayer: 1, depthPhase: 'entity', tie: 'hearth-lobby:cliff-entrance',
-          draw: () => drawCliffsideEntrance(context, x, y, cameraX, cameraY, scale),
-        });
+          // Where the hill reaches as far as the front, its cliff ends one row further south: the front stands at that foot, on the ground before the door.
+          draw: () => drawCliffsideEntrance(context, x, terrainElevationAt(terrain, facade.tileX, facade.tileY) > terrainElevationAt(terrain, threshold.tileX, threshold.tileY) ? y + 16 : y, cameraX, cameraY, scale),
+        }, (threshold.tileY + 1) * 16 - 1);
       }
     }
   }
-  if(collectLights&&!debugEntitiesHidden&&activeSpaceDefinition.spaceId===TOPSIDE_SPACE_ID){
-    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTickForSnapshot(snapshot))){
-      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16}))
-        pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
+  if(collectLights&&!debugEntitiesHidden&&hasPublishedGround(activeSpaceDefinition)){
+    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTick)){
+      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16})){
+        // A lamp on a deck shines from there: its own foot says so, the wall it hangs on stands before the deck or behind it.
+        const{stands,terrainContactX}=light,up=stands!==undefined&&input.decks!==undefined&&pieceOnDeck(input.decks,stands.elevation,terrainContactX,stands.footY)?input.upper:undefined;
+        pointLights.push(up!==undefined?up.projectedLight(light,stands!.footY,terrainContactX)
+          :projectedLight(light,light.receiverDirectionWorldY,terrainContactX));
+      }
     }
   }
   // Only emitting furniture needs the support graph. Keep it local to this
@@ -260,8 +281,16 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       ? presentation.light === null ? null
         : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n, presentation.light)
       : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n);
+    const posts = presentation.sprite === null || !windowsLit ? [] : placedPosts(snapshot.content.registry, placeableObjectDefinition(snapshot.content.registry, placeable), placeable.tileX, placeable.tileY);
+    for (const [index, { definition, tileX, tileY }] of posts.entries()) {
+      // The lamps on the piers of a gate burn by the clock, as they do on the map.
+      const lamp = definition.components.light, asset = definition.components.sprite?.asset;
+      const glow = lamp === undefined || asset === undefined || !isClockLampAsset(asset) ? null
+        : placeablePointLight({ id: placeable.id + BigInt(index), kind: placeable.kind, tileX, tileY }, snapshot.clock?.authorityTick ?? 0n, resolveObjectLight(lamp, { lit: true }));
+      if (glow !== null && worldPointVisible(glow.worldX, glow.worldY, lightVisible)) pointLights.push(projectedLight(glow));
+    }
     if (light === null) {
-      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, windowsLit)) pointLights.push(projectedLight(glow, coarseY));
+      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, hour, false, calendarTick)) pointLights.push(projectedLight(glow, coarseY));
       continue;
     }
     let contactY: number | undefined;
@@ -287,15 +316,15 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
     .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
   const farmGround = farmPlotGround(farmPlots.map(({ plot }) => plot), farmGroundTiles(markers));
-  if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+  if (!debugEntitiesHidden && (hasPublishedGround(activeSpaceDefinition)
     || activeSpaceDefinition.generator === 'homestead')) {
-    const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
+    const authoredMapDocument = hasPublishedGround(activeSpaceDefinition) ? topsideMapRecords : null;
     const decorations: readonly RuntimeSurvivalDecoration[] = activeSpaceDefinition.generator === 'homestead'
       ? homesteadSurroundingDecorations(seed) : topsideDecorations(snapshot, seed);
-    const generatedSuppressions = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+    const generatedSuppressions = hasPublishedGround(activeSpaceDefinition)
       ? cachedSuppressions(topsideMapRecords?.generatedSuppressions)
       : EMPTY_STRING_SET;
-    const landmarkCampfires = cachedLandmarkCampfires(snapshot.content.registry, activeSpaceDefinition.spaceId);
+    const landmarkPlaceables = cachedLandmarkPlaceables(snapshot.content.registry, activeSpaceDefinition.spaceId);
     for (const decoration of visibleDecorations(decorations, visible)) {
     const decorationX = decoration.tileX * 16 + 8;
     const decorationY = (decoration.tileY + 1) * 16;
@@ -304,13 +333,13 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
     if (farmGround.size > 0 && decoration.landmark === undefined && farmGround.has(`${decoration.tileX}:${decoration.tileY}`)) continue;
-    const campfirePlan = landmarkCampfires.get(BigInt(decoration.id));
-    if (campfirePlan !== undefined && campfirePlan.tileX === decoration.tileX
-      && campfirePlan.tileY === decoration.tileY) continue;
+    const placeablePlan = landmarkPlaceables.get(BigInt(decoration.id));
+    if (placeablePlan !== undefined && placeablePlan.tileX === decoration.tileX
+      && placeablePlan.tileY === decoration.tileY) continue;
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
     if (collectLights && !decoration.landmark?.quarterTurns) {
-      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, windowsLit, decoration.landmark?.flipX)) {
+      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, hour, decoration.landmark?.flipX, calendarTick)) {
         pointLights.push(projectedLight(glow, decorationY));
       }
     }
@@ -348,7 +377,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
           frameLightingModel === 'unified' && decoration.kind === 'camp_pond'
             ? pondShimmerFrameAtTick(visualTickClock.renderTick)
             : null,
-          windowsLit,
+          hour,
         );
         const drawDecoration = (): void => {
           const landmark = decoration.landmark;

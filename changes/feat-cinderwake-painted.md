@@ -1,2 +1,0 @@
-- Cinderwake has painted cliffs and ground: dark basalt walls with fire in the cracks, ash, cooled lava, black sand, and rivers of lava with a crust. Lava falls move, and at night the fire shines by itself. It shows once its pictures are published with the map.
-- With the graphics card painter switched on, a painted cliff goes to the graphics card once, not again for every piece in every frame.

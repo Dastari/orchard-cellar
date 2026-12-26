@@ -109,6 +109,18 @@ describe('placing something with two feet', () => {
     expect(ui.press(tile(12, 2))).toBe(true);
     expect(send).toHaveBeenCalledOnce();
   });
+  it('keeps the first wheel while the menu is closed to walk to the other end, and says so by touch', () => {
+    const { ui, send } = open('rope_drive');
+    const words = (touch: boolean) => workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: false, touch }).head.flatMap((row) => (row.kind === 'text' ? [row.text] : [])).join();
+    ui.press(tile(2, 2)); ui.release(tile(2, 2));
+    expect([words(true).includes('Close this menu, walk there'), words(false).includes('Close this menu')]).toEqual([true, false]);
+    ui.putAway();
+    expect([ui.part, ui.halfway, ui.target]).toEqual(['rope_drive', true, null]);
+    ui.press(tile(20, 2));
+    expect(send.mock.calls[0]?.[0]).toMatchObject({ op: 'place', plan: { tileX: 2, tileY: 2, end: [20, 2] } });
+    ui.putAway();
+    expect(ui.part).toBeNull();
+  });
   it('is not turned by hand, and shows its price by length in the list', () => {
     const { ui } = open('rope_drive');
     const menu = workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true });

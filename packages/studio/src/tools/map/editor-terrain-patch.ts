@@ -17,7 +17,7 @@ export function writableMapEditorTerrain(previous: TerrainArray, document: MapDo
   const authoredSurfaces=previous.authoredSurfaces?.slice()??Array.from(previous.biomes,index=>{
     const biome=SURVIVAL_BIOMES[index];
     return (biome==='water'||biome==='freshwater'||biome==='waterfall'||biome==='oasis_water'?'water'
-      :biome==='beach'||biome==='desert_shore'?'sand'
+      :biome==='beach'||biome==='desert_shore'||biome==='black_beach'?'sand'
       :biome==='highland'||biome==='ridge'||biome==='desert_ridge'||biome==='coastal_cliff'?'stone'
       :biome==='dirt_terrace'||biome==='dirt_ridge'?'dirt':'grass') as MapSurfaceKind;
   });

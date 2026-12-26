@@ -154,7 +154,7 @@ class Chart(Flowable):
   arrow(109,200,109,170);arrow(390,200,390,170);arrow(109,130,109,100);arrow(390,130,390,100)
   arrow(218,220,281,150);c.setFont('Guide',7);c.drawString(230,190,'Grapes')
   arrow(390,60,390,27);c.setFillColor(green);c.setFont('GuideBold',9);c.drawCentredString(390,12,'SELL BOTTLES')
-p('Orchard &amp; Cellar','TitleG');p('A player’s guide to growing, preserving and fermentation','HeadG')
+p('Vespertine','TitleG');p('A player’s guide to growing, preserving and fermentation','HeadG')
 p('Crafting facts from '+escape(SOURCE)+' • rendered '+escape(RENDER_DATE)+'. Production and skill guidance is hand-maintained. First edition 17 September 2026.','SmallG')
 p('There are <b>two production paths</b>: preserve harvested crops in a Preserving Barrel, or press selected fruit into Fresh Must and ferment it into Bottles.')
 story.append(Chart());story.append(Spacer(1,10))
@@ -219,7 +219,7 @@ p('Plant grapes → build a Preserving Barrel for batch income → build a Fruit
 sub('What is not a craftable tier yet?')
 p('The current production machines are the <b>Preserving Barrel, Fruit Press and Fermentation Cask</b>. Screw Presses, Hydraulic Presses, Foudres and Cellar Cathedrals appear in future design notes; they are not additional tiers players can craft today.')
 def footer(c,doc):
- c.setStrokeColor(green);c.setLineWidth(.5);c.line(48,40,547,40);c.setFont('Guide',8);c.setFillColor(green);c.drawString(48,27,'ORCHARD & CELLAR • PLAYER PRODUCTION GUIDE');c.drawRightString(547,27,str(doc.page))
-doc=SimpleDocTemplate(str(out),pagesize=(595.28,841.89),rightMargin=48,leftMargin=48,topMargin=44,bottomMargin=54,title='Orchard & Cellar — Player Production Guide',author='Orchard & Cellar')
+ c.setStrokeColor(green);c.setLineWidth(.5);c.line(48,40,547,40);c.setFont('Guide',8);c.setFillColor(green);c.drawString(48,27,'VESPERTINE • PLAYER PRODUCTION GUIDE');c.drawRightString(547,27,str(doc.page))
+doc=SimpleDocTemplate(str(out),pagesize=(595.28,841.89),rightMargin=48,leftMargin=48,topMargin=44,bottomMargin=54,title='Vespertine — Player Production Guide',author='Vespertine')
 doc.build(story,onFirstPage=footer,onLaterPages=footer)
 print(out)

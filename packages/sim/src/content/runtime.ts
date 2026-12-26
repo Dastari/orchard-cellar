@@ -1,4 +1,5 @@
 import { BRONZE_PER_GOLD, type ItemEconomyDefinition } from '../commerce.js';
+import { mixedLabel } from '../stars.js';
 import type { ContainerSize } from '../container-sizes.js';
 import type { CropDefinition } from '../crops.js';
 import type { EffectDefinition } from '../effects.js';
@@ -20,7 +21,7 @@ import { generateSurvivalLandmarkDecorations } from '../survival-landmark-decora
 import type { ContentRegistry } from './registry.js';
 import { wholeHolds } from './holds.js';
 import type { ResourceContentDefinition, ResourceDefinitionId } from './resource-definition.js';
-import type { ItemContentDefinition, ItemHolds, ItemPurchaseGrant, ItemSalePremium } from './definitions.js';
+import type { ItemContentDefinition, ItemDefinitionId, ItemHolds, ItemPurchaseGrant, ItemSalePremium, RecipeDefinitionId } from './definitions.js';
 import type { ObjectContentDefinition } from './object-definition.js';
 import type {
   LandmarkAutomationDefinition,
@@ -585,7 +586,7 @@ export function runtimeConsumeCraftingRecipe(
   const recipe = runtimeRecipeDefinition(registry, recipeId);
   return recipe === null
     ? { ok: false, code: 'recipe_not_found' }
-    : consumeCraftingRecipeDefinition(grid, recipe, resultIndex);
+    : consumeCraftingRecipeDefinition(grid, recipe, resultIndex, (kind, used) => mixedLabel(registry, kind, used));
 }
 
 export function runtimeRecipeIdsUnlockedByBook(registry: ContentRegistry, bookItemKind: string): readonly string[] {
@@ -598,10 +599,67 @@ export function runtimeRecipeIdsUnlockedByBook(registry: ContentRegistry, bookIt
     .sort((left, right) => left.localeCompare(right)));
 }
 
-export function runtimeMerchantOffers(registry: ContentRegistry, shopId: string): readonly string[] {
+export interface RecipeBookSource {
+  readonly bookId: ItemDefinitionId;
+  readonly bookName: string;
+  readonly sellers: readonly string[];
+}
+
+/** Finds the book that teaches a recipe and the live shopkeepers who sell it. */
+export function runtimeRecipeBookSource(
+  registry: ContentRegistry,
+  recipeId: string,
+): RecipeBookSource | null {
+  const fullId = (recipeId.startsWith('recipe:') ? recipeId : `recipe:${recipeId}`) as RecipeDefinitionId;
+  const recipe = registry.recipes.get(fullId);
+  if (recipe === undefined || recipe.retired === true) return null;
+  let bookId: ItemDefinitionId | undefined = recipe.unlockHint?.book;
+  if (bookId === undefined) {
+    for (const item of registry.items.values()) {
+      if (item.retired === true) continue;
+      if (item.onUse.some((action) => action.effects.some((effect) => (
+        'learnRecipes' in effect && effect.learnRecipes.includes(fullId)
+      )))) {
+        bookId = item.id;
+        break;
+      }
+    }
+  }
+  if (bookId === undefined) return null;
+  const book = registry.items.get(bookId);
+  if (book === undefined || book.retired === true) return null;
+  const shopIds = new Set(
+    [...registry.shops.values()]
+      .filter((shop) => shop.retired !== true && shop.offers.some((offer) => offer.item === bookId))
+      .map((shop) => shop.id),
+  );
+  const sellers = [...new Set(
+    [...registry.npcs.values()]
+      .filter((npc) => npc.retired !== true && npc.shop !== undefined && shopIds.has(npc.shop))
+      .map((npc) => npc.displayName),
+  )].sort((left, right) => left.localeCompare(right));
+  return { bookId, bookName: book.displayName, sellers };
+}
+
+/** Plain bench wording for a recipe that needs its book read before it can be made. */
+export function recipeKnowledgeRequirementText(
+  registry: ContentRegistry,
+  recipeId: string,
+  fallback = 'Learn this recipe first',
+): string {
+  const source = runtimeRecipeBookSource(registry, recipeId);
+  if (source === null) return fallback;
+  return source.sellers.length > 0
+    ? `Read ${source.bookName} (sold by ${source.sellers.join(', ')})`
+    : `Read ${source.bookName} first`;
+}
+
+/** `belongsTo`: the guilds whose own shelf the buyer may see. */
+export function runtimeMerchantOffers(registry: ContentRegistry, shopId: string, belongsTo: readonly string[] = []): readonly string[] {
   const shop = registry.shops.get(`shop:${shopId}`);
   if (shop === undefined || shop.retired === true) return Object.freeze([]);
-  return Object.freeze(shop.offers.flatMap(({ item }) => {
+  return Object.freeze(shop.offers.flatMap(({ item, membersOf }) => {
+    if (membersOf !== undefined && !belongsTo.includes(membersOf)) return [];
     const itemKind = item.slice('item:'.length);
     return activeItemContentDefinition(registry, itemKind) === null ? [] : [itemKind];
   }));
@@ -731,9 +789,14 @@ export interface RuntimeLandmarkPlaceablePlan {
   readonly automation?: LandmarkAutomationDefinition;
 }
 
+const landmarkPlaceablePlanCache = new WeakMap<ContentRegistry, readonly RuntimeLandmarkPlaceablePlan[]>();
+
 export function runtimeLandmarkPlaceablePlans(
   registry: ContentRegistry,
 ): readonly RuntimeLandmarkPlaceablePlan[] {
+  if (registry.spaces === undefined || registry.objects === undefined) return Object.freeze([]);
+  const cached = landmarkPlaceablePlanCache.get(registry);
+  if (cached !== undefined) return cached;
   const spaces = [...registry.spaces.values()].filter((space) => space.retired !== true);
   const spaceCounts = new Map<number, number>();
   for (const space of spaces) spaceCounts.set(space.spaceId, (spaceCounts.get(space.spaceId) ?? 0) + 1);
@@ -765,7 +828,9 @@ export function runtimeLandmarkPlaceablePlans(
   }
   const counts = new Map<bigint, number>();
   for (const plan of candidates) counts.set(plan.runtimeId, (counts.get(plan.runtimeId) ?? 0) + 1);
-  return Object.freeze(candidates.filter((plan) => counts.get(plan.runtimeId) === 1));
+  const plans = Object.freeze(candidates.filter((plan) => counts.get(plan.runtimeId) === 1));
+  landmarkPlaceablePlanCache.set(registry, plans);
+  return plans;
 }
 
 export interface RuntimeSpacePortalPlan extends Omit<SpacePortalContentDefinition, 'runtimeId' | 'fromSpace' | 'toSpace'> {

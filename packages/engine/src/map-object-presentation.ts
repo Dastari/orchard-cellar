@@ -36,6 +36,9 @@ import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { standIn } from '@orchard/sim/hiding-places';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
+import { TOWN_BELL } from './town-bell.js';
+import { VILLAGE_SAW } from './village-saw.js';
+import { litHouseLightComponents, litHousePicture, windowHour } from './window-lights.js';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
@@ -51,6 +54,8 @@ import { mapShadowContacts } from './map-shadow-contacts.js';
 import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
+import type { MapPiece } from './deck-view.js';
+import { wetSkinsOf } from './wet-skins.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 
@@ -147,6 +152,10 @@ function visualFrame(asset: LoadedAsset, visual: MapStampVisual, timeMs: number)
   return frames[Math.floor(timeMs * fps / 1_000) % frames.length] ?? frames[0] ?? null;
 }
 
+/** A piece at rest: its own picture for that, or else the first one of its movement. */
+const restingFrame = (asset: LoadedAsset, visual: MapStampVisual): AtlasFrame | null =>
+  selectAtlasFrame(asset.metadata, VILLAGE_SAW.resting) ?? visualFrame(asset, visual, 0);
+
 function transformedDelta(
   tileX: number,
   tileY: number,
@@ -191,6 +200,10 @@ export interface MapObjectRenderOptions {
   /** Gameplay draws authoritative placeables; editor/offline previews use auto. */
   readonly materializedStreetlamps?: boolean;
   readonly calendarTick?: bigint;
+  /** The picture of the town's bell while it swings (town-bell.ts); without one it hangs still. */
+  readonly bellPicture?: number | null;
+  /** A piece that moves, but not now: the sawmill of the village while nobody works there (village-saw.ts). Asked only for moving pieces in sight. */
+  readonly standsStill?: (assetName: string, tileX: number, tileY: number) => boolean;
   readonly context: CanvasRenderingContext2D;
   readonly cameraX: number;
   readonly cameraY: number;
@@ -201,7 +214,9 @@ export interface MapObjectRenderOptions {
   readonly replaced?: (assetName: string, tileX: number, tileY: number, frame: number) => boolean;
   /** The ground has a painted sea here: water that was laid out in stamps stays away. */
   readonly seaPainted?: (tileX: number, tileY: number) => boolean;
-  readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
+  readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem, piece?: MapPiece) => void;
+  /** How far a thing of this height is lifted that stands on a deck there (deck-view.ts); undefined on the ground. */
+  readonly deckLift?: ((elevation: number, worldX: number, worldFootY: number) => number | undefined) | undefined;
 }
 
 const SPATIAL_CELL_PIXELS = 256;
@@ -320,7 +335,8 @@ function updateStampExtents(index: StampSpatialIndex): void {
     const aligned = objectScale === 1 && !object.flipX && !placement.flipX
       && object.quarterTurns === 0 && placement.quarterTurns === 0;
     const visual = placement.visual;
-    const lamp = isClockLampAsset(placement.assetName);
+    // Both drawings of a lamp, and of a house whose windows are lit in the evening.
+    const lamp = isClockLampAsset(placement.assetName) || litHousePicture(placement.assetName, 12) !== null;
     const frames: AtlasFrame[] = [];
     if (lamp) {
       const base = selectAtlasFrame(asset.metadata, 'base', visual.frameIndex);
@@ -479,13 +495,18 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   // keep timed animations and calendar-driven streetlamps live.
   const asset = loadedAsset(placement.assetName);
   if (asset === null) return null;
-  const lamp = isClockLampAsset(placement.assetName);
+  const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n), options.calendarTick ?? 0n);
+  const lamp = windows === null && isClockLampAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
-  const visual = lamp
-    ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
-    : placement.visual.kind === 'variant'
-      ? { ...placement.visual, frameIndex: tileFrame(asset.name, placement.visual.frameIndex, object.tileX, object.tileY) } : placement.visual;
-  const frame = visualFrame(asset, visual, options.timeMs);
+  const bell = placement.assetName === TOWN_BELL.asset, swing = bell ? options.bellPicture ?? null : null;
+  const visual = swing !== null ? { ...placement.visual, kind: 'variant' as const, name: TOWN_BELL.ringing, frameIndex: swing } : windows !== null
+    ? { ...placement.visual, name: windows }
+    : lamp
+      ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
+      : placement.visual.kind === 'variant'
+        ? { ...placement.visual, frameIndex: tileFrame(asset.name, placement.visual.frameIndex, object.tileX, object.tileY) } : placement.visual;
+  const still = visual.kind === 'animation' && options.standsStill?.(placement.assetName, object.tileX, object.tileY) === true;
+  const frame = still ? restingFrame(asset, visual) : visualFrame(asset, visual, options.timeMs);
   if (frame === null) return null;
   // Ground tile stamps cover their logical cell. Sprite feet anchors
   // otherwise shift native 16px tiles down one pixel and expose old ground.
@@ -505,7 +526,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
     minLocalX: local.minLocalX, maxLocalX: local.maxLocalX,
     minLocalY: local.minLocalY, maxLocalY: local.maxLocalY,
   };
-  if (!lamp && visual.kind !== 'animation') stamp.fixed = result;
+  if (!lamp && !bell && windows === null && visual.kind !== 'animation') stamp.fixed = result;
   return result;
 }
 
@@ -575,7 +596,7 @@ export function enqueueMapObjects(
       const circle = options.visibleCircle;
       if (circle && (worldX + sprite.maxLocalX < circle.x - circle.radius
         || worldX + sprite.minLocalX > circle.x + circle.radius)) continue;
-      const projection = projectionAt(worldX, worldFootY);
+      const projection = options.deckLift?.(object.elevation, worldX, worldFootY) ?? projectionAt(worldX, worldFootY);
       const top = screenY + (sprite.minLocalY - projection) * scale;
       const bottom = screenY + (sprite.maxLocalY - projection) * scale;
       if (top >= viewport.height || bottom <= 0) continue;
@@ -637,7 +658,8 @@ export function enqueueMapObjects(
         : worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
-          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
+          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale,
+          aligned ? { x: options.cameraX, y: options.cameraY, screenX, screenY } : undefined);
       } else options.context.drawImage(
         source.image,
         source.x,
@@ -649,6 +671,7 @@ export function enqueueMapObjects(
         frame.width * options.scale,
         frame.height * options.scale,
       );
+      if (!seaSize) wetSkinsOf(options.context)?.draw(options.context, asset, frame, (direct ? screenX : 0) - asset.anchor[0] * options.scale, (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale, options.scale, object.tileX * 911 + object.tileY * 13);
       if (!direct) options.context.restore();
     };
     const tie = stamp.tie ??= authoredMapContentPainterTie(
@@ -667,13 +690,15 @@ export function enqueueMapObjects(
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });
+    const piece: MapPiece | undefined = options.deckLift === undefined ? undefined : { elevation: object.elevation,
+      left: worldX + sprite.minLocalX, right: worldX + sprite.maxLocalX, top: worldFootY + sprite.minLocalY, bottom: worldFootY + sprite.maxLocalY };
     const columns = connection && slantColumns(connection.mask);
     if (columns) {
       columns.forEach(([column, foot], index) => {
         options.enqueue(worldX, worldFootY, {
           footY: worldFootY, depthOffset: foot, depthPhase, tie: `${tie}:${index}`,
           ...(cover && { cover: () => (cover as (part?: PictureColumn) => ActorCover | undefined)(column) }), draw: () => { draw(column); },
-        });
+        }, piece);
       });
       count += 1;
       continue;
@@ -693,9 +718,9 @@ export function enqueueMapObjects(
             screenX + sprite.maxLocalX * scale > 0 && screenY + (sprite.maxLocalY - projection) * scale > 0;
         },
         draw: () => { draw(); },
-      });
+      }, piece);
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } }, piece);
     }
     count += 1;
   }
@@ -758,16 +783,17 @@ function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(Res
     offsetY:weightedY/pixels-asset.anchor[1]+(ground&&frame.height===16?asset.anchor[1]-16:0)};
 }
 /** Lights follow the same loaded native placements as the map renderer. */
-export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number}
+/** `stands`: the foot and the height of a thing that is not at the height 0, which say whether it belongs to a deck. */
+export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number;readonly stands?:{readonly footY:number;readonly elevation:number}}
 interface AnimatedVisual {
   readonly asset: LoadedAsset;
   readonly visual: MapStampVisual;
 }
 interface MapEmitter extends AnimatedVisual {
   readonly order: number;
-  readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number }) | null;
+  readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number; facing?: PointLight['facing'] }) | null;
   readonly ground: boolean;
-  readonly lamp: boolean;
+  readonly schedule: 'always' | 'lamp' | 'window';
   readonly seed: bigint;
   readonly kind: string;
   readonly x: number;
@@ -794,6 +820,9 @@ interface MapLightingIndex {
   }[];
 }
 let lightingIndexes = new WeakMap<MapObjectRecords, MapLightingIndex>();
+
+/** Pixels south of the foot of a wall from where the lamp on it lights the ground: clear of the wall, which would keep the light to itself. */
+const DOOR_LAMP_BEFORE_WALL = 6;
 
 // Resolve the immutable part of each placement once per loaded window. Keep
 // animation clocks, flicker and materialized streetlamp ownership live.
@@ -833,9 +862,10 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
           : appearance?.light != null && !appearance.lighting.occludesLight;
         if (!excluded) index.animations.push({ asset, visual });
       }
-      let component: MapEmitter['component'] = appearance?.light ?? null;
-      if (!component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
-      if (visual.kind !== 'animation') {
+      const windows = visual.name === 'base' ? litHouseLightComponents(assetName) : [];
+      let component: MapEmitter['component'] = windows.length > 0 ? null : appearance?.light ?? null;
+      if (windows.length === 0 && !component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
+      if (windows.length === 0 && visual.kind !== 'animation') {
         const frame = visualFrame(asset, visual, 0);
         if (!frame) continue;
         component ??= nativeLavaLight(asset, frame, ground);
@@ -850,14 +880,22 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       // The lamp of a painted house hangs at the height of its storey.
       if (part !== undefined && component !== null) component = { ...component, offsetY: (component.offsetY ?? 0) - (part.storey - 1) * HOUSE_STOREY - part.raise };
       const scale = (object.scale ?? 1) * scalePermille / 1000;
-      // The light of the content, and the fires high on a tall building: the same fire, each with a flicker of its own.
-      const own = component, fires = own === null ? [own]
-        : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))];
-      for (const [part, lit] of fires.entries()) {
+      // Window lights, authored content lights and fires high on a tall building all share this emitter index.
+      const own = component;
+      const fires: readonly MapEmitter['component'][] = windows.length > 0
+        ? windows
+        : own === null ? [own]
+          : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles })),
+            // The house stands in the light of the lamp on its own wall. So a lamp on the ground floor shines a second time from just before the wall, and lights the way to the door.
+            ...part?.storey === 1 && part.raise === 0 ? [{ ...own, offsetY: DOOR_LAMP_BEFORE_WALL }] : []];
+      const schedule: MapEmitter['schedule'] = windows.length > 0
+        ? 'window'
+        : isClockLampAsset(assetName) ? 'lamp' : 'always';
+      for (const [partIndex, lit] of fires.entries()) {
         const emitter: MapEmitter = {
           order: index.emitters.length,
-          asset, visual, component: lit, ground, lamp: isClockLampAsset(assetName),
-          seed: seed + BigInt(part), kind: binding?.definition.id ?? 'native.lava', placement, object,
+          asset, visual, component: lit, ground, schedule,
+          seed: seed + BigInt(partIndex), kind: binding?.definition.id ?? 'native.lava', placement, object,
           x, y, scale,
         };
         index.emitters.push(emitter);
@@ -882,7 +920,8 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
         if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
       }
     }
-    if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
+    // The walls of a bridge reach to the waist: the light of the lanterns on them falls over, and their shadow is part of the picture.
+    if (!ground && !prefab.tags.includes('bridge')) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
   }
   lightingIndexes.set(records, index);
   return index;
@@ -918,9 +957,12 @@ export function mapObjectPointLights(
   if (candidates.length === 0) return [];
   const lights: MapObjectPointLight[] = [];
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
+  const hour = windowHour(calendarTick);
   const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
-    if (source.lamp && (!lampsLit
+    if (source.schedule === 'window') {
+      if (litHousePicture(source.placement.assetName, hour, calendarTick) !== 'on') continue;
+    } else if (source.schedule === 'lamp' && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;
@@ -935,7 +977,13 @@ export function mapObjectPointLights(
     if (!light) continue;
     const [px, py] = rotateLight((component.offsetX ?? 0) * (placement.flipX ? -1 : 1), authored.offsetY ?? 0, placement.quarterTurns);
     const [dx, dy] = rotateLight(px * (object.flipX ? -scale : scale), py * scale, object.quarterTurns);
-    lights.push({ ...light, worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: y, terrainContactX: x });
+    // A lamp lights what stands south of its foot. A lantern on the far wall of a bridge hangs over the way, and lights the near wall too.
+    const from = placement.assetName.startsWith('prop_bridge_lantern_') ? y + dy : y;
+    lights.push({
+      ...light,
+      ...(component.facing === undefined ? {} : { facing: component.facing }),
+      worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: from, terrainContactX: x, ...(object.elevation !== 0 && { stands: { footY: y, elevation: object.elevation } }),
+    });
   }
   return lights;
 }
@@ -989,6 +1037,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const binding=boundMapAppearance(registry,placement.assetName,placement.visual.name,object.state);
       const appearance=binding?.appearance;
       const explicitLighting=binding?.definition.components.lighting!==undefined||binding?.definition.components.overrides?.some(o=>o.lighting!==undefined)===true;
+      const explicitOcclusion=explicitLighting||binding?.definition.components.collision?.occludesLight!==undefined;
       if(explicitLighting ? appearance?.lighting.castsShadow==='none'&&!appearance.lighting.occludesLight
         : appearance?.light != null && !appearance.lighting.occludesLight)continue;
       const asset=loadedAsset(placement.assetName);
@@ -1008,10 +1057,11 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const [a,b]=vector(1,0),[c,d]=vector(0,1);
       const mask=mapShadowMaskCache.transform(native,{a,b,c,d},x,y);
       const level=sampler.elevationAtWorldFoot(terrain,x,y);
-      visuals.push({placement,appearance,explicitLighting,x,y,mask,level,tie:authoredMapContentPainterTie(records,object.layer,'object',object.id,placement.id)});
+      visuals.push({placement,appearance,explicitOcclusion,x,y,mask,level,tie:authoredMapContentPainterTie(records,object.layer,'object',object.id,placement.id)});
     }
     // Contact allocation uses physical terrain planes, just like visible art.
-    const contacts=mapShadowContacts(mapObjectCollisionCells(records,object).map(cell=>({...cell,
+    const collisionCells=mapObjectCollisionCells(records,object);
+    const contacts=mapShadowContacts(collisionCells.map(cell=>({...cell,
       elevation:sampler.elevationAtWorldFoot(terrain,cell.tileX*16+8,(cell.tileY+1)*16)})),
     visuals.map(v=>({id:v.placement.id,tie:v.tie,footX:v.x,footY:v.y,elevation:v.level,left:v.mask.left,right:v.mask.left+v.mask.width})));
     for(const visual of visuals){
@@ -1024,8 +1074,8 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       result.push({footX:x,footY:y-projection,elevationLayer:level,
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
-        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
-        occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
+        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost||isFenceRunSouth(placement.assetName)?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
+        occludesLocalLight:bridgePost?false:visual.explicitOcclusion?visual.appearance?.lighting.occludesLight??true:collisionCells.length>0,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
     }
@@ -1033,6 +1083,10 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
   }
   return result;
 }
+
+/** A post of a white picket fence that goes on to the south (bit 4 of its number). Its shadow would fall on nothing but the next post
+ * of the same fence, which turned every side of a fence grey beside its white front. It still stands in the way of lamp light. */
+export const isFenceRunSouth=(assetName:string):boolean=>(Number(/^prop_cf_willow_boundary_picket_(\d+)$/u.exec(assetName)?.[1]??0)&4)!==0;
 
 // A colour-only animation must not invalidate the whole window's lighting.
 // Compare each frame with its animation's first frame once, using the same

@@ -7,6 +7,8 @@ import { FARM_PLOT, farmBuildRefusal, farmPieces, farmPlotRefusal } from './farm
 import { readFarmLand, writeFarmLand } from './farm-land-record.js';
 import { rampPlacementFindings } from './terrain-elevation.js';
 
+interface CpuTime { readonly user: number; readonly system: number }
+declare const process: { threadCpuUsage(since?: CpuTime): CpuTime };
 const island = liveIsland(), SIZE = FARM_PLOT * B;
 const grow = (tileX: number, tileY: number): FarmLand => farmLand(island, tileX * B, tileY * B, SIZE, SIZE), grown = new Map<string, FarmLand>();
 const plotLand = (tileX: number, tileY: number): FarmLand => {
@@ -135,9 +137,11 @@ describe('farm land of the live island', () => {
     expect(readFarmLand(Uint8Array.of(9, 1, 2))).toBeNull();
   });
   it('is quick enough to work out while a deed is held over the map', () => {
-    const start = performance.now();
+    // The time this thread really works. The clock on the wall also counts the wait for a processor that other jobs hold.
+    const start = process.threadCpuUsage();
     for (const { tileX, tileY } of plots.slice(0, 12)) grow(tileX, tileY);
-    expect((performance.now() - start) / 12).toBeLessThan(250);
+    const { user, system } = process.threadCpuUsage(start);
+    expect((user + system) / 1000 / 12).toBeLessThan(250);
   });
 });
 
@@ -196,6 +200,45 @@ describe('shapes of the land', () => {
     expect(land.stairs).toHaveLength(3);
     expect(farmPieces(land)).toHaveLength(1);
     expect(farmLand(drawnIsland(grass, names, side, [{ ...stair, kind: 'ladder', lowerTileY: 7, upperTileY: 7 }]), 24, 40, 48, 48).stairs).toHaveLength(1);
+  });
+  it('keeps natural ramps and side trails with their look and length through land generation and storage (BUG-199)', () => {
+    const north = grass.map((_, y) => (y < 8 ? '1' : '.').repeat(16));
+    const ramp1 = farmLand(drawnIsland(grass, names, north, [{ contourLevel: 1, kind: 'slope', direction: 'up', look: 'ramp', lowerTileX: 7, lowerTileY: 8, upperTileX: 7, upperTileY: 7 }]), 32, 32, 64, 64);
+    expect(ramp1.stairs).toHaveLength(1);
+    expect(ramp1.stairs[0]).toMatchObject({ kind: 'slope', direction: 'up', look: 'ramp' });
+    expect(ramp1.stairs[0]!.long).toBeUndefined();
+    expect(rampPlacementFindings(ramp1.stairs, (x, y) => farmLevelAt(ramp1, x, y))).toEqual([]);
+    expect(readFarmLand(writeFarmLand(ramp1))).toEqual({ ...ramp1, things: [] });
+
+    const ramp2 = farmLand(drawnIsland(grass, names, north, [7, 8].map(x => ({ contourLevel: 1, kind: 'slope', direction: 'up', look: 'ramp', lowerTileX: x, lowerTileY: 8, upperTileX: x, upperTileY: 7 }))), 32, 32, 64, 64);
+    expect(ramp2.stairs).toHaveLength(2);
+    expect(ramp2.stairs.every(s => s.look === 'ramp' && Number.isInteger(s.lowerTileX))).toBe(true);
+    expect(rampPlacementFindings(ramp2.stairs, (x, y) => farmLevelAt(ramp2, x, y))).toEqual([]);
+    expect(readFarmLand(writeFarmLand(ramp2))).toEqual({ ...ramp2, things: [] });
+
+    const west = grass.map(() => '11111111........');
+    const trail = farmLand(drawnIsland(grass, names, west, [7, 8].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'left', look: 'trail', long: 6, lowerTileX: 8, lowerTileY: y, upperTileX: 7, upperTileY: y }))), 32, 32, 64, 64);
+    expect(trail.stairs).toHaveLength(3);
+    expect(trail.stairs.every(s => s.look === 'trail' && s.long === 6 && s.direction === 'left')).toBe(true);
+    expect(rampPlacementFindings(trail.stairs, (x, y) => farmLevelAt(trail, x, y))).toEqual([]);
+    expect(readFarmLand(writeFarmLand(trail))).toEqual({ ...trail, things: [] });
+
+    const trailDefault = farmLand(drawnIsland(grass, names, grass.map(() => '........11111111'), [7, 8].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', lowerTileX: 7, lowerTileY: y, upperTileX: 8, upperTileY: y }))), 32, 32, 64, 64);
+    expect(trailDefault.stairs).toHaveLength(3);
+    expect(trailDefault.stairs.every(s => s.look === 'trail' && s.long === undefined && s.direction === 'right')).toBe(true);
+    expect(rampPlacementFindings(trailDefault.stairs, (x, y) => farmLevelAt(trailDefault, x, y))).toEqual([]);
+    expect(readFarmLand(writeFarmLand(trailDefault))).toEqual({ ...trailDefault, things: [] });
+
+    // Legacy version 1 records without the per-stair style byte still decode cleanly.
+    const plain = farmLand(drawnIsland(grass, names, north, northStair(1, 7, 8)), 32, 32, 64, 64);
+    const v2 = writeFarmLand(plain);
+    const v1Body: number[] = [1];
+    // Strip the trailing 0 style byte from each of the 3 plain stairs (right before the 0 tree count byte).
+    const stairStart = v2.length - 1 - plain.stairs.length * 6;
+    v1Body.push(...v2.subarray(1, stairStart));
+    for (let i = 0; i < plain.stairs.length; i += 1) v1Body.push(...v2.subarray(stairStart + i * 6, stairStart + i * 6 + 5));
+    v1Body.push(0);
+    expect(readFarmLand(Uint8Array.from(v1Body))).toEqual({ ...plain, things: [] });
   });
   it('never loses water, lava, a rock or a hollow, however small and wherever it lies', () => {
     // One of them every five tiles, so each lies differently in the wandering lines.

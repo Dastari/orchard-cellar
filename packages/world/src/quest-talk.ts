@@ -1,11 +1,13 @@
+import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
 import { SenderError, t } from 'spacetimedb/server';
-import { calendarAtTick, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
+import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
 import {
   answerInQuestTalk, isQuestOwnNpcId, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, questText, running, type QuestServices } from './quest-runs.js';
+import { putInStore } from './quest-steps.js';
 import { ownName, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownTo } from './quest-shown.js';
 
 /**
@@ -64,6 +66,17 @@ function questGifts(ctx: Context, s: QuestServices, npcId: bigint) {
   }));
 }
 
+/** Whether an answer takes the quest. */
+const accepts = ({ graph }: QuestTalkPlace, at: { readonly talkId: string; readonly pageId?: string | undefined }, answerId: string): boolean =>
+  graph.offer?.id === at.talkId && graph.offer.pages.find(({ id }) => id === at.pageId)?.answers.find(({ id }) => id === answerId)?.pulls?.kind === 'accept';
+/** The trial of a guild says in its offer which level the rank asks for: nobody should gather for days and hear it at the end. */
+function rankAsks(ctx: Context, s: QuestServices, questId: string): string {
+  const trial = rankOfTrial(s.registry(ctx).guilds.values(), `quest:${questId}`);
+  if (trial === null) return '';
+  const { guild: { skillTrack }, rank: { name, requiredLevel } } = trial, level = s.trackLevel(ctx, ctx.sender, skillTrack);
+  return ` (To be called ${name} you also need ${skillTrack} level ${requiredLevel}. ${level < requiredLevel ? `You are at level ${level}.` : 'You have it.'})`;
+}
+
 /** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
 export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
   const at = readQuestTalkNode(nodeId), ownPerson = isQuestOwnNpcId(npcId), seen = ownPerson ? undefined : questPersonSeen(ctx, s, npcId, nodeId);
@@ -76,14 +89,14 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
     const own = ownPerson && nodeId === QUEST_OWN_MENU ? questShownTo(ctx, s, npcId) : null, greeting = own === null ? undefined : questShownGreets(own);
     if (greeting === undefined) return { npcId, nodeId, page: undefined, menu, ...heard };
     return { npcId, nodeId, ...heard, menu: [], page: { speaker: ownName(ctx, s, npcId), body: greeting, answers: [
-      ...menu.map(({ id, label }) => ({ id, label, tone: undefined, lacks: undefined, final: false })), { id: QUEST_OWN_GOODBYE, label: 'Goodbye', tone: undefined, lacks: undefined, final: true },
+      ...menu.map(({ id, label }) => ({ id, label, tone: undefined, lacks: undefined, final: false })), { id: QUEST_OWN_GOODBYE, label: 'Goodbye', tone: undefined, lacks: undefined, final: false },
     ] } };
   }
   const place = placeOf(ctx, s, at.questId, tick), page = place && questTalkPage(place, at.talkId, at.pageId ?? '', questFacts(ctx, s, ctx.sender));
   const name = ownPerson ? ownName(ctx, s, npcId, at.questId) : seen?.standIn?.name ?? [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
   return { npcId, nodeId, ...heard, menu: [], page: {
     // The quest can be changed while somebody is in the middle of this talk.
-    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body),
+    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body) + (page.answers.some(({ id }) => accepts(place!, at, id)) ? rankAsks(ctx, s, at.questId) : ''),
     answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label: read(label), tone: tone as string | undefined, lacks: lacks === undefined ? undefined : read(lacks), final: final === true })),
   } };
 }
@@ -109,11 +122,11 @@ function questClocks(registry: ContentRegistry): readonly QuestCondition[] {
  * A talk that lies open is judged at the tick it was opened or last answered, so that nothing is worked out again while
  * the clock merely runs. When an hour or a season comes that a quest asks about, the talks that are open move on.
  */
-export function keepQuestTalksOnTime(ctx: Context, registry: ContentRegistry, tick: bigint, calendarOffset: bigint): void {
+export function keepQuestTalksOnTime(ctx: Context, registry: ContentRegistry, tick: bigint, lead: CalendarLead): void {
   const asked = questClocks(registry);
   if (asked.length === 0) return;
   const said = (at: bigint): string => {
-    const { hour, minute, season } = calendarAtTick(Number(at + calendarOffset)), facts = { minuteOfDay: hour * 60 + minute, season, statistic: () => 0n, itemCount: () => 0 };
+    const { hour, minute, season } = calendarAtAuthorityTick(calendarAt(lead, at)), facts = { minuteOfDay: hour * 60 + minute, season, statistic: () => 0n, itemCount: () => 0 };
     return asked.map((condition) => questConditionMet(condition, facts) ? 1 : 0).join('');
   };
   const now = said(tick);
@@ -128,6 +141,8 @@ export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeI
     const gift = nodeId === menuNode ? questGifts(ctx, s, npcId).find(({ id }) => id === choiceId) : undefined;
     if (gift !== undefined) {
       s.take(ctx, ctx.sender, gift.itemKind, gift.count);
+      // Into the store first: the count looks at the quest, and there everything that lies in it is counted once.
+      if (gift.store !== undefined) putInStore(ctx, gift.store, gift.itemKind, BigInt(gift.count));
       s.record(ctx, ctx.sender, QUEST_OWN_COUNTER, BigInt(gift.count), tick, `${gift.questId}:${gift.goalId}`);
       return { nodeId: menuNode };
     }
@@ -143,4 +158,12 @@ export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeI
   if (said.step !== undefined) moveQuest(ctx, s, place.graph, said.step, tick);
   const questAction = said.accept === true ? 'accept' : said.step?.changes.some((change) => change.kind === 'ended' && change.outcome === 'success') === true ? 'turn_in' : undefined;
   return { nodeId: said.to === null ? null : said.to === QUEST_TALK_MENU ? menuNode : questTalkNode(at.questId, at.talkId, said.to), ...(questAction === undefined ? {} : { questAction }) };
+}
+
+/**
+ * Whoever closes the game in the middle of a talk is gone after a while, and the person they spoke with goes back to the
+ * day's work. Without this the person would stand there until that very player came back.
+ */
+export function endTalksOfTheGone(ctx: Pick<Context, 'db'>, present: (identity: string) => boolean): void {
+  for (const { identity } of [...ctx.db.active_dialogue.iter()]) if (!present(identity.toHexString())) ctx.db.active_dialogue.identity.delete(identity);
 }

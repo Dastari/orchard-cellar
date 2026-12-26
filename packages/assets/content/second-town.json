@@ -87,7 +87,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Pip",
+        "speaker": "{name:npc:yarrow_barn}",
         "body": "We lash the fruit crates in pairs here at Yarrow Fold. The path east is steep enough to spill a whole load before the Delve.",
         "mode": "dialogue",
         "choices": [
@@ -195,8 +195,8 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Sela",
-        "body": "Going down to the Delve? Leave a dry pair of boots here. Pip can bring them over with the next cart.",
+        "speaker": "{name:npc:yarrow_general_store}",
+        "body": "Going down to the Delve? Leave a dry pair of boots here. {first:npc:yarrow_barn} can bring them over with the next cart.",
         "mode": "dialogue",
         "choices": [
           {

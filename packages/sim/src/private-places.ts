@@ -2,7 +2,7 @@ import { parseContentDefinition, type SupportedContentDefinition } from './conte
 import type { ContentRegistry } from './content/registry.js';
 import { validateContentDefinitions } from './content/validate.js';
 import { compiledSpaceProjection, type SpaceContentDefinition } from './content/world-definition.js';
-import { positionCollides } from './movement.js';
+import { PLAYER_HITBOX_FOOT_OFFSET, positionCollides } from './movement.js';
 import { roomPlanCollisionForSpace } from './room-plan-space.js';
 import { TILE_SIZE_FIXED } from './state.js';
 
@@ -10,7 +10,7 @@ import { TILE_SIZE_FIXED } from './state.js';
  * Private places: spaces that are not in the content everybody is sent.
  *
  * Each is an ordinary space with a room plan, and owns all its doors: the ways in from elsewhere and the ways out. A way
- * in has to be found. A way out is known to whoever knows the place, and so is what lies behind it.
+ * in has to be found. A way back to an open or previously visited space is known on arrival.
  */
 export const PRIVATE_SPACES = { first: 64_000, last: 65_399 } as const, PRIVATE_DOORS = { first: 4_200_000_000, last: 4_200_999_999 } as const;
 export const isPrivateSpace = (spaceId: number): boolean => spaceId >= PRIVATE_SPACES.first && spaceId <= PRIVATE_SPACES.last;
@@ -50,13 +50,15 @@ export const privateDoors = (registry: ContentRegistry, places: readonly SpaceCo
 
 /** What somebody knows who has found these doors: each place they lead to, with the doors of it that are known. */
 export function knownPlaces(found: Iterable<PrivateDoor>, doorsOf: (place: number) => Iterable<PrivateDoor>): ReadonlyMap<number, ReadonlySet<number>> {
-  const known = new Map<number, Set<number>>(), next: number[] = [];
-  const learn = (door: PrivateDoor) => {
-    for (const place of [door.place, door.toSpace]) if (isPrivateSpace(place) && !known.has(place)) { known.set(place, new Set()); next.push(place); }
+  const known = new Map<number, Set<number>>();
+  for (const door of found) {
+    for (const space of [door.fromSpace, door.toSpace]) if (isPrivateSpace(space) && !known.has(space)) known.set(space, new Set());
     known.get(door.place)?.add(door.id);
-  };
-  for (const door of found) learn(door);
-  for (let place = next.pop(); place !== undefined; place = next.pop()) for (const door of doorsOf(place)) if (door.fromSpace === place) learn(door);
+  }
+  // A route back may be shown. Never expand the graph into the next undiscovered room.
+  for (const [space, ids] of known) for (const door of doorsOf(space)) {
+    if (door.fromSpace === space && (!isPrivateSpace(door.toSpace) || known.has(door.toSpace))) ids.add(door.id);
+  }
   return known;
 }
 
@@ -87,7 +89,7 @@ export function privatePlaceProblems(registry: ContentRegistry, places: readonly
     for (const door of place.portals ?? []) {
       const number = Number(door.runtimeId);
       if (open.has(door.runtimeId) || doors.has(door.runtimeId)) wrong(`the door number ${door.runtimeId} is taken`);
-      if (!(number >= PRIVATE_DOORS.first && number <= PRIVATE_DOORS.last)) wrong(`the door number ${door.runtimeId} must be ${PRIVATE_DOORS.first} to ${PRIVATE_DOORS.last}`);
+      if (!Number.isInteger(number) || String(number) !== door.runtimeId || !(number >= PRIVATE_DOORS.first && number <= PRIVATE_DOORS.last)) wrong(`the door number ${door.runtimeId} must be ${PRIVATE_DOORS.first} to ${PRIVATE_DOORS.last}`);
       if ((door.fromSpace === place.id) === (door.toSpace === place.id)) wrong(`the door ${door.runtimeId} must lead in or out`);
       doors.add(door.runtimeId);
     }
@@ -99,11 +101,18 @@ export function privatePlaceProblems(registry: ContentRegistry, places: readonly
   // One uses a door from a tile beside it, and comes out exactly on the tile behind it.
   for (const place of places) for (const door of place.portals ?? []) for (const [space, tileX, tileY, reach] of [[door.fromSpace, door.fromTileX, door.fromTileY, 1], [door.toSpace, door.toTileX, door.toTileY, 0]] as const) {
     const definition = whole.spaces.get(space), collision = definition?.roomPlan === undefined ? null : roomPlanCollisionForSpace(whole, definition.spaceId);
-    if (definition === undefined) continue;
-    if (tileX >= definition.sizeTiles || tileY >= definition.sizeTiles) { problems.push(`${place.id}: the door ${door.runtimeId} lies outside`); continue; }
-    const stands = (x: number, y: number) => collision === null || !positionCollides({ x: x * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: y * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 }, collision);
+    if (definition === undefined || definition.retired === true) { problems.push('unknown endpoint'); continue; }
+    if (tileX < 0 || tileY < 0 || tileX >= definition.sizeTiles || tileY >= definition.sizeTiles) { problems.push(`${place.id}: the door ${door.runtimeId} lies outside`); continue; }
+    const stands = (x: number, y: number) => collision === null || !positionCollides({ x: x * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: y * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET }, collision);
     const beside = Array.from({ length: (reach * 2 + 1) ** 2 }, (_, at) => stands(tileX - reach + at % (reach * 2 + 1), tileY - reach + Math.floor(at / (reach * 2 + 1))));
     if (!beside.includes(true)) problems.push(`${place.id}: nobody can stand at the door ${door.runtimeId}, tile ${tileX},${tileY}`);
   }
+  // Every room must have a route out, including after a room is removed.
+  const routes = privateDoors(whole, places), safe = new Set<number>();
+  for (let previous = -1; previous !== safe.size;) {
+    previous = safe.size;
+    for (const door of routes) if (!isPrivateSpace(door.toSpace) || safe.has(door.toSpace)) safe.add(door.fromSpace);
+  }
+  if (places.some(place => !safe.has(place.spaceId))) problems.push('no route out');
   return problems;
 }

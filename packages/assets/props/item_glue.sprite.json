@@ -1,0 +1,72 @@
+{
+  "name": "item_glue",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............b7.",
+        "............7b7.",
+        "...........7b7..",
+        ".........67b7...",
+        ".....0006dd7....",
+        "..000a2222330...",
+        ".0192222822230..",
+        ".0a89998ece950..",
+        ".0118228c94550..",
+        "6h1a1218214550..",
+        "6f1a1118214550..",
+        "6g61a11821450...",
+        "6gf1333114450...",
+        ".66a333344450...",
+        "...003334400....",
+        ".....00000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#15152a",
+    "1": "#1f2138",
+    "2": "#cb8430",
+    "3": "#9ea8b4",
+    "4": "#757f94",
+    "5": "#353a55",
+    "6": "#120f1f",
+    "7": "#260f1c",
+    "8": "#ffdc82",
+    "9": "#3a1a1c",
+    "a": "#ecefe6",
+    "b": "#f3bb6b",
+    "c": "#9c5823",
+    "d": "#17162a",
+    "e": "#eeb24c",
+    "f": "#44475f",
+    "g": "#8b91a1",
+    "h": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_glue.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_glue.hd2.png"
+}

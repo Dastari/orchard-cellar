@@ -51,8 +51,9 @@ function sized(model: Partial<Parameters<typeof uiSettings>[0]['model']> = {}, w
 
 it('sets the size of the interface with keys, in steps, and goes back to Auto', () => {
   const { root, find, onInterfaceSize, show, words } = sized(), slider = find('settings.interface-size')!;
-  expect(slider.props['value']).toBeCloseTo(1.55, 2); expect(words()).toContain('100%');
-  root.focus.set(slider, 'keyboard'); root.key({ key: 'ArrowRight' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(2.4);
+  // Auto on a 125% display picks 2.4 (3 screen pixels per logical pixel, index 2 in [.8, 1.6, 2.4, 3.2, 4.8]).
+  expect(slider.props['value']).toBe(2); expect(words()).toContain('120%');
+  root.focus.set(slider, 'keyboard'); root.key({ key: 'ArrowRight' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(3.2);
   show(2.4); expect(find('settings.interface-size')).toBe(slider); expect(words()).toContain('120%');
   root.key({ key: 'Home' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(.8);
   root.focus.set(find('settings.interface-size.auto')!, 'keyboard'); root.key({ key: 'Enter' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(null);
@@ -89,4 +90,27 @@ it('offers the trial of the new ship steering, off until the player turns it on'
   expect(line.props['value']).toBe(false);
   root.focus.set(line,'keyboard');root.key({key:'Enter'});expect(onShipSteering).toHaveBeenCalledWith(true);
   settings.updateSettings({audioVolumes,shipSteering:true});expect(line.props['value']).toBe(true);
+});
+
+it('offers Smooth letters (Off, Light, Full) under Interface, defaulting to Full with a sample line', () => {
+  const onSmoothLetters = vi.fn();
+  const audioVolumes = { master: .8, music: .7, sfx: .35 };
+  const settings = uiSettings({ model: { audioVolumes }, tab: 'interface', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onSmoothLetters, onBack: vi.fn() });
+  const root = new UiRoot({ scale: 1 }); root.resize(640, 480); root.mount(settings); root.arrange();
+  const find = (id: string) => root.entries().find(e => e.element.id === id)!.element;
+  const select = find('settings.smooth-letters');
+  expect(select.props['value']).toBe('full');
+  expect(select.props['label']).toBe('Full');
+  expect(find('settings.smooth-letters.sample').props['text']).toBeTruthy();
+  // Select Off via keyboard
+  root.focus.set(select, 'keyboard'); root.key({ key: 'Enter' }); root.arrange();
+  root.key({ key: 'Home' }); root.key({ key: 'Enter' }); root.arrange();
+  expect(onSmoothLetters).toHaveBeenLastCalledWith('off');
+  // Select Light via keyboard
+  root.focus.set(select, 'keyboard'); root.key({ key: 'ArrowDown' }); root.arrange();
+  root.key({ key: 'ArrowDown' }); root.key({ key: 'Enter' }); root.arrange();
+  expect(onSmoothLetters).toHaveBeenLastCalledWith('light');
+  settings.updateSettings({ audioVolumes, smoothLetters: 'light' }); root.arrange();
+  expect(select.props['value']).toBe('light'); expect(select.props['label']).toBe('Light');
+  root.dispose();
 });

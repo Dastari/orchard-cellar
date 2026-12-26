@@ -1,0 +1,1497 @@
+[
+  {
+    "id": "town_law:willowharbour",
+    "kind": "town_law",
+    "schemaVersion": 1,
+    "name": "Willowharbour",
+    "edge": {
+      "left": 95,
+      "top": 334,
+      "right": 222,
+      "bottom": 478
+    },
+    "senses": {
+      "people": {
+        "sightTiles": 8,
+        "sightDegrees": 100,
+        "hearingPermille": 1000
+      },
+      "guards": {
+        "sightTiles": 10,
+        "sightDegrees": 100,
+        "hearingPermille": 1200
+      }
+    },
+    "taking": {
+      "tenths": {
+        "small": 20,
+        "hand": 35,
+        "large": 55,
+        "heavy": 80
+      },
+      "dearFromBronze": 1000,
+      "dearTenths": 10,
+      "mostCarried": 6,
+      "warnSeconds": 3
+    },
+    "guards": [
+      {
+        "npc": "npc:town_guard_east",
+        "fromHour": 18,
+        "untilHour": 8,
+        "round": [
+          {
+            "tileX": 167,
+            "tileY": 396
+          },
+          {
+            "tileX": 178,
+            "tileY": 396
+          },
+          {
+            "tileX": 182,
+            "tileY": 402
+          },
+          {
+            "tileX": 191,
+            "tileY": 404
+          },
+          {
+            "space": "space:willow_general_store",
+            "tileX": 16,
+            "tileY": 25
+          },
+          {
+            "tileX": 200,
+            "tileY": 404
+          },
+          {
+            "tileX": 208,
+            "tileY": 404
+          },
+          {
+            "tileX": 209,
+            "tileY": 396
+          },
+          {
+            "tileX": 198,
+            "tileY": 396
+          },
+          {
+            "tileX": 193,
+            "tileY": 403
+          },
+          {
+            "tileX": 188,
+            "tileY": 409
+          },
+          {
+            "tileX": 185,
+            "tileY": 418
+          },
+          {
+            "tileX": 187,
+            "tileY": 427
+          },
+          {
+            "space": "space:willow_smith",
+            "tileX": 16,
+            "tileY": 25
+          },
+          {
+            "tileX": 184,
+            "tileY": 420
+          },
+          {
+            "tileX": 176,
+            "tileY": 418
+          },
+          {
+            "tileX": 169,
+            "tileY": 419
+          },
+          {
+            "tileX": 164,
+            "tileY": 424
+          },
+          {
+            "tileX": 169,
+            "tileY": 420
+          },
+          {
+            "tileX": 169,
+            "tileY": 412
+          },
+          {
+            "tileX": 167,
+            "tileY": 405
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 155,
+            "tileY": 350
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 97,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 106,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 118,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 130,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 336,
+            "deck": true
+          },
+          {
+            "tileX": 154,
+            "tileY": 342
+          },
+          {
+            "tileX": 153,
+            "tileY": 345
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 165,
+            "tileY": 392
+          }
+        ],
+        "visits": {
+          "after": 52,
+          "first": 1
+        },
+        "rest": {
+          "space": "space:willow_watch_room",
+          "tileX": 11,
+          "tileY": 10
+        }
+      },
+      {
+        "npc": "npc:town_guard_west",
+        "fromHour": 6,
+        "untilHour": 0,
+        "round": [
+          {
+            "tileX": 165,
+            "tileY": 392
+          },
+          {
+            "tileX": 172,
+            "tileY": 394
+          },
+          {
+            "tileX": 179,
+            "tileY": 393
+          },
+          {
+            "tileX": 179,
+            "tileY": 384
+          },
+          {
+            "tileX": 175,
+            "tileY": 391
+          },
+          {
+            "tileX": 167,
+            "tileY": 394
+          },
+          {
+            "tileX": 156,
+            "tileY": 394
+          },
+          {
+            "tileX": 151,
+            "tileY": 390
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 142,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 147,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 157,
+            "tileY": 358,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 353,
+            "deck": true
+          },
+          {
+            "tileX": 158,
+            "tileY": 359
+          },
+          {
+            "tileX": 147,
+            "tileY": 356
+          },
+          {
+            "tileX": 147,
+            "tileY": 364
+          },
+          {
+            "tileX": 150,
+            "tileY": 371
+          },
+          {
+            "tileX": 151,
+            "tileY": 379
+          },
+          {
+            "tileX": 140,
+            "tileY": 380
+          },
+          {
+            "tileX": 129,
+            "tileY": 380
+          },
+          {
+            "tileX": 126,
+            "tileY": 389
+          },
+          {
+            "tileX": 123,
+            "tileY": 381
+          },
+          {
+            "tileX": 123,
+            "tileY": 391
+          },
+          {
+            "tileX": 122,
+            "tileY": 399
+          },
+          {
+            "tileX": 121,
+            "tileY": 408
+          },
+          {
+            "tileX": 118,
+            "tileY": 414
+          },
+          {
+            "tileX": 119,
+            "tileY": 417
+          },
+          {
+            "tileX": 119,
+            "tileY": 428
+          },
+          {
+            "tileX": 112,
+            "tileY": 429
+          },
+          {
+            "tileX": 115,
+            "tileY": 436
+          },
+          {
+            "tileX": 120,
+            "tileY": 441
+          },
+          {
+            "tileX": 112,
+            "tileY": 442
+          },
+          {
+            "tileX": 113,
+            "tileY": 452
+          },
+          {
+            "tileX": 122,
+            "tileY": 454
+          },
+          {
+            "tileX": 131,
+            "tileY": 456
+          },
+          {
+            "tileX": 142,
+            "tileY": 456
+          },
+          {
+            "tileX": 150,
+            "tileY": 452
+          },
+          {
+            "tileX": 150,
+            "tileY": 441
+          },
+          {
+            "tileX": 150,
+            "tileY": 429
+          },
+          {
+            "tileX": 150,
+            "tileY": 418
+          },
+          {
+            "tileX": 149,
+            "tileY": 407
+          },
+          {
+            "tileX": 156,
+            "tileY": 404
+          },
+          {
+            "tileX": 161,
+            "tileY": 398
+          }
+        ],
+        "visits": {
+          "after": 21,
+          "first": 0
+        },
+        "rest": {
+          "space": "space:willow_watch_room",
+          "tileX": 13,
+          "tileY": 10
+        }
+      }
+    ],
+    "visits": [
+      [
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 31
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 23,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 9,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_upper",
+          "tileX": 30,
+          "tileY": 9
+        },
+        {
+          "space": "space:castle_guests",
+          "tileX": 22,
+          "tileY": 17
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 6,
+          "tileY": 10
+        },
+        {
+          "space": "space:castle_back_rooms",
+          "tileX": 42,
+          "tileY": 11
+        },
+        {
+          "space": "space:castle_ground",
+          "tileX": 32,
+          "tileY": 32
+        }
+      ],
+      [
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_right_wing",
+          "tileX": 16,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 7,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_gatehouse",
+          "tileX": 15,
+          "tileY": 8
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 25,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_beds",
+          "tileX": 14,
+          "tileY": 19
+        },
+        {
+          "space": "space:castle_ashguard_wing",
+          "tileX": 7,
+          "tileY": 19
+        }
+      ]
+    ],
+    "chase": {
+      "walkPermille": 530,
+      "runPermille": 1130,
+      "callSeconds": 2,
+      "wakeSeconds": 8,
+      "searchSeconds": 20,
+      "giveUpSeconds": 60,
+      "holdTenths": 15,
+      "chooseSeconds": 60
+    },
+    "crimes": {
+      "would_not_leave": {
+        "bronze": 50,
+        "seconds": 30,
+        "remembersMinutes": 60,
+        "says": "Would not leave {what}"
+      },
+      "took_small": {
+        "bronze": 100,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_hand": {
+        "bronze": 200,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_large": {
+        "bronze": 300,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "took_heavy": {
+        "bronze": 500,
+        "seconds": 120,
+        "remembersMinutes": 1440,
+        "says": "Took the {what}"
+      },
+      "picked_iron": {
+        "bronze": 50,
+        "seconds": 30,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "picked_brass": {
+        "bronze": 150,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "picked_steel": {
+        "bronze": 400,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Opened the {what} without a key"
+      },
+      "broke_iron": {
+        "bronze": 100,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "broke_brass": {
+        "bronze": 300,
+        "seconds": 90,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "broke_steel": {
+        "bronze": 800,
+        "seconds": 150,
+        "remembersMinutes": 1440,
+        "says": "Broke open the {what}"
+      },
+      "ran_away": {
+        "bronze": 200,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Ran away from a guard"
+      },
+      "broke_out": {
+        "bronze": 300,
+        "seconds": 60,
+        "remembersMinutes": 1440,
+        "says": "Broke out of the cell"
+      },
+      "struck_guard": {
+        "bronze": 1500,
+        "seconds": 300,
+        "remembersMinutes": 10080,
+        "says": "Laid hands on a guard"
+      }
+    },
+    "settle": {
+      "bronzeAMinute": 300,
+      "mostSeconds": 600,
+      "room": {
+        "space": "space:willow_watch_room",
+        "tileX": 5,
+        "tileY": 10
+      },
+      "out": {
+        "tileX": 167,
+        "tileY": 396
+      },
+      "cell": {
+        "tileX": 5,
+        "tileY": 5,
+        "x": 88,
+        "y": 116,
+        "lock": "brass"
+      }
+    },
+    "memory": {
+      "warnedMinutes": 15,
+      "dearerPermille": 100,
+      "manyADay": 3
+    },
+    "trespass": {
+      "askSeconds": [
+        20,
+        10
+      ],
+      "closingSeconds": 60,
+      "forgetMinutes": 10,
+      "newcomerMinutes": 120,
+      "nearTiles": 3,
+      "strike": {
+        "damagePermille": 1000,
+        "everyTenths": 12
+      }
+    },
+    "noise": {
+      "nightFromHour": 21,
+      "nightUntilHour": 7,
+      "turnSeconds": 3,
+      "walkSeconds": 45,
+      "lookSeconds": 12,
+      "againSeconds": 60,
+      "wakeSeconds": 10,
+      "threadSeconds": 240
+    },
+    "buyer": {
+      "npc": "npc:quay_night_buyer",
+      "fromHour": 22,
+      "untilHour": 5,
+      "payPermille": 500,
+      "fullBronzeADay": 1600,
+      "afterPermille": 250,
+      "clearPermille": 500,
+      "clearedADay": 1
+    },
+    "fences": [
+      {
+        "id": "fence:jewellery",
+        "trade": "jewellery",
+        "fromHour": 21,
+        "untilHour": 3,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:arms",
+        "trade": "arms",
+        "fromHour": 20,
+        "untilHour": 2,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:learning",
+        "trade": "learning",
+        "fromHour": 22,
+        "untilHour": 4,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:household",
+        "trade": "household",
+        "fromHour": 19,
+        "untilHour": 1,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      },
+      {
+        "id": "fence:curios",
+        "trade": "curios",
+        "fromHour": 23,
+        "untilHour": 5,
+        "steps": [
+          {
+            "trust": 1,
+            "kindPermille": 700,
+            "fullBronzeADay": 6000
+          },
+          {
+            "trust": 2,
+            "kindPermille": 750,
+            "fullBronzeADay": 20000
+          },
+          {
+            "trust": 3,
+            "kindPermille": 800,
+            "fullBronzeADay": 54000
+          },
+          {
+            "trust": 4,
+            "kindPermille": 850,
+            "fullBronzeADay": 150000
+          }
+        ],
+        "restPermille": 350,
+        "afterPermille": 250
+      }
+    ],
+    "words": {
+      "wonder": [
+        "Hm? Who is there?",
+        "Did something move?",
+        "Can I help you?"
+      ],
+      "notice": [
+        "Hey! Put that back!",
+        "Hands off, please!",
+        "That is not yours!"
+      ],
+      "call": [
+        "Guard! Somebody took something!",
+        "Stop! Guard, over here!",
+        "Hold them! Guard!"
+      ],
+      "hold": [
+        "Stand still, please. We need to talk.",
+        "That is far enough. A word with you."
+      ],
+      "moveOn": [
+        "Nothing on you? Then move along.",
+        "I have my eye on you. Off you go."
+      ],
+      "search": [
+        "Where did you go?",
+        "I saw you come this way.",
+        "You cannot be far."
+      ],
+      "giveUp": [
+        "Lost them. I will know that face.",
+        "Next time, then."
+      ],
+      "thanks": [
+        "That will do. Mind your hands next time.",
+        "Settled. Good day to you."
+      ],
+      "seated": [
+        "Sit down. It will not take long."
+      ],
+      "closing": [
+        "We are closing. Take your time and mind the step.",
+        "That is all for today. Come back in the morning!"
+      ],
+      "closed": [
+        "It is closed here at this hour. Please come back in the morning.",
+        "It is past closing time. This way out, please."
+      ],
+      "leave": [
+        "Excuse me, you cannot be here. This way out, please.",
+        "This part is private. Please go back.",
+        "Hello? This is not for visitors. Please leave."
+      ],
+      "intruder": [
+        "Guard! There is somebody in here!",
+        "I asked you to go. Guard!"
+      ],
+      "throwOut": [
+        "I asked you twice. Then I will help you out.",
+        "That is enough. Come with me, please.",
+        "Right. The door is over here."
+      ],
+      "leadOut": [
+        "Come along. I will see you to the door.",
+        "Out we go. Good night to you."
+      ]
+    },
+    "goods": [
+      {
+        "id": "inn_goblet",
+        "item": "item:silver_goblet",
+        "space": "space:willow_inn",
+        "x": 176,
+        "y": 370,
+        "up": 23,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper",
+        "trade": "jewellery"
+      },
+      {
+        "id": "inn_cutlery",
+        "item": "item:silver_cutlery",
+        "space": "space:willow_inn",
+        "x": 300,
+        "y": 412,
+        "up": 14,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper",
+        "trade": "jewellery"
+      },
+      {
+        "id": "inn_decanter",
+        "item": "item:crystal_decanter",
+        "space": "space:willow_inn",
+        "x": 184,
+        "y": 422,
+        "up": 17,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper",
+        "trade": "household"
+      },
+      {
+        "id": "inn_teapot",
+        "item": "item:silver_teapot",
+        "space": "space:willow_inn",
+        "x": 234,
+        "y": 224,
+        "up": 16,
+        "size": "hand",
+        "owner": "npc:willow_cook",
+        "trade": "jewellery"
+      },
+      {
+        "id": "inn_snuff_box",
+        "item": "item:snuff_box",
+        "space": "space:willow_inn",
+        "x": 106,
+        "y": 190,
+        "up": 13,
+        "size": "small",
+        "owner": "npc:willow_innkeeper",
+        "trade": "curios"
+      },
+      {
+        "id": "inn_mirror",
+        "item": "item:silver_mirror",
+        "space": "space:willow_inn",
+        "x": 436,
+        "y": 190,
+        "up": 13,
+        "size": "hand",
+        "owner": "npc:willow_innkeeper",
+        "trade": "curios"
+      },
+      {
+        "id": "inn_purse",
+        "item": "item:fat_purse",
+        "space": "space:willow_inn",
+        "x": 248,
+        "y": 224,
+        "up": 14,
+        "size": "small",
+        "owner": "npc:willow_cook",
+        "trade": "household"
+      },
+      {
+        "id": "store_candlestick",
+        "item": "item:brass_candlestick",
+        "space": "space:willow_general_store",
+        "x": 262,
+        "y": 388,
+        "up": 22,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper",
+        "trade": "household"
+      },
+      {
+        "id": "store_keys",
+        "item": "item:found_keys",
+        "space": "space:willow_general_store",
+        "x": 155,
+        "y": 190,
+        "up": 13,
+        "size": "small",
+        "owner": "npc:willow_storekeeper",
+        "opens": "store_cupboard"
+      },
+      {
+        "id": "furnisher_clock",
+        "item": "item:mantel_clock",
+        "space": "space:willow_furnisher",
+        "x": 300,
+        "y": 388,
+        "up": 22,
+        "size": "large",
+        "owner": "npc:willow_furnisher",
+        "trade": "curios"
+      },
+      {
+        "id": "furnisher_mirror",
+        "item": "item:silver_mirror",
+        "space": "space:willow_furnisher",
+        "x": 203,
+        "y": 190,
+        "up": 13,
+        "size": "hand",
+        "owner": "npc:willow_furnisher",
+        "trade": "curios"
+      },
+      {
+        "id": "smith_goblet",
+        "item": "item:gold_goblet",
+        "space": "space:willow_smith",
+        "x": 244,
+        "y": 388,
+        "up": 22,
+        "size": "hand",
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
+      },
+      {
+        "id": "smith_branch_light",
+        "item": "item:silver_branch_light",
+        "space": "space:willow_smith",
+        "x": 284,
+        "y": 388,
+        "up": 22,
+        "size": "large",
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
+      },
+      {
+        "id": "smith_signet",
+        "item": "item:house_signet",
+        "space": "space:willow_smith",
+        "x": 170,
+        "y": 190,
+        "up": 13,
+        "size": "small",
+        "owner": "npc:willow_smith",
+        "trade": "jewellery"
+      },
+      {
+        "id": "archive_ledger",
+        "item": "item:red_ledger",
+        "space": "space:willow_guild",
+        "x": 284,
+        "y": 392,
+        "up": 18,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "trade": "learning"
+      },
+      {
+        "id": "archive_owl",
+        "item": "item:jade_owl",
+        "space": "space:willow_guild",
+        "x": 346,
+        "y": 414,
+        "up": 18,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "trade": "learning"
+      },
+      {
+        "id": "store_bottle_ship",
+        "item": "item:ship_in_a_bottle",
+        "space": "space:willow_general_store",
+        "x": 175,
+        "y": 194,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper",
+        "trade": "curios",
+        "inside": "store_cupboard"
+      },
+      {
+        "id": "store_spoons",
+        "item": "item:silver_cutlery",
+        "space": "space:willow_general_store",
+        "x": 175,
+        "y": 194,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_storekeeper",
+        "trade": "jewellery",
+        "inside": "store_cupboard"
+      },
+      {
+        "id": "smith_purse",
+        "item": "item:fat_purse",
+        "space": "space:willow_smith",
+        "x": 191,
+        "y": 194,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_smith",
+        "trade": "household",
+        "inside": "smith_cupboard"
+      },
+      {
+        "id": "smith_portrait",
+        "item": "item:oval_portrait",
+        "space": "space:willow_smith",
+        "x": 191,
+        "y": 194,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_smith",
+        "trade": "curios",
+        "inside": "smith_cupboard"
+      },
+      {
+        "id": "smith_ring",
+        "item": "item:ruby_ring",
+        "space": "space:willow_smith",
+        "x": 226,
+        "y": 226,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_smith",
+        "trade": "jewellery",
+        "inside": "smith_chest"
+      },
+      {
+        "id": "smith_sword",
+        "item": "item:short_sword",
+        "space": "space:willow_smith",
+        "x": 226,
+        "y": 226,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_smith",
+        "trade": "arms",
+        "inside": "smith_chest"
+      },
+      {
+        "id": "furnisher_vase",
+        "item": "item:blue_vase",
+        "space": "space:willow_furnisher",
+        "x": 224,
+        "y": 194,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_furnisher",
+        "trade": "curios",
+        "inside": "furnisher_cabinet"
+      },
+      {
+        "id": "furnisher_sea",
+        "item": "item:small_sea_painting",
+        "space": "space:willow_furnisher",
+        "x": 224,
+        "y": 194,
+        "up": 0,
+        "size": "large",
+        "owner": "npc:willow_furnisher",
+        "trade": "curios",
+        "inside": "furnisher_cabinet"
+      },
+      {
+        "id": "archive_seal",
+        "item": "item:harbour_seal",
+        "space": "space:willow_guild",
+        "x": 84,
+        "y": 404,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_archivist",
+        "trade": "learning",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_brooch",
+        "item": "item:sapphire_brooch",
+        "space": "space:willow_guild",
+        "x": 84,
+        "y": 404,
+        "up": 0,
+        "size": "small",
+        "owner": "npc:willow_archivist",
+        "trade": "jewellery",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_jewels",
+        "item": "item:jewel_box",
+        "space": "space:willow_guild",
+        "x": 84,
+        "y": 404,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "trade": "jewellery",
+        "inside": "archive_desk"
+      },
+      {
+        "id": "archive_book",
+        "item": "item:spell_book",
+        "space": "space:willow_guild",
+        "x": 84,
+        "y": 404,
+        "up": 0,
+        "size": "hand",
+        "owner": "npc:willow_archivist",
+        "trade": "learning",
+        "inside": "archive_desk"
+      }
+    ],
+    "picking": {
+      "kinds": {
+        "iron": {
+          "pins": 3,
+          "riseTenths": 14,
+          "bandPermille": 200
+        },
+        "brass": {
+          "pins": 4,
+          "riseTenths": 12,
+          "bandPermille": 150
+        },
+        "steel": {
+          "pins": 5,
+          "riseTenths": 10,
+          "bandPermille": 115
+        }
+      },
+      "picks": [
+        {
+          "item": "item:hook_pick",
+          "slips": 3,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        },
+        {
+          "item": "item:fork_pick",
+          "slips": 6,
+          "locks": 0,
+          "noisePermille": 1000,
+          "slowPermille": 1000,
+          "slowTenths": 0,
+          "firstFor": [
+            "brass",
+            "steel"
+          ]
+        },
+        {
+          "item": "item:lock_rake",
+          "slips": 3,
+          "locks": 3,
+          "noisePermille": 2000,
+          "slowPermille": 500,
+          "slowTenths": 60
+        },
+        {
+          "item": "item:whisper_pick",
+          "slips": 0,
+          "locks": 10,
+          "noisePermille": 250,
+          "slowPermille": 1000,
+          "slowTenths": 0
+        }
+      ],
+      "oil": {
+        "item": "item:oil_flask",
+        "noisePermille": 250,
+        "minutes": 15
+      },
+      "slipTenths": 40,
+      "easyPermille": 2500
+    },
+    "locked": [
+      {
+        "id": "store_cupboard",
+        "name": "Cupboard",
+        "lock": "iron",
+        "space": "space:willow_general_store",
+        "x": 175,
+        "y": 194,
+        "owner": "npc:willow_storekeeper"
+      },
+      {
+        "id": "smith_cupboard",
+        "name": "Cupboard",
+        "lock": "iron",
+        "space": "space:willow_smith",
+        "x": 191,
+        "y": 194,
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "smith_chest",
+        "name": "Chest",
+        "lock": "brass",
+        "space": "space:willow_smith",
+        "x": 226,
+        "y": 226,
+        "owner": "npc:willow_smith"
+      },
+      {
+        "id": "furnisher_cabinet",
+        "name": "Cabinet",
+        "lock": "brass",
+        "space": "space:willow_furnisher",
+        "x": 224,
+        "y": 194,
+        "owner": "npc:willow_furnisher"
+      },
+      {
+        "id": "archive_desk",
+        "name": "Desk",
+        "lock": "steel",
+        "space": "space:willow_guild",
+        "x": 84,
+        "y": 404,
+        "owner": "npc:willow_archivist"
+      },
+      {
+        "id": "wild_west_wood",
+        "name": "Old Camp Chest",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 1368,
+        "y": 6382,
+        "loot": "loot:wild_west_wood",
+        "key": "item:key_camp"
+      },
+      {
+        "id": "wild_quarry",
+        "name": "Chest in the Ruin",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 5656,
+        "y": 5870,
+        "loot": "loot:wild_quarry",
+        "key": "item:key_ruin"
+      },
+      {
+        "id": "wild_grey_moor",
+        "name": "Chest on the Moor",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 7800,
+        "y": 5630,
+        "loot": "loot:wild_grey_moor",
+        "key": "item:key_moor"
+      },
+      {
+        "id": "wild_giants",
+        "name": "Chest under the Giants",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 8104,
+        "y": 7678,
+        "loot": "loot:wild_giants",
+        "key": "item:key_giants"
+      },
+      {
+        "id": "wild_headwater",
+        "name": "Chest on the Shore",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 1368,
+        "y": 5758,
+        "loot": "loot:wild_headwater",
+        "key": "item:key_hill"
+      },
+      {
+        "id": "wild_lagoon",
+        "name": "Chest by the Lagoon",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 6888,
+        "y": 8238,
+        "loot": "loot:wild_lagoon",
+        "key": "item:key_lagoon"
+      },
+      {
+        "id": "wild_wreck",
+        "name": "Chest from the Wreck",
+        "lock": "steel",
+        "space": "space:island",
+        "x": 11624,
+        "y": 3342,
+        "loot": "loot:wild_wreck",
+        "key": "item:key_wreck"
+      }
+    ]
+  }
+]

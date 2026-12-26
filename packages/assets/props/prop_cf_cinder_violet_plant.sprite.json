@@ -12,52 +12,46 @@
   "frames": {
     "base": [
       [
-        "......00........",
-        ".....0110.......",
-        ".....0120.00....",
-        "......0030110...",
-        "....00.040120...",
-        "...011040300....",
-        "...01205040.....",
-        "....0405040.00..",
-        "..00.0304500110.",
-        ".01100405500120.",
-        ".01200530503006.",
-        ".600340400406666",
-        ".666050500506666",
-        "..6666050666666.",
-        "....666666666...",
-        "......6666......"
+        "................",
+        "......1.........",
+        ".....131........",
+        ".....131..1.....",
+        ".....161.131....",
+        "..31.151.171....",
+        ".1371090.161....",
+        ".1651040.051....",
+        "..100040.a0.....",
+        "..0402031000....",
+        ".02200070800....",
+        "..022005040SS...",
+        ".SS00002000SSS..",
+        "..S00S0200SSS...",
+        "....SSS0.S......",
+        "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#1a131b",
-    "1": "#fdd2ed",
-    "2": "#eaaded",
-    "3": "#a884f3",
-    "4": "#905ea9",
-    "5": "#6b3e75",
-    "6": "#00000064"
+    "0": "#14101c",
+    "1": "#1c0e34",
+    "2": "#8c788a",
+    "3": "#fbf2ff",
+    "4": "#46394a",
+    "5": "#8e5cbc",
+    "6": "#ba90dc",
+    "7": "#e2c8f4",
+    "8": "#2a2230",
+    "9": "#623690",
+    "a": "#b4a2ae",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/volcano/Volcano_Props/Volcano_Plants.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_cinder_violet_plant.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Volcano_Plants.png",
-  "sourceRegions": {
-    "base": [
-      [
-        32,
-        80,
-        16,
-        16
-      ]
-    ]
-  },
+  "importedFrom": "prop_cf_cinder_violet_plant.hd2.png",
   "frameKinds": {
     "base": "state"
   },
-  "bakedShadowColor": "#00000064",
   "tags": [
     "content.hearth",
     "scenery.cinderwake",
@@ -71,5 +65,12 @@
     ],
     "blocksMovement": false,
     "builderAvailable": false
-  }
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "bakedShadowColor": "#00000064"
 }

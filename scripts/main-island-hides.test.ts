@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMapDocumentDelta, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, plantAt, terrainPlacementRefusal, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
-import { chooseHides, fullTiles, withHides } from './main-island/hides.js';
+import { chooseHides, fullTiles, LEFT_OUT, withHides } from './main-island/hides.js';
 import { GroundPlan, inMainIsland } from './main-island/ground.js';
 import type { ArtEntry } from './main-island/change.js';
 
@@ -15,11 +15,16 @@ describe('plants to stand in on the main island', () => {
     const full = fullTiles(map, {}, registry);
     for (const { tileX, tileY } of hides) for (let y = tileY - 3; y <= tileY + 1; y += 1) for (let x = tileX - 2; x <= tileX + 2; x += 1) {
       expect(inMainIsland(x, y) && ground.ground(x, y) === 'grass' && ground.level(x, y) === ground.level(tileX, tileY) && !full.has(`${x},${y}`), `${x},${y}`).toBe(true);
+      expect(LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY), `${x},${y}`).toBe(false);
     }
   });
-  it('keep off what is there already', () => {
+  it('keep off what is there already, moved trees, and painted forest', () => {
     const { tileX, tileY } = hides[0]!, tables = { world_resource: [{ id: 1, kind: 'tree_oak', tileX, tileY, spaceId: 0 }] };
     expect(chooseHides(map, tables, registry)).not.toContainEqual(hides[0]);
+    const moved = { ...map, resourcePlacements: [{ id: '999', originTileX: 300, originTileY: 300, tileX, tileY }] };
+    expect(chooseHides(moved, {}, registry)).not.toContainEqual(hides[0]);
+    const wooded = { ...map, cells: { ...map.cells, [`${tileX},${tileY}`]: { ...map.cells[`${tileX},${tileY}`], parts: [{ slot: 'forest' as const, family: 'under' }] } } };
+    expect(chooseHides(wooded, {}, registry)).not.toContainEqual(hides[0]);
   });
   it('hide whoever stands on their tile, and nobody two tiles away', () => {
     for (const { plant, tileX, tileY } of hides) {

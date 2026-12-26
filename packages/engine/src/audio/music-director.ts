@@ -15,7 +15,7 @@ import type { AmbienceTime } from './types.js';
 
 export const AUDIO_ASSIGNMENT_FORMAT = 'orchard-audio-assignment-v1';
 export const MUSIC_SCENES = ['title', 'world'] as const;
-export const MUSIC_ZONES = ['overworld', 'homestead', 'interior', 'cellar', 'delve'] as const;
+export const MUSIC_ZONES = ['overworld', 'homestead', 'interior', 'cellar', 'delve', 'sea'] as const;
 export const MUSIC_WEATHER = ['clear', 'rain'] as const;
 export const MUSIC_RULE_MODES = ['continuous', 'sparse', 'combat'] as const;
 
@@ -83,8 +83,10 @@ export interface MusicRule {
   readonly fadeInSeconds?: number;
   /** Fade applied when leaving this rule while one of its pieces is playing. */
   readonly fadeOutSeconds?: number;
-  /** Combat rules: keep playing this long after the combat signal clears. */
+  /** Combat or sailing rules: keep playing this long after the signal clears. */
   readonly exitHoldSeconds?: number;
+  /** Minimum seconds to let a calm continuous cue settle before switching to another continuous cue. */
+  readonly minPlaySeconds?: number;
   readonly enterStinger?: string;
   readonly exitStinger?: string;
   /** Combat rules: quiet interval before the underlying rule plays again. */
@@ -171,6 +173,7 @@ export class MusicDirector {
   private gapEndsAt = 0;
   private candidate: MusicRule | null = null;
   private since = 0;
+  private pieceStartedAt = Number.NEGATIVE_INFINITY;
   private lastCombatAt = Number.NEGATIVE_INFINITY;
   private readonly recent = new Map<string, string[]>();
   private readonly lastSongByRule = new Map<string, string>();
@@ -202,6 +205,7 @@ export class MusicDirector {
     if (state.phase === 'playing' && state.song !== null) {
       this.phase = 'playing';
       this.song = state.song;
+      this.pieceStartedAt = now;
     } else if (state.phase === 'gap') {
       this.phase = 'gap';
       this.gapEndsAt = now + Math.max(0, state.gapRemainingSeconds);
@@ -225,20 +229,25 @@ export class MusicDirector {
     const next = selectMusicRule(this.assignment, effective);
     // Never downgrade to a new fight score during an exit hold.
     if (!context.combat && effective.combat) return commands;
-    const hold = this.assignment.defaults.placeHoldSeconds ?? 0;
+    const minPlay = this.rule?.minPlaySeconds ?? 0;
+    if (next !== this.rule && this.phase === 'playing' && minPlay > 0
+      && next !== null && next.mode === 'continuous'
+      && now - this.pieceStartedAt < minPlay) return commands;
+    const hold = Math.max(this.assignment.defaults.placeHoldSeconds ?? 0, this.rule?.exitHoldSeconds ?? 0);
     if (next !== this.rule && hold > 0 && this.rule?.mode === 'sparse' && next?.mode === 'sparse') {
       if (next !== this.candidate) { this.candidate = next; this.since = now; }
       if (now - this.since < hold) return commands;
     }
     this.candidate = null;
     if (next !== this.rule) this.enterRule(next, now, commands);
-    if (this.phase === 'gap' && now >= this.gapEndsAt && this.rule !== null) this.startPiece(this.rule, commands);
+    if (this.phase === 'gap' && now >= this.gapEndsAt && this.rule !== null) this.startPiece(this.rule, now, commands);
     return commands;
   }
 
   /** A knockout supersedes combat holds, stings and pending arrivals. */
   recover(now: number): void {
     this.lastCombatAt = -Infinity;
+    this.pieceStartedAt = -Infinity;
     this.rule = null;
     this.candidate = null;
     this.song = null;
@@ -262,12 +271,12 @@ export class MusicDirector {
     const leavingCombat = previous?.mode === 'combat' && next?.mode !== 'combat';
     if (next?.mode === 'combat') {
       if (next.enterStinger) this.sting(next.enterStinger, now, commands);
-      this.startPiece(next, commands);
+      this.startPiece(next, now, commands);
       return;
     }
     if (leavingCombat && next?.answerCombat && next.fragments?.length) {
       commands.push({ type: 'stop', fadeSeconds: previous.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
-      this.startPiece(next, commands, true);
+      this.startPiece(next, now, commands, true);
       return;
     }
     if (leavingCombat) {
@@ -275,7 +284,7 @@ export class MusicDirector {
       if (previous.exitStinger) this.sting(previous.exitStinger, now, commands);
       this.song = null;
       if (next === null) { this.phase = 'idle'; return; }
-      if (next.mode === 'continuous') { this.startPiece(next, commands); return; }
+      if (next.mode === 'continuous') { this.startPiece(next, now, commands); return; }
       this.beginGap(previous.afterSilenceSeconds ?? next.entrySilenceSeconds ?? this.assignment.defaults.entrySilenceSeconds, now);
       return;
     }
@@ -286,12 +295,12 @@ export class MusicDirector {
       return;
     }
     if (this.assignment.defaults.titleHandoff && previous?.when.scene?.includes('title') && this.phase === 'playing') {
-      this.startPiece(next, commands);
+      this.startPiece(next, now, commands);
       return;
     }
     // A piece that also belongs to the new rule keeps playing (e.g. walking indoors mid-phrase).
     if (this.phase === 'playing' && this.song !== null && ruleSongs(next).includes(this.song)) return;
-    if (next.mode === 'continuous') { this.startPiece(next, commands); return; }
+    if (next.mode === 'continuous') { this.startPiece(next, now, commands); return; }
     if (this.phase === 'playing') {
       commands.push({ type: 'stop', fadeSeconds: previous?.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
       this.song = null;
@@ -312,7 +321,7 @@ export class MusicDirector {
     this.gapEndsAt = now + range[0] + this.random() * Math.max(0, range[1] - range[0]);
   }
 
-  private startPiece(rule: MusicRule, commands: MusicCommand[], answer = false): void {
+  private startPiece(rule: MusicRule, now: number, commands: MusicCommand[], answer = false): void {
     const history = this.recent.get(rule.id) ?? [];
     const fragments = rule.fragments ?? [];
     const available = fragments.filter(id => !history.includes(id));
@@ -327,6 +336,7 @@ export class MusicDirector {
     }
     this.phase = 'playing';
     this.song = song;
+    this.pieceStartedAt = now;
     this.lastSongByRule.set(rule.id, song);
     commands.push({
       type: 'play', song, rule: rule.id, loop: rule.mode !== 'sparse',
@@ -415,7 +425,7 @@ export function validateAudioAssignment(value: unknown, knownSongs: ReadonlySet<
     for (const key of ['silenceSeconds', 'entrySilenceSeconds', 'afterSilenceSeconds']) {
       if (rule[key] !== undefined && !range(rule[key])) errors.push(`${label}: ${key} must be [min, max] seconds`);
     }
-    for (const key of ['fadeInSeconds', 'fadeOutSeconds', 'exitHoldSeconds']) {
+    for (const key of ['fadeInSeconds', 'fadeOutSeconds', 'exitHoldSeconds', 'minPlaySeconds']) {
       if (rule[key] !== undefined && (typeof rule[key] !== 'number' || (rule[key] as number) < 0)) errors.push(`${label}: ${key} must be >= 0`);
     }
     for (const key of ['enterStinger', 'exitStinger']) {

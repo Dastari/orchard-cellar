@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
+import { chance, chanceNumber } from './chance.js';
 import {describe,it,expect} from 'vitest';
 import * as sim from '@orchard/sim';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
@@ -8,7 +9,7 @@ function admission(dependencies:Record<string,unknown>){
     .find(row=>row.name.getText(source)==='startRogueRun')!;
   if(!declaration.initializer||!ts.isCallExpression(declaration.initializer))throw new Error('missing reducer');
   const callback=declaration.initializer.arguments.find(ts.isArrowFunction)!;
-  const helpers=['clearBowCharge','authorityBowChargeMs','spendPlayerHunger'].map(name=>{
+  const helpers=['beginDescent','clearBowCharge','authorityBowChargeMs','spendPlayerHunger'].map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
     if(!fn)throw new Error(`missing ${name}`);return fn.getText(source);
   }).join('\n');
@@ -30,18 +31,18 @@ function fixture(){
     player_survival:{identity:{find:()=>survival,update:(row:Row)=>{survival=row as typeof survival;}}},
     player_effect:{by_identity:{filter:()=>[]}},
     player_stats:{identity:{update:(row:Row)=>{stats=row as typeof stats;return row;}}},
-    world_clock:{id:{find:()=>({authorityTick:20n})}},world_seed:{id:{find:()=>({seed:1})}},
+    world_clock:{id:{find:()=>({authorityTick:20n})}},chance_key: { id: { find: () => null } },world_seed:{id:{find:()=>({seed:1})}},
     bow_charge:{identity:{find:()=>charge,delete:()=>{charge=null;}}},
     rogue_run:{insert:(row:Row)=>{created++;return {...row,id:1n};}},
     rogue_run_member:{insert:(row:Row)=>{member=row;}},
   }};
-  const start=admission({...sim,SenderError:Error,requireAuthorizedSender:()=>{},rogueRunForIdentity:()=>null,
+  const start=admission({...sim,chance,chanceNumber,SenderError:Error,requireAuthorizedSender:()=>{},rogueRunForIdentity:()=>null,
     activeSpaceDefinition:()=>({runEntrances:entrances}),collisionForSpace:()=>collision,
     combatElevationAt:(_c:unknown,x:number,y:number)=>collision.elevations![Math.floor(y/unit)*width+Math.floor(x/unit)],
     handsOccupiedFor:()=>false,mountedNpcFor:()=>null,advancePlayerStats:()=>{advances++;return stats;},
     contentRegistry:()=>sim.bootstrapContentRegistry(),combatRecovery:()=>{},updateEquippedForIdentity:()=>{},
     nextRogueSpaceId:()=>50000,playerPartyId:()=>null,initializeRogueRoom:(_ctx:unknown,run:Row)=>run,
-    teleportPlayer:()=>{teleported=true;},
+    teleportPlayer:()=>{teleported=true;},triesScene:()=>false,heldInScene:()=>false,questServices:{},
   });
   return {start:()=>start(ctx),position,collision,unit,removeEntrance:()=>{entrances=[];},kill:()=>{stats.healthCenti=0;},
     state:()=>({stats,survival,charge,member,created,teleported,advances})};

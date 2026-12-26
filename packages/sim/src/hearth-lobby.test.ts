@@ -68,7 +68,7 @@ describe('authored Delve lobby',()=>{
     expect(resolved?.torches).toHaveLength(6);
     expect(resolved?.torches.every(torch=>torch.definitionId==='object:moon_flame'
       &&torch.kind==='standing_torch')).toBe(true);
-    expect(hearthLobbyCollision(built.registry,65532)?.obstacles).toHaveLength(8+6);
+    expect(hearthLobbyCollision(built.registry,65532)?.obstacles).toHaveLength(11+6);
   });
   it('fails neutral for missing or retired authored edges',()=>{
     const base=bootstrapContentRegistry();

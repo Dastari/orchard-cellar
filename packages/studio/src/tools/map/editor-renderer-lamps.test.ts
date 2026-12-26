@@ -212,4 +212,33 @@ describe('BUG-010 actual lamp rendering and picking', () => {
     expect(draw()).toHaveLength(1);
     model.toggleLayer('objects'); expect(draw()).toHaveLength(0);
   });
+
+  it('draws no orange fallback square for bees inside hives and draws artwork for flying bees (BUG-160)', async () => {
+    const { model, renderer, internal, controller } = await harness();
+    const beeSprite = createCanvas(16, 16);
+    const beeFrame = { x: 0, y: 0, width: 16, height: 16, durationTicks: 1 };
+    const beeAsset: LoadedAsset = {
+      assetId: 231016372, name: 'wildlife_cf_bee_01', image: beeSprite as unknown as CanvasImageSource,
+      anchor: [8, 15], collision: [], tags: [], atlasRevision: 1,
+      placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false },
+      metadata: { image: 'bee.png', animations: { fly_side: [beeFrame] } },
+    };
+    const fakeArt = { wildlife: { bee: [beeAsset] } } as unknown as OverworldArt;
+    vi.spyOn(internal, 'terrainFor').mockReturnValue({ width: 64, height: 64 } as TerrainArray);
+    vi.spyOn(internal, 'detailedArt').mockReturnValue(fakeArt);
+    vi.spyOn(internal, 'drawDetailed').mockImplementation(() => {});
+    controller.setLiveRows({
+      placeables: [], chests: [], homesteads: [], players: [], resources: [], combatTargets: [], surfaces: [],
+      npcs: [
+        { id: 101n, spaceId: 0, kind: 'bee', species: 'bee', variant: 0, x: 20 * 16 * 16, y: 24 * 16 * 16, wanderDirection: 'inside_hive', facing: 'right', moving: false, health: 1 },
+        { id: 102n, spaceId: 0, kind: 'bee', species: 'bee', variant: 0, x: 22 * 16 * 16, y: 24 * 16 * 16, wanderDirection: 'right', facing: 'right', moving: true, health: 1 },
+      ],
+    }, registry);
+    const canvas = createCanvas(480, 220), context = canvas.getContext('2d');
+    const fills = vi.spyOn(context, 'fillRect');
+    const interaction = { liveMarkers: () => controller.liveMarkers(), adoptPickingTerrain: () => {}, snapshot: () => ({ ...controller.snapshot(), camera, viewport }) } as unknown as MapEditorController;
+    renderer.draw(context as unknown as CanvasRenderingContext2D, model, interaction, false, {} as StudioSpatialArt);
+    const fallbackSquares = fills.mock.calls.filter(([, , width, height]) => width < 30 && height < 30);
+    expect(fallbackSquares).toHaveLength(0);
+  });
 });

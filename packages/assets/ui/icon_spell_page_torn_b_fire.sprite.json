@@ -1,0 +1,56 @@
+{
+  "name": "icon_spell_page_torn_b_fire",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "...........00...",
+        ".........0030...",
+        ".......001230...",
+        "......0122130...",
+        "....001133130...",
+        "...0122211110...",
+        "..03122211210...",
+        "..03111112220...",
+        "...0122112210...",
+        "...0331111330...",
+        "..00000000000...",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#f3deb0",
+    "2": "#46303c",
+    "3": "#dfbe8a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_torn_b_fire.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_torn_b_fire.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

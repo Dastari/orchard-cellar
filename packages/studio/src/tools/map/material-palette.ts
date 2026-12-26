@@ -35,14 +35,14 @@ export function mapMaterialChoices(palette: TerrainAuthoringPalette, query = '')
     water:'tile_cf_water',beach:'tile_cf_beach',freshwater:'tile_cf_freshwater',waterfall:'tile_cf_waterfall',
     plains:'tile_cf_grass',meadow:'tile_cf_grass_meadow',forest:'tile_cf_grass',valley:'tile_cf_grass',highland:'tile_cf_grass_highland',ridge:'tile_cf_stone_cliff_variants',
     desert:'tile_cf_desert',desert_shore:'tile_cf_desert_shore',desert_ridge:'tile_cf_desert_cliff',oasis:'tile_cf_desert_grass',oasis_water:'tile_cf_freshwater',savanna:'tile_cf_desert_grass',
-    coastal_cliff:'tile_cf_stone_cliff_variants',dirt_terrace:'tile_cf_path',dirt_ridge:'tile_cf_grass_dirt_cliff_edge',volcanic_ash:'tile_cf_rogue_volcanic_floor',lava:'tile_cf_rogue_volcanic_lava',paving:'tile_cf_hearth_pavement',
+    coastal_cliff:'tile_cf_stone_cliff_variants',dirt_terrace:'tile_cf_path',dirt_ridge:'tile_cf_grass_dirt_cliff_edge',volcanic_ash:'tile_cf_rogue_volcanic_floor',lava:'tile_cf_rogue_volcanic_lava',paving:'tile_cf_hearth_pavement',black_beach:'tile_cf_rogue_volcanic_floor',
   };
   for (const biome of MAP_BIOME_IDS) choices.push({id:`biome-${biome}`,label:biome.replaceAll('_',' '),biome,
     preview:{assetId:biomePreview[biome],frameIndex:0},patch:{
-      surface:['water','freshwater','waterfall','oasis_water'].includes(biome)?'water':biome==='lava'||biome==='paving'?'stone':biome.startsWith('desert')||biome==='beach'?'sand':biome.startsWith('dirt')?'dirt':'grass',
+      surface:['water','freshwater','waterfall','oasis_water'].includes(biome)?'water':biome==='lava'||biome==='paving'?'stone':biome.startsWith('desert')||biome==='beach'||biome==='black_beach'?'sand':biome.startsWith('dirt')?'dirt':'grass',
       feature:['freshwater','oasis_water','waterfall'].includes(biome)?'river':'none',
       surfaceFamily:biome==='meadow'?'grass_2':biome==='highland'?'grass_3':null,
-      cliffFamily:biome.startsWith('desert')?'desert_1':biome==='lava'||biome==='volcanic_ash'?'volcanic':'stone_1',
+      cliffFamily:biome.startsWith('desert')?'desert_1':biome==='lava'||biome==='volcanic_ash'||biome==='black_beach'?'volcanic':'stone_1',
       collision:biome==='lava'?'force_block':'inherit',collisionReason:biome==='lava'?'Lava terrain':'',terrainOverride:null,
     }});
   const terms = query.toLowerCase().trim().split(/\s+/u).filter(Boolean);

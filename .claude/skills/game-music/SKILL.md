@@ -1,10 +1,11 @@
 ---
 name: game-music
-description: Compose, validate and audition Orchard & Cellar tracker songs, sample instruments, effects and ambience.
+description: Compose, validate and audition Vespertine tracker songs, sample instruments, effects and ambience.
 ---
 
 # Music and sound
 
+Start with [[Systems/Music Bible]] in the Orchard wiki for composing rules, listening examples and the approved recordings.
 Read [[Systems/Audio & Music]], [[Systems/Audio Inventory and Tracker Audition]], [[Decisions/Audio Sample Tracker]] and [[Decisions/Audio Recorded Effects]] in the Orchard wiki. The owner changed the rules on 23 December 2026. The musical direction and combat transitions have listening approval. New pieces, instrument changes and recorded effects need their own listening review.
 
 ## Score

@@ -30,11 +30,11 @@ describe('Systems/Lighting & Seasons: lunar calendar', () => {
     expect(lunarIlluminationAtAuthorityTick(cycleTicks)).toBe(1000);
   });
 
-  it('does not reset at the 28-day seasonal year', () => {
-    const yearTwo = BigInt(AUTHORITY_TICKS_PER_DAY * 28);
-    expect(lunarCycleProgressAtAuthorityTick(yearTwo)).toBeCloseTo(56 / 59, 10);
+  it('does not reset at the 12-day seasonal year', () => {
+    const yearTwo = BigInt(AUTHORITY_TICKS_PER_DAY * 12);
+    expect(lunarCycleProgressAtAuthorityTick(yearTwo)).toBeCloseTo(5 / 19, 10);
     expect(lunarCycleProgressAtAuthorityTick(yearTwo)).not.toBe(0);
-    expect(lunarCycleProgressAtAuthorityTick(BigInt(AUTHORITY_TICKS_PER_DAY * 59))).toBe(0);
+    expect(lunarCycleProgressAtAuthorityTick(BigInt(AUTHORITY_TICKS_PER_DAY * 19))).toBe(0);
   });
 
   it('interpolates symmetrically between phase centers using integers', () => {

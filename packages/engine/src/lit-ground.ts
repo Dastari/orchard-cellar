@@ -180,12 +180,16 @@ export class LitGround {
     };
     context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
     if (all) {
-      context.clearRect(0, 0, lit.width, lit.height); context.drawImage(plain, 0, 0);
+      context.clearRect(0, 0, lit.width, lit.height);
+      context.fillStyle = '#000'; context.fillRect(0, 0, lit.width, lit.height);
+      context.drawImage(plain, 0, 0);
       for (const strip of strips) clipped(strip, () => multiply(strip));
       context.globalCompositeOperation = 'destination-in'; context.drawImage(plain, 0, 0); context.globalCompositeOperation = 'source-over';
     } else for (const strip of strips) clipped(strip, () => {
       const { slotX, slotY, density } = strip, width = strip.source.width * density, height = strip.source.height * density;
-      context.clearRect(slotX, slotY, width, height); context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
+      context.clearRect(slotX, slotY, width, height);
+      context.fillStyle = '#000'; context.fillRect(slotX, slotY, width, height);
+      context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
       multiply(strip);
       context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'destination-in'; context.imageSmoothingEnabled = false;
       context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);

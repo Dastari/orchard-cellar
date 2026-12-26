@@ -35,7 +35,9 @@ function start() {
   });
 }
 it('rehearses all sixteen households with finite warrants, actual production, restart and exhaustion', () => {
-  expect(posts).toHaveLength(16);
+  // Thirteen more live in the houses of the families. They are at their posts too, and the wages of the sixteen stay as they were.
+  expect(posts).toHaveLength(30);
+  expect(homes).toHaveLength(16);
   let s = start();
   s = advanceEconomy(registry, s, {
     town,
@@ -216,16 +218,16 @@ it('keeps fractional work with the actual worker across days and restarts', () =
       });
   }
   const s = start();
-  // Thirty observed seconds are less than one coin. A substitute cannot
+  // Thirty-five observed seconds are less than one coin on a 14-hour shop shift. A substitute cannot
   // collect the first worker's remainder, even on the very next shift.
-  attend(s, 0, post.id, 30);
-  attend(s, 1, relief, 30);
+  attend(s, 0, post.id, 35);
+  attend(s, 1, relief, 35);
   const restored = restart(s);
   for (const state of [s, restored]) {
     const earned = () => state.economy!.households.find((h) => h.id === household('smith'))?.earned;
     expect(earned()).toBeUndefined();
     expect(state.economy!.households.find((h) => h.id === household('harbour_guide'))).toBeUndefined();
-    attend(state, 2, post.id, 30);
+    attend(state, 2, post.id, 35);
     expect(earned()).toBe(1);
     expect(total(state)).toBe(550);
   }
@@ -239,11 +241,12 @@ it('pays a full split shift from one warrant without requiring attendance during
     if (t >= post.pause && t < post.pause + day / 4) continue;
     settleResidentShifts(s, registry, { calendar: BigInt(t), workers: new Map([[post.role, post.id]]) });
   }
-  expect(s.economy!.households.find((h) => h.id === household(post.role))!.earned).toBe(8);
+  // Without mid-day sales, Marlow draws his full 16-bronze opening warrant across both halves of the split shift.
+  expect(s.economy!.households.find((h) => h.id === household(post.role))!.earned).toBe(16);
   expect(total(s)).toBe(550);
 });
 
-it('credits remote ferry commuters for mandatory commute distance while capping daily pay at one warrant', () => {
+it('credits remote ferry commuters for mandatory commute distance while capping daily pay at available warrant', () => {
   const bob = posts.find((p) => p.role === 'farmer_bob')!;
   const delve = posts.find((p) => p.role === 'delve_quartermaster')!;
   const smith = posts.find((p) => p.role === 'smith')!;
@@ -253,8 +256,8 @@ it('credits remote ferry commuters for mandatory commute distance while capping 
     [delve.role, delve.id],
     [smith.role, smith.id],
   ]);
-  // Attend 140 seconds (a realistic commuter on-site shift after ferry travel).
-  for (let i = 0; i < 140; i++) {
+  // Attend 420 seconds (same ~26% share of the 46-minute day's shop shift).
+  for (let i = 0; i < 420; i++) {
     settleResidentShifts(s, registry, {
       calendar: BigInt(bob.start + i * hz),
       workers: sampleWorkers,
@@ -263,13 +266,15 @@ it('credits remote ferry commuters for mandatory commute distance while capping 
   const bobEarned = s.economy!.households.find((h) => h.id === household(bob.role))!.earned;
   const delveEarned = s.economy!.households.find((h) => h.id === household(delve.role))!.earned;
   const smithEarned = s.economy!.households.find((h) => h.id === household(smith.role))!.earned;
-  expect(bobEarned).toBeGreaterThanOrEqual(5);
-  expect(delveEarned).toBeGreaterThanOrEqual(5);
-  expect(bobEarned).toBeGreaterThan(smithEarned);
-  expect(bobEarned).toBeLessThanOrEqual(8);
+  expect(delveEarned).toBeGreaterThanOrEqual(6);
+  expect(delveEarned).toBeGreaterThan(smithEarned);
+  expect(delveEarned).toBeLessThanOrEqual(16);
+  // Bob lives where they work, so they are paid like everybody without a crossing.
+  expect(bobEarned).toBeLessThan(delveEarned);
+  expect(bobEarned).toBeGreaterThanOrEqual(smithEarned);
   expect(total(s)).toBe(550);
 
-  // Full shift attendance still never exceeds one 8-bronze warrant per day.
+  // Full shift attendance without mid-day renewals never exceeds the 16-bronze opening warrant.
   const full = restart(start());
   for (let t = bob.start; t < bob.end; t += hz) {
     settleResidentShifts(full, registry, {
@@ -277,8 +282,30 @@ it('credits remote ferry commuters for mandatory commute distance while capping 
       workers: new Map([[bob.role, bob.id]]),
     });
   }
-  expect(full.economy!.households.find((h) => h.id === household(bob.role))!.earned).toBe(8);
+  expect(full.economy!.households.find((h) => h.id === household(bob.role))!.earned).toBe(16);
   expect(total(full)).toBe(550);
+});
+
+it('pays a full 24 bronze across three daily tranches when inn revenue recycles between shifts', () => {
+  const post = posts.find((p) => p.role === 'smith')!;
+  const s = start();
+  // Seed payroll at 06:00, then let smith work all day while trading recycles cash into the inn before 11:30 & 16:00.
+  settleResidentShifts(s, registry, { calendar: 0n, workers: new Map() });
+  const emp = s.economy!.payroll!.employers.find((b) => b.role === post.role)!;
+  // Drain other opening warrants into inn till via a simulated shopper to represent trading sales.
+  let recycled = false;
+  for (let t = post.start; t < post.end; t += hz) {
+    if (!recycled && emp.bronze <= 8) {
+      const wallet = s.economy!.households.find((h) => h.id === household(post.role))!;
+      const spend = Math.min(wallet.bronze, 8);
+      wallet.bronze -= spend;
+      s.fish.accounts[0]!.bronze += spend;
+      recycled = true;
+    }
+    settleResidentShifts(s, registry, { calendar: BigInt(t), workers: new Map([[post.role, post.id]]) });
+  }
+  expect(s.economy!.households.find((h) => h.id === household(post.role))!.earned).toBe(24);
+  expect(total(s)).toBe(550);
 });
 
 it('records post-opening capital so day-one trading proceeds can renew shifts on day two', () => {

@@ -1,0 +1,506 @@
+[
+  {
+    "id": "land_rules:friends",
+    "kind": "land_rules",
+    "schemaVersion": 1,
+    "ruleset": "friends",
+    "active": true,
+    "description": "Friends' world rules. Starts with today's exact rules so nothing changes for players.",
+    "switches": {
+      "campEnabled": false,
+      "publicVillageStations": false,
+      "islandPlacementCampOnly": false,
+      "islandCropsCampOnly": false,
+      "islandCleanupEnabled": false,
+      "inactiveFarmPackingEnabled": false,
+      "startingIslandDeedsClosed": false
+    },
+    "rules": {
+      "place": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "builder",
+        "farm_house": "builder",
+        "farm_cellar": "builder",
+        "cave": "none",
+        "interior": "none"
+      },
+      "build": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "builder",
+        "farm_house": "builder",
+        "farm_cellar": "builder",
+        "cave": "none",
+        "interior": "none"
+      },
+      "build_stair": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "builder",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "furnish": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "builder",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "take_down": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "dig": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "excavate": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "till": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "water": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "plant": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "harvest": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "pick": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "fell": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "mine": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "fish": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "hunt": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "any",
+        "farm_house": "any",
+        "farm_cellar": "any",
+        "cave": "any",
+        "interior": "any"
+      },
+      "fight": {
+        "open_island": "any",
+        "village": "none",
+        "farm": "any",
+        "farm_house": "any",
+        "farm_cellar": "any",
+        "cave": "any",
+        "interior": "none"
+      },
+      "use": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "light_fire": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "sit_indoor": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "guest",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "hang_rope": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "found_farm": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "enter_closed_farm": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "guest",
+        "farm_house": "guest",
+        "farm_cellar": "guest",
+        "cave": "any",
+        "interior": "any"
+      },
+      "manage_farm": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "owner",
+        "farm_house": "owner",
+        "farm_cellar": "owner",
+        "cave": "none",
+        "interior": "none"
+      }
+    },
+    "reasons": {
+      "homestead_owner_required": "You cannot do that on someone else's land",
+      "homestead_builder_required": "Ask the farm owner for the builder role to build here",
+      "space_build_disabled": "Building is turned off here",
+      "furniture_requires_residence": "Furniture goes inside your home",
+      "farm_stair_needs_farm": "Only on a farm with cliffs",
+      "cellar_only": "This can only be done in a cellar",
+      "rope_outdoors_only": "There is no wall for a rope in here",
+      "homestead_topside_only": "A farm can only be founded on the island",
+      "homestead_private": "The owner has closed this farm",
+      "homestead_gate_owner_only": "Only the farm owner can open or close the gate",
+      "protected_place": "No fighting or harmful magic here",
+      "island_placement_camp_only": "This belongs in your camp or on your farm",
+      "island_crops_camp_only": "Plant in your camp, a rented bed or your farm",
+      "starting_island_deeds_closed": "New farms are founded on the homeland",
+      "action_not_allowed_here": "You cannot do that here"
+    }
+  },
+  {
+    "id": "land_rules:open",
+    "kind": "land_rules",
+    "schemaVersion": 1,
+    "ruleset": "open",
+    "active": false,
+    "description": "Open world rules. Starts with today's exact rules; switches turn on steps 3 to 10.",
+    "switches": {
+      "campEnabled": false,
+      "publicVillageStations": false,
+      "islandPlacementCampOnly": false,
+      "islandCropsCampOnly": false,
+      "islandCleanupEnabled": false,
+      "inactiveFarmPackingEnabled": false,
+      "startingIslandDeedsClosed": false
+    },
+    "rules": {
+      "place": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "builder",
+        "farm_house": "builder",
+        "farm_cellar": "builder",
+        "cave": "none",
+        "interior": "none"
+      },
+      "build": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "builder",
+        "farm_house": "builder",
+        "farm_cellar": "builder",
+        "cave": "none",
+        "interior": "none"
+      },
+      "build_stair": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "builder",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "furnish": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "builder",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "take_down": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "dig": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "excavate": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "till": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "water": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "plant": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "harvest": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "none",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "pick": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "fell": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "mine": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "fish": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "hunt": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "any",
+        "farm_house": "any",
+        "farm_cellar": "any",
+        "cave": "any",
+        "interior": "any"
+      },
+      "fight": {
+        "open_island": "any",
+        "village": "none",
+        "farm": "any",
+        "farm_house": "any",
+        "farm_cellar": "any",
+        "cave": "any",
+        "interior": "none"
+      },
+      "use": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "light_fire": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "worker",
+        "farm_house": "worker",
+        "farm_cellar": "worker",
+        "cave": "none",
+        "interior": "none"
+      },
+      "sit_indoor": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "none",
+        "farm_house": "guest",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "hang_rope": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "found_farm": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "none",
+        "farm_house": "none",
+        "farm_cellar": "none",
+        "cave": "none",
+        "interior": "none"
+      },
+      "enter_closed_farm": {
+        "open_island": "any",
+        "village": "any",
+        "farm": "guest",
+        "farm_house": "guest",
+        "farm_cellar": "guest",
+        "cave": "any",
+        "interior": "any"
+      },
+      "manage_farm": {
+        "open_island": "none",
+        "village": "none",
+        "farm": "owner",
+        "farm_house": "owner",
+        "farm_cellar": "owner",
+        "cave": "none",
+        "interior": "none"
+      }
+    },
+    "reasons": {
+      "homestead_owner_required": "You cannot do that on someone else's land",
+      "homestead_builder_required": "Ask the farm owner for the builder role to build here",
+      "space_build_disabled": "Building is turned off here",
+      "furniture_requires_residence": "Furniture goes inside your home",
+      "farm_stair_needs_farm": "Only on a farm with cliffs",
+      "cellar_only": "This can only be done in a cellar",
+      "rope_outdoors_only": "There is no wall for a rope in here",
+      "homestead_topside_only": "A farm can only be founded on the island",
+      "homestead_private": "The owner has closed this farm",
+      "homestead_gate_owner_only": "Only the farm owner can open or close the gate",
+      "protected_place": "No fighting or harmful magic here",
+      "island_placement_camp_only": "This belongs in your camp or on your farm",
+      "island_crops_camp_only": "Plant in your camp, a rented bed or your farm",
+      "starting_island_deeds_closed": "New farms are founded on the homeland",
+      "action_not_allowed_here": "You cannot do that here"
+    }
+  }
+]

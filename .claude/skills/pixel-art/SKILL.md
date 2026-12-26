@@ -1,9 +1,9 @@
 ---
 name: pixel-art
-description: Draw or judge anything the Orchard & Cellar world shows — buildings, trees, fences, furniture, creatures, tiles, effects — and review art PRs. Use whenever creating or editing a visual asset (*.sprite.json, *.tile.json, *.hd2.png, *.hd4.png), a colour ramp or a seasonal remap. The Art Bible on the wiki holds the rules; this skill is the working procedure.
+description: Draw or judge anything the Vespertine world shows — buildings, trees, fences, furniture, creatures, tiles, effects — and review art PRs. Use whenever creating or editing a visual asset (*.sprite.json, *.tile.json, *.hd2.png, *.hd4.png), a colour ramp or a seasonal remap. The Art Bible on the wiki holds the rules; this skill is the working procedure.
 ---
 
-# Drawing for Orchard & Cellar
+# Drawing for Vespertine
 
 **The [Art Bible](https://wiki.orchard.dastari.net/Art/Art%20Bible) is the one source for how the game looks.** Read its
 first page and look at the pictures before you draw. If this skill, an old page or a comment says something else, the

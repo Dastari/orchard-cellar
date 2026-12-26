@@ -4,7 +4,9 @@
  */
 import { EMBER_REACH, emberSoil } from '@orchard/terrain-painter';
 
-const LAND: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']);
+const LAND: ReadonlySet<string> = new Set(['volcanic_ash', 'lava', 'black_beach']);
+/** Flat shore of this land: it lies as low as the sea, below the ash. */
+export const BLACK_BEACH = 'black_beach';
 /** The sea lies low this far round. No square reads both the coast and the end of it, so no step is ever drawn in open water. */
 const SEA_REACH = 40;
 /** A bridge is at most this many tiles from one bank of lava to the other, and a river at least so wide. Narrower strips of ash are land. */
@@ -23,6 +25,8 @@ export interface EmberLand {
   readonly ground: (x: number, y: number) => string;
   /** This sea lies one step below the coast. */
   readonly lowSea: (x: number, y: number) => boolean;
+  /** Black sand, as low as that sea. */
+  readonly lowSand: (x: number, y: number) => boolean;
 }
 
 export interface EmberMap {
@@ -67,7 +71,7 @@ export function emberLand({ left, top, width, height, biome, level }: EmberMap):
     return false;
   };
   return {
-    near, landIn, lowSea, molten: isFire,
-    ground: (x, y) => isFire(x, y) ? (fire[at(x, y)] === 3 ? 'lavalake' : 'lava') : emberSoil(x, y, away(x, y, (a, b) => isFire(a, b) && level(a, b) === level(x, y)), level(x, y) === 0 ? away(x, y, lowSea) : 99),
+    near, landIn, lowSea, lowSand: (x, y) => biome(x, y) === BLACK_BEACH && level(x, y) === 0, molten: isFire,
+    ground: (x, y) => biome(x, y) === BLACK_BEACH ? 'blackbeach' : isFire(x, y) ? (fire[at(x, y)] === 3 ? 'lavalake' : 'lava') : emberSoil(x, y, away(x, y, (a, b) => isFire(a, b) && level(a, b) === level(x, y)), level(x, y) === 0 ? away(x, y, lowSea) : 99),
   };
 }

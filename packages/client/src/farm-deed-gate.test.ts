@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import type { DeedModel } from '@orchard/ui/deed';
-import { FARM_DEED_GRANTED_MS, FarmDeedGate, type FarmDeedWindow } from './farm-deed-gate.js';
+import { drawChatAndDeed, FARM_DEED_GRANTED_MS, FarmDeedGate, type FarmDeedWindow } from './farm-deed-gate.js';
 
 const deed: DeedModel = { place: 'Main Island, parcel 7', lines: ['Open land on every side.'], brief: ['Open land'], price: '5', state: 'open', owner: '', survey: null };
 const desk: FarmDeedWindow = { width: 960, height: 540, scale: 2, dpr: 1, touch: false, keep: [], cover: [] }, phone: FarmDeedWindow = { width: 390, height: 844, scale: 1, dpr: 3, touch: true, keep: [], cover: [] };
@@ -41,5 +41,24 @@ describe('the place of the deed in the game', () => {
     await look(null, 0); await look(null, 1e6); expect(made.reading).toBe(true);
     press('deed-close'); await look(null, 1e6 + 1); expect(made.reading).toBe(false);
     made.dispose();
+  });
+
+  it('draws passive chat behind the open deed and active chat composer in front (BUG-209)', () => {
+    const ctx = {} as CanvasRenderingContext2D;
+    const passive: string[] = [];
+    drawChatAndDeed(ctx, false, false, () => passive.push('chat'), (_c, reading) => passive.push(`deed:${reading}`));
+    expect(passive).toEqual(['chat', 'deed:false']);
+
+    const typing: string[] = [];
+    drawChatAndDeed(ctx, false, true, () => typing.push('chat'), (_c, reading) => typing.push(`deed:${reading}`));
+    expect(typing).toEqual(['deed:false', 'chat']);
+
+    const spyglass: string[] = [];
+    drawChatAndDeed(ctx, true, false, () => spyglass.push('chat'), (_c, reading) => spyglass.push(`deed:${reading}`));
+    expect(spyglass).toEqual([]);
+
+    const spyglassChat: string[] = [];
+    drawChatAndDeed(ctx, true, true, () => spyglassChat.push('chat'), (_c, reading) => spyglassChat.push(`deed:${reading}`));
+    expect(spyglassChat).toEqual(['chat']);
   });
 });

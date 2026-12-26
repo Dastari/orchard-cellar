@@ -23,6 +23,17 @@ export const player_private_door = table(
   { name: 'player_private_door', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
   { id: t.string().primaryKey(), identity: t.identity(), door: t.u32() },
 );
+// One indexed entry for the current visit, separate from permanent discoveries.
+export const private_visit = table(
+  { name: 'private_visit', indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
+  { account: t.identity().primaryKey(), spaceId: t.u16() },
+);
+
+export function currentVisit(ctx: Db, account: Who, spaceId: number): void {
+  ctx.db.private_visit.account.delete(account);
+  if (isPrivateSpace(spaceId)) ctx.db.private_visit.insert({ account, spaceId });
+}
+
 export const ownPrivatePlaceRow = t.object('OwnPrivatePlaceRecord', { spaceId: t.u16(), json: t.string() });
 
 type Db = Pick<Context, 'db'>;
@@ -77,7 +88,11 @@ function remember(ctx: Db, who: Who, door: PrivateDoor): void {
 
 /** Somebody feels along the wall. What is in reach is theirs from now on; when nothing is there, nothing is said. */
 export function findDoors(ctx: Db, who: Who, space: number, inReach: (door: PrivateDoor) => boolean): void {
-  for (const door of ctx.db.private_place_door.by_from_space.filter(space)) if (door.fromSpace !== door.place && inReach(door)) remember(ctx, who, door);
+  const candidates = [...ctx.db.private_place_door.by_from_space.filter(space)].filter(door => isPrivateSpace(door.toSpace) && inReach(door));
+  if (candidates.length === 0) return;
+  const learned = known(ctx, who);
+  const door = candidates.find(one => !learned.get(one.place)?.has(one.id));
+  if (door !== undefined) remember(ctx, who, door);
 }
 
 /** Who comes out through a door knows it from the other side as well. */
@@ -106,6 +121,12 @@ export function replacePrivatePlaces(ctx: Db, open: ContentRegistry, source: str
   const next = privateDoors(registryWithPlaces(open, places), places), before = [...ctx.db.private_place_door.iter()];
   if (next.some(({ id }) => ctx.db.space_portal.id.find(id) !== null)) throw new SenderError('private_places_do_not_fit');
   const stays = new Set(places.map(({ spaceId }) => spaceId));
+  // A removed or reassigned door cannot grant access to a new room.
+  for (const row of [...ctx.db.player_private_door.iter()]) {
+    const previous = ctx.db.private_place_door.id.find(row.door);
+    if (!next.some(door => door.id === row.door && door.fromSpace === previous?.fromSpace && door.toSpace === previous.toSpace))
+      ctx.db.player_private_door.id.delete(row.id);
+  }
   for (const { spaceId } of [...ctx.db.private_place.iter()]) {
     const out = stays.has(spaceId) ? undefined : wayOut(before, spaceId);
     if (out !== undefined) sendOut(spaceId, out);
@@ -115,6 +136,8 @@ export function replacePrivatePlaces(ctx: Db, open: ContentRegistry, source: str
   for (const place of places) ctx.db.private_place.insert({ spaceId: place.spaceId, json: JSON.stringify(place), hash: contentDefinitionsHash([place]) });
   for (const door of next) ctx.db.private_place_door.insert({ ...door });
 }
+export const privateExit = (ctx: Db, spaceId: number): PrivateDoor | undefined => wayOut([...ctx.db.private_place_door.iter()], spaceId);
+
 /** A door that leads into the open, through other places if need be. */
 function wayOut(doors: readonly PrivateDoor[], from: number): PrivateDoor | undefined {
   const seen = new Set([from]), next = [from];

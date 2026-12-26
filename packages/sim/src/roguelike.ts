@@ -9,7 +9,7 @@ export const ROGUE_ROOM_SIZE_TILES = 32;
 export const ROGUE_RUN_ROOM_COUNT = 12;
 export const ROGUE_RUN_ACT_ROOMS = 4;
 
-export type RogueTheme = 'cave' | 'volcanic' | 'dungeon';
+export type RogueTheme = 'cave' | 'volcanic' | 'dungeon' | 'roots' | 'ice' | 'drowned' | 'caps' | 'sands';
 export type RogueRoomKind = 'combat' | 'elite' | 'shop' | 'recovery' | 'treasure' | 'boss';
 export type RogueDirection = 'north' | 'east' | 'south' | 'west';
 export type RogueRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
@@ -174,7 +174,7 @@ export function activeRogueEnemyPools(
       kind, displayName, archetype: ARCHETYPE_BY_CODE[archetype], health, damage, speedPermille,
     }))));
   }
-  if (pools.size !== 3) {
+  if (!pools.has('cave') || !pools.has('volcanic') || !pools.has('dungeon')) {
     enemyPoolCache.set(registry, null);
     return null;
   }

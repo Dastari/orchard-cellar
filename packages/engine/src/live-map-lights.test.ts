@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import {clearMapObjectShadowCaches,mapObjectLightFrameKey,mapObjectPointLights} from './map-object-presentation.js';
-import {bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocument,type MapObjectInstance} from '@orchard/sim';
+import {AUTHORITY_TICKS_PER_DAY,bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocument,dayProgressAtClockTime,type MapObjectInstance} from '@orchard/sim';
 import {liveMapObjectPointLights,preloadLiveMapObjectAssets} from './live-map-runtime.js';
 import {chunkMapRecordsReach} from './chunk-map-records.js';
 import {mapRecordsExtent} from './map-records-extent.js';
@@ -11,6 +11,7 @@ vi.mock('@orchard/ui',async importOriginal=>({...await importOriginal<typeof imp
 vi.mock('./terrain-sampling.js',async importOriginal=>({...await importOriginal<typeof import('./terrain-sampling.js')>(),
   terrainElevationAtWorldFoot:(_terrain:unknown,x:number)=>x<180?2:0}));
 const registry=bootstrapContentRegistry();
+const nightTick=BigInt(Math.round(dayProgressAtClockTime(22,0)*AUTHORITY_TICKS_PER_DAY));
 function fixture(turn:0|1|2|3=0){
   const prefab={...createMapPrefabDocument({id:'light-fixture',title:'Light fixture'}),placements:[{
     id:'visual',assetId:1,assetName:'prop_cf_standing_torch',visual:{kind:'animation' as const,name:'burn',frameIndex:0},
@@ -70,8 +71,8 @@ it('lights the native streetlamp from its lantern and rejects mismatched or reti
   }]}]};
   await preloadLiveMapObjectAssets(document);
   expect(liveMapObjectPointLights(document,registry,0n)).toEqual([]);
-  const lights=liveMapObjectPointLights(document,registry,9000n);
-  expect(liveMapObjectPointLights(document,registry,9000n,true)).toEqual([]);
+  const lights=liveMapObjectPointLights(document,registry,nightTick);
+  expect(liveMapObjectPointLights(document,registry,nightTick,true)).toEqual([]);
   expect(lights).toHaveLength(1);
   expect(lights[0]).toMatchObject({worldX:168,worldY:102,radiusTiles:7,receiverDirectionWorldY:176});
   const objects=new Map(registry.objects),definition=objects.get('object:hearth_streetlamp')!;
@@ -87,22 +88,24 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
     }]}]};
     await preloadLiveMapObjectAssets(document);
     expect(liveMapObjectPointLights(document,registry,0n),assetName).toEqual([]);
-    expect(liveMapObjectPointLights(document,registry,9000n,true),assetName).toHaveLength(1);
+    // The lamp on a house wall also lights the ground before the wall, with a light of its own.
+    const lights=assetName.startsWith('prop_house_')?2:1;
+    expect(liveMapObjectPointLights(document,registry,nightTick,true),assetName).toHaveLength(lights);
     // The time of day counts, not the age of the world.
-    expect(mapObjectPointLights(document,registry,0n,true,undefined,9000n),assetName).toHaveLength(1);
-    expect(mapObjectPointLights(document,registry,9000n,true,undefined,0n),assetName).toEqual([]);
+    expect(mapObjectPointLights(document,registry,0n,true,undefined,nightTick),assetName).toHaveLength(lights);
+    expect(mapObjectPointLights(document,registry,nightTick,true,undefined,0n),assetName).toEqual([]);
   }
 });
 
 it('keeps the fires of Cinderwake alight by day and by night, within the reach of the loaded ground',async()=>{
   const base=fixture(),fires=[...registry.objects.values()].filter(({id,components})=>id.startsWith('object:cinder_')&&components.light!==undefined);
-  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','iron_post','key_mould','ledger']);
+  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','harbour_lamp','iron_post','key_mould','ledger']);
   for(const {id,components} of fires){
     const name=components.sprite!.animationByState!.default!,document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
       ...base.prefabs[0]!.placements[0]!,assetName:components.sprite!.asset,visual:{kind:name==='burn'?'animation' as const:'state' as const,name,frameIndex:0},
     }]}]};
     await preloadLiveMapObjectAssets(document);
-    for(const tick of [0n,9000n])expect(liveMapObjectPointLights(document,registry,tick,true),id).toHaveLength(id==='object:cinder_founders_keep'?4:1);
+    for(const tick of [0n,nightTick])expect(liveMapObjectPointLights(document,registry,tick,true),id).toHaveLength(id==='object:cinder_founders_keep'?4:1);
     expect(chunkMapRecordsReach(document.prefabs,registry,4).fits,id).toBe(true);
   }
 });

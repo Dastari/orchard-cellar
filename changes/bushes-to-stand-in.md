@@ -1,2 +1,0 @@
-- You can walk into some bushes and into some tall grass. Nothing stops you. A bush covers you even when you stand; tall grass covers you only when you walk low. Leaves rustle for a moment when you step in, and whoever is close hears it.
-- `--change hides` of `scripts/willowharbour-village/publish.ts` sets about seventy of these plants on the main island, at the edge of woods, water and ways.

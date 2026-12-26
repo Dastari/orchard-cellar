@@ -1,1 +1,0 @@
-- Ships leave a wake that bends with their course, push a white wave at the bow, and lie in the water with a shade and a mirror picture.

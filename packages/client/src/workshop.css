@@ -11,19 +11,6 @@
   display: none;
 }
 
-.willow-donation {
-  position: fixed;
-  z-index: 5;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--hotbar-clearance, 76px);
-  min-height: 44px;
-  padding: 4px;
-  border: 2px solid #29180f;
-  background: #784424;
-  color: #fff5d5;
-  font: 600 12px system-ui;
-}
 :is(.enterprise-overlay, .machine-overlay) {
   position: fixed;
   inset: 0;

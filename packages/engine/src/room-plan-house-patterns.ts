@@ -186,5 +186,5 @@ export const houseTrim = (look: RoomWall | RoomFloor): Ramp | undefined => look.
 /** The strip under a door and between two floors is old brass there, duller than the tower's. */
 export const houseBrass = (look: RoomFloor): Ramp | undefined => look.startsWith('old_') ? brass : undefined;
 /** Whether a wall counts its pattern from the tile grid instead of the middle of the room. */
-export const onTileGrid = (look: RoomWall): boolean => look.startsWith('old_');
+export const onTileGrid = (look: RoomWall): boolean => look.startsWith('old_') || look.startsWith('drain_') && look !== 'drain_brick';
 export type HouseWall = keyof typeof HOUSE_WALLS;

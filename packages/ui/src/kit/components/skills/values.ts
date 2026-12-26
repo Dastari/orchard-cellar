@@ -14,6 +14,7 @@ import { ENGINEER_BOOST_TICKS, STEAM_RESERVE_TICKS, beltRate, cleanPourPercent, 
 import { spellBook, spellNumbers, spellTrainedBy, type SpellNumbers } from '@orchard/sim/spell-book';
 import { MINING_ROCK_BONUS_PERCENT, miningHitsUntilYield, mixedNodeStoneChancePercent } from '@orchard/sim/mining';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
+import { HORSEMANSHIP_PERCENT, HUNTERS_STRIDE_PERCENT, SOFT_STEP_PERCENT } from '@orchard/sim/travel-pace';
 import { COAST_PILOT_TILES, LANTERN_WATCH_TILES, SAIL_TRIM_PERCENT, SEA_LEGS_PERCENT, STOWAGE_STACKS } from '@orchard/sim/sailing-skills';
 
 /** What a skill gives at a rank, from the rules the game itself runs on. `what` names the thing, `at` words its value. */
@@ -51,12 +52,16 @@ function bladeRhythm(): number {
 /** The skills whose effect is a rule and not a stat. Every number comes from the rule itself; a skill that only switches something on
  * says in a word what is there before and after. */
 const RULES: Readonly<Record<string, SkillValue>> = {
+  weapon_arts: opens('the special blow of a weapon', 'not yours', 'on Y'),
   power_swing: { what: 'damage after a rest', at: rank => percent(rank > 0 ? POWER_SWING_DAMAGE_PERCENT : 100) },
   shield_discipline: { what: 'Vigour to guard', at: rank => percent(rank > 0 ? SHIELD_DISCIPLINE_DRAIN_PERCENT : 100) },
   piercing_shot: { what: 'the arrow flies on', at: rank => some(rank, () => tiles(Math.round(PIERCING_FLIGHT_TICKS * PIERCING_SPEED_PIXELS_PER_TICK / 16))) },
   multishot: { what: 'arrows per full draw', at: rank => String(volley({ multishot: rank > 0, perfectVolley: false }).arrows.length) },
   perfect_volley: { what: 'chance of five arrows', at: rank => some(rank, () => percent(PERFECT_VOLLEY_CHANCE_PERCENT)) },
   blade_dancer: { what: 'most extra damage in a rhythm', at: rank => some(rank, () => `+${percent(bladeRhythm())}`) },
+  hunters_stride: { what: 'speed on foot', at: rank => percent(100 + HUNTERS_STRIDE_PERCENT * rank) },
+  soft_step: { what: 'speed when low', at: rank => percent(100 + SOFT_STEP_PERCENT * rank) },
+  horsemanship: { what: 'speed of your horse', at: rank => percent(100 + HORSEMANSHIP_PERCENT * rank) },
   steeplechase: opens('your horse over obstacles', 'stops', 'jumps'),
   cartographer: opens('your place on the minimap', 'hidden', 'shown'),
   keen_senses: { what: 'entrances shown within', at: rank => some(rank, () => tiles(KEEN_SENSES_TILES * rank)) },
@@ -81,7 +86,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   tender_hand: { what: 'watering lasts', at: rank => percent(Number(farmingCropDefinition({} as CropDefinition, farming({ tenderHand: rank })).wateringTicks) * 100 / Number(CROP_WATERING_TICKS)) },
   grafting: { what: 'more for every second fruit', at: rank => some(Number(rank > 0), more => `+${more}`) },
   barreling: { what: 'preserving speed', at: rank => percent(12_000 * 100 / Number(farmingBarrelTicks(12_000n, rank))) },
-  harvest_festival: { what: 'first harvest of the day', at: rank => percent(farmingHarvestReward(100, farming({ harvestFestival: rank > 0 }), 0, true).quantity) },
+  harvest_festival: { what: 'first harvest every 15 min', at: rank => percent(farmingHarvestReward(100, farming({ harvestFestival: rank > 0 }), 0, true).quantity) },
   orchard_seed_saver: { what: 'chance of a tree seed', at: rank => percent(fruitSeedChanceBps(rank) / 100) },
   efficient_strikes: { what: 'strikes for a payout', at: rank => String(miningHitsUntilYield(0, rank)) },
   ore_dressing: { what: 'chance of plain stone', at: rank => percent(mixedNodeStoneChancePercent(rank)) },
@@ -89,7 +94,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   master_angler: { what: 'until a fish bites', at: rank => seconds(Number(fishingCastTicks(rank))) },
   master_forester: { what: 'chance of double wood', at: rank => percent(MASTER_FORESTER_DOUBLE_WOOD_BPS * rank / 100) },
   animal_friend: { what: 'animals that follow you', at: rank => some(rank, String) },
-  herd_keeper: { what: 'wool or feathers a day', at: rank => some(animalProduceQuantity({ herdKeeper: rank }), String) },
+  herd_keeper: { what: 'wool or feathers every 15 min', at: rank => some(animalProduceQuantity({ herdKeeper: rank }), String) },
   hive_keeper: { what: 'honeycomb at a time', at: rank => String(wildHiveHoneycombs(1_000_000, { hiveKeeper: rank }).combs) },
   ind_belt: { what: 'goods on a belt in a minute', at: rank => percent(beltRate(100, { belt: rank })) },
   ind_crank: { what: 'speed of work by hand', at: rank => percent(strokeWork(100, { crank: rank })) },
@@ -101,7 +106,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   ind_gears: { what: 'turning power a machine needs', at: rank => percent(powerNeed(100, { gears: rank })) },
   ind_steam: { what: 'steam kept when the fire is out', at: rank => some(rank, () => minutes(STEAM_RESERVE_TICKS)) },
   ind_timetable: { what: 'stacks a wagon moves at a stop', at: rank => String(stacksPerStop({ timetable: rank })) },
-  ind_engineer: { what: 'double speed, once a day', at: rank => some(rank, () => minutes(ENGINEER_BOOST_TICKS)) },
+  ind_engineer: { what: 'double speed, every 15 min', at: rank => some(rank, () => minutes(ENGINEER_BOOST_TICKS)) },
   ind_eye: opens('how a machine is doing', 'open it', 'at a glance'),
   ind_flow: opens('what belts and shafts carry', 'hidden', 'shown'),
   magic_ways_hearth: opens('the way home', 'on foot', 'in 8 s'),
@@ -165,11 +170,20 @@ function reachValue(node: SkillNodeDefinition, nodes: readonly SkillNodeDefiniti
   return null;
 }
 
+/** Skills of the trades change work at a bench by a share the data gives. */
+function benchValue(node: SkillNodeDefinition): SkillValue | null {
+  const effect = node.benchEffects?.[0]; if (!effect) return null;
+  if (effect.kind === 'faster') return { what: 'time a piece takes', at: rank => percent(100 - effect.percentPerRank * rank) };
+  if (effect.kind === 'bright') return { what: 'time metal stays bright', at: rank => percent(100 + effect.percentPerRank * rank) };
+  if (effect.kind === 'blows') return { what: 'blows a piece needs', at: rank => percent(100 - effect.percentPerRank * rank) };
+  return { what: effect.kind === 'extra' ? 'chance of one more' : 'chance to save material', at: rank => some(rank, () => percent(effect.percentPerRank * rank)) };
+}
+
 /** The value of a skill at each rank, or null when the game has no number for it: the window then shows its description. */
 export function skillValueOf(node: SkillNodeDefinition, { ranks, nodes }: SkillValueContext): SkillValue | null {
   if (node.root) return null;
   // The first comb a wild hive gives, with the ranks the player has for more of them.
   if (node.id === 'beekeeping') return { what: 'honeycomb from a wild hive', at: rank => some(rank, () => String(wildHiveHoneycombs(1_000_000, { hiveKeeper: ranks['hive_keeper'] ?? 0 }).combs)) };
   const effect = node.effectsPerRank?.[0];
-  return RULES[node.id] ?? spellValue(node, { ranks, nodes }) ?? reachValue(node, nodes) ?? (effect ? effectValue(effect) : null);
+  return RULES[node.id] ?? spellValue(node, { ranks, nodes }) ?? reachValue(node, nodes) ?? benchValue(node) ?? (effect ? effectValue(effect) : null);
 }

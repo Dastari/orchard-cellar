@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
 
+/** A bridge is painted for the land it stands in; nobody sees two of them at once. */
+const BRIDGE_LANDS: ReadonlySet<string> = new Set(['cinder', 'desert', 'farm', 'fell', 'old', 'quay', 'tower', 'village']);
+/** What the north has by the dozen. */
+const NORTH_KINDS: ReadonlySet<string> = new Set(['boulder', 'rapids', 'sight', 'tor', 'tree', 'wayside']);
+
 /** Stable families, independent of catalog order/count and global release revision. */
 function semanticFamily(asset: { readonly category: string; readonly name: string }): string {
   const { category, name } = asset;
@@ -25,9 +30,28 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
     if (name.startsWith('prop_tower_')) return 'props-tower';
     // A wall that joins itself has some sixty pictures to a sheet: each stone comes only where a map has such a wall.
     if (/^prop_(?:garden|old_stone)_/.test(name)) return `props-${name.startsWith('prop_garden_') ? 'garden' : 'old-stone'}${/_wall(?:_|$)/.test(name) ? '-wall' : ''}`;
+    // The two castle sets, some three hundred pictures: each stone comes only where it stands, its wall sheets, its towers and gates and what lies under snow apart.
+    const castle = /^prop_(?:bridge_[a-z]+_)?(fortress|palace)(_(?:high_|low_)?wall(?=$|_(?:broken|pier|snow))|_walk(?=$|_(?:open|span|floor|snow)))?/.exec(name);
+    if (castle !== null) return `props-${castle[1]}${castle[2] === undefined ? '' : castle[2] === '_walk' ? '-walk' : '-wall'}${name.endsWith('_snow') ? '-snow' : ''}`;
+    if (name.startsWith('prop_castle_')) return 'props-castle';
+    const castleHouse = /^prop_house_(fortress|palace)(_snow)?_(?:(roof|slates)|(wall|gable|parapet))?/.exec(name);
+    if (castleHouse !== null) return `props-house-${castleHouse[1]}${castleHouse[2] ?? ''}-${castleHouse[3] !== undefined ? 'roof' : castleHouse[4] !== undefined ? 'wall' : 'parts'}`;
     // Painted houses: the roofs by the colour of their slates and by their pitch, the walls and what hangs on them by their stone.
     const house = /^prop_house_(pale|old|later)_(?:(?:roof|slates)_([a-z]+)|(wall|gable|parapet))?/.exec(name);
     if (house !== null) return `props-house-${house[1]}-${house[2] === undefined ? house[3] === undefined ? 'parts' : 'wall' : `roof-${house[2]}`}`;
+    // A great foe is some eighty megabytes of drawings: each family of its moves comes by itself, what all share too.
+    const boss = /^boss_([a-z]+_[a-z]+|effects|portraits)_([a-z]+)/.exec(name); // `breath` and `breath3` travel together
+    if (boss !== null) return `props-boss-${boss[1]}-${boss[2]}`;
+    // Pictures of today are named without `cf`: the word after `prop_` is their family. Taken for one family, 1,650 of them made a
+    // single pack of twenty pages, and a map with one of them fetched all twenty.
+    const own = /^prop_(?!cf_)([a-z]+)(?:_([a-z]+))?(?:_([a-z]+))?/.exec(name);
+    if (own !== null) {
+      const [, first, second, third] = own;
+      if (first === 'bridge' && third !== undefined && BRIDGE_LANDS.has(third)) return `props-bridge-${third}`;
+      if (first === 'old' && second !== undefined) return `props-old-${second}`;
+      if (first === 'north' && second !== undefined && NORTH_KINDS.has(second)) return `props-north-${second}`;
+      return `props-${first}`;
+    }
     // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
     if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;

@@ -1,3 +1,4 @@
+import { chance } from './chance.js';
 import { SenderError } from 'spacetimedb/server';
 import {
   EMPTY_MEMORY_STONE, anchorTile, isMarkedStone, isMemoryStone, landRound, lodestoneNetwork, markedStone, MEMORY, placeName, statelessRoll, tileAnchor, TRAVEL, travelLanding, type LodestoneLook, type LodestoneNetwork,
@@ -25,7 +26,7 @@ function ownMark(ctx: Context, identity: Identity, cell: Cell): MemoryMark | str
 }
 /** A number that no stone has. Drawn by lot, so that a stone long forgotten does not soon point to a new place. */
 function freeNumber(ctx: Context, identity: Identity, tick: bigint): number {
-  for (let turn = 0; turn < 64; turn += 1) { const number = 1 + statelessRoll(['memory_mark', identity.toHexString(), tick.toString(), String(turn)], MEMORY.numbers - 1); if (ctx.db.memory_mark.number.find(number) === null) return number; }
+  for (let turn = 0; turn < 64; turn += 1) { const number = 1 + statelessRoll(chance(ctx.db, ['memory_mark', identity.toHexString(), tick.toString(), String(turn)]), MEMORY.numbers - 1); if (ctx.db.memory_mark.number.find(number) === null) return number; }
   throw new SenderError('memory_marks_full');
 }
 
@@ -37,7 +38,7 @@ function markable({ ctx, s, player }: SpellMoment): { tileX: number; tileY: numb
   if (spaceId !== network.spaceId) {
     if (farm === null || farm.spaceId !== spaceId) return 'A stone remembers only places under the open sky';
     if (s.homesteadForOwner(ctx, player.identity)?.spaceId !== spaceId) return 'This farm is not yours';
-  } else if (s.liveIslandCombatPolicy(ctx)?.allowsHostileDamage({ spaceId, ...at }) === true) return 'No stone remembers a place where enemies rule';
+  } else if (s.liveIslandCombatPolicy(ctx, spaceId)?.allowsHostileDamage({ spaceId, ...at }) === true) return 'No stone remembers a place where enemies rule';
   if (travelLanding(at, s.collisionForSpace(ctx, spaceId), { tiles: 0 }) === null) return 'You could not arrive here. Find open ground';
   return { ...at, look: farm === null ? landRound(network, at.tileX, at.tileY).look : 'grass' };
 }

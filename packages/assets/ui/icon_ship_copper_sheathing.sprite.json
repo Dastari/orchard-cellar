@@ -1,0 +1,58 @@
+{
+  "name": "icon_ship_copper_sheathing",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..111111111.....",
+        ".1225024021.....",
+        "..120020021.....",
+        "..10000000311...",
+        "..10222222221...",
+        "..12225020021...",
+        "..11500006001...",
+        "...140022222211.",
+        "....12244420021.",
+        "....12200020021.",
+        "....110000000631",
+        ".....10000000031",
+        ".....10000000031",
+        ".....14333311111",
+        "......11111....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#dd7a42",
+    "1": "#2a0d1c",
+    "2": "#3d1426",
+    "3": "#75292c",
+    "4": "#fff6e2",
+    "5": "#f7ab6a",
+    "6": "#80bd88"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_copper_sheathing.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_copper_sheathing.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

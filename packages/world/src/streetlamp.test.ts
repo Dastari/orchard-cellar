@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {bootstrapContentRegistry,streetlampState,objectInteractionMetadata,resolveObjectLight} from '@orchard/sim';
+import {AUTHORITY_TICKS_PER_DAY,bootstrapContentRegistry,dayProgressAtClockTime,streetlampState,objectInteractionMetadata,resolveObjectLight} from '@orchard/sim';
 import {planPlaceableStateEffect,resolvePlaceableObject} from './content/object-runtime.js';
 const registry=bootstrapContentRegistry(),definition=registry.objects.get('object:hearth_streetlamp')!;
 it('cycles persistent object modes with contextual prompts and one sprite/light state',()=>{
@@ -29,11 +29,12 @@ it('runs the authority materializer once per identity and preserves saved manual
  const runtime={staticView:{}};
  const dependencies={contentRegistry:()=>registry,mapStreetlampPlans:()=>[{id:10n,tileX:120,tileY:400}],streetlampState,STREETLAMP_DEFINITION:definition.id,SURVIVAL_CHUNK_TILES:16,SenderError:Error};
  const settle=new Function(...Object.keys(dependencies),`${javascript};return settleTownStreetlamps;`)(...Object.values(dependencies));
+ const nightTick=BigInt(Math.round(dayProgressAtClockTime(22,0)*AUTHORITY_TICKS_PER_DAY));
  settle(ctx,0n,runtime);expect(inserts).toBe(1);expect(rows.get(10n)!.lit).toBe(false);
  settle(ctx,0n,runtime);expect(updates).toBe(0);
- settle(ctx,9000n,runtime);expect(rows.get(10n)!.lit).toBe(true);expect(updates).toBe(1);
+ settle(ctx,nightTick,runtime);expect(rows.get(10n)!.lit).toBe(true);expect(updates).toBe(1);
  rows.set(10n,{...rows.get(10n)!,...streetlampState('{"mode":"off"}',0n)});
- settle(ctx,9000n,runtime);expect(rows.get(10n)!.lit).toBe(false);expect(inserts).toBe(1);
+ settle(ctx,nightTick,runtime);expect(rows.get(10n)!.lit).toBe(false);expect(inserts).toBe(1);
  rows.set(10n,{...rows.get(10n)!,definitionId:'object:other'});
- expect(()=>settle(ctx,9000n,runtime)).toThrow('streetlamp_identity_conflict');
+ expect(()=>settle(ctx,nightTick,runtime)).toThrow('streetlamp_identity_conflict');
 });

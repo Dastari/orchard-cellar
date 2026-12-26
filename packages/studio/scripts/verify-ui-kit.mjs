@@ -25,6 +25,7 @@ export const STUDIO_UI_KIT_POLICY = Object.freeze({
     'packages/studio/src/tools/map/editor-renderer.ts',
     'packages/studio/src/tools/map/active-overlays.ts',
     'packages/studio/src/tools/map/paint-overlays.ts',
+    'packages/studio/src/tools/map/scene-overlays.ts',
     'packages/studio/src/tools/map/walk-view.ts',
     'packages/studio/src/tools/map/thing-walk.ts',
     'packages/studio/src/tools/map/workspace-overlays.ts',

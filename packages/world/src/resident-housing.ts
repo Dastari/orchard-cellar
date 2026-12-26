@@ -36,28 +36,27 @@ export function crossing(ferry: NonNullable<ReturnType<typeof rentalFerry>>, her
   return inHarbour(here) ? ferry.outbound : ferry.inbound;
 }
 
-// The lake north of the dock and the cliffs around the Delve exceed the
-// bounded local search. These are walking targets, never transition points.
-// Replan one ordinary, collision-checked segment at a time.
-const trail = [
-  site(0, 406, 305),
-  site(0, 429, 305),
-  site(0, 429, 351),
-  site(0, 464, 365),
-  site(0, 485, 365),
-  site(0, 511, 375),
-  site(0, 511, 418),
+// The hills and the lake between the dock and the Delve exceed the bounded
+// local search. These are walking targets, never transition points. Replan one
+// ordinary, collision-checked segment at a time. `scripts/resident-ways.ts`
+// walks every segment both ways over a map.
+export const delveTrail = [
+  site(0, 456, 310),
+  site(0, 484, 352),
+  site(0, 510, 368),
+  // Before the foot of the hill of the mage tower, on open ground with and without the hill.
+  site(0, 483, 418),
 ];
 export function delveWaypoint(state: { trail?: number }, here: Site, target: Site, returning: boolean) {
   const step = returning ? -1 : 1;
   if (state.trail === undefined) {
     const distance = (p: Site) => Math.abs(here.x - p.x) + Math.abs(here.y - p.y);
-    const closest = trail.reduce((best, p, i) => (distance(p) < distance(trail[best]!) ? i : best), 0);
-    state.trail = distance(target) < distance(trail[closest]!) ? -1 : closest;
+    const closest = delveTrail.reduce((best, p, i) => (distance(p) < distance(delveTrail[best]!) ? i : best), 0);
+    state.trail = distance(target) < distance(delveTrail[closest]!) ? -1 : closest;
   }
-  const current = trail[state.trail];
+  const current = delveTrail[state.trail];
   if (current && current.x === here.x && current.y === here.y) state.trail += step;
-  return trail[state.trail] ?? target;
+  return delveTrail[state.trail] ?? target;
 }
 
 // Only authored furniture can be used for personal storage. Player placeable

@@ -12,9 +12,13 @@ import {
   type MusicContext,
 } from './music-director.js';
 
+import { type RecordedMusicManifest } from './cue-playback.js';
+
 const musicRoot = new URL('../../../assets/music/', import.meta.url);
 const shipped = JSON.parse(readFileSync(new URL('audio-assignment.json', musicRoot), 'utf8')) as AudioAssignment;
+const shippedRecordings = JSON.parse(readFileSync(new URL('recordings/manifest.json', musicRoot), 'utf8')) as RecordedMusicManifest;
 const shippedSongs = new Set(readdirSync(musicRoot).filter((name) => name.endsWith('.song.json')).map((name) => name.replace(/\.song\.json$/u, '')));
+const shippedPlayableCues = new Set([...shippedSongs, ...Object.keys(shippedRecordings.cues)]);
 
 const world = (patch: Partial<MusicContext> = {}): MusicContext => ({ ...DEFAULT_MUSIC_CONTEXT, ...patch });
 
@@ -49,9 +53,10 @@ describe('music director rule selection', () => {
   });
 
   it('routes every shipped context to authored music', () => {
-    expect(validateAudioAssignment(shipped, shippedSongs)).toEqual([]);
+    expect(validateAudioAssignment(shipped, shippedPlayableCues)).toEqual([]);
     const cases: [Partial<MusicContext>, string][] = [
       [{ scene: 'title' }, 'title'],
+      [{ scene: 'title', tags: ['camp'] }, 'camp'],
       [{ combat: true, zone: 'delve' }, 'combat'],
       [{ zone: 'delve', tags: ['delve:volcanic'] }, 'delve_volcanic'],
       [{ zone: 'delve' }, 'delve'],
@@ -71,13 +76,18 @@ describe('music director rule selection', () => {
       [{ time: 'night' }, 'night'],
       [{ time: 'dusk', zone: 'homestead' }, 'dusk'],
       [{ time: 'dawn', season: 'winter' }, 'day'],
+      [{ zone: 'sea', tags: ['sail:full'] }, 'sea_full_sail'],
+      [{ zone: 'sea', weather: 'rain', tags: ['sail:full'] }, 'sea_full_sail'],
+      [{ zone: 'sea', weather: 'rain', time: 'day' }, 'rain'],
+      [{ zone: 'sea', time: 'night' }, 'night'],
+      [{ zone: 'sea', combat: true, tags: ['sail:full'] }, 'combat'],
     ];
     for (const [context, rule] of cases) expect(selectMusicRule(shipped, world(context))?.id, JSON.stringify(context)).toBe(rule);
-    for (const rule of shipped.rules) for (const song of ruleSongs(rule)) expect(shippedSongs).toContain(song);
+    for (const rule of shipped.rules) for (const song of ruleSongs(rule)) expect(shippedPlayableCues).toContain(song);
   });
 
   it('accounts for every song, including recovery and the six Studio-only arrangements', () => {
-    const catalogue = new Set(shipped.rules.flatMap(ruleSongs));
+    const catalogue = new Set(shipped.rules.flatMap(ruleSongs).filter((song) => shippedSongs.has(song)));
     for (const rule of shipped.rules) {
       if (rule.enterStinger) catalogue.add(rule.enterStinger);
       if (rule.exitStinger) catalogue.add(rule.exitStinger);
@@ -249,16 +259,35 @@ it('routes normal, hard and guardian battles to distinct playable scores', () =>
   }
 });
 
-it('continues through the camp handoff and waits for a stable change of place', () => {
+it('continues through the title, camp and world handoff and waits for a stable change of place', () => {
   const director = new MusicDirector(shipped, seededRandom(88));
   const rain = world({ weather: 'rain' });
-  expect(director.update(world({ scene: 'title' }), 0)).toContainEqual(expect.objectContaining({ song: 'audition_camp' }));
-  expect(director.update(world(), 1)).toContainEqual(expect.objectContaining({ type: 'play', rule: 'day' }));
-  expect(director.update(rain, 2)).toEqual([]);
-  expect(director.update(world(), 3)).toEqual([]);
-  expect(director.update(rain, 3.5)).toEqual([]);
-  expect(director.update(rain, 5)).toEqual([]);
-  expect(director.update(rain, 5.6)).toContainEqual(expect.objectContaining({ type: 'stop' }));
+  expect(director.update(world({ scene: 'title' }), 0)).toContainEqual(expect.objectContaining({ song: 'title', rule: 'title' }));
+  // Quick sign-in inside title's minPlaySeconds holds title instead of producing a half-second snippet.
+  expect(director.update(world({ scene: 'title', tags: ['camp'] }), 0.5)).toEqual([]);
+  expect(director.update(world({ scene: 'title', tags: ['camp'] }), 6.5)).toContainEqual(expect.objectContaining({ song: 'audition_camp', rule: 'camp' }));
+  expect(director.update(world(), 7)).toContainEqual(expect.objectContaining({ type: 'play', rule: 'day' }));
+  expect(director.update(rain, 8)).toEqual([]);
+  expect(director.update(world(), 9)).toEqual([]);
+  expect(director.update(rain, 9.5)).toEqual([]);
+  expect(director.update(rain, 11)).toEqual([]);
+  expect(director.update(rain, 11.6)).toContainEqual(expect.objectContaining({ type: 'stop' }));
+});
+
+it('plays full_sail under full sail on open sea and holds across brief stops before fading out', () => {
+  const director = new MusicDirector(shipped, () => 0);
+  const fullSail = world({ zone: 'sea', biome: 'water', tags: ['sail:full'] });
+  const calmSea = world({ zone: 'sea', biome: 'water', tags: [] });
+  expect(director.update(fullSail, 0)).toEqual([]);
+  expect(director.update(fullSail, 4)).toContainEqual(expect.objectContaining({ type: 'play', song: 'full_sail', rule: 'sea_full_sail', loop: false }));
+  // Dropping out of full sail for 5s is inside sea_full_sail's 6s exit hold.
+  expect(director.update(calmSea, 10)).toEqual([]);
+  expect(director.update(calmSea, 15.5)).toEqual([]);
+  // Returning to full sail cancels the exit hold without cutting the piece.
+  expect(director.update(fullSail, 15.8)).toEqual([]);
+  // Staying off full sail past the 6s hold fades full_sail gently over 6s.
+  expect(director.update(calmSea, 20)).toEqual([]);
+  expect(director.update(calmSea, 26.1)).toEqual([{ type: 'stop', fadeSeconds: 6 }]);
 });
 
 it('never assigns a metal part to an ordinary or hard fight, even across the Delve', () => {
@@ -266,6 +295,7 @@ it('never assigns a metal part to an ordinary or hard fight, even across the Del
   for (const rule of shipped.rules) {
     if (rule.when.tags?.includes('fight:guardian')) continue;
     for (const song of ruleSongs(rule)) {
+      if (!shippedSongs.has(song)) continue;
       const cue = JSON.parse(readFileSync(new URL(song + '.song.json', musicRoot), 'utf8'));
       for (const part of cue.channels) expect(metal.has(part.sample), song).toBe(false);
     }

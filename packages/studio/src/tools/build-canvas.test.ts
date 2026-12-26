@@ -382,10 +382,13 @@ describe('canvas-native Build and asset tools', () => {
     expect(kitElements(surface).find(node=>node.kind==='text'&&String(node.props['text']).startsWith('Datum '))?.props['text']).not.toBe(initial);
     pressKit(surface,'tiles-tabs:tab:json');surface=buildTilesCanvasTool(toolContext);
     const draft=kitElement(surface,'tiles-json')!.props['editor'] as CanvasTextEditor;
-    const value=JSON.parse(draft.snapshot().value) as {baseDatum:number;ruleCatalogue:{families:unknown[]}};
+    const value=JSON.parse(draft.snapshot().value) as {baseDatum:number;ruleCatalogue:{families:{id:string}[]}};
     expect(draft.snapshot().value.length).toBeGreaterThan(32_000);
-    // Six fences and hedges, five of the garden wall and five edges of ground.
-    expect(value.ruleCatalogue.families).toHaveLength(26);
+    // The draft holds every family of the content, in its order: nothing lost, nothing twice.
+    const content=JSON.parse(readFileSync(new URL('../../../assets/content/tilesets.json',import.meta.url),'utf8')) as {id:string;ruleCatalogue?:{families:{id:string}[]}}[];
+    const families=content.find(({id})=>id==='tileset:basic')!.ruleCatalogue!.families.map(({id})=>id);
+    expect(families.length).toBeGreaterThan(0);expect(new Set(families).size).toBe(families.length);
+    expect(value.ruleCatalogue.families.map(({id})=>id)).toEqual(families);
     draft.setValue(JSON.stringify({...value,baseDatum:value.baseDatum+2}));
     pressKit(surface,'tiles-apply');surface=buildTilesCanvasTool(toolContext);
     expect(kitElements(surface).some(node=>node.props['text']===`Datum ${value.baseDatum+2}`)).toBe(true);

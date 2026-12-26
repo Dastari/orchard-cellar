@@ -1,4 +1,5 @@
 import {
+  MAX_CONTENT_DEFINITION_COUNT,
   SUPPORTED_CONTENT_KINDS,
   bootstrapContentDefinitions,
   buildContentRegistry,
@@ -24,7 +25,7 @@ export type { WorldPlaytestAdapter, WorldPlaytestRequest } from '../../admin/wor
 export const WORLD_TABLE_KINDS = Object.freeze([
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic', 'upgrade',
   'balance_group', 'resource', 'loot', 'loadout', 'enemy', 'encounter', 'balance', 'progression',
-  'object', 'frame', 'tileset', 'world_rules', 'machine', 'spell', 'place',
+  'object', 'frame', 'tileset', 'world_rules', 'land_rules', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'guild', 'town_law', 'private_area', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const);
 export type WorldTableKind = typeof WORLD_TABLE_KINDS[number];
 export type WorldAuthoringAccess = 'anonymous' | 'read_only' | 'write';
@@ -136,7 +137,7 @@ export function parseWorldPack(value: string): readonly SupportedContentDefiniti
   const source = Array.isArray(decoded) ? decoded
     : typeof decoded === 'object' && decoded !== null && Array.isArray((decoded as { definitions?: unknown }).definitions)
       ? (decoded as { definitions: readonly unknown[] }).definitions : null;
-  if (source === null || source.length > 5_000) throw new Error('invalid_or_oversized_content_pack');
+  if (source === null || source.length > MAX_CONTENT_DEFINITION_COUNT) throw new Error('invalid_or_oversized_content_pack');
   const definitions = source.map(parseDefinition);
   const state = canonical(definitions);
   if (!state.validation.valid) throw new Error(`content_pack_invalid:${state.validation.errors[0]?.code ?? 'unknown'}`);

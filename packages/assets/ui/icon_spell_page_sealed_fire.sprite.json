@@ -1,0 +1,66 @@
+{
+  "name": "icon_spell_page_sealed_fire",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000cc0000...",
+        "..011119411110..",
+        "...01119411110..",
+        "...0111aa11110..",
+        "...0815bb51880..",
+        "...07533334770..",
+        "...05b33d34570..",
+        "...05b3dd34570..",
+        "...07533334770..",
+        "...08244445880..",
+        "..06222aa22260..",
+        "..062229422260..",
+        "..062229466660..",
+        "..000000c0000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#fff3d2",
+    "2": "#dfbe8a",
+    "3": "#f77716",
+    "4": "#cf4313",
+    "5": "#4a2c26",
+    "6": "#b98f60",
+    "7": "#f3deb0",
+    "8": "#8a6244",
+    "9": "#ffae2b",
+    "a": "#4a0f1c",
+    "b": "#ffdf6b",
+    "c": "#300a18",
+    "d": "#fffbd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_sealed_fire.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_sealed_fire.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -55,6 +55,9 @@ describe('the cut wall of the quarry', () => {
     const marked = Object.keys(after.cells).filter(key => after.cells[key]!.parts?.some(({ slot }) => slot === 'path:trodden')).sort();
     expect(marked).toEqual([...new Set(trailTiles(TRAIL).map(tile => tile.join(',')))].sort());
     expect(made.moved.map(({ id, from }) => [id, from])).toEqual([['7', [371, 331]]]);
+    // Trees already moved away from an oasis by an earlier step are not moved again.
+    const withOasis: MapDocumentV3 = { ...before, cells: { ...before.cells, '500,490': { surface: 'water', biome: 'oasis_water', elevation: 0 } }, resourcePlacements: [{ id: '99', originTileX: 501, originTileY: 490, tileX: 504, tileY: 490 }] };
+    expect(buildWall(withOasis, { world_resource: [tree, { id: 99, kind: 'tree_palm', spaceId: 0, tileX: 501, tileY: 490 }] }).moved.map(({ id }) => id)).toEqual(['7']);
   });
   it('is a change the world takes, and so is the way back', () => {
     for (const [a, b] of [[before, after], [after, before]] as const) {

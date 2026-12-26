@@ -28,11 +28,14 @@ import {
   generateSurvivalResources,
   generateSurvivalDecorations,
   generateSurfaceOreSpawnSites,
+  oreFreeTile,
+  oreFreeTiles,
   generateFishPoolSpawnSites,
   generateMarlowCampPathTiles,
   generateSurvivalLandmarkDecorations,
   generatedSurvivalResourceAt,
   findSurvivalSpawnTile,
+  leadsAway,
   isChoppableTreeKind,
   isRegrowingPlantKind,
   isBreakableRockKind,
@@ -329,7 +332,7 @@ describe('deterministic survival island', () => {
     }
     for (const [biome, count] of counts) {
       // These roles belong to bounded authored contributions, not the legacy generator.
-      if (['coastal_cliff','volcanic_ash','lava','paving'].includes(biome)) expect(count).toBe(0);
+      if (['coastal_cliff','volcanic_ash','lava','paving','black_beach'].includes(biome)) expect(count).toBe(0);
       else expect(count, biome).toBeGreaterThan(biome === 'waterfall' ? 10 : 40);
     }
   });
@@ -859,6 +862,19 @@ describe('deterministic survival island', () => {
     )).toBe(false);
   });
 
+  it('passes over a start where something stands on the map of today', () => {
+    const [first, second] = survivalSpawnTiles(), shut = (...tiles: readonly { readonly tileX: number; readonly tileY: number }[]) => (x: number, y: number): boolean => !tiles.some(({ tileX, tileY }) => tileX === x && tileY === y);
+    expect(findSurvivalSpawnTile(new Set(), undefined, undefined, shut(first!))).toEqual(second);
+    // Once all the usual ones are taken, the search round the middle of the island asks too.
+    const taken = new Set(survivalSpawnTiles().map(({ tileX, tileY }) => `${tileX},${tileY}`)), next = findSurvivalSpawnTile(taken)!, other = findSurvivalSpawnTile(taken, undefined, undefined, shut(next))!;
+    expect(other).not.toBeNull();
+    expect([other.tileX, other.tileY]).not.toEqual([next.tileX, next.tileY]);
+    expect(findSurvivalSpawnTile(new Set(), undefined, undefined, () => false)).toBeNull();
+    // A yard of nine by nine tiles: shut in, and with a gate in its wall.
+    const yard = (gate: boolean) => (x: number, y: number): boolean => Math.max(Math.abs(x), Math.abs(y)) !== 5 || (gate && x === 5 && y === 0);
+    expect([leadsAway(yard(false), 0, 0), leadsAway(yard(true), 0, 0), leadsAway(yard(true), 5, 5)]).toEqual([false, true, false]);
+  });
+
   it('adds narrow live trunk obstacles and removes depleted trunks', () => {
     const resource = generateSurvivalResources().find((candidate) => isChoppableTreeKind(candidate.kind));
     expect(resource).toBeDefined();
@@ -1082,5 +1098,11 @@ describe('deterministic survival island', () => {
     expect(cacti.every((cactus) => ['desert', 'desert_shore'].includes(survivalBiomeAt(
       SURVIVAL_WORLD_SEED, cactus.tileX, cactus.tileY,
     )))).toBe(true);
+  });
+
+  it('names the places of ore on built ground for a map', () => {
+    const [site] = generateSurfaceOreSpawnSites();
+    expect(oreFreeTiles((x, y) => x === site!.tileX && y === site!.tileY)).toEqual([oreFreeTile(site!.tileX, site!.tileY)]);
+    expect(oreFreeTiles(() => false)).toEqual([]);
   });
 });

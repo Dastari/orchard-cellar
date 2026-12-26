@@ -1,3 +1,5 @@
+import { checkSpaceLandAction, type LandRulesSource } from '@orchard/sim';
+
 /** Where the player is standing, as far as the furniture they hold is concerned. */
 export type FurniturePlacementPlace = 'ready' | 'no_access' | 'outside';
 
@@ -5,9 +7,17 @@ export function furniturePlacementPlace(where: {
   readonly generator: string;
   /** Owner, or a member with the builder role. */
   readonly canBuild: boolean;
+  readonly registry?: LandRulesSource;
 }): FurniturePlacementPlace {
-  if (where.generator !== 'residence') return 'outside';
-  return where.canBuild ? 'ready' : 'no_access';
+  const decision = checkSpaceLandAction(where.registry, {
+    spaceId: where.generator === 'residence' ? 1 : 0,
+    generator: where.generator,
+    home: where.generator === 'residence' ? { spaceId: 0, residenceSpaceId: 1 } : null,
+    role: where.canBuild ? 'builder' : 'worker',
+    action: 'furnish',
+  });
+  if (decision.allowed) return 'ready';
+  return decision.code === 'homestead_builder_required' ? 'no_access' : 'outside';
 }
 
 /** The standing hint while furniture is held. */

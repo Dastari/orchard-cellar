@@ -3,7 +3,7 @@ import type { MapBiomeId } from './biomes.js';
 /** What a shovel brings up from open ground. The loot table is `loot:dig_<ground>`. */
 export type DigGround = 'sand' | 'clay';
 
-const SAND: ReadonlySet<string> = new Set<MapBiomeId>(['beach', 'desert', 'desert_shore']);
+const SAND: ReadonlySet<string> = new Set<MapBiomeId>(['beach', 'desert', 'desert_shore', 'black_beach']);
 const FRESH_WATER: ReadonlySet<string> = new Set<MapBiomeId>(['freshwater', 'oasis_water']);
 const ANY_WATER: ReadonlySet<string> = new Set<MapBiomeId>(['water', 'freshwater', 'oasis_water', 'waterfall']);
 

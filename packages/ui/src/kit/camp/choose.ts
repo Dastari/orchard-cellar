@@ -1,4 +1,4 @@
-import { coinPurseFromBronze } from '@orchard/sim/commerce';
+import { coinPurseFromBronze } from '@orchard/sim/coin-purse';
 import { fitText, measureText } from './brush.js';
 import type { CampHost, CampScreen } from './host.js';
 import { campShape, days, footRoom, levelLine, sideRoom, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampSheet } from './model.js';
@@ -16,7 +16,7 @@ const even = (value: number): number => Math.round(value / 2) * 2;
 
 // ---------- the camp behind it ----------
 export interface Backdrop { readonly scene: CampScene; readonly pictures: CampPictures; /** Without them no screen has the button for settings. */ readonly settings?: CampSettings | undefined }
-const WORDMARK = { width: 344, height: 50 };
+const WORDMARK = { width: 344, height: 60 };
 export function wordmark(c: CampUi, pictures: CampPictures, x: number, y: number, { zoom = 1, center = false, room = c.width - 12 }: { readonly zoom?: number; readonly center?: boolean; readonly room?: number } = {}): void {
   const image = pictures.get('wordmark');
   if (!image) return;
@@ -241,7 +241,7 @@ function desk(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
   const right = c.width - 16, h = 44, benchTop = c.height - BENCH;
   if (character) {
     people(c, back, model, deeds, LIST.x + LIST.w, c.width - SIDE - 12, true, still);
-    wordmark(c, back.pictures, 14, 8); over(c, 22, 64, 'Choose your character', { face: 'title', colour: LOOK.title });
+    wordmark(c, back.pictures, 14, 4); over(c, 22, 69, 'Choose your character', { face: 'title', colour: LOOK.title });
     const foot = back.scene.spots[0]?.y ?? benchTop - 76, plateY = Math.min(foot + 21, benchTop - 55);
     const plate = namePlate(c, m, plateY, character.name, character.daysLeft !== undefined ? `Leaves in ${days(character.daysLeft)}` : levelLine(character));
     if (model.characters.length > 1) for (const [id, x, name, step] of [['previous', plate.x - 56, 'chevronLeft', -1], ['next', plate.x + plate.w + 12, 'chevronRight', 1]] as const) {
@@ -295,21 +295,21 @@ function upright(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampC
   if (!character) {
     const enter = even(c.height - footRoom(c) - 56), dockTop = enter - 46;
     camp(c, back, sceneOf(model, 5), Math.min(dockTop - 90, 536)); wordmark(c, back.pictures, mid, top, { center: true });
-    quiet(c, { id: 'more', label: 'More', x: even(c.width - 60), y: even(top + 62), w: 44, h: 44, run: () => deeds.open('menu') }, { icon: 'more', see: .7 });
-    cog(c, back, c.width - 112, top + 62); hello(c, back, deeds, even(mid + 25), dockTop - 60, still); dock(c, dockTop); goOn(c, model, deeds, { x: 16, y: enter, w: c.width - 32 - c.width % 2, h: 56 });
+    quiet(c, { id: 'more', label: 'More', x: even(c.width - 60), y: even(top + 66), w: 44, h: 44, run: () => deeds.open('menu') }, { icon: 'more', see: .7 });
+    cog(c, back, c.width - 112, top + 66); hello(c, back, deeds, even(mid + 25), dockTop - 60, still); dock(c, dockTop); goOn(c, model, deeds, { x: 16, y: enter, w: c.width - 32 - c.width % 2, h: 56 });
     return;
   }
   const strip = noticeFor(model, character, true), plan = uprightPlan(c, strip, character.sheet !== undefined);
   if (model.open === 'sheet') {
     const room = plan.main - top - 40, high = (brief: boolean) => 78 + sheetHeight(plan.w, character, { short: true, brief }) + 14, brief = high(false) > room, y = even(plan.main - Math.min(room, high(brief)));
-    camp(c, back, sceneOf(model, 5), y); cog(c, back, c.width - 60, Math.min(top + 62, y - 48));
+    camp(c, back, sceneOf(model, 5), y); cog(c, back, c.width - 60, Math.min(top + 66, y - 48));
     dock(c, y, { see: .95, handle: { id: 'handle', label: 'Close', run: () => deeds.open(undefined) } });
     who(c, plan.x, y + 24, plan.w, character, deeds, false); rule(c, plan.x, y + 70, plan.w); sheetOf(c, plan.x, y + 78, plan.w, character, { short: true, brief });
     goOn(c, model, deeds, { x: plan.x, y: plan.main, w: plan.w, h: 56 });
     return;
   }
   camp(c, back, sceneOf(model, frontSize(plan.dock - top - 40)), plan.dock); people(c, back, model, deeds, 0, c.width, false, still);
-  wordmark(c, back.pictures, mid, top, { center: true }); cog(c, back, c.width - 60, top + 62);
+  wordmark(c, back.pictures, mid, top, { center: true }); cog(c, back, c.width - 60, top + 66);
   if (model.farm && c.height >= 700) over(c, mid, top + 58, `${model.farm}, shared by all of them`, { face: 'small', align: 'center' });
   dock(c, plan.dock, { handle: { id: 'handle', label: 'More about this character', run: () => deeds.open('sheet') } });
   who(c, plan.x, plan.dock + 26, plan.w, character, deeds, model.open === 'menu');

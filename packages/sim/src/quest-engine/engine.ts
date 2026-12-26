@@ -1,8 +1,8 @@
-import { questAcceptBaselines, questCounterKey, questObjectiveProgress, type QuestObjectiveProgress } from '../quests.js';
+import { QUEST_OWN_COUNTER, questAcceptBaselines, questCounterKey, questObjectiveProgress, type QuestObjectiveProgress } from '../quests.js';
 import { questConditionMet, questConditionsMet, type QuestFacts } from './conditions.js';
 import {
   MAX_QUEST_STEPS_PER_EVENT, questEnding, questStage,
-  type QuestCondition, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage,
+  type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage,
 } from './model.js';
 
 export interface QuestGoalRun {
@@ -58,7 +58,7 @@ export type QuestRefusal =
   | 'quest_reward_choice_unknown' | 'quest_stage_missing';
 export type QuestAnswer = { readonly ok: true; readonly step: QuestStep } | { readonly ok: false; readonly reason: QuestRefusal };
 
-const COUNTED = new Set(['talk', 'action', 'statistic', 'location', 'give', 'days']);
+const COUNTED = new Set(['talk', 'action', 'statistic', 'location', 'give', 'work', 'stay', 'days']);
 
 type DaysGoal = Extract<QuestGoal, { readonly kind: 'days' }>;
 /** Brings the count of days up to now. Without a real day from the authority nothing counts. */
@@ -90,9 +90,15 @@ const opened = (graph: QuestGraph, goal: QuestGoal, facts: QuestFacts, speakerNp
   const days = goal.kind === 'days' ? daysNow(goal, undefined, facts) : undefined;
   return { baseline: baselineOf(graph, goal, facts, speakerNpcId), ...(days === undefined ? {} : { days }) };
 };
-const lineBaseline = (line: QuestLine, facts: QuestFacts): bigint => (
-  line.trigger.kind === 'event' ? facts.statistic(line.trigger.counter.statisticKind, line.trigger.counter.subjectKind) : 0n
+/** What a line that waits for something to happen looks at. One that asks where has a count of its own, like such a goal. */
+export const questLineCounter = (questId: string, id: string, { counter, place }: Extract<QuestLine['trigger'], { readonly kind: 'event' }>): QuestCounter => (
+  place === undefined ? counter : { statisticKind: QUEST_OWN_COUNTER, subjectKind: `${questId}:line:${id}` }
 );
+const lineCount = (questId: string, { id, trigger }: QuestLine, facts: QuestFacts): bigint => {
+  if (trigger.kind !== 'event') return 0n;
+  const { statisticKind, subjectKind } = questLineCounter(questId, id, trigger);
+  return facts.statistic(statisticKind, subjectKind);
+};
 
 /** Opens what may be open, forgets goals that were edited away, and marks what is done now. */
 function lookAtGoals(graph: QuestGraph, stage: QuestStage, was: QuestRun['goals'], facts: QuestFacts, tick: bigint, speakerNpcId?: bigint) {
@@ -122,7 +128,7 @@ function enter(graph: QuestGraph, stage: QuestStage, facts: QuestFacts, tick: bi
   }
   return {
     stage: stage.id, enteredTick: tick, goals: open,
-    watch: Object.fromEntries(stage.lines.filter((line) => line.trigger.kind === 'event').map((line) => [line.id, lineBaseline(line, facts)])),
+    watch: Object.fromEntries(stage.lines.filter((line) => line.trigger.kind === 'event').map((line) => [line.id, lineCount(graph.id, line, facts)])),
     ...(stage.clockTicks === undefined ? {} : { clock: { dueTick: tick + BigInt(stage.clockTicks) } }),
   };
 }
@@ -170,7 +176,7 @@ function look(graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint,
   const changes: QuestChange[] = doneNow.map((goalId) => ({ kind: 'goalDone', stage: stage.id, goalId }));
   if (met && run.readyTick === undefined) changes.push({ kind: 'ready', stage: stage.id });
   if (!met && run.readyTick !== undefined) changes.push({ kind: 'notReady', stage: stage.id });
-  const watch = Object.fromEntries(stage.lines.filter((line) => line.trigger.kind === 'event').map((line) => [line.id, run.watch[line.id] ?? lineBaseline(line, facts)]));
+  const watch = Object.fromEntries(stage.lines.filter((line) => line.trigger.kind === 'event').map((line) => [line.id, run.watch[line.id] ?? lineCount(graph.id, line, facts)]));
   // A clock added to a stage later starts now; one that was removed is gone.
   const clock = stage.clockTicks === undefined ? undefined : run.clock ?? { dueTick: tick + BigInt(stage.clockTicks) };
   const next: QuestRun = {
@@ -207,11 +213,11 @@ export function refreshQuest(graph: QuestGraph, run: QuestRun, facts: QuestFacts
   const seen = look(graph, run, facts, tick);
   if (seen === null) return backOnTheRoad(graph, run, facts, tick) ?? still;
   const { stage, next, changes, met } = seen;
-  const line = stage.lines.find(({ id, trigger, conditions }) => {
-    const pulled = trigger.kind === 'done' ? met
+  const line = stage.lines.find((entry) => {
+    const { id, trigger, conditions } = entry, pulled = trigger.kind === 'done' ? met
       : trigger.kind === 'when' ? true
         : trigger.kind === 'timeout' ? next.clock !== undefined && 'dueTick' in next.clock && tick >= next.clock.dueTick
-          : trigger.kind === 'event' ? facts.statistic(trigger.counter.statisticKind, trigger.counter.subjectKind) - (next.watch[id] ?? 0n) >= BigInt(trigger.count)
+          : trigger.kind === 'event' ? lineCount(graph.id, entry, facts) - (next.watch[id] ?? 0n) >= BigInt(trigger.count)
             : false;
     return pulled && questConditionsMet(conditions, facts);
   });
@@ -256,6 +262,16 @@ export const chooseInQuest = (graph: QuestGraph, run: QuestRun, choiceId: string
 /** Hands in what the stage asked for. Everything is looked at again now; an earlier "ready" is never trusted. */
 export const handInQuest = (graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint, option?: string): QuestAnswer =>
   answer(graph, run, facts, tick, (line) => line.trigger.kind === 'handIn', option);
+
+/**
+ * The scene of the stage is over. `ends` is what its last step says, if it says anything. Goals are not asked for. Null:
+ * no way of the stage listens for this end, so the quest stays where it is.
+ */
+export function endSceneInQuest(graph: QuestGraph, run: QuestRun, ends: string | undefined, facts: QuestFacts, tick: bigint): QuestStep | null {
+  const seen = run.ending === undefined ? look(graph, run, facts, tick) : null;
+  const line = seen?.stage.lines.find(({ trigger, conditions }) => trigger.kind === 'scene' && (trigger.ends === undefined || trigger.ends === ends) && questConditionsMet(conditions, facts));
+  return seen === null || line === undefined ? null : take(graph, seen.next, line, facts, tick, seen.changes);
+}
 
 /** What dropping a quest gives back. The run itself is thrown away by the authority. */
 export const abandonQuestEffects = (graph: QuestGraph): readonly QuestEffect[] => graph.onAbandon ?? [];
@@ -339,8 +355,8 @@ export function questTopics(graph: QuestGraph, run: QuestRun): readonly string[]
     else if (goal.kind === 'days') counter(goal.counter.statisticKind, goal.counter.subjectKind);
     else { const key = questCounterKey(graph.id, goal); if (key !== null) counter(key.statisticKind, key.subjectKind); }
   }
-  for (const { trigger, conditions } of stage.lines) {
-    if (trigger.kind === 'event') counter(trigger.counter.statisticKind, trigger.counter.subjectKind);
+  for (const { id, trigger, conditions } of stage.lines) {
+    if (trigger.kind === 'event') { const of = questLineCounter(graph.id, id, trigger); counter(of.statisticKind, of.subjectKind); }
     if (trigger.kind !== 'choice' && trigger.kind !== 'handIn') conditions?.forEach(facts);
   }
   if (run.clock !== undefined) topics.add('clock');

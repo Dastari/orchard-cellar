@@ -14,6 +14,6 @@ export function pavingLayersAt(terrain: TerrainArray, tileX: number, tileY: numb
     if (!terrainContains(terrain, x, y)) return OUTSIDE;
     const biome = terrainBiomeAt(terrain, x, y);
     return { family: pavingFamilyOf(terrain.cellParts!.get(terrainIndexAt(terrain, x, y))), paving: biome === 'paving',
-      sea: biome === 'water', elevation: terrainElevationAt(terrain, x, y) };
+      sea: biome === 'water' || biome === 'freshwater' || biome === 'oasis_water', elevation: terrainElevationAt(terrain, x, y) };
   }, terrainDecorationHash(tileX, tileY));
 }

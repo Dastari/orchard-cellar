@@ -30,7 +30,8 @@ export class WorldInteractionRegistry<Context, Payload = unknown> {
     };
   }
 
-  resolve(context: Context, playerX: number, playerY: number): WorldInteraction<Payload> | null {
+  /** `within`: what else has to hold for a candidate, such as standing on the same level. What the player does at their own place is always within. */
+  resolve(context: Context, playerX: number, playerY: number, within?: (candidate: WorldInteraction<Payload>) => boolean): WorldInteraction<Payload> | null {
     if (!Number.isFinite(playerX) || !Number.isFinite(playerY)) return null;
     const candidates: WorldInteraction<Payload>[] = [];
     for (const { provider } of this.providers.values()) {
@@ -39,6 +40,7 @@ export class WorldInteractionRegistry<Context, Payload = unknown> {
         if (candidate.reachFixed !== undefined && (!Number.isFinite(candidate.reachFixed)
           || candidate.reachFixed < 0
           || Math.hypot(candidate.x - playerX, candidate.y - playerY) > candidate.reachFixed)) continue;
+        if (within !== undefined && (candidate.x !== playerX || candidate.y !== playerY) && candidate.exclusive !== true && !within(candidate)) continue;
         candidates.push(candidate);
       }
     }

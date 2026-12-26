@@ -1,0 +1,72 @@
+{
+  "name": "icon_grimoire_field",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....2222222.....",
+        "..22088880022...",
+        "..240144111663..",
+        "..240114081653..",
+        "..240110006653..",
+        "..20000ccd00g3..",
+        "..h777ecife773..",
+        "..20000dfd0073..",
+        "..240110001653..",
+        "..240411016653..",
+        "..240111166653..",
+        "..240111100453..",
+        "...33555555333..",
+        ".....aabb9j9....",
+        ".....aabb999...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2e1420",
+    "1": "#b87642",
+    "2": "#220e18",
+    "3": "#2a1626",
+    "4": "#8a4e30",
+    "5": "#3b2230",
+    "6": "#d99e60",
+    "7": "#593030",
+    "8": "#f2c890",
+    "9": "#3a1610",
+    "a": "#26071f",
+    "b": "#140f36",
+    "c": "#fff0ac",
+    "d": "#d49c36",
+    "e": "#1f0e1c",
+    "f": "#db3540",
+    "g": "#a26c50",
+    "h": "#160916",
+    "i": "#fff0e4",
+    "j": "#fbb01e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_grimoire_field.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_grimoire_field.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.grimoire"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

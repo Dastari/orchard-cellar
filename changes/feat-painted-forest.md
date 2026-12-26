@@ -1,1 +1,0 @@
-- The shared terrain painter can paint dense forest of 16 kinds from map tiles: whole trees, one closed roof for each kind, and the exact ground that blocks. No map uses it yet.

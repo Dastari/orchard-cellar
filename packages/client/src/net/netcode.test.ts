@@ -2,6 +2,7 @@ import {
   AUTHORITY_HZ,
   INPUT_REFRESH_STEPS,
   SIM_TICKS_PER_SECOND,
+  TILE_SIZE_FIXED,
   createPlaceholderCollisionMap,
   movePlayer,
   movePlayerAtSpeedPermille,
@@ -15,6 +16,7 @@ import {
   LatencyInjector,
   LocalPredictionBuffer,
   PresentationCorrection,
+  npcSnapshot,
   RemoteSnapshotBuffer,
   ProjectileSnapshotBuffer,
   RenderTickClock,
@@ -164,6 +166,13 @@ describe('remote interpolation', () => {
     expect(buffer.sample(20)?.x).toBe(190);
   });
 
+  it('keeps an animal or a resident on the deck they walk on, between two places and at rest', () => {
+    const buffer = new RemoteSnapshotBuffer(), at = (authorityTick: bigint, x: number, deck: boolean) => npcSnapshot({ authorityTick, x, y: 200, facing: 'right', deck });
+    buffer.push(at(10n, 100, false)); buffer.push(at(11n, 130, true));
+    expect([buffer.sample(10.5)?.deck, buffer.sample(11)?.deck, buffer.sample(20)?.deck]).toEqual([true, true, true]);
+    buffer.push(at(12n, 160, false)); expect([buffer.sample(11.5)?.deck, buffer.sample(20)?.deck]).toEqual([true, undefined]);
+  });
+
   it('collision-steps the whole extrapolated segment instead of tunnelling', () => {
     const buffer = new RemoteSnapshotBuffer();
     const base = { facing: 'right', actionKind: 'none', actionStartedTick: 0n, equippedKind: 'axe', equippedLit: true };
@@ -178,6 +187,20 @@ describe('remote interpolation', () => {
     const sampled = buffer.sample(13, obstacleCollision);
     expect(sampled?.x).toBeLessThan(10_900);
     expect(sampled?.x).toBeGreaterThanOrEqual(10_480);
+  });
+
+  it('holds the exact landing spot after a teleport jump instead of extrapolating past it (BUG-211)', () => {
+    const buffer = new RemoteSnapshotBuffer();
+    const base = { facing: 'left', actionKind: 'none', actionStartedTick: 0n, equippedKind: 'axe', equippedLit: false };
+    const startX = Math.round(86.5 * TILE_SIZE_FIXED);
+    const landedX = Math.round(83.5 * TILE_SIZE_FIXED);
+    const y = Math.round(10.5 * TILE_SIZE_FIXED);
+    buffer.push({ authorityTick: 100n, x: startX, y, ...base });
+    buffer.push({ authorityTick: 115n, x: landedX, y, ...base });
+    expect(buffer.sample(110)).toMatchObject({ x: startX, y, extrapolated: false });
+    expect(buffer.sample(115)).toMatchObject({ x: landedX, y, extrapolated: false });
+    expect(buffer.sample(117)).toMatchObject({ x: landedX, y, extrapolated: false });
+    expect(buffer.sample(200)).toMatchObject({ x: landedX, y, extrapolated: false });
   });
 
   it('smooths linear projectiles and holds their authoritative hit point', () => {

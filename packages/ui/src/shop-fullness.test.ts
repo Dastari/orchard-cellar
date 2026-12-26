@@ -5,7 +5,7 @@ import { bootstrapContentRegistry, itemDefinition } from '@orchard/sim';
 import type { ShopSaleState } from '@orchard/sim/shop-appetite';
 import { planShopSale } from '@orchard/sim/shop-appetite';
 import type { LoadedAsset } from './assets.js';
-import { courseNote } from './equipment-description.js';
+import { courseNote, goodsNote } from './equipment-description.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from './kit/lab/testing/art.js';
 import { NpcInteractionUi, type NpcInteractionModel } from './npc-interaction-ui.js';
@@ -95,15 +95,39 @@ describe('the Sell window when shops get full', () => {
     ui.dispose();
   });
 
+  it('puts the bag under the goods on an upright phone, with nothing past the edge', () => {
+    for (const [width, height] of [[390, 844], [360, 640], [430, 932]] as const) {
+      const { ui, pick } = sellWindow({ width, height }); pick(0);
+      const at = (id: string) => ui.root.entries().find(entry => entry.element.id === id)!.element.rect;
+      const list = at('merchant.stock'), first = at('merchant.backpack.slot.0');
+      expect(first.y, `${width}`).toBeGreaterThanOrEqual(list.y + list.height);
+      for (const id of ['game.merchant', 'merchant.stock', 'merchant.backpack.slot.0', 'merchant.backpack.slot.4']) {
+        const rect = at(id);
+        expect(rect.x, `${id} ${width}`).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width, `${id} ${width}`).toBeLessThanOrEqual(width);
+        expect(rect.y, `${id} ${width}`).toBeGreaterThanOrEqual(0); expect(rect.y + rect.height, `${id} ${width}`).toBeLessThanOrEqual(height);
+      }
+      ui.dispose();
+    }
+    const { ui } = sellWindow(), at = (id: string) => ui.root.entries().find(entry => entry.element.id === id)!.element.rect;
+    expect(at('merchant.backpack.slot.0').x).toBeGreaterThan(at('merchant.stock').x + at('merchant.stock').width); ui.dispose();
+  });
+
   it('keeps the old prices when the world says nothing about full shops', () => {
     const { ui, pick } = sellWindow({ shopSale: undefined } as Partial<NpcInteractionModel>);
     pick(1);
     expect(ui.shopState.totalBronze).toBe(24n * 6_250n); ui.dispose();
   });
 
+  it('counts the stars, and the plainest goods first, as the world takes them', () => {
+    const { ui, pick } = sellWindow({ inventory: rows([['fruit_tart', 1], ['fruit_tart', 2]]).map((row, index) => index === 0 ? { ...row, label: '5' } : row) });
+    pick(1); expect(ui.shopState.totalBronze).toBe(2n * 900n);
+    pick(0); expect(ui.shopState.totalBronze).toBe(2n * 900n + 9_000n);
+    ui.dispose();
+  });
+
   it('shows what Mara pays extra for, and counts it in the total', () => {
     const { ui, pick } = sellWindow(mara);
-    expect(says(ui, 'Wants 2 Hearty Stew')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
+    expect(says(ui, 'Wants 2 hearty stews')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
     expect(says(ui, 'Wants 2 bottles of wine')).toBe(true); expect(says(ui, 'Pays 10% more for 14 hours')).toBe(true);
     pick(0);
     expect(ui.shopState.totalBronze).toBe(2n * 1_125n + 3n * 900n);
@@ -116,10 +140,20 @@ describe('the Sell window when shops get full', () => {
   });
 
   it('tells what a glass of wine does', () => {
-    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 3 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
+    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 5 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
     expect(courseNote(registry, 'select_apple_wine')).toContain('running speed');
     expect(courseNote(registry, 'vegetable_pie')).toBe('-20% hunger from effort\nLasts 60 minutes\nOne meal at a time');
     expect(courseNote(registry, 'apple')).toBeNull();
+    // What stands on the bottle counts: good fruit, the year, and who filled it.
+    expect(goodsNote(registry, 'fine_cherry_wine', '4|3|Ada')).toBe('3 of 5 stars\n+8% melee power\n+8% ranged power\nLasts 150 minutes\nOne drink at a time\nMade by Ada, year 3');
+    expect(goodsNote(registry, 'apple', '2')).toBe('2 of 5 stars'); expect(goodsNote(registry, 'apple')).toBeNull();
+    // A drawing says what it teaches.
+    expect(goodsNote(registry, 'drawing_uncommon', 'recipe:travellers_pack')).toBe(`Teaches: ${registry.items.get('item:travellers_pack')!.displayName}`);
+  });
+  it('says what a potion does: at once, little by little, or for a while', () => {
+    expect(goodsNote(registry, 'health_potion_standard')).toBe('30 health at once\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'mending_potion_minor')).toBe('12 health over a minute\nOne potion every 20 seconds');
+    expect(goodsNote(registry, 'long_cooling_potion_greater')).toBe('+35% heat resistance\nLasts 6 minutes\nOne potion every 20 seconds');
   });
 
   // Pictures for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/shop-fullness.test.ts
@@ -128,7 +162,8 @@ describe('the Sell window when shops get full', () => {
     mkdirSync(out, { recursive: true });
     for (const [name, width, height, picks, state] of [['sell-warm', 480, 270, [0], fresh], ['sell-full', 480, 270, [0, 1, 2], fresh], ['sell-720p', 640, 360, [0, 1, 2, 3, 4], fresh], ['sell-room', 480, 270, [0], { ...fresh, meters: [{ group: 'shop_appetite_wine', sold: 13n, sinceMicros: now - 6n * HOUR }] }],
       ['sell-spared', 480, 270, [3, 1], { ...fresh, spared: { bottles: 6 }, meters: [{ group: 'shop_appetite_wine', sold: 24n, sinceMicros: now - 6n * HOUR }] }],
-      ['wish-empty', 640, 360, [], mara], ['wish-low', 480, 270, [], mara], ['wish-picked', 640, 360, [0, 1, 2, 3], mara]] as const) {
+      ['wish-empty', 640, 360, [], mara], ['wish-low', 480, 270, [], mara], ['wish-picked', 640, 360, [0, 1, 2, 3], mara],
+      ['sell-upright', 390, 844, [0, 1], fresh], ['sell-upright-low', 360, 640, [0, 1], fresh]] as const) {
       const { ui, pick } = sellWindow({ width, height, ...('npcId' in state ? state : { shopSale: state }) });
       for (const index of picks) pick(index);
       const image = createCanvas(width * 3, height * 3), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;

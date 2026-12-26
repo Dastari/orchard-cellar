@@ -1,6 +1,6 @@
 import type { Provisions } from './resident-provisions.js';
 import type { HarvestTimes } from './village-inputs.js';
-import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY as day, REAL_QUARTER_TICKS, type ContentRegistry } from '@orchard/sim';
 import { applyDelivery, createDeliveryLedger, type DeliveryLedger } from '@orchard/sim/living/ledger';
 import {
   farmProduction,
@@ -20,7 +20,7 @@ export interface Economy {
   merchant: DeliveryLedger;
   orders: Shortage[];
   lastTick: number;
-  shifts: { farm: number; kitchen: number };
+  shifts: { farm: number; farmJobs?: number; kitchen: number };
   households: {
     id: string;
     bronze: number;
@@ -32,6 +32,9 @@ export interface Economy {
     lastConsumption?: number;
   }[];
 }
+/** Whether players may bring this fish for guests off the ferry. Nothing the village eats goes to them. */
+export const FERRY_ORDER = 'ferry/';
+export const isFerryOrder = (job: { readonly id: string }): boolean => job.id.startsWith(FERRY_ORDER);
 type Account = { bronze: number };
 const opening = { raw_fish: 6, carrot_seeds: 4, potato_seeds: 2 };
 const supply = ['raw_fish', 'carrot_seeds', 'potato_seeds'] as const;
@@ -105,7 +108,7 @@ export function quoteSupplies(s: InnState, tick: number) {
   e.orders = replenishOrders(
     s.fish.town,
     tick,
-    day,
+    REAL_QUARTER_TICKS,
     s.revision,
     e.orders,
     [
@@ -184,21 +187,27 @@ export function wholesale(s: InnState, tick: number) {
 
 export interface EconomyAttendance {
   reeling?: boolean;
+  /** The day the farm's jobs are counted for. */
+  day?: number;
   payroll?: ShiftSample;
   farm?: { household: string; learned: boolean };
   kitchen?: string;
   carrier?: { household: string; site: 'landing' | 'farm' | 'kitchen' };
 }
 
+/** Three farm jobs in a day of the calendar: the village eats by the calendar too, and the farm's purse pays each job (World-D4). */
+export const FARM_JOBS_PER_DAY = 3;
+
 export function workFarm(
   s: InnState,
   registry: ContentRegistry,
   tick: number,
   worker: NonNullable<EconomyAttendance['farm']>,
+  today = Math.floor(tick / day),
 ) {
   const e = s.economy!;
-  const today = Math.floor(tick / day);
-  if (e.shifts.farm === today || farmAccount(s).bronze < 12) return;
+  const doneToday = e.shifts.farm === today ? (e.shifts.farmJobs ?? FARM_JOBS_PER_DAY) : 0;
+  if (doneToday >= FARM_JOBS_PER_DAY || farmAccount(s).bronze < 12) return;
   const production = farmProduction(registry);
   let farm = s.farm;
   const units = (item: string) => bin(farm.ledger, 'item:' + item).units;
@@ -265,6 +274,7 @@ export function workFarm(
   transfer(farmAccount(s), h, 12);
   h.earned += 12;
   e.shifts.farm = today;
+  e.shifts.farmJobs = doneToday + 1;
 }
 
 // Separate attended pickup and receipt. Never appropriate player cargo or
@@ -283,13 +293,14 @@ export function haul(s: InnState, tick: number, carrier: NonNullable<EconomyAtte
     generation: j.generation,
     worker,
   };
-  if (!busy && j.phase === 'offered' && carrier.site === source && !bin(ledger, j.source).blocked) {
+  // What guests off the ferry ask for is work for players: the village is paid by itself, not from outside.
+  if (!busy && j.phase === 'offered' && !isFerryOrder(j) && carrier.site === source && !bin(ledger, j.source).blocked) {
     ledger.accounts.push({ id: worker, bronze: 0, carryLimit: 3 });
     const claim = applyDelivery(ledger, tick, {
       ...key,
       kind: 'claim',
       request: 'hire',
-      expires: tick + day,
+      expires: tick + REAL_QUARTER_TICKS,
     });
     Object.assign(
       ledger,

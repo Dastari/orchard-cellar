@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestScene } from '../content/quest-scene.js';
-import { QUEST_SCENE_BEGIN, questSceneAnswered, questSceneCalled, questSceneIssues, questSceneMark, questSceneNext, questSceneShown, questWalkFacing, type QuestScenePath } from './scene.js';
+import { QUEST_SCENE_BEGIN, questSceneAnswered, questSceneCalled, questSceneIssues, questSceneLeads, questSceneMark, questSceneNext, questSceneShown, questWalkFacing, type QuestScenePath } from './scene.js';
 import { testScene } from './test-scene.js';
 
 const scene = testScene(0, 20, 30);
@@ -61,6 +61,11 @@ describe('a scene only its player sees', () => {
     // Where an answer and silence lead to the same step, nobody can tell them apart.
     const same: QuestScene = { ...scene, steps: scene.steps.map((step, index) => index === asked ? { ...step, ask: { ...step.ask!, silence: { to: 'bad' } } } : step) };
     expect(questSceneMark(same, play(same, 'no').at(-2)!)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('knows whether somebody can have come this way', () => {
+    for (const answer of ['yes', 'no', undefined]) for (const path of play(scene, answer)) expect(questSceneLeads(scene, path)).toBe(true);
+    for (const path of [[], [1], [0, 2], [0, 0], [0, 1, 2, 3, 4, 5, 9], [0, 1, 2, 3, 4, 5, 6, 7], [99]]) expect(questSceneLeads(scene, path), path.join()).toBe(false);
   });
 
   it('turns the way it walks', () => {

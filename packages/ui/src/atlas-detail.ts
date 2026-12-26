@@ -1,6 +1,5 @@
 import { expectArtDetail, registerArtDetail, type ArtDensity, type ArtDetailBand } from './art-density.js';
-import { loadArtImage } from './art-image.js';
-import { assetRequestQueue } from './asset-request-queue.js';
+import { loadArtFile, loadArtImage } from './art-image.js';
 
 export type AtlasDetailBand = readonly [y: number, height: number, file: string, peers?: readonly number[]];
 /** `atlas.detail.json`: the denser copies of immutable 1x pages, keyed by the 1x file name. It is separate from the
@@ -29,17 +28,15 @@ let pending: Promise<AtlasDetailManifest | null> | null = null;
 /** Attaches the denser copies of a loaded page. Never delays or fails the page itself. */
 export function attachAtlasDetail(image: HTMLImageElement, filename: string, indexUrl: string): void {
   if (typeof document === 'undefined' || new URLSearchParams(globalThis.location?.search ?? '').get('artDetail') === '0') return;
-  pending ??= assetRequestQueue.run(async () => {
-    const response = await fetch(indexUrl);
-    return response.ok ? parseAtlasDetail(await response.json()) : null;
-  }).catch((error: unknown) => { console.warn('Detail art index is unavailable; using native art', error); return null; });
+  pending ??= loadArtFile(indexUrl, async response => response.ok ? parseAtlasDetail(await response.json()) : null).catch((error: unknown) => { console.warn('Detail art index is unavailable; using native art', error); return null; });
   expectArtDetail(image);
   void pending.then(manifest => {
     const files = manifest?.pages[filename] ?? {};
     const bands = (density: ArtDensity): readonly ArtDetailBand[] => (files[density] ?? []).map(([y, height, file, peers]) => ({ y, height,
       key: file, bytes: image.naturalWidth * height * density * density * 4, ...(peers === undefined ? {} : { peers }),
       load: async () => {
-        const detail = await loadArtImage(`/generated/${file}`, `detail atlas image ${file}`);
+        // The page has something to show without it, so art that is still missing goes first.
+        const detail = await loadArtImage(`/generated/${file}`, `detail atlas image ${file}`, true);
         if (detail.naturalWidth !== image.naturalWidth * density || detail.naturalHeight !== height * density) {
           throw new Error(`Detail band does not match its native page: ${file}`);
         }

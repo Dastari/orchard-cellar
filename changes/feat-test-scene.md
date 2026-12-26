@@ -1,3 +1,0 @@
-- Behind the scenes: the game can now play small scenes that only one player sees, with people who walk and talk, a light that sinks and comes back, a door of light and a question. No quest uses it yet. People who test the game can type `/testscene`.
-- A scene waits for you. Walk away, lose your connection or load the page anew, and it goes on from its last safe point once you see the game again. An answer you have given stays given.
-- New setting under Accessibility: answers without a time limit.

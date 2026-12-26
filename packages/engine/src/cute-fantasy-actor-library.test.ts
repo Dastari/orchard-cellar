@@ -20,9 +20,13 @@ describe('Cute Fantasy actor library', () => {
     expect(cuteFantasyActor('npc_cf_farmer_bob')?.animations).toEqual(expect.arrayContaining([
       'walk_down', 'chop_down', 'water_down',
     ]));
-    expect(cuteFantasyActor('enemy_cf_skeleton_swordman')?.animations).toEqual(expect.arrayContaining([
-      'attack_down', 'special_down', 'hurt_down', 'defeat',
-    ]));
+    for (const id of ['actor_cf_orc_peon', 'actor_cf_orc_chief', 'actor_cf_orc_grunt', 'enemy_cf_skeleton_swordman'] as const) {
+      const actor = cuteFantasyActor(id);
+      expect(actor?.size, id).toEqual([64, 64]);
+      expect(actor?.animations, id).toEqual(expect.arrayContaining([
+        'idle_down', 'walk_down', 'attack_down', 'attack_right', 'attack_up', 'hurt_down', 'defeat',
+      ]));
+    }
     expect(cuteFantasyActor('enemy_cf_skeleton_mage')?.companions).toContain('projectile_cf_skeleton_mage');
     expect(cuteFantasyActor('npc_cf_witch')?.companions).toEqual(expect.arrayContaining([
       'effect_cf_witch_bat', 'effect_cf_witch_broom', 'effect_cf_witch_cauldron',

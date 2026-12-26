@@ -22,6 +22,11 @@ export const tileOf = (row: Row): readonly [number, number] => [Math.floor(Numbe
  * while nobody is near they stand still for days. */
 const WILD: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'scarab', 'vulture', 'bee']);
 export const isWildAnimal = (row: Row): boolean => WILD.has(String(row.kind));
+const MOUNTS: ReadonlySet<string> = new Set(['horse', 'camel']);
+/** A horse or camel that nobody rides. The database writes "nobody" as `[1, []]`. */
+export const isFreeMount = ({ kind, rider }: Row): boolean => MOUNTS.has(String(kind)) && (Array.isArray(rider) ? rider[0] !== 0 : rider === undefined || rider === null);
+/** Birds that live on the water, and what flutters: the world asks no ground for them either (packages/world/src/map-change-check.ts). */
+export const NEEDS_NO_GROUND: ReadonlySet<string> = new Set(['duck', 'goose', 'swan', 'butterfly']);
 export interface StandingRow { readonly table: MapChangeTable; readonly row: Row; readonly tileX: number; readonly tileY: number }
 /** Every row with its tile in the open world, by the columns the check of the world reads. */
 export function rowPlaces(tables: RowTables): readonly StandingRow[] {

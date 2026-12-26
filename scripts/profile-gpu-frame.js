@@ -26,7 +26,7 @@ import { setWorldAssetPresentation } from '../packages/engine/src/world-asset-pr
 import { UnifiedRenderer } from '../packages/engine/src/renderer.js';
 import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
 import { groundPictureArrived, isGroundPicture, isSeaPicture, seaPaintedAt, setGroundPictures, setSeaPictures, terrainPictureKey } from '../packages/engine/src/ground-pictures.js';
-import { isWallPicture } from '../packages/engine/src/wall-pictures.js';
+import { isWallPicture, underPaintedFall, underPaintedLand } from '../packages/engine/src/wall-pictures.js';
 import { SeaWaves } from '../packages/engine/src/sea-waves.js';
 import { drawAnimatedTerrain } from '../packages/engine/src/animated-terrain.js';
 import { terrainArrayForMapDocument } from '../packages/engine/src/editor-terrain.js';
@@ -76,14 +76,25 @@ import {
   drawWithTerrainCutaway,
   terrainLevelsOver,
 } from '../packages/engine/src/terrain-cutaway.js';
-import { drawWorldResident, npcLook, warmResidentSheets } from '../packages/client/src/gameplay-residents.js';
+import { lookSheets, wardrobeArt } from '@orchard/ui/wardrobe';
+import { carriedPointLight } from '../packages/client/src/carried-light.js';
+import { guardLanterns } from '../packages/sim/src/town-law.js';
+import { drawWorldResident, lanternLook, npcLook, warmResidentSheets } from '../packages/client/src/gameplay-residents.js';
 import { loadAuthoredNpcArt } from '../packages/engine/src/authored-npc-art.js';
 import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
+import { deckLayer } from '../packages/sim/src/deck.js';
+import { deckFloorItems, deckShadeItems, deckView, pieceOnDeck } from '../packages/engine/src/deck-view.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { openCoverRoundPlayer } from '../packages/engine/src/player-cover.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
 import { installRenderCanvasProbe } from '../packages/client/src/render-canvas-probe.js';
 import { buildSpaceScene, SPACE_SCENES } from './world-detail-scenes.js';
+import { receiverColor } from '../packages/engine/src/receiver-frame-source.js';
+import { windowHour } from '../packages/engine/src/window-lights.js';
+import { enqueueWoodPictures, isWoodPicture } from '../packages/engine/src/wood-pictures.js';
+import { runtimeResourceDefinition } from '../packages/sim/src/content/runtime.js';
+import { resourceVisualState } from '../packages/sim/src/resource-visual-state.js';
+import { drawKeptGround, enqueueKeptThings, keptLights, keptThings } from './willowharbour-village/kept-things.js';
 import { createNativeIslandRenderer } from './native-island-preview/core.js';
 import { cinderwakeDesign, willowharbourDesign } from './native-island-scenes.js';
 
@@ -167,7 +178,7 @@ async function loadMapPictures() {
     images.set(hash, await createImageBitmap(await (await fetch(`/pictures/${hash}.png`)).blob(), { colorSpaceConversion: 'none' }));
   }));
   const only = (test) => new Map(list.filter(test).map((picture) => [terrainPictureKey(picture.squareX, picture.squareY), picture]));
-  mapPictures = { store: { image: (hash) => images.get(hash) ?? null }, maps: { groundPictures: only(isGroundPicture), wallPictures: only(isWallPicture), seaPictures: only(isSeaPicture) } };
+  mapPictures = { store: { image: (hash) => images.get(hash) ?? null }, maps: { groundPictures: only(isGroundPicture), wallPictures: only(isWallPicture), seaPictures: only(isSeaPicture), woodPictures: only(isWoodPicture) } };
   return mapPictures;
 }
 
@@ -338,6 +349,9 @@ window.setupIsland = async function ({
   pictures = false,
   sea = true,
   wind = { x: 0, y: 1, strength: 0.35 },
+  /** Also draw the woods and what the game keeps outside the map objects: fences, crops, wild trees. `rows` are the wild trees and the soil of a world. */
+  kept = false,
+  rows = null,
   /** Finish the drawing of the ground inside its own time, for measuring it. */
   flushGround = false,
 }) {
@@ -353,7 +367,7 @@ window.setupIsland = async function ({
 
   if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
   if (pictures) {
-    const { store, maps } = await loadMapPictures();
+    const { store, maps: { woodPictures, ...drawn } } = await loadMapPictures(), maps = kept ? { ...drawn, woodPictures } : drawn;
     setSeaPictures(sea); setGroundPictures(store); groundPictureArrived();
     activeFixture = { ...activeFixture, terrain: { ...activeFixture.terrain, ...maps } };
   }
@@ -364,6 +378,7 @@ window.setupIsland = async function ({
   }
   const basicLight = new BasicObjectLight();
   const { records, terrain, projectionMeta, fallbackEmitters } = activeFixture;
+  const things = kept ? keptThings(records, registry, resourceVisualState, runtimeResourceDefinition, rows) : null;
   const groundCache = new GroundChunkCache();
   const seaWaves = new SeaWaves();
   const lightmap = new TileLightmap();
@@ -513,6 +528,12 @@ window.setupIsland = async function ({
       },
     );
     if (activeFixture.pointLights) lights.push(...activeFixture.pointLights(art, calendarTick));
+    if (activeFixture.carriedLights) {
+      const up = deckView(terrain, deckLayer(records.decks));
+      for (const { light, footY, deck } of activeFixture.carriedLights(calendarTick, i)) lights.push(deck && up !== undefined
+        ? projectPointLightToTerrain(light, up.terrain, (x, y) => terrainProjectedDepthAtFoot(up.terrain, x, y), footY) : projectPointLightToTerrain(light, terrain, projectionAt, footY));
+    }
+    if (things) lights.push(...keptLights(things).filter((light) => worldPointVisible(light.worldX, light.worldY, lightVisible)).map((light) => projectPointLightToTerrain(light, terrain, projectionAt, light.receiverDirectionWorldY)));
     const lightsAndOcclusionMs = performance.now() - tLightsStart;
 
     // 3. TileLightmap solve (bounded guard-band flooding & occlusion raster)
@@ -601,6 +622,7 @@ window.setupIsland = async function ({
           wind.strength,
           wind.x,
         );
+        if (things) drawKeptGround(things, { context: ctx, art, cameraX: cropLeft, cameraY: cropTop, scale, width: cropWidth, height: cropHeight });
       }
     } finally {
       if (sightCrop) ctx.restore();
@@ -616,9 +638,13 @@ window.setupIsland = async function ({
 
     // 7. Gameplay painter build: raised terrain depth + spatially culled map objects
     const tPainterBuildStart = performance.now();
+    // Decks of the map, as in the game (gameplay-painter-setup.ts); nobody of these pictures looks from one.
+    const decks = deckView(terrain, deckLayer(records.decks)), at = { context: ctx, cameraX, cameraY, scale };
     const painter = createGameplayPainter({
       terrain,
+      decks,
       context: ctx,
+      drawDeckReceiver: (x, y, draw, face = 'south') => drawReceiver(x, y, terrainElevationAtWorldFoot(decks.terrain, x, y), face, draw),
       scale,
       seasonalDynamic: seasonal,
       projectionAt,
@@ -655,6 +681,14 @@ window.setupIsland = async function ({
       sightCrop ? visibleWorldBounds(cropLeft, cropTop, cropWidth, cropHeight, scale, 0) : undefined,
       visibleCircle,
     );
+    if (things) {
+      enqueueWoodPictures(painter.worldDepthItems, terrain, { context: ctx, cameraX, cameraY, scale, visible, circle: visibleCircle,
+        light: { ground: (level, draw) => drawReceiver(0, 0, level, 'flat', draw),
+          at: (x, y, level) => { let colour; drawReceiver(x, y, level, 'south', () => { colour = receiverColor(ctx); }); return colour; } } });
+      enqueueKeptThings(things, { context: ctx, art, cameraX, cameraY, scale, hour: windowHour(calendarTick), visible: (x, y) => worldPointVisible(x, y, visible),
+        enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item) });
+    }
+    if (decks) for (const { x, footY, item } of deckShadeItems(decks, terrain, visible, at)) painter.enqueueWorldDepth(x, footY, item);
     const mapObjectItems = enqueueMapObjects(records, {
       connectionDocument: records,
       context: ctx,
@@ -662,21 +696,30 @@ window.setupIsland = async function ({
       visibleBounds: visible,
       visibleCircle,
       projectionAt,
-      projectionRange: { min: projectionMeta.minProjection, max: projectionMeta.maxProjection },
+      projectionRange: { min: projectionMeta.minProjection, max: Math.max(projectionMeta.maxProjection, decks?.lift ?? 0) },
       cameraX,
       cameraY,
       scale,
       timeMs,
+      // As in the game: an old fall or a piece of the old lands gives way to the painted one.
+      replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
       calendarTick,
       materializedStreetlamps: !mapLamps,
       contentRegistry: registry,
       seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
-      enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
+      ...(decks === undefined ? { enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item) } : {
+        deckLift: (elevation, x, footY) => pieceOnDeck(decks, elevation, x, footY) ? projectionFromElevation(elevation) : undefined,
+        enqueue: (x, footY, item, piece) => {
+          if (piece === undefined || !pieceOnDeck(decks, piece.elevation, x, footY)) painter.enqueueWorldDepth(x, footY, item);
+          else for (const part of item.depthPhase === 'surface' ? deckFloorItems(decks, terrain, item, piece, x, footY, at) : [item]) painter.enqueueOnDeck(x, footY, part);
+        },
+      }),
     });
     activeFixture.enqueue?.({
       context: ctx, art, cameraX, cameraY, scale, timeMs,
       enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
+      enqueueOnDeck: (worldX, worldFootY, item) => painter.enqueueOnDeck(worldX, worldFootY, item),
     });
     const painterBuildMs = performance.now() - tPainterBuildStart;
 
@@ -837,17 +880,28 @@ window.setupIsland = async function ({
 };
 
 /** Looks at another place of the scene that is already set up; `actors` are townsfolk to stand about, one
- * with `self` as the player. */
+ * with `self` as the player. A guard has the lantern of the game after dark; `walks`: tiles to the right in each frame. */
 window.lookAt = async function ({ x, y, actors }) {
   activeFixture = { ...activeFixture, anchorX: x * 16, anchorY: y * 16, levelCamera: true };
   if (!actors) return;
   await warmResidentSheets();
   await loadAuthoredNpcArt(art, [...registry.npcs.values()]);
   const people = new Map([...registry.npcs.values()].map((npc) => [npc.runtimeKind, npc]));
-  activeFixture.enqueue = ({ context, cameraX, cameraY, scale, enqueue }) => {
+  // Nobody stands there without the hat that was still on its way.
+  const wardrobe = await wardrobeArt.load();
+  await Promise.all(actors.flatMap((actor) => { const look = npcLook(people.get(actor.kind) ?? null, actor.activity ?? 'idle'); return look === undefined ? [] : lookSheets(look.figure, wardrobe).flatMap((sheet) => [wardrobeArt.request(sheet, 1), wardrobeArt.request(sheet, 2)]); }));
+  let frame = 0, lanterns = null;
+  const placeOf = (actor) => ({ worldX: (actor.x + (actor.walks ?? 0) * frame) * 16 + 8, worldY: actor.y * 16 + 14 }), rowOf = (actor) => BigInt(people.get(actor.kind)?.runtimeId ?? 0);
+  activeFixture.carriedLights = (calendarTick, i) => {
+    frame = i; lanterns = guardLanterns(registry, calendarTick);
+    return actors.filter((actor) => lanterns?.lit(rowOf(actor), 0)).map((actor) => { const { worldX, worldY } = placeOf(actor), footY = terrainContactWorldYForPlayer(worldY);
+      return { light: carriedPointLight(lanterns.light, worldX, worldY, rowOf(actor), calendarTick), footY, deck: actor.deck === true }; });
+  };
+  activeFixture.enqueue = ({ context, cameraX, cameraY, scale, enqueue: below, enqueueOnDeck }) => {
     for (const [i, actor] of actors.entries()) {
-      const worldX = actor.x * 16 + 8, worldY = actor.y * 16 + 14, facing = actor.facing ?? 'down', activity = actor.activity ?? 'idle';
-      const look = npcLook(people.get(actor.kind) ?? null, activity);
+      const enqueue = actor.deck ? enqueueOnDeck : below;
+      const { worldX, worldY } = placeOf(actor), burns = lanterns?.lit(rowOf(actor), 0), facing = actor.facing ?? 'down', activity = actor.activity ?? 'idle';
+      const own = npcLook(people.get(actor.kind) ?? null, activity), look = own && burns !== undefined ? lanternLook(own, burns) : own;
       enqueue(worldX, worldY, { footY: worldY, tie: actor.self ? 'player:bench' : `actor:${i}`, draw: () => {
         if (!drawWorldResident(context, look, worldX, worldY, facing, false, i, cameraX, cameraY, scale))
           drawOverworldMerchant(context, art, worldX, worldY, facing, false, i, cameraX, cameraY, scale, actor.kind, activity);

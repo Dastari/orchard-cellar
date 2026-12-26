@@ -1,0 +1,66 @@
+{
+  "name": "icon_spell_page_sealed_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000bb0000...",
+        "..01111c411110..",
+        "...0111c411110..",
+        "...01119911110..",
+        "...0815aa51880..",
+        "...07533334770..",
+        "...05a33d34570..",
+        "...05a33d34570..",
+        "...07533334770..",
+        "...08244445880..",
+        "..062229922260..",
+        "..062222422260..",
+        "..06222c466660..",
+        "..000000b0000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#fff3d2",
+    "2": "#dfbe8a",
+    "3": "#fbb01e",
+    "4": "#d97d0a",
+    "5": "#4a2c26",
+    "6": "#b98f60",
+    "7": "#f3deb0",
+    "8": "#8a6244",
+    "9": "#5c2410",
+    "a": "#fff2a0",
+    "b": "#3a1610",
+    "c": "#ffd84f",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_sealed_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_sealed_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -38,6 +38,7 @@ import {
   terrainTransitionLaneAt,
   terrainStairAt,
   terrainStairFlightAt,
+  stairKey,
   terrainStairFlights,
   terrainWalkingStepAllowed,
   type TerrainStairFlight,
@@ -77,6 +78,7 @@ export const BIOME_COLORS = [
   "#66535d",
   "#ed632c",
   "#d8b38a",
+  "#2c2a38",
 ] as const;
 
 const WATER = 0;
@@ -1017,6 +1019,14 @@ function stairFlightsOf(terrain: TerrainArray): ReadonlyMap<number, TerrainStair
   return flights;
 }
 
+/** Lays the stairs of the decks over those of the ground: below a deck the ground keeps its own, and on the deck they are not there. */
+export function layStairFlights(terrain: TerrainArray, ground: TerrainArray, flights: ReadonlyMap<number, TerrainStairFlight>, covered: Iterable<{ readonly tileX: number; readonly tileY: number }>): void {
+  const all = new Map(stairFlightsOf(ground));
+  for (const { tileX, tileY } of covered) all.delete(stairKey(tileX, tileY));
+  for (const [tile, flight] of flights) all.set(tile, flight);
+  stairFlightCache.set(terrain, all);
+}
+
 export function terrainStairFlightAtTile(terrain: TerrainArray, tileX: number, tileY: number): TerrainStairFlight | null {
   return terrainStairFlightAt(stairFlightsOf(terrain), tileX, tileY);
 }
@@ -1078,6 +1088,9 @@ const LAID_SEARCH_ROWS = [0, 1, -1, -2, -3];
 /** The same for something flat on the ground, a plank or a glow: over the ground below it and below everybody on it. */
 export function terrainLyingMapY(terrain: TerrainArray, worldX: number, worldFootY: number): number {
   const tileX = Math.floor(worldX / 16), tileY = Math.floor((worldFootY - 0.001) / 16), level = terrainElevationAt(terrain, tileX, tileY);
+  // At the foot of a stair it lies on the steps, which belong to the hill above: a stair of better stone over the plain one.
+  const flight = terrainStairFlightAtTile(terrain, tileX, tileY);
+  if (flight !== null && level === flight.bottomLevel) return Math.max(terrainLaidMapY(terrain, tileX, tileY, flight.topLevel), (tileY + flight.topLevel - level - LAID_AHEAD_ROWS) * 16) + 1;
   if (level <= terrainBaseDatum(terrain)) return LAID_FIRST;
   let mapY = terrainLaidMapY(terrain, tileX, tileY, level);
   // It may reach over the edges of its tile.

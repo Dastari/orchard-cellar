@@ -4,6 +4,13 @@ import {
   SURVIVAL_TREE_KINDS,
   SURVIVAL_ORE_KINDS,
   FIXED_UNITS_PER_PIXEL,
+  CELLAR_ENTRY_TILE,
+  CELLAR_EXIT_TILE,
+  RESIDENCE_TRAPDOOR_TILE,
+  cellarPlayableTile,
+  residencePlayableTile,
+  movePlayer,
+  type PlayerState,
   PLAYER_HITBOX_FOOT_OFFSET,
   PLAYER_HITBOX_TOP,
   DEBUG_SPACE_ID,
@@ -42,6 +49,7 @@ import {
   itemDropPosition,
   itemWithinPickupReach,
   inputIsStale,
+  staysLow,
   movementCreditAvailable,
   queueMovementAcknowledgement,
   drainMovementAcknowledgement,
@@ -94,16 +102,74 @@ describe('overworld authority rules', () => {
       facing,
     });
     expect(portalUseResult(standing(10, 13), ladder, false)).toBe('ok');
-    // The ladder's own base tile, the sides, and the diagonals are all out.
-    expect(portalUseResult(standing(10, 12), ladder, false)).toBe('portal_out_of_range');
+    // Standing on the ladder's own floor tile (pressed against the north wall)
+    // reaches the rungs too (BUG-217); the sides and further south are out.
+    expect(portalUseResult(standing(10, 12), ladder, false)).toBe('ok');
+    expect(portalUseResult(standing(10, 11), ladder, false)).toBe('portal_out_of_range');
+    expect(portalUseResult(standing(11, 12), ladder, false)).toBe('portal_out_of_range');
+    expect(portalUseResult(standing(9, 12), ladder, false)).toBe('portal_out_of_range');
     expect(portalUseResult(standing(11, 13), ladder, false)).toBe('portal_out_of_range');
     expect(portalUseResult(standing(9, 13), ladder, false)).toBe('portal_out_of_range');
     expect(portalUseResult(standing(10, 14), ladder, false)).toBe('portal_out_of_range');
-    // Standing at the foot but looking elsewhere does not reach the rungs.
+    // Standing at the foot or pressed against the wall but looking elsewhere does not reach.
     for (const facing of ['down', 'left', 'right', 'upLeft', 'upRight', 'idle', 'sideways']) {
       expect(portalUseResult(standing(10, 13, facing), ladder, false)).toBe('portal_out_of_range');
+      expect(portalUseResult(standing(10, 12, facing), ladder, false)).toBe('portal_out_of_range');
     }
     expect(portalUseResult(standing(10, 13), ladder, true)).toBe('no_horses_underground');
+    expect(portalUseResult(standing(10, 12), ladder, true)).toBe('no_horses_underground');
+
+    // Walk up under the real cellar ladder until stopped by the north wall (BUG-217).
+    const cellarOriginX = CELLAR_EXIT_TILE.tileX - 4;
+    const cellarOriginY = CELLAR_EXIT_TILE.tileY - 4;
+    const cellarSize = 12;
+    const cellarBlocked = new Uint8Array(cellarSize * cellarSize);
+    for (let y = 0; y < cellarSize; y += 1) {
+      for (let x = 0; x < cellarSize; x += 1) {
+        cellarBlocked[y * cellarSize + x] = cellarPlayableTile(cellarOriginX + x, cellarOriginY + y) ? 0 : 1;
+      }
+    }
+    const cellarMap = { width: cellarSize, height: cellarSize, originX: cellarOriginX, originY: cellarOriginY, blocked: cellarBlocked };
+    let climber: PlayerState = {
+      position: {
+        x: CELLAR_ENTRY_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+        y: CELLAR_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
+      },
+      facing: 'up',
+      moving: true,
+      location: 'estate',
+    };
+    const realLadder = { kind: 'cellar_exit:toby', fromSpace: 40_001, fromTileX: CELLAR_EXIT_TILE.tileX, fromTileY: CELLAR_EXIT_TILE.tileY };
+    for (let step = 0; step < 80; step += 1) {
+      const prevY = climber.position.y;
+      climber = movePlayer(climber, 'up', cellarMap);
+      expect(portalUseResult({ spaceId: 40_001, ...climber.position, facing: climber.facing }, realLadder, false)).toBe('ok');
+      if (climber.position.y === prevY) break;
+    }
+    expect(climber.position.y).toBe(CELLAR_EXIT_TILE.tileY * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET + PLAYER_HITBOX_TOP);
+
+    // Same walk check for the way down through the residence trapdoor:
+    // arriving from the cellar, stepping onto the trapdoor, and pressing against the east wall beside it.
+    const resBlocked = new Uint8Array(16 * 16);
+    for (let y = 0; y < 16; y += 1) {
+      for (let x = 0; x < 16; x += 1) resBlocked[y * 16 + x] = residencePlayableTile(x, y, 0) ? 0 : 1;
+    }
+    const resMap = { width: 16, height: 16, blocked: resBlocked };
+    const realTrapdoor = { kind: 'cellar_enter:toby', fromSpace: 40_000, fromTileX: RESIDENCE_TRAPDOOR_TILE.tileX, fromTileY: RESIDENCE_TRAPDOOR_TILE.tileY };
+    let visitor: PlayerState = {
+      position: {
+        x: RESIDENCE_TRAPDOOR_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+        y: (RESIDENCE_TRAPDOOR_TILE.tileY + 1) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
+      },
+      facing: 'up',
+      moving: true,
+      location: 'estate',
+    };
+    expect(portalUseResult({ spaceId: 40_000, ...visitor.position, facing: visitor.facing }, realTrapdoor, false)).toBe('ok');
+    for (let step = 0; step < 16; step += 1) visitor = movePlayer(visitor, 'up', resMap);
+    expect(portalUseResult({ spaceId: 40_000, ...visitor.position, facing: visitor.facing }, realTrapdoor, false)).toBe('ok');
+    for (let step = 0; step < 40; step += 1) visitor = movePlayer(visitor, 'right', resMap);
+    expect(portalUseResult({ spaceId: 40_000, ...visitor.position, facing: visitor.facing }, realTrapdoor, false)).toBe('ok');
     // Trapdoors and doors keep the generous three-by-three threshold.
     expect(portalUseResult(standing(11, 12, 'down'), { ...ladder, kind: 'cellar_enter:toby' }, false)).toBe('ok');
   });
@@ -161,6 +227,12 @@ describe('overworld authority rules', () => {
     expect(inputIsStale(1_000_000n, 3_000_000n)).toBe(false);
     expect(inputIsStale(1_000_000n, 3_000_001n)).toBe(true);
     expect(presenceLeaseExpired(1_000_000n, 3_000_001n)).toBe(false);
+  });
+  it('keeps somebody low who stands still for longer than a walk may go unconfirmed', () => {
+    for (const stale of [false, true]) expect(staysLow({ low: true, direction: 'idle' }, stale)).toBe(true);
+    expect(staysLow({ low: true, direction: 'left' }, false)).toBe(true);
+    expect(staysLow({ low: true, direction: 'left' }, true)).toBe(false);
+    for (const stale of [false, true]) expect(staysLow({ low: false, direction: 'idle' }, stale)).toBe(false);
   });
 
   it('settles taps between authority ticks and caps conflicting backlog', () => {

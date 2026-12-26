@@ -1,5 +1,5 @@
 import { staticImports } from './client-chunk-imports.js';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validChunkRuntimeBuildAudit } from '../packages/client/src/chunk-shadow-build-gate.js';
 
@@ -96,6 +96,39 @@ for (const [name, what] of [['delve', 'Delve screens'], ['deed', 'farm deed']] a
 if (!staticImports(readFileSync(resolve(assetsDirectory, backendEntry), 'utf8')).includes(webglChunk)) {
   throw new Error('Experimental backend entry no longer loads its isolated implementation');
 }
+
+// The page asks who is there while the big files are still on their way: its first file must not wait for them.
+const page = readFileSync(resolve(assetsDirectory, '../index.html'), 'utf8');
+const entry = /<script type="module"[^>]* src="\/assets\/([^"]+)"/.exec(page)?.[1];
+if (entry === undefined) throw new Error('The page has no module entry');
+visited.clear();
+visitStatic(entry);
+const bigChunks = ['simulation', 'spacetime-runtime', 'world-bindings', 'client-network', 'canvas-rendering', 'game-ui'].map(oneChunkNamed);
+const awaited = bigChunks.filter((file) => visited.has(file));
+if (awaited.length > 0) throw new Error(`The first file of the page waits for ${awaited.join(', ')}: import from a small module, not from a barrel`);
+const START_LIMIT = 100_000;
+const startBytes = [...visited].reduce((sum, file) => sum + statSync(resolve(assetsDirectory, file)).size, 0);
+if (startBytes > START_LIMIT) throw new Error(`The page loads ${startBytes} bytes of code before it asks for the account; the limit is ${START_LIMIT}`);
+for (const file of bigChunks.slice(0, 5)) {
+  if (!new RegExp(`<link rel="modulepreload"[^>]*href="/assets/${file.replaceAll('.', '\\.')}"`).test(page)) throw new Error(`The page does not preload ${file}`);
+}
+
+// The camp fetches the rest of the world's code while the player chooses, and the page names it.
+const ahead = /<meta name="world-code" content="([^"]*)"/.exec(page)?.[1]?.split(' ') ?? [];
+for (const file of [overworldChunk, ...bigChunks.slice(5)]) if (!ahead.includes(`/assets/${file}`)) throw new Error(`The page does not name ${file} for the camp to fetch`);
+
+// The camp is the first picture anybody sees. It draws without the game's content: one import of a sim barrel would make it wait for megabytes.
+visited.clear();
+visitStatic(entry);
+const campChunks = chunksNamed('camp').filter((file) => !file.startsWith('camp-main-'));
+if (campChunks.length === 0) throw new Error('Missing the camp chunk');
+campChunks.forEach(visitStatic);
+const cameToo = bigChunks.filter((file) => visited.has(file));
+if (cameToo.length > 0) throw new Error(`The camp's first picture waits for ${cameToo.join(', ')}: import from a small module, not from a barrel`);
+const CAMP_LIMIT = 500_000;
+const campBytes = [...visited].reduce((sum, file) => sum + statSync(resolve(assetsDirectory, file)).size, 0);
+if (campBytes > CAMP_LIMIT) throw new Error(`The camp's first picture needs ${campBytes} bytes of code; the limit is ${CAMP_LIMIT}`);
+console.log(`The page starts with ${startBytes} bytes of code, and the camp stands after ${campBytes}.`);
 
 console.log(`Client chunk boundaries verified: ${stableChunks.join(', ')}; diagnostics and experimental WebGL remain lazy.`);
 

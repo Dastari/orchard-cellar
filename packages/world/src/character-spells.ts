@@ -144,13 +144,29 @@ export function keepCasts(db: SpellDb, identity: Identity, spell: Spell, castsLe
   if (row && row.castsLeft !== castsLeft) db.character_spell.id.update({ ...row, castsLeft });
 }
 
+/** Keeps a bound grimoire spell's bar place without writing `learned: true`: the spell works only while the book is
+ * carried, and stays grey in its slot when the book lies elsewhere. */
+export function ensureBoundSpellRow(db: BarDb, identity: Identity, spell: Spell): void {
+  if (spellRow(db, identity, spell) !== null) return;
+  const taken = occupiedByItems(db, identity);
+  for (const row of spellRows(db, identity)) if (row.slot >= 0) taken.add(row.slot);
+  const slot = firstFreeSlot(taken);
+  db.character_spell.insert({
+    id: rowId(identity, spell), identity, spell, learned: false, slot, readyTick: 0n, cooldownTicks: 0, castsLeft: 0,
+  });
+}
+
 /** Puts a known spell on a hotbar cell or a place of a spell bar, or takes it off the bars with -1. */
 export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slot: number): void {
   const identity = ctx.sender;
   const book = spellBook(s.contentRegistry(ctx));
   ensureLearnedSpells(ctx.db, identity, book, s.playerSkillRanks(ctx, identity));
-  const row = book.spells.has(spell) ? spellRow(ctx.db, identity, spell) : null;
-  if (!row?.learned) throw new SenderError('spell_not_learned');
+  const existing = book.spells.has(spell) ? spellRow(ctx.db, identity, spell) : null;
+  const bound = book.spells.has(spell) && s.hasBoundSpell?.(ctx, identity, spell) === true;
+  if (!existing?.learned && !bound) throw new SenderError('spell_not_learned');
+  const row = existing ?? ctx.db.character_spell.insert({
+    id: rowId(identity, spell), identity, spell, learned: false, slot: OFF_BAR, readyTick: 0n, cooldownTicks: 0, castsLeft: 0,
+  });
   if (slot !== OFF_BAR && !isHotbarSlot(slot) && !isSpellBarSlot(slot)) throw new SenderError('index_out_of_capacity');
   if (row.slot === slot) return;
   if (slot === OFF_BAR) {

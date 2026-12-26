@@ -31,7 +31,7 @@
     window.addEventListener('message', function (event) {
       if (event.source !== window.parent || event.origin !== game) return;
       if (event.data && event.data.type === 'orchard:sign-in:write') write();
-      if (event.data && event.data.type === 'orchard:sign-in:room') root.classList.toggle('low', event.data.low === true);
+      if (event.data && event.data.type === 'orchard:sign-in:room') { root.classList.toggle('low', event.data.low === true); if (event.data.smooth) root.dataset.smooth = event.data.smooth; }
     });
     // several tries at the same button would be answered with "this page waited too long"
     document.addEventListener('submit', function (event) {

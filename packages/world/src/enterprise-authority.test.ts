@@ -302,6 +302,7 @@ function createEnterpriseWorldHarness(options: {
           },
           iter: () => workers.values(),
         },
+        area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
         inn_supply: {
           town: {
             find: (town: string) => innSupplies.get(town) ?? null,
@@ -561,18 +562,19 @@ describe('player enterprise world backend integration', () => {
     const h = createEnterpriseWorldHarness();
     h.placeAndStockHandMill(h.alice, h.aliceSpace);
 
+    const gardener = h.roster.find((p) => p.role === 'resident_gardener')!;
     const carpenter = h.roster.find((p) => p.role === 'carpenter')!;
-    // Give Carpenter an urgent private need ("toilet") and low mood in server-side town_routine.
-    const urgentState = newRoutine(carpenter.id);
+    // Give Gardener an urgent private need ("toilet") and low mood in server-side town_routine.
+    const urgentState = newRoutine(gardener.id);
     urgentState.person.levels.toilet = 10;
     urgentState.person.levels.satiety = 40;
     urgentState.person.urgent = ['toilet'];
     urgentState.person.mood = 18;
     urgentState.person.happiness = 22;
-    h.townRoutines.set(townKey('willowharbour', 'resident', String(carpenter.id)), {
-      key: townKey('willowharbour', 'resident', String(carpenter.id)),
+    h.townRoutines.set(townKey('willowharbour', 'resident', String(gardener.id)), {
+      key: townKey('willowharbour', 'resident', String(gardener.id)),
       town: 'willowharbour',
-      npcId: carpenter.id,
+      npcId: gardener.id,
       lastTick: h.authorityTick,
       calendarTick: h.calendarTick,
       state: JSON.stringify(urgentState),
@@ -590,11 +592,11 @@ describe('player enterprise world backend integration', () => {
     // The machines come with the workshop's own rows; here they would be sent again on every beat.
     expect(aliceSnap).not.toHaveProperty('works');
 
-    const projectedCarpenter = aliceSnap!.candidates.find((c) => c.residentId === String(carpenter.id))!;
-    expect(projectedCarpenter.wellbeing).toEqual(initialWellbeing());
-    expect(projectedCarpenter.wellbeing.urgent).toEqual([]);
-    expect(projectedCarpenter.wellbeing.levels.toilet).toBe(800);
-    expect(projectedCarpenter.wellbeing.mood).toBe(80);
+    const projectedGardener = aliceSnap!.candidates.find((c) => c.residentId === String(gardener.id))!;
+    expect(projectedGardener.wellbeing).toEqual(initialWellbeing());
+    expect(projectedGardener.wellbeing.urgent).toEqual([]);
+    expect(projectedGardener.wellbeing.levels.toilet).toBe(800);
+    expect(projectedGardener.wellbeing.mood).toBe(80);
 
     // 2. Non-owners (guest standing inside Alice's plot, or Bob outside) receive null from own_enterprise and cannot execute commands.
     expect(h.viewFor(h.guest)).toBeNull();
@@ -606,14 +608,25 @@ describe('player enterprise world backend integration', () => {
     expect(() => h.sendCommand(h.alice, 'c1', 'fund', { amountBronze: 10 }, 0)).toThrow('enterprise_unavailable');
     h.positions.set(h.alice.hex, { identity: h.alice, spaceId: h.aliceSpace, x: 64 * TILE_SIZE_FIXED, y: 74 * TILE_SIZE_FIXED });
 
-    // 3. Server-side offer_shift DOES evaluate Carpenter's real urgent need and refuses WITHOUT leaking "toilet"!
-    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 40 });
-    const refused = h.sendCommand(h.alice, 'o1', 'offer_shift', {
+    // 3. Shopkeeper Carpenter keeps 07:00-21:00 shop hours (World-D4), and Gardener refuses urgent need WITHOUT leaking "toilet"!
+    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 100 });
+    const shopRefused = h.sendCommand(h.alice, 'o0', 'offer_shift', {
       residentId: String(carpenter.id),
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
+      targetWorkUnits: 8,
+      workCadenceTicks: 1,
+    });
+    expect(shopRefused.decision?.accepted).toBe(false);
+    expect(shopRefused.decision?.reason).toBe('village_duty_overlap');
+    const refused = h.sendCommand(h.alice, 'o1', 'offer_shift', {
+      residentId: String(gardener.id),
+      machineId: 1,
+      shiftStartTick: atHour(18, 30),
+      shiftEndTick: atHour(20, 30),
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -625,7 +638,7 @@ describe('player enterprise world backend integration', () => {
     const afterRefusal = h.viewFor(h.alice)!;
     expect(JSON.stringify(afterRefusal.state).toLowerCase()).not.toContain('toilet');
     expect(JSON.stringify(afterRefusal.state).toLowerCase()).not.toContain('satiety');
-    expect(afterRefusal.candidates.find((c) => c.residentId === String(carpenter.id))?.wellbeing).toEqual(
+    expect(afterRefusal.candidates.find((c) => c.residentId === String(gardener.id))?.wellbeing).toEqual(
       initialWellbeing(),
     );
 
@@ -645,21 +658,21 @@ describe('player enterprise world backend integration', () => {
     const h = createEnterpriseWorldHarness({ plotTileX: 120, plotTileY: 390 });
     h.placeAndStockHandMill(h.alice, h.aliceSpace, 64, 72, 4);
 
-    const carpenter = h.roster.find((p) => p.role === 'carpenter')!;
+    const carpenter = h.roster.find((p) => p.role === 'resident_gardener')!;
     const householdId = h.housing.assignments.find((a) => a.runtimeId === String(carpenter.id))!.household;
 
-    // 1. Fund treasury from player_wallet (300 -> 260) and test replay idempotency.
-    h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 40 });
-    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(260n);
-    const replayFund = h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 40 }, 0);
+    // 1. Fund treasury from player_wallet (300 -> 220) and test replay idempotency.
+    h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 80 });
+    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(220n);
+    const replayFund = h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 80 }, 0);
     expect(replayFund.duplicate).toBe(true);
-    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(260n);
+    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(220n);
 
     // Reusing requestId with altered payload throws and does not touch wallet.
-    expect(() => h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 80 }, 0)).toThrow(
+    expect(() => h.sendCommand(h.alice, 'fund-1', 'fund', { amountBronze: 120 }, 0)).toThrow(
       'Request ID reused with altered payload',
     );
-    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(260n);
+    expect(h.wallets.get(h.alice.hex)!.balanceBronze).toBe(220n);
 
     // 2. Refuses village duty overlap (10:00-12:00).
     const dutyRefusal = h.sendCommand(h.alice, 'offer-duty', 'offer_shift', {
@@ -667,7 +680,7 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(10),
       shiftEndTick: atHour(12),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -680,7 +693,7 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8, // 8 cranks = 2 wood -> 8 planks
       workCadenceTicks: 1,
     });
@@ -691,9 +704,9 @@ describe('player enterprise world backend integration', () => {
       status: 'active',
     });
 
-    // 4. Exclusive worker assignment: Bob sees Carpenter as alreadyEmployedElsewhere and cannot hire Carpenter!
+    // 4. Exclusive worker assignment: Bob sees resident as alreadyEmployedElsewhere and cannot hire!
     h.placeAndStockHandMill(h.bob, h.bobSpace, 64, 72, 4);
-    h.sendCommand(h.bob, 'bob-fund', 'fund', { amountBronze: 40 });
+    h.sendCommand(h.bob, 'bob-fund', 'fund', { amountBronze: 80 });
     const bobView = h.viewFor(h.bob)!;
     expect(bobView.candidates.find((c) => c.residentId === String(carpenter.id))?.alreadyEmployedElsewhere).toBe(true);
     const bobRefused = h.sendCommand(h.bob, 'bob-hire', 'offer_shift', {
@@ -701,7 +714,7 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 20,
+      wageBronze: 54,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -754,8 +767,8 @@ describe('player enterprise world backend integration', () => {
     const works = loadWorkshop(h.makeWorkshopStore(h.aliceSpace)!);
     expect(works.machines[0]!.input).toEqual([{ kind: 'wood', count: 2 }]);
     expect(works.machines[0]!.output).toEqual([{ kind: 'plank', count: 8 }]);
-    expect(h.householdBalance(householdId)).toBe(16);
-    expect(h.householdEarned(householdId)).toBe(16);
+    expect(h.householdBalance(householdId)).toBe(48);
+    expect(h.householdEarned(householdId)).toBe(48);
 
     const entAfter = loadEnterprise({
       claim: { owner: h.alice.hex, type: 'plot', id: String(h.aliceSpace) },
@@ -763,7 +776,7 @@ describe('player enterprise world backend integration', () => {
       row: h.enterprises.get(h.aliceSpace) ?? null,
       tick: h.authorityTick,
     });
-    expect(entAfter.operatingBronze).toBe(24);
+    expect(entAfter.operatingBronze).toBe(32);
     expect(entAfter.reservedBronze).toBe(0);
     expect(Number(h.wallets.get(h.alice.hex)!.balanceBronze) + entAfter.operatingBronze + h.householdBalance(householdId)).toBe(300);
 
@@ -786,7 +799,7 @@ describe('player enterprise world backend integration', () => {
     h.serializeAndReloadDb();
     h.setClock(h.authorityTick + 50_000n, h.calendarTick + 10n);
     h.stepWorld(5);
-    expect(h.householdBalance(householdId)).toBe(16);
+    expect(h.householdBalance(householdId)).toBe(48);
   });
 
   it('walks an Orchard-island commuter across the ferry and back home after mid-shift dismissal, releasing exclusivity', () => {
@@ -794,17 +807,17 @@ describe('player enterprise world backend integration', () => {
     const h = createEnterpriseWorldHarness({ plotTileX: 392, plotTileY: 300 });
     h.placeAndStockHandMill(h.alice, h.aliceSpace, 64, 72, 4);
 
-    const smith = h.roster.find((p) => p.role === 'smith')!;
+    const smith = h.roster.find((p) => p.role === 'resident_orchard')!;
     const householdId = h.housing.assignments.find((a) => a.runtimeId === String(smith.id))!.household;
     const homeSpace = smith.home!.position.spaceId;
 
-    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 40 });
+    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 80 });
     const hired = h.sendCommand(h.alice, 'h1', 'offer_shift', {
       residentId: String(smith.id),
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -814,7 +827,7 @@ describe('player enterprise world backend integration', () => {
     // Walk Smith across the Willowharbour -> Orchard ferry and into Alice's Orchard homestead!
     h.setClock(200n, BigInt(atHour(18, 5)));
     let reachedPartialWork = false;
-    for (let step = 0; step < 1800; step++) {
+    for (let step = 0; step < 2400; step++) {
       h.stepWorld(1);
       const ent = loadEnterprise({
         claim: { owner: h.alice.hex, type: 'plot', id: String(h.aliceSpace) },
@@ -830,22 +843,22 @@ describe('player enterprise world backend integration', () => {
     expect(reachedPartialWork).toBe(true);
     expect(h.npcs.get(smith.id)!.spaceId).toBe(h.aliceSpace);
 
-    // Dismiss mid-shift: exact pro-rata wage (8b for 4/8 work) settles to household wallet and releases worker exclusivity.
+    // Dismiss mid-shift: exact pro-rata wage (24b for 4/8 work) settles to household wallet and releases worker exclusivity.
     const dismissed = h.sendCommand(h.alice, 'd1', 'dismiss_worker', { contractId });
     expect(dismissed.settlements).toHaveLength(1);
-    expect(dismissed.settlements[0]!.paidBronze).toBe(8);
-    expect(h.householdBalance(householdId)).toBe(8);
+    expect(dismissed.settlements[0]!.paidBronze).toBe(24);
+    expect(h.householdBalance(householdId)).toBe(24);
     expect(h.workers.get(String(smith.id))).toBeUndefined();
 
     // Replay dismissal -> zero extra payment!
     const replayDismiss = h.sendCommand(h.alice, 'd1', 'dismiss_worker', { contractId }, dismissed.state.revision - 1);
     expect(replayDismiss.duplicate).toBe(true);
-    expect(h.householdBalance(householdId)).toBe(8);
+    expect(h.householdBalance(householdId)).toBe(24);
 
     // Smith walks OUT of Alice's Orchard homestead, crosses ferry BACK to Willowharbour, and returns home!
     let returnedToWillowharbour = false;
     let returnedHome = false;
-    for (let step = 0; step < 1800; step++) {
+    for (let step = 0; step < 2400; step++) {
       h.stepWorld(1);
       const npc = h.npcs.get(smith.id)!;
       if (npc.spaceId === 0 && npc.x >= 64 * TILE_SIZE_FIXED && npc.x <= 223 * TILE_SIZE_FIXED) {
@@ -859,15 +872,15 @@ describe('player enterprise world backend integration', () => {
     expect(returnedToWillowharbour).toBe(true);
     expect(returnedHome).toBe(true);
 
-    // Exclusivity released: Bob can now hire Smith!
+    // Exclusivity released: Bob can now hire resident!
     h.placeAndStockHandMill(h.bob, h.bobSpace, 64, 72, 4);
-    h.sendCommand(h.bob, 'bob-f', 'fund', { amountBronze: 40 });
+    h.sendCommand(h.bob, 'bob-f', 'fund', { amountBronze: 80 });
     const bobHire = h.sendCommand(h.bob, 'bob-h', 'offer_shift', {
       residentId: String(smith.id),
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });
@@ -877,9 +890,9 @@ describe('player enterprise world backend integration', () => {
   it('refuses walled-off machines and hostile Cinderwake plots, and preserves village duty without unpaid or simulated labour', () => {
     const h = createEnterpriseWorldHarness({ plotTileX: 120, plotTileY: 390 });
     h.placeAndStockHandMill(h.alice, h.aliceSpace, 64, 72, 4);
-    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 40 });
+    h.sendCommand(h.alice, 'f1', 'fund', { amountBronze: 80 });
 
-    const carpenter = h.roster.find((p) => p.role === 'carpenter')!;
+    const carpenter = h.roster.find((p) => p.role === 'resident_gardener')!;
     const map = h.homesteadMaps.get(h.aliceSpace)!;
 
     // Wall off all 4 tiles around machine (64, 72) -> workpoint is unreachable -> offer refused with route_unreachable!
@@ -903,7 +916,7 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
     });
     expect(walledRefusal.decision?.accepted).toBe(false);
@@ -920,13 +933,13 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
     });
     expect(cinderRefusal.decision?.accepted).toBe(false);
     expect(cinderRefusal.decision?.reason).toBe('route_unreachable');
 
-    // Restore valid Willowharbour portals and hire Carpenter for evening shift.
+    // Restore valid Willowharbour portals and hire resident for evening shift.
     h.portals.set(h.aliceSpace * 2, enterPortal);
     h.portals.set(h.aliceSpace * 2 + 1, exitPortal);
     const hired = h.sendCommand(h.alice, 'o-ok', 'offer_shift', {
@@ -934,7 +947,7 @@ describe('player enterprise world backend integration', () => {
       machineId: 1,
       shiftStartTick: atHour(18, 30),
       shiftEndTick: atHour(20, 30),
-      wageBronze: 16,
+      wageBronze: 48,
       targetWorkUnits: 8,
       workCadenceTicks: 1,
     });

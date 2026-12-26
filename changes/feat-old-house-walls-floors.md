@@ -1,1 +1,0 @@
-- Rooms can have the walls and floors of an old house: nine walls, six floors and three rugs, in dark and in pale colours (grey blue cloth, warm brick). Nothing in the game uses them yet.

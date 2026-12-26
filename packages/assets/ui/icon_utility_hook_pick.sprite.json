@@ -1,0 +1,59 @@
+{
+  "name": "icon_utility_hook_pick",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........111...",
+        "..........1171..",
+        "...........131..",
+        "..........131...",
+        ".........131....",
+        "........131.....",
+        "......0031......",
+        ".....0230.......",
+        "....04220.......",
+        "...02220........",
+        "..04650.........",
+        ".04220..........",
+        ".0650...........",
+        "..00............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#15152b",
+    "2": "#33121f",
+    "3": "#b1c6de",
+    "4": "#f7bd78",
+    "5": "#8a3a29",
+    "6": "#b85d35",
+    "7": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_hook_pick.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_hook_pick.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

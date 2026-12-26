@@ -16,30 +16,44 @@
         "................",
         "................",
         "................",
-        "......000.......",
-        "....0011100.....",
-        "...011222110....",
-        "..01223332210...",
-        "..01233333210...",
-        "..03113331130...",
-        "..40331113304...",
-        "...400333004....",
-        "....4400044.....",
-        "......444.......",
+        "................",
+        "................",
+        "......0000......",
+        "....00122100....",
+        "...0521111230...",
+        "..012111111210..",
+        "..073311113560..",
+        "...0223113440S..",
+        "....00022000S...",
+        ".......00.......",
         "................",
         "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#181425",
+    "0": "#262638",
     "1": "#ffffff",
-    "2": "#858585",
-    "3": "#b4b4b4",
-    "4": "#00000064"
+    "2": "#e2e4e2",
+    "3": "#689fc0",
+    "4": "#c4c8d0",
+    "5": "#a0c8d8",
+    "6": "#9a9eb0",
+    "7": "#f6f4ea",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_townhouse_table_plate.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Placeable_Decoration.png"
+  "importedFrom": "prop_cf_furniture_townhouse_table_plate.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "bakedShadowColor": "#00000064"
 }

@@ -1,0 +1,61 @@
+{
+  "name": "icon_valuable_sapphire_brooch",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "......0000......",
+        "....00656500....",
+        "...0661111560...",
+        "..061444222150..",
+        "..054499422370..",
+        ".06144444223180.",
+        ".05122442233170.",
+        "..062222233380..",
+        "..051333333170..",
+        "...0611111170...",
+        "....05111150....",
+        ".....007500.....",
+        ".......00.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#2a2a4c",
+    "2": "#5a8adc",
+    "3": "#1c3a86",
+    "4": "#9abcf2",
+    "5": "#abbcd6",
+    "6": "#ffffff",
+    "7": "#f2f8fa",
+    "8": "#7c8bb4",
+    "9": "#dcecff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_sapphire_brooch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_sapphire_brooch.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

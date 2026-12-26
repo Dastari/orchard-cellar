@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
+import { missingPosts } from '@orchard/sim/vines';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { createBehaviourEffectWriter, rejectingBehaviourEffectAdapters, applyBehaviourEffects, type BehaviourEffectWriter } from './behaviour/applier.js';
 import { tilePlacementResult, nextActionStartedTick } from './world-rules.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
@@ -18,8 +20,9 @@ function compile(names: string[], deps: Record<string, unknown>) {
 }
 function fixture(fruit = 'apple', spaceId = 10) {
   const identity = { toHexString: () => 'owner' };
-  let slot = { id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: `${fruit}_seed`, quantity: 2, durability: 0, lit: true };
+  let slot = { id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: fruit.endsWith('_cutting') ? fruit : `${fruit}_seed`, quantity: 2, durability: 0, lit: true };
   const position = { identity, spaceId, x: 50.5 * sim.TILE_SIZE_FIXED, y: 52 * sim.TILE_SIZE_FIXED };
+  const bag: Record<string, number> = { wood: 2, nails: 1 };
   const switches = { authorized: true, occupied: false, mounted: false, hands: false, soil: true, crop: false };
   const resources = new Map<bigint, { id: bigint; kind: string; spaceId: number; growthStage: number; regrowthProgress: number }>();
   const writes: string[] = [];
@@ -36,9 +39,11 @@ function fixture(fruit = 'apple', spaceId = 10) {
   const actions = compile(['worldBehaviourEffectWriter', 'validateFruitSeedPlacement', 'generatedWorldResourceRow', 'mutableFarmTileAuthorized', 'selectedInventorySlot'], {
     ...sim, ...playerCellDependencies, SenderError: Error, createBehaviourEffectWriter, rejectingBehaviourEffectAdapters, tilePlacementResult,
     ANVIL_REPAIR_COST_BRONZE: 5, TOPSIDE_SPACE_ID: 0,
+    missingPosts, hasContents: () => false, carriedCellsInSlotOrder: () => Object.entries(bag).map(([itemKind, quantity]) => ({ itemKind, quantity })),
+    removePlayerCarriedItem: (_ctx: unknown, kind: string, count: number) => { bag[kind]! -= count; },
     contentRegistry: () => registry, worldSoilId: () => 'soil',
     activeWildlifeFeedReservedAt: () => !switches.authorized,
-    homesteadForSpace: () => ({ spaceId: 10 }),
+    openGround: () => true, homesteadForSpace: () => ({ spaceId: 10 }),
     homesteadRoleFor: () => switches.authorized ? 'worker' : null,
     instanceForSpace: () => null,
     activeSpaceDefinition: () => ({ sizeTiles: 128 }),
@@ -48,7 +53,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
     grantSkillExperience: () => writes.push('xp'), updateEquippedForIdentity: () => {},
     writeInventorySlot: (_ctx: unknown, next: typeof slot) => { slot = next; writes.push('inventory'); },
   });
-  return { switches, resources, writes, collision, position, get slot() { return slot; },
+  return { bag, switches, resources, writes, collision, position, get slot() { return slot; },
     plant: (effects: readonly sim.Effect[] = [{ plantSeed: { spaceId: String(spaceId), x: 50, y: 50 } }, { consumeSelected: 1 }]) => {
       const writer: BehaviourEffectWriter = actions.worldBehaviourEffectWriter(ctx, undefined, true);
       applyBehaviourEffects(effects, writer);
@@ -62,6 +67,12 @@ it('plants matching saplings on grass or tilled soil in both overworld and homes
     expect(f.slot.quantity).toBe(1); expect(f.switches.soil).toBe(false);
     expect(f.writes).toEqual(['tree', ...(soil ? ['soil'] : []), 'xp', 'inventory']);
   }
+});
+it('plants a vine with its posts and wire, and not without them', () => {
+  const f = fixture('red_vine_cutting', 10); f.plant();
+  expect([...f.resources.values()]).toMatchObject([{ kind: 'vine_red', growthStage: 1 }]); expect(f.bag).toEqual({ wood: 0, nails: 0 }); expect(f.slot.quantity).toBe(1);
+  const poor = fixture('red_vine_cutting', 10); poor.bag['nails'] = 0;
+  expect(() => poor.plant()).toThrow('vine_posts_missing'); expect(poor.writes).toEqual([]); expect(poor.bag['wood']).toBe(2);
 });
 it('rejects crops, visitors, riding, occupied hands, collision and incomplete batches without writes', () => {
   for (const [change, error] of [
@@ -119,19 +130,20 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     player_position: { identity: { find: () => position, update: noop } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
-    world_seed: { id: { find: () => ({ seed: 42 }) } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
     player_container_cell: { id: { find: () => ({ id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: 'axe', quantity: 1 }) } },
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => { resource = row; } } },
   } };
   const primary = [{ itemKind: 'wood', quantity: 3 }, { itemKind: 'apple', quantity: 2 }];
-  const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
-    contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
+  const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error,
+    openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
     mountedNpcFor: () => null, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
+    cropCalendarOffset: () => 0n,
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop, playerSkillRanks: () => ranks,
-    grantSkillExperience: noop, lootAuthorityDependencies: {},
+    grantSkillExperience: noop, lootAuthorityDependencies: {}, fruitLabel: noop,
     collisionForSpace: () => ({ width: 32, height: 32, blocked: new Uint8Array(1024) }),
     registeredLifecycleLoot: () => ({ drops: resource.growthStage === 3 ? primary : [{ itemKind: 'stick', quantity: 1 }] }),
     applyLootDropsBehaviour: (_ctx: unknown, drops: sim.LootDrop[]) => payouts.push(drops),
@@ -139,10 +151,10 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
   actions.applyHarvestResourceLifecycle(ctx, 4n, false);
   expect(resource.health).toBe(3); expect(payouts).toEqual([]);
   let seeds = 0;
-  const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.AUTHORITY_TICKS_PER_DAY);
+  const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.REAL_QUARTER_TICKS);
   for (let felled = 0; felled < 50; felled++) {
     resource = { ...resource, health: 3, depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
-    const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, 42).seed;
+    const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, chanceNumber(ctx.db, ['fruit', resource.id, resource.activationOrdinal])).seed;
     payouts.length = 0;
     actions.applyHarvestResourceLifecycle(ctx, 4n);
     actions.applyHarvestResourceLifecycle(ctx, 4n);

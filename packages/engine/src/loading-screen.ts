@@ -3,6 +3,8 @@ import { markGatewayFrameStarted } from './gateway-handoff.js';
 
 type Camp = typeof import('@orchard/ui/camp');
 
+/** A step on the way. Only an error is told in its words: else logo, bar and per cent are enough, and a screen reader
+ * hears that the game loads and how far it is. */
 export interface LoadingScreenStage {
   readonly title: string;
   readonly detail: string;
@@ -38,7 +40,7 @@ export const SLOW_LOADING_MS = 20_000;
 let dismissed = false;
 let lastStageKey = '';
 let currentStage: LoadingScreenStage = {
-  title: 'Opening the orchard', detail: 'Preparing your journey', progress: 8,
+  title: 'Opening the camp', detail: 'Preparing your journey', progress: 8,
 };
 let stageChangedAt = Date.now();
 let slowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -46,7 +48,6 @@ let traveller: LoadingTraveller = {};
 let opening: Promise<LoadedCamp> | null = null;
 let loaded: LoadedCamp | null = null;
 let shown = false;
-const openedAt = performance.now();
 const clientVersion = (): string => `Version ${import.meta.env.VITE_CLIENT_VERSION}`;
 
 export function worldLoadingStage(state: WorldLoadingState): LoadingScreenStage {
@@ -74,7 +75,7 @@ export function worldLoadingStage(state: WorldLoadingState): LoadingScreenStage 
   if (!state.profileReady) return {
     title: 'Unpacking your things', detail: 'Loading your character and inventory', progress: 95,
   };
-  return { title: 'Welcome to the orchard', detail: 'Your island is ready', progress: 100, ready: true };
+  return { title: 'Welcome', detail: 'Your island is ready', progress: 100, ready: true };
 }
 
 /** The camp of this page. It is a file of its own, fetched when the first screen is drawn. */
@@ -95,9 +96,9 @@ export function campLoadingScreen({ camp }: LoadedCamp, back: Backdrop, stage: L
     main: { id: 'go', label: 'Try again', run: () => location.reload() },
     ...(leave && { other: { id: 'back', label: 'Characters', run: leave } }),
   });
-  // before anybody is known the camp simply stands there, and says what it waits for only when that takes a while
-  if (!hero) return camp.arrivalScreen(back, { words: slow ? `${stage.title}. This takes longer than usual` : `${stage.title}…`, since: openedAt });
-  return camp.loadingScreen(back, { step: stage.title, value: stage.progress, slow, version, hour: 'dawn', hero, ...(account && { account }) }, leave ? { back: leave } : {});
+  // before anybody is known the camp simply stands there, and speaks only when that takes a while
+  if (!hero) return camp.arrivalScreen(back, slow ? { words: 'This takes longer than usual' } : {});
+  return camp.loadingScreen(back, { value: stage.progress, slow, version, hour: 'dawn', hero, ...(account && { account }) }, leave ? { back: leave } : {});
 }
 
 export function setLoadingScreenStage(stage: LoadingScreenStage): void {
@@ -117,11 +118,12 @@ export function setLoadingScreenStage(stage: LoadingScreenStage): void {
   const detail = document.querySelector<HTMLElement>('#loading-detail');
   const progress = document.querySelector<HTMLElement>('#loading-progress');
   if (root === null || title === null || detail === null || progress === null) return;
-  title.textContent = stage.title;
-  detail.textContent = stage.detail;
+  const spoken = stage.error === true ? stage.title : 'Loading';
+  title.textContent = spoken;
+  detail.textContent = stage.error === true ? stage.detail : '';
   const progressValue = Math.max(0, Math.min(100, stage.progress));
   progress.textContent = `${progressValue}%`;
-  root.setAttribute('aria-label', `${stage.title}. ${progressValue}%`);
+  root.setAttribute('aria-label', stage.error === true ? `${stage.title}. ${stage.detail}` : `${spoken}. ${progressValue}%`);
 }
 
 /** Shows the camp and its bar on the page's canvas as soon as its pictures are there. */

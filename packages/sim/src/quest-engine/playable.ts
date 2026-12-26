@@ -1,4 +1,5 @@
 import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestStage, QuestTalk } from './model.js';
+import { questCondition } from './content.js';
 
 /**
  * What the game can play today. The drawing knows more words than the world, the talk and the quest log do; until they
@@ -8,13 +9,15 @@ type EffectKind = QuestEffect['kind'];
 type ConditionWord = QuestCondition extends infer C ? C extends QuestCondition ? keyof C : never : never;
 
 export const QUEST_EFFECTS_TODAY: Readonly<Record<EffectKind, boolean>> = {
-  giveItems: true, takeItems: true, removeQuestItems: true, placeSurfaceItem: true, reward: true, say: true, learnSpell: true, learnRecipe: true,
-  offerReward: false, remember: false, changeStanding: false, joinGuild: false, leaveGuild: false, finishGuild: false, setGuildRank: false,
+  giveItems: true, takeItems: true, removeQuestItems: true, placeSurfaceItem: true, reward: true, say: true, learnSpell: true, learnRecipe: true, learnMixture: true,
+  changeStanding: true, joinGuild: true, leaveGuild: true, finishGuild: true, setGuildRank: true,
+  offerReward: false, remember: false,
 };
 export const QUEST_CONDITIONS_TODAY: Readonly<Record<ConditionWord, boolean>> = {
   allOf: true, anyOf: true, not: true, questState: true, questEnding: true, hasItem: true, bronzeAtLeast: true, skillRank: true, statisticAtLeast: true,
   knowsSpell: true, knowsRecipe: true, timeOfDay: true, season: true, inPlace: true,
-  memory: false, guild: false, standing: false, wears: false, weather: false, moon: false, partySizeAtLeast: false,
+  guild: true, noGuild: true, standing: true, storeHolds: true,
+  memory: false, wears: false, weather: false, moon: false, partySizeAtLeast: false,
 };
 
 /** Whether somebody in the talk of this stage takes what is handed in. */
@@ -49,6 +52,7 @@ export function questBeyondToday(graph: QuestGraph): readonly string[] {
     if (stage.clockTicks !== undefined) found.add('a clock');
     if (stage.ordered === true || stage.need !== undefined) found.add('goals in order, and "some of these goals"');
     stage.goals.forEach(goal); stage.lines.forEach(line); does(stage.onEnter); stage.moments?.forEach(({ effects }) => does(effects)); stage.talks?.forEach(talk);
+    if (typeof stage.scene === 'object') stage.scene.when?.map(questCondition).forEach(asks);
   }
   // An answer in a person's own talk does not say for which stage it hands in. The talk of a stage does.
   const handsIn = graph.stages.filter(({ lines }) => lines.some(({ trigger }) => trigger.kind === 'handIn'));

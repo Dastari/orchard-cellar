@@ -428,3 +428,21 @@ it('cures a barrel that was filled by a Cooper, whoever looks at it later and wh
     [{ itemKind: 'grape', quantity }, null], 100_000n).completions.length;
   expect([capacity, Math.floor(capacity * 1.3), Math.floor(capacity * 1.3) + 1].map(cured)).toEqual([1, 1, 0]);
 });
+
+it.each(['apple', 'cherry', 'grape', 'peach', 'pear'])('ages %s from fruit to a select bottle, also when nobody looked for a long time', (fruit) => {
+  const step = (input: string, quantity: number, now: bigint) => {
+    const done = run(placeable('fermentation_cask', { processStartTick: 0n, processStartedBy: identity, processInputKind: input }), [{ itemKind: input, quantity }, null], now);
+    expect(done.error).toBeUndefined();
+    return done.slotWrites.map(({ slot, itemKind, quantity: count }) => [slot, itemKind, count]);
+  };
+  // 36,000 ticks are half an hour. The last ageing takes an hour for each bottle.
+  expect(step(fruit, 12, 35_999n)).toEqual([]);
+  expect(step(fruit, 12, 36_000n)).toEqual([[0, fruit, 6], [1, `${fruit}_wine`, 1]]);
+  expect(step(fruit, 12, 9_000_000n)).toEqual([[0, 'empty', 0], [1, `${fruit}_wine`, 2]]);
+  expect(step(`${fruit}_wine`, 2, 35_999n)).toEqual([]);
+  expect(step(`${fruit}_wine`, 2, 9_000_000n)).toEqual([[0, 'empty', 0], [1, `fine_${fruit}_wine`, 2]]);
+  expect(step(`fine_${fruit}_wine`, 2, 71_999n)).toEqual([]);
+  expect(step(`fine_${fruit}_wine`, 2, 72_000n)).toEqual([[0, `fine_${fruit}_wine`, 1], [1, `select_${fruit}_wine`, 1]]);
+  expect(step(`fine_${fruit}_wine`, 2, 9_000_000n)).toEqual([[0, 'empty', 0], [1, `select_${fruit}_wine`, 2]]);
+  expect(step(`select_${fruit}_wine`, 2, 9_000_000n)).toEqual([]);
+});

@@ -13,7 +13,7 @@ const stopped = (piece: string, x: number, y: number): boolean => {
 describe('the pieces of the gate, of the ash shore and of the harbour', () => {
   it('has a row for every picture, and shows a picture that is there', () => {
     const rows = [...registry.objects.values()].filter(({ id }) => id.startsWith('object:cinder_'));
-    expect(pieces).toHaveLength(70); expect(rows.map(({ components }) => components.sprite!.asset).sort()).toEqual(pieces.map(({ name }) => name).sort());
+    expect(pieces).toHaveLength(70 + 13); expect(rows.map(({ components }) => components.sprite!.asset).sort()).toEqual(pieces.map(({ name }) => name).sort());
     for (const { id, components } of rows) expect(Object.keys(pieces.find(({ name }) => name === components.sprite!.asset)!.frames), id).toEqual([components.sprite!.animationByState!.default]);
   });
 
@@ -24,7 +24,7 @@ describe('the pieces of the gate, of the ash shore and of the harbour', () => {
 
   it('blocks where something stands, and nowhere else', () => {
     const open = pieces.map(({ name }) => name.slice('prop_cinder_'.length)).filter(name => objectBounds(`prop_cinder_${name}`) === null);
-    expect(open.filter(name => !name.startsWith('harbour_'))).toEqual(['blade', 'gate_deck', 'gutter']); // A thin blade, the slabs of a bridge and a gutter in the ground.
+    expect(open.filter(name => !name.startsWith('harbour_'))).toEqual(['beach_driftwood_2', 'beach_driftwood_3', 'blade', 'gate_deck', 'gutter']); // Thin driftwood, a thin blade, the slabs of a bridge and a gutter in the ground.
     // Floor, edges, planks and what hangs down to the water.
     expect(open.filter(name => name.startsWith('harbour_')).map(name => name.slice('harbour_'.length))).toEqual(['coil', 'corner', 'edge_east', 'edge_north', 'edge_south', 'edge_west', 'floor', 'floor_joined', 'jetty_across', 'jetty_along', 'kerb_east', 'kerb_south', 'kerb_west', 'ladder', 'sea_stair', 'wall']);
     for (const { name } of pieces) expect(objectBounds(name)?.solid ?? true, name).toBe(true); // The map piece itself carries no blocked tiles: a wide one would reach past the ground a player has loaded.

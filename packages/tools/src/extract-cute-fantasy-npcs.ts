@@ -219,15 +219,9 @@ sheets.push(
   faction('actor_cf_goblin_spearman', 'Goblin Spearman', 'Goblins', 'references/art/kenmi/cute-fantasy/characters/Goblins/Goblin_Spearman.png', 48),
   faction('actor_cf_goblin_thief', 'Goblin Thief', 'Goblins', 'references/art/kenmi/cute-fantasy/characters/Goblins/Goblin_Thief.png', 32),
   faction('actor_cf_orc_archer', 'Orc Archer', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Archer.png', 48, combatThirteen, ['effect_cf_bow_stages', 'projectile_cf_crossbow_bolt']),
-  faction('actor_cf_orc_chief', 'Orc Chief', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Chief.png', 64, animationRows([
-    'idle_down', 'idle_right', 'idle_up', 'walk_down', 'walk_right', 'walk_up', 'special', 'defeat',
-  ])),
-  faction('actor_cf_orc_grunt', 'Orc Grunt', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Grunt.png', 64, animationRows([
-    'idle_down', 'idle_right', 'idle_up', 'walk_down', 'walk_right', 'walk_up', 'special', 'defeat',
-  ])),
-  faction('actor_cf_orc_peon', 'Orc Peon', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Peon.png', 64, animationRows([
-    'idle_down', 'idle_right', 'idle_up', 'walk_down', 'walk_right', 'walk_up', 'special', 'defeat',
-  ])),
+  faction('actor_cf_orc_chief', 'Orc Chief', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Chief.png', 64, combatThirteen),
+  faction('actor_cf_orc_grunt', 'Orc Grunt', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Grunt.png', 64, combatThirteen),
+  faction('actor_cf_orc_peon', 'Orc Peon', 'Orcs', 'references/art/kenmi/cute-fantasy/characters/Orcs/Orc_Peon.png', 64, combatThirteen),
 );
 
 function enemy(
@@ -254,11 +248,7 @@ sheets.push(
   enemy('enemy_cf_skeleton', 'Skeleton', 'Skeletons', 'references/art/kenmi/cute-fantasy/core/Enemies/Skeleton/Skeleton.png', 32, baseTen),
   enemy('enemy_cf_skeleton_bowman', 'Skeleton Bowman', 'Skeletons', 'references/art/kenmi/cute-fantasy/core/Enemies/Skeleton/Skeleton_Bowman/Merged/Skeleton_Bowman.png', 32, combatThirteen, ['weapon_cf_skeleton_bow', 'projectile_cf_crossbow_bolt']),
   enemy('enemy_cf_skeleton_mage', 'Skeleton Mage', 'Skeletons', 'references/art/kenmi/cute-fantasy/core/Enemies/Skeleton/Skeleton_Mage.png', 32, casterThirteen, ['projectile_cf_skeleton_mage']),
-  enemy('enemy_cf_skeleton_swordman', 'Skeleton Swordman', 'Skeletons', 'references/art/kenmi/cute-fantasy/core/Enemies/Skeleton/Skeleton_Swordman.png', 32, animationRows([
-    'idle_down', 'idle_right', 'idle_up', 'walk_down', 'walk_right', 'walk_up', 'defeat',
-    'attack_down', 'attack_right', 'attack_up', 'special_down', 'special_right', 'special_up',
-    'hurt_down', 'hurt_right', 'hurt_up',
-  ])),
+  enemy('enemy_cf_skeleton_swordman', 'Skeleton Swordman', 'Skeletons', 'references/art/kenmi/cute-fantasy/core/Enemies/Skeleton/Skeleton_Swordman.png', 64, combatThirteen),
   enemy('enemy_cf_desert_atgier_01', 'Desert Atgier 1', 'Desert Hostiles', 'references/art/kenmi/cute-fantasy/desert/enemies/Desert_Warrior_Atgier_1.png', 64, combatThirteen),
   enemy('enemy_cf_desert_atgier_02', 'Desert Atgier 2', 'Desert Hostiles', 'references/art/kenmi/cute-fantasy/desert/enemies/Desert_Warrior_Atgier_2.png', 64, combatThirteen),
   enemy('enemy_cf_desert_bow_01', 'Desert Bowman 1', 'Desert Hostiles', 'references/art/kenmi/cute-fantasy/desert/enemies/Desert_Warrior_Bow_1.png', 64, combatThirteen, ['effect_cf_bow_stages', 'projectile_cf_crossbow_bolt']),

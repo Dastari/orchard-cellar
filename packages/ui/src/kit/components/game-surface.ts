@@ -14,8 +14,11 @@ import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
 import { uiMerchant, type UiMerchantModel, type UiMerchantRow } from './merchant.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
-import { uiSkills, type UiSkillsOptions } from './skills/window.js';
+import { uiSkills, type UiSkillsOptions } from './skills/chapter.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
+import { uiGameBookPage, type UiGameBookPage } from './character-book.js';
+import { uiLooks, type UiLooksElement } from './looks.js';
+import { LooksDraft } from './looks/draft.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
 import { uiCraftingFrame, type UiCraftingSnapshot } from './crafting-frame.js';
@@ -60,14 +63,14 @@ export interface UiGameSurfaceOptions {
   readonly feedback?: readonly UiWorldFeedbackEntry[];
   readonly effects?: readonly UiStatusEffect[];
   readonly quests?: readonly UiQuestTrackerEntry[]; readonly selectedSlot?: number; readonly vitals?: UiVitalValues; readonly stats?: readonly UiGameRow[]; readonly settings?: readonly UiGameSetting[]; readonly progress?: number; readonly balance?: number; readonly loading?: boolean;
-  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly characterAsset?: UiCharacterOptions['asset']; readonly character?: UiCharacterOptions['model']; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
+  readonly trade?: UiTradeOptions['model']; readonly dialogue?: UiDialogueOptions['model']; readonly dialoguePortrait?: UiDialogueOptions['portrait']; readonly merchantRows?: Readonly<Record<'buy'|'sell',readonly UiMerchantRow[]>>; /** The size of the leaves of the player's book. */ readonly bookPage?: UiGameBookPage; readonly questLogEntries?: UiQuestLogOptions['entries']; readonly skills?: UiSkillsOptions['model']; readonly skillArtwork?: UiSkillsOptions['artwork']; readonly character?: UiCharacterOptions['model']; readonly characterPage?: 'character' | 'look'; readonly renderCharacterPortrait?: UiCharacterOptions['renderPortrait']; readonly statistics?: StatisticsScreenModel; readonly crafting?: UiCraftingSnapshot; readonly inventory?: UiContentFrameOptions; readonly portrait?: UiElement; readonly minimap?: UiElement; readonly art?: UiKitArt;
   readonly onAction?: (action: string, value?: unknown) => void; readonly onClose?: () => void; readonly layout?: UiStyle;
 }
 /** These exact compositions are registered in the migration gallery before a
  * live host adopts them. The host owns state and interprets action identifiers. */
 export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
   const catalog = UI_LAB_MIGRATION_SURFACES.find(surface => surface.id === options.id)!;
-  const rows = options.rows ?? [];
+  const rows = options.rows ?? [], page = options.bookPage ?? uiGameBookPage(640, 400);
   const invoke = (action: string, value?: unknown) => options.onAction?.(action, value);
   const action = (label: string, id = label.toLowerCase().replaceAll(' ', '-'), tone: UiTone = 'neutral') => uiButton({ label, tone, onPress: () => invoke(id) });
   const list = (items: readonly UiGameRow[], label = 'Entries') => uiList({ label, items, key: row => row.id, render: row => uiText(`${row.label}${row.detail ? ` — ${row.detail}` : ''}`, { overflow: 'ellipsis' }), onSelect: (_keys, row) => invoke('select', row.id), onActivate: row => invoke('activate', row.id) });
@@ -84,13 +87,13 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
         onPurchase: kind => invoke('purchase-upgrade', kind) });
       return palette.setProps({ migrationSurface: options.id });
     }
-    case 'statistics': return uiStatistics({model:options.statistics ?? {statistics:[]},onClose:()=>invoke('close'),onNavigate:page=>invoke('navigate',page),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'statistics': return uiStatistics({model:options.statistics ?? {statistics:[]},onClose:()=>invoke('close'),onNavigate:chapter=>invoke('navigate',chapter),page}).setProps({migrationSurface:options.id});
     case 'inventory': case 'chest': case 'barrel': case 'furnace': case 'cooking': case 'press': case 'fermentation': case 'crafting':
       if (options.inventory) {
         if (options.id === 'crafting') {
           let snapshot: UiCraftingSnapshot = options.crafting ?? { recipes: rows.map(row => ({ id: row.id, label: row.label, detail: row.detail })), selected: null, pattern: [], output: null };
           const crafting = uiCraftingFrame({ ...options.inventory, crafting: snapshot,
-            onRecipe: id => { snapshot = { ...snapshot, selected: id, pattern: snapshot.recipes.find(row => row.id === id)?.pattern ?? [] }; crafting.updateCrafting(snapshot); invoke('recipe', id); }, onRecipeFilter: query => invoke('recipe-filter', query), onCraft: all => invoke('craft', all), onClose: close, layout: options.layout });
+            onRecipe: id => { snapshot = { ...snapshot, selected: id, pattern: snapshot.recipes.find(row => row.id === id)?.pattern ?? [] }; crafting.updateCrafting(snapshot); invoke('recipe', id); }, onRecipeFilter: query => invoke('recipe-filter', query), onCraft: all => invoke('craft', all), onMake: id => invoke('make', id), onClose: close, layout: options.layout });
           surface = crafting; surface.setProps({ migrationSurface: options.id }); return surface;
         }
         surface = uiContentFrame({ ...options.inventory, onClose: close, onInvoke: id => invoke(id), renderPane: pane => options.inventory?.renderPane?.(pane) ?? (pane.kind === 'recipe_list' ? list(rows, 'Recipes') : undefined), layout: options.layout }); surface.setProps({ migrationSurface: options.id }); return surface;
@@ -98,7 +101,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       children = [uiText('Container data is unavailable.'), action('Retry')]; break;
     case 'gateway': {
       if (options.gatewayLoading) return uiLoadingGateway({model:options.gatewayLoading,version:'0.2.3',layout:options.layout}).setProps({migrationSurface:options.id});
-      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to enter the orchard',busy:false};
+      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to play',busy:false};
       const gateway=uiGateway({model,layout:options.layout,
         onSelectProfile:index=>{model={...model,selected:index};gateway.updateGateway(model);invoke('select-profile',index);},
         onAction:(action,name)=>{
@@ -165,14 +168,18 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
     case 'touch-controls': children = [uiTouchControls({ placement: 'hud', layout: { height: uiFixed(180), shrink: 0 }, onDirection: direction => invoke('move',direction), onAction: value => invoke(value) }), action('Menu', 'menu')]; break;
     case 'character': {
       if (!options.character) { children = [uiText('Waiting for character data.')]; break; }
-      let model = options.character;
-      const character = uiCharacter({ model, asset: options.characterAsset, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
-        onAppearance: appearance => { model = { ...model, appearance }; character.updateCharacter(model); invoke('appearance', appearance); },
-        onNavigate: page => invoke('navigate', page), onClose: () => invoke('close'), layout: options.layout,
+      const model = options.character;
+      if (options.characterPage === 'look') {
+        const looks: UiLooksElement = uiLooks({ model, page, renderPortrait: options.renderCharacterPortrait,
+          draft: new LooksDraft(model.appearance, appearance => { invoke('appearance', appearance); }, () => looks.refreshLooks()), onNavigate: chapter => invoke('navigate', chapter), onClose: () => invoke('close') });
+        return looks.setProps({ migrationSurface: options.id });
+      }
+      const character = uiCharacter({ model, page, skillIcons: () => options.skillArtwork, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
+        onNavigate: chapter => invoke('navigate', chapter), onOpenSkills: track => invoke('skills', track), onClose: () => invoke('close'),
       }); return character.setProps({ migrationSurface: options.id });
     }
-    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
-    case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,page,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close')}).setProps({migrationSurface:options.id});
+    case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),page,onClose:()=>invoke('close')}).setProps({migrationSurface:options.id});
     case 'help-book': return uiHelpBook({art:options.art,onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'npc-dialogue': return uiDialogue({model:options.dialogue??{id:'greeting',speaker:options.title??'Mara',body:options.text??'',choices:rows.map(row=>({id:row.id,label:row.label}))},portrait:options.dialoguePortrait,choose:id=>invoke('choice',id),onClose:()=>invoke('close'),onLink:target=>invoke('link',target),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'merchant-shop': {
@@ -194,7 +201,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       const volume=(bus:UiAudioBus,value:number)=>{if(value>.001)restore[bus]=value;model={...model,audioVolumes:{...model.audioVolumes,[bus]:value}};refresh();invoke('volume',{bus,value});};
       const settings=uiSettings({model,tab:options.settingsTab,layout:options.layout,onTab:tab=>invoke('tab',tab),onVolume:volume,onMute:bus=>volume(bus,(model.audioVolumes[bus]??restore[bus])>.001?0:Math.max(.05,restore[bus])),
         onBackground:(bus,value)=>{model={...model,audioBackground:{music:model.audioBackground?.music??false,sounds:model.audioBackground?.sounds??false,[bus]:value}};refresh();invoke('background',{bus,value});},
-        onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
+        onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onSmoothLetters:value=>{model={...model,smoothLetters:value};refresh();invoke('smooth-letters',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
       return settings.setProps({migrationSurface:options.id});
     }
     case 'developer': {

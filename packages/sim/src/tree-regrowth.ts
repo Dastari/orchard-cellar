@@ -1,4 +1,4 @@
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { REAL_QUARTER_TICKS } from './time.js';
 import {
   advanceGrowthProgressAtSweep,
   growthStageIndexForProgress,
@@ -8,7 +8,7 @@ import {
 /** Tree phase and regrowth progress are persisted separately from hit points so
  * every live phase can be chopped without losing its growth schedule. */
 export const TREE_REGROWTH_PROGRESS_MAX = 24;
-export const TREE_REGROWTH_SWEEP_TICKS = AUTHORITY_TICKS_PER_DAY / TREE_REGROWTH_PROGRESS_MAX;
+export const TREE_REGROWTH_SWEEP_TICKS = REAL_QUARTER_TICKS / TREE_REGROWTH_PROGRESS_MAX;
 export const TREE_REGROWTH_SMALL_PROGRESS = 6;
 export const TREE_REGROWTH_MEDIUM_PROGRESS = 15;
 export const TREE_REGROWTH_RAIN_BONUS_BPS = 1_000;

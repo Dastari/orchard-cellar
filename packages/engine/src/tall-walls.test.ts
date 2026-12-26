@@ -121,6 +121,32 @@ describe('people, trees and sheer walls', () => {
       }
     }
   });
+  it('lights a stair as the painted one is lit: by the lamps at its foot, not by the high ground above (BUG-248)', () => {
+    for (const steps of [1, 3]) {
+      const run = { x: 12, y: 20, direction: 'up' as const, fromLevel: 0, toLevel: steps }, cut = (x: number, y: number) => x >= 12 && x < 14 && y <= 20 && y > 20 - steps ? 20 - y : null;
+      const terrain = terrainOf((x, y) => cut(x, y) ?? (x >= 4 && x < 26 && y >= 4 && y < 20 ? steps : 0), expandStairRun(run));
+      const items: WorldDepthItem[] = [], lit: [number, number, number, string][] = [];
+      enqueueRaisedTerrainDepth(items, context, {} as OverworldArt, terrain, {} as GroundChunkCache, 0, -SIZE * 16, 1, SIZE * 16, SIZE * 32, undefined, (x, y, level, face) => { lit.push([x, y, level, face]); });
+      const light = (tie: string): unknown => { lit.length = 0; items.find((item) => item.tie === tie)!.draw(); return lit[0]; };
+      const [x, y, level, face] = light(`0-terrain:${steps}:cap:${20 - steps}:12`) as [number, number, number, string];
+      expect([x, level, face]).toEqual([12 * 16 + 8, 0, 'south']);
+      // In the last row of the steps as they are drawn, before the ground at their foot.
+      const { footY } = items.find((item) => item.tie === `0-terrain:${steps}:cap:${20 - steps}:12`)!;
+      expect(y).toBeGreaterThan(footY - 16); expect(y).toBeLessThan(footY);
+      // The rim beside it keeps the light of its own height.
+      expect(light(`0-terrain:${steps}:cap:19:9`)).toEqual([9 * 16 + 8, 19 * 16 + 8, steps, 'flat']);
+    }
+  });
+  it('lays a flat picture at the foot of a stair over the steps, and under whoever climbs them, on the lowest ground too', () => {
+    for (const from of [0, 1]) {
+      const terrain = terrainOf((x, y) => x >= 4 && x < 26 && y >= 4 && y < 20 ? from + 1 : from, [12, 13].map(x => ({ contourLevel: from + 1, kind: 'slope', direction: 'up', lowerTileX: x, lowerTileY: 20, upperTileX: x, upperTileY: 19 }) as TerrainTransition));
+      const order = sortWorldDepthItems([...queued(terrain), somebody(terrain, 12, 20, 'surface', 'stair'), somebody(terrain, 12, 20), somebody(terrain, 12, 19, 'entity', 'above'), somebody(terrain, 3, 25, 'surface', 'path')]).map(({ tie }) => String(tie));
+      const flight = Math.max(...order.flatMap((tie, at) => new RegExp(`^0-terrain:${from + 1}:.*:1[23]$`, 'u').test(tie) ? [at] : []));
+      expect(flight).toBeGreaterThanOrEqual(0); expect(order.indexOf('stair'), `from ${from}`).toBeGreaterThan(flight);
+      for (const name of ['somebody', 'above']) expect(order.indexOf(name), name).toBeGreaterThan(order.indexOf('stair'));
+      if (from === 0) expect(order.indexOf('path')).toBe(0);
+    }
+  });
 });
 
 describe('somebody who climbs down', () => {

@@ -5,7 +5,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { uiWindow } from './window.js';
-import { uiChoiceButton, uiPortraitWell } from './social.js';
+import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
 import { uiFlex, uiStack } from './layout.js';
 import { uiRichText, uiText } from './text.js';
 import { uiSprite } from './media.js';
@@ -55,7 +55,7 @@ const CHOICE_TONES: Partial<Record<UiTone, 'primary' | 'success' | 'danger'>> = 
 /** A cord of ink in a groove of the paper, that gets shorter towards the left (wiki `Decisions/Quest-D2 Silence Is Its Own
  * Answer`). It stands in the gap between the speech and the answers, so they do not move when there is one. */
 const TIME_LINE = { groove: '#e2cba4', edge: '#c4a582', outline: '#38191f', calm: ['#a05e3e', '#7a3f2c'], hurry: ['#c9644f', '#a63d3c'] } as const;
-function timeLine(): UiElement {
+export function dialogueTimeLine(): UiElement {
     return new UiElement({ id: 'dialogue.time', kind: 'meter', label: '', props: { width: 0, hurry: false }, style: { width: 'grow', height: uiFixed(4), shrink: 0 },
         paint(element, { context }) {
             const { x, y, width } = element.rect, full = Number(element.props['width']);
@@ -66,6 +66,11 @@ function timeLine(): UiElement {
             const [light, dark] = element.props['hurry'] === true ? TIME_LINE.hurry : TIME_LINE.calm;
             row(0, 0, full, 4, TIME_LINE.outline); row(1, 1, full - 2, 1, light); row(2, 1, full - 2, 1, dark);
         } });
+}
+export function updateDialogueTime(clock: UiElement, time?: UiDialogueTime): void {
+    const width = time === undefined ? 0 : Math.round(clock.rect.width * Math.max(0, Math.min(1, time.left))), hurry = time?.hurry === true, label = time === undefined ? '' : 'Time to answer';
+    // It is painted again only when it is a pixel shorter.
+    if (clock.label !== label || clock.props['width'] !== width || clock.props['hurry'] !== hurry) clock.setProps({ label, width, hurry }, false);
 }
 /** Approved dialogue window: the speaker's name on the ribbon, their portrait in a framed well beside the
  * speech, and numbered choice buttons below. The current node owns choice identity; ordinary snapshots
@@ -80,7 +85,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const choices = uiFlex({ width: 'grow', gap: options.touch ? 4 : 2, shrink: 0 });
     // Dialogue is a conversation, not a menu (owner item 10): the speech and the numbered replies keep their
     // authored case inside the caps window.
-    const clock = timeLine();
+    const clock = dialogueTimeLine();
     const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
             ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
@@ -108,7 +113,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             speechKey = next.body;
             for (const child of [...speech.children])
                 child.dispose();
-            const line = uiRichText(next.body, { id: 'dialogue.speech', wrap: true, onLink: options.onLink, layout: { width: 'grow' } });
+            const line = uiRichText(next.body, { id: 'dialogue.speech', wrap: true, onLink: options.onLink, linkPadding: options.touch ? 8 : 0, layout: { width: 'grow' } });
             speech.append(line);
             started = performance.now();
             glyphCount = options.typewriter ? Array.from(line.label.replace(/\s/gu, '')).length : 0;
@@ -121,9 +126,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                 speech.children[0]!.setProps({ visibleGlyphs: visible < glyphCount ? visible : undefined }, false);
             }
         }
-        const width = next.time === undefined ? 0 : Math.round(clock.rect.width * Math.max(0, Math.min(1, next.time.left))), hurry = next.time?.hurry === true, label = next.time === undefined ? '' : 'Time to answer';
-        // It is painted again only when it is a pixel shorter.
-        if (clock.label !== label || clock.props['width'] !== width || clock.props['hurry'] !== hurry) clock.setProps({ label, width, hurry }, false);
+        updateDialogueTime(clock, next.time);
         const typing = visible < glyphCount;
         const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled])]);
         if (nextKey === choiceKey)
@@ -155,7 +158,9 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                     choices.append(uiText(choice.tooltip, { wrap: true, layout: { width: 'grow', shrink: 0 } }));
                 continue;
             }
-            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
+            // The hint lies over the next answer, so it only says what the row itself does not.
+            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker ? 24 : 8);
+            choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
         }
     };
     const handleDialogueKey = (code: string) => {

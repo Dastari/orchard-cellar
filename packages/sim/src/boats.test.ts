@@ -1,12 +1,16 @@
+import { sailingShip } from './sailing.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimeNpcMount } from './content/npc-runtime.js';
 import { isMountWithinReach } from './npc.js';
 import { tileTargetInReach } from './tile-targeting.js';
-import { movePlayerAtSpeed } from './movement.js';
+import { movePlayerMounted } from './sailing-skills.js';
+import { USUAL_TRAVEL_PACE } from './travel-pace.js';
 import { describe, expect, it } from 'vitest';
-import { SLOOP_BOARDING_TILES, mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
+import { boardingTiles, shipClearOf, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
 import { DIRECTIONS, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState, type Vec2Fixed } from './state.js';
 import { cellFlags } from './cell-flags.js';
+
+const sloopClear = (position: { readonly x: number; readonly y: number }, water: CollisionMap): boolean => shipClearOf('orchard_sloop', position, water);
 
 describe('boats', () => {
   it('preserves eight-way steering for directional boat presentation', () => {
@@ -62,14 +66,12 @@ it('launches off the pier, clears the swept bow on each substep and can reboard 
   const collision = vesselCollision(water, kind);
   let player = { position, facing: 'left' as const, moving: false, location: 'estate' as const };
   for (let step = 0; step < 15; step++) {
-    const next = movePlayerAtSpeed(player, 'left', collision, mountedSpeed(kind));
+    const next = movePlayerMounted(player, 'left', collision, kind, 1_000, USUAL_TRAVEL_PACE);
     player = { ...player, position: next.position };
   }
   expect(player.position.x).toBeLessThan(position.x);
   expect(sloopClear(player.position, water)).toBe(true);
   expect(vesselCollision(water, 'boat')).toBe(water);
-  expect(mountedSpeed('boat')).toBe(2);
-  expect(mountedSpeed(kind)).toBe(3);
 });
 
 it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach, and the long sloop from a tile further', kind => {
@@ -80,7 +82,7 @@ it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at
   const shore = { x: centre.x - 3 * TILE_SIZE_FIXED, y: centre.y };
   expect(tileTargetInReach(shore.x, shore.y, tile)).toBe(true);
   expect(isMountWithinReach(shore, centre, mount)).toBe(true);
-  const furthest = centre.x - (kind === 'orchard_sloop' ? SLOOP_BOARDING_TILES : 3) * TILE_SIZE_FIXED;
+  const furthest = centre.x - (kind === 'orchard_sloop' ? boardingTiles(sailingShip('orchard_sloop')!) : 3) * TILE_SIZE_FIXED;
   expect([furthest, furthest - 1].map(x => isMountWithinReach({ x, y: centre.y }, centre, mount))).toEqual([true, false]);
 });
 
@@ -113,7 +115,7 @@ describe('a ship that lies close to something (BUG-196)', () => {
   const aboard = (position: Vec2Fixed): PlayerState => ({ position, facing: 'right', moving: false, location: 'estate' });
   const sail = (from: Vec2Fixed, direction: Direction, map: CollisionMap, steps: number, kind = 'orchard_sloop', watch?: (position: Vec2Fixed) => void) => {
     let player = aboard(from);
-    for (let step = 0; step < steps; step += 1) { player = movePlayerAtSpeed(player, direction, vesselCollision(map, kind), mountedSpeed(kind)); watch?.(player.position); }
+    for (let step = 0; step < steps; step += 1) { player = movePlayerMounted(player, direction, vesselCollision(map, kind), kind, 1000, USUAL_TRAVEL_PACE); watch?.(player.position); }
     return player.position;
   };
   const AWAY: readonly (readonly Direction[])[] = [['right', 'upRight', 'downRight'], ['down', 'downRight', 'downLeft'], ['left', 'upLeft', 'downLeft'], ['up', 'upLeft', 'upRight']];

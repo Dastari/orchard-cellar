@@ -2,6 +2,7 @@ import type { ContentRegistry } from './content/registry.js';
 import { positionCollides } from './movement.js';
 import { objectBounds } from './object-bounds.js';
 import { joinedBoxes, roomPlanCollision, type RoomBox as Box, type RoomPlan } from './room-plan.js';
+import type { SpaceSight } from './content/world-definition.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from './state.js';
 
 /** The floor plan of a space with everything that stands in it: where somebody can walk (wiki: Roadmap/Mage Tower). */
@@ -45,9 +46,9 @@ export function roomThingObstacles(registry: ContentRegistry, plan: RoomPlan, wa
 }
 
 const collisions = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly collision: CollisionMap }>();
-export function roomPlanForSpace(registry: ContentRegistry, spaceId: number): { readonly plan: RoomPlan; readonly sizeTiles: number } | null {
+export function roomPlanForSpace(registry: ContentRegistry, spaceId: number): { readonly plan: RoomPlan; readonly sizeTiles: number; readonly sight: SpaceSight } | null {
   for (const space of registry.spaces.values()) if (space.spaceId === spaceId && space.retired !== true && space.roomPlan !== undefined)
-    return { plan: space.roomPlan, sizeTiles: space.sizeTiles };
+    return { plan: space.roomPlan, sizeTiles: space.sizeTiles, sight: space.sight ?? 'off' };
   return null;
 }
 export function roomPlanCollisionForSpace(registry: ContentRegistry, spaceId: number): CollisionMap | null {
@@ -57,6 +58,24 @@ export function roomPlanCollisionForSpace(registry: ContentRegistry, spaceId: nu
   if (known?.registry === registry) return known.collision;
   const walls = roomPlanCollision(found.plan, found.sizeTiles), collision = { ...walls, obstacles: [...walls.obstacles ?? [], ...roomThingObstacles(registry, found.plan, walls)] };
   collisions.set(found.plan, { registry, collision });
+  return collision;
+}
+/** A thing that rises at most this many pixels above its back edge is low: a counter, a table, a barrel. One looks over it. */
+export const ROOM_LOW_HEIGHT = 34;
+const seenOver = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly collision: CollisionMap }>();
+/** What stops the eye of somebody in a room: the walls and every tall thing in it. What states no height counts as tall. */
+export function roomSightCollision(registry: ContentRegistry, spaceId: number): CollisionMap | null {
+  const found = roomPlanForSpace(registry, spaceId);
+  if (found === null) return null;
+  const known = seenOver.get(found.plan);
+  if (known?.registry === registry) return known.collision;
+  const tall = (found.plan.things ?? []).filter(({ object }) => {
+    const asset = registry.objects.get(object)?.components?.sprite?.asset, height = asset === undefined ? undefined : objectBounds(asset)?.height;
+    return height === undefined || (typeof height === 'number' ? height : Math.max(...height)) > ROOM_LOW_HEIGHT;
+  });
+  const walls = roomPlanCollision(found.plan, found.sizeTiles), U = FIXED_UNITS_PER_PIXEL, collision = { ...walls, obstacles: [...walls.obstacles ?? [],
+    ...joinedBoxes(roomThingBoxes(registry, { ...found.plan, things: tall })).map(([left, top, right, bottom]) => ({ left: left * U, top: top * U, right: right * U - 1, bottom: bottom * U - 1 }))] };
+  seenOver.set(found.plan, { registry, collision });
   return collision;
 }
 /** Someone saved where a wall now stands gets the doormat; anyone standing clear gets null. */

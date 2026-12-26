@@ -1,2 +1,0 @@
-- After a story the world can stay different for you alone: somebody has left, somebody else keeps their shop, a lamp stays dark. Other players still see it as it was.
-- Whoever stands in for somebody sells the same goods and helps with the same quests, under their own name. Nobody loses a shop because of a story.

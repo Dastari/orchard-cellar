@@ -1,6 +1,7 @@
-import { AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_HZ, type ContentRegistry } from '@orchard/sim';
 import { villageHousing } from '../../sim/src/living/harbour.js';
-import { defaultEveningWindow, dishPriceBronze, totalFishReady } from '../../sim/src/living/inn-service.js';
+import { calendarAt, tickAtCalendar, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { activeMealWindow, dishPriceBronze, totalFishReady } from '../../sim/src/living/inn-service.js';
 import type { WorldReducerContext } from './index.js';
 import type { InnState } from './inn-orders.js';
 import {
@@ -12,22 +13,25 @@ import {
 } from './inn-service.js';
 import { townServiceWorker } from './town-authority.js';
 
-// The calendar decides when the doors open. Delivery, eating and expiry use
-// authority ticks, including after a calendar change or a retained-world import.
-export function evening(registry: ContentRegistry, input: InnState, tick: number, calendar: number) {
-  const today = Math.floor(calendar / day);
-  const window = defaultEveningWindow(today);
+// The calendar decides when the doors open (breakfast, midday, supper).
+// Delivery, eating and expiry use authority ticks, including after a calendar change or retained-world import.
+export function evening(registry: ContentRegistry, input: InnState, tick: number, calendar: number, lead: CalendarLead = BigInt(calendar - tick)) {
+  const active = activeMealWindow(calendar);
+  if (!active) return input;
+  const { serviceDay: today, mealSlot, meal, window } = active;
   if (
-    calendar < window.openTick ||
-    calendar >= window.serviceEndTick ||
-    (input.service && input.service.serviceDay >= today)
+    input.service &&
+    (input.service.serviceDay > today ||
+      (input.service.serviceDay === today && (input.service.mealSlot ?? 2) >= mealSlot))
   )
     return input;
-  const offset = tick - calendar;
+  const at = (calendarTick: number) => Number(tickAtCalendar(lead, BigInt(calendarTick)));
   const state = openEveningServiceCommand(registry, input, {
     town: input.fish.town,
     revision: input.revision,
     tick,
+    mealSlot,
+    meal,
     // Only the initial opening has starter meals. Keep unused stock, without
     // replaying the previous delivery or refreshing the starter allowance.
     ...(input.service && {
@@ -38,13 +42,15 @@ export function evening(registry: ContentRegistry, input: InnState, tick: number
       openingInbound: 0,
     }),
     window: {
-      openTick: window.openTick + offset,
-      cutoffTick: window.cutoffTick + offset,
-      serviceStartTick: window.serviceStartTick + offset,
-      serviceEndTick: window.serviceEndTick + offset,
+      openTick: at(window.openTick),
+      cutoffTick: at(window.cutoffTick),
+      serviceStartTick: at(window.serviceStartTick),
+      serviceEndTick: at(window.serviceEndTick),
     },
   }).state;
   state.service!.serviceDay = today;
+  state.service!.mealSlot = mealSlot;
+  state.service!.meal = meal;
   return state;
 }
 
@@ -58,22 +64,33 @@ function homes(registry: ContentRegistry) {
   return value.assignments;
 }
 
+/** The length of a day changed while a meal is on: its hours are kept as moments of the clock, so they move along. */
+export function retimeMeal(ctx: Pick<WorldReducerContext, 'db'>, before: CalendarLead, after: CalendarLead): void {
+  const table = ctx.db.inn_supply.town, row = table.find('willowharbour'), now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const state = row === null ? null : JSON.parse(row.snapshot) as InnState;
+  if (row === null || !state?.service || BigInt(state.service.window.serviceEndTick) <= now) return;
+  const at = (tick: number) => BigInt(tick) <= now ? tick : Number(tickAtCalendar(after, calendarAt(before, BigInt(tick))));
+  const { openTick, cutoffTick, serviceStartTick, serviceEndTick } = state.service.window;
+  state.service.window = { openTick: at(openTick), cutoffTick: at(cutoffTick), serviceStartTick: at(serviceStartTick), serviceEndTick: at(serviceEndTick) };
+  table.update({ ...row, snapshot: JSON.stringify(state) });
+}
+
 export function tickSupper(
   ctx: WorldReducerContext,
   registry: ContentRegistry,
   authority: bigint,
   calendar: bigint,
+  lead: CalendarLead = calendar - authority,
 ) {
   if (authority % BigInt(AUTHORITY_HZ)) return;
   const time = Number(calendar);
-  const period = defaultEveningWindow(Math.floor(time / day));
-  if (time < period.openTick || time >= period.serviceEndTick) return;
+  if (!activeMealWindow(time)) return;
   const table = ctx.db.inn_supply.town;
   const row = table.find('willowharbour');
   if (!row || !registry.npcs.has('npc:willow_cook')) return;
   const tick = Number(authority);
   const initial: InnState = JSON.parse(row.snapshot);
-  let state = evening(registry, initial, tick, time);
+  let state = evening(registry, initial, tick, time, lead);
   const service = state.service!;
   const cook = townServiceWorker(ctx, registry, 'cook', calendar);
   const worker = cook === undefined ? null : ctx.db.world_npc.id.find(cook);

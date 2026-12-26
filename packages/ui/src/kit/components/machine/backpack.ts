@@ -1,3 +1,4 @@
+import { paintLookRing, paintLookWash } from '../slot-look.js';
 import type { ItemStack } from '@orchard/sim';
 import { measurePixelText } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
@@ -6,7 +7,7 @@ import { uiFlex } from '../layout.js';
 import { uiInventoryPanel, uiPlayerHotbar, type UiInventoryControls } from '../inventory-panel.js';
 import type { UiInventoryGridOptions } from '../inventory.js';
 import { uiHeading } from '../parts.js';
-import { paintUiSelector, uiWindow, type UiWindowElement } from '../window.js';
+import { uiWindow, type UiWindowElement } from '../window.js';
 import { UI_SLOT_DUSK } from '../slot-art.js';
 import { text } from './paint.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
@@ -35,8 +36,7 @@ function usableMarks(options: UiMachineBackpackOptions, slots: UiElement): UiEle
         const grid = binding.container === options.belt?.container ? options.belt : options.backpack, item = grid.controller ? grid.controller.model.stack(binding) : grid.stack?.(binding.index);
         if (!item || node.clip.width <= 0 || node.clip.height <= 0) return; const r = node.rect;
         context.save(); context.beginPath(); context.rect(node.clip.x - 3, node.clip.y - 3, node.clip.width + 6, node.clip.height + 6); context.clip();
-        if (options.usable!(item)) paintUiSelector(context, art.skin.selector, 'confirm', { x: r.x, y: r.y, width: r.width, height: r.height - 2 });
-        else { context.fillStyle = UI_SLOT_DUSK; context.fillRect(r.x + 3, r.y + 3, r.width - 6, r.height - 9); }
+        if (options.usable!(item)) paintLookRing(context, r, 'accept'); else paintLookWash(context, r, UI_SLOT_DUSK);
         context.restore();
       };
       visit(element);

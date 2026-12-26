@@ -6,6 +6,7 @@ import {
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
   hearthLobbyCollision,
+  roomPlanCollisionForSpace,
   activeSpaceGroundWalkableTiles,
   compileMapDocument,
   collisionMapForCompiledMapDocument,
@@ -83,7 +84,7 @@ function world(initial?: Checkpoint) {
   const maps = new Map<number, CollisionMap>([[0, ground]]);
   const collision = (space: number) => {
     if (!maps.has(space))
-      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
+      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
     return maps.get(space)!;
   };
   const saves = initial?.saves ?? new Map<string, Row>();
@@ -96,6 +97,7 @@ function world(initial?: Checkpoint) {
 
   const ctx = {
     db: {
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       town_routine: { key: { find: (id: string) => saves.get(id) ?? null, update: save }, insert: save },
       resident_routine: { role: { find: () => null } },
@@ -158,10 +160,12 @@ function report(w: ReturnType<typeof world>) {
   return plans.map((p) => {
     const row = [...w.saves.values()].find((a) => a.npcId === p.id)!;
     const { satiety, hydration, health, hygiene } = JSON.parse(row.state).person.levels;
-    const id = homes.find((a) => a.runtimeId === String(p.id))!.household;
+    const id = homes.find((a) => a.runtimeId === String(p.id))?.household;
     const h = e.households.find((h) => h.id === id);
     return {
       role: p.role,
+      // The ten of the bakery, the school and the two cottages eat at their own tables and have no purse of the village.
+      purse: id !== undefined,
       earned: h?.earned ?? 0,
       bronze: h?.bronze ?? 0,
       meals: h?.meals ?? 0,
@@ -182,7 +186,7 @@ function report(w: ReturnType<typeof world>) {
 it('sustains autonomous purchases, needs and staffing across a cold restart', () => {
   const days = fixture ? 14 : 3;
   let w = world();
-  expect(plans).toHaveLength(16);
+  expect(plans).toHaveLength(30);
   const history: ReturnType<typeof report>[] = [];
   for (let d = 0; d < days; d++) {
     w.served.clear();
@@ -229,6 +233,7 @@ it('sustains autonomous purchases, needs and staffing across a cold restart', ()
     expect(sponsored - dayOneSponsored).toBe(0);
   }
   for (const [i, r] of history.at(-1)!.entries()) {
+    if (!r.purse) continue;
     const before = history.at(-3)![i]!;
     expect(r.earned, r.role).toBeGreaterThan(before.earned);
     expect(r.meals, r.role).toBeGreaterThan(before.meals);

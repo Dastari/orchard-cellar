@@ -12,6 +12,7 @@ import {
 } from './terrain-elevation.js';
 import {
   SURVIVAL_WORLD_SEED,
+  SURVIVAL_WORLD_SIZE,
   survivalBiomeAt,
   survivalTerrainBlocksTraversalAt,
   survivalTerrainHeightAt,
@@ -282,20 +283,16 @@ export function mapDocumentUsesSurvivalIslandBase(
 function survivalSurfaceForBiome(biome: SurvivalBiome): MapSurfaceKind {
   if (biome === 'water' || biome === 'freshwater' || biome === 'waterfall'
     || biome === 'oasis_water') return 'water';
-  if (biome === 'beach' || biome === 'desert_shore') return 'sand';
+  if (biome === 'beach' || biome === 'desert_shore' || biome === 'black_beach') return 'sand';
   if (biome === 'highland' || biome === 'ridge' || biome === 'desert_ridge'
     || biome === 'coastal_cliff') return 'stone';
   if (biome === 'dirt_terrace' || biome === 'dirt_ridge') return 'dirt';
   return 'grass';
 }
 
-function generatedBaseCellAt(
-  document: MapDocumentV2,
-  tileX: number,
-  tileY: number,
-): Pick<ResolvedMapCell, 'elevation' | 'surface' | 'collision' | 'collisionReason'> | null {
-  if (!mapDocumentUsesSurvivalIslandBase(document)) return null;
-  const seed = document.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED;
+type GeneratedBaseCell = Pick<ResolvedMapCell, 'elevation' | 'surface' | 'collision' | 'collisionReason'>;
+
+function generateBaseCell(seed: number, tileX: number, tileY: number): GeneratedBaseCell {
   const biome = survivalBiomeAt(seed, tileX, tileY);
   const blocked = survivalTerrainBlocksTraversalAt(seed, tileX, tileY, 'ground');
   return {
@@ -304,6 +301,28 @@ function generatedBaseCellAt(
     collision: blocked ? 'force_block' : 'inherit',
     collisionReason: blocked ? `generated ${biome} terrain` : null,
   };
+}
+
+/** The ground a seed generates never changes, and every compile of a map asks for all of it. So each tile is worked out
+ * once and kept as the number of its kind; an island has a few dozen kinds. Only the last seed is kept. */
+let generatedBase: { readonly seed: number; readonly kindAt: Uint16Array; readonly kinds: GeneratedBaseCell[]; readonly numbers: Map<string, number> } | null = null;
+
+function generatedBaseCellAt(document: MapDocumentV2, tileX: number, tileY: number): GeneratedBaseCell | null {
+  if (!mapDocumentUsesSurvivalIslandBase(document)) return null;
+  const seed = document.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED;
+  if (!Number.isInteger(tileX) || !Number.isInteger(tileY)
+    || tileX < 0 || tileY < 0 || tileX >= SURVIVAL_WORLD_SIZE || tileY >= SURVIVAL_WORLD_SIZE) return generateBaseCell(seed, tileX, tileY);
+  if (generatedBase?.seed !== seed) {
+    generatedBase = { seed, kindAt: new Uint16Array(SURVIVAL_WORLD_SIZE * SURVIVAL_WORLD_SIZE), kinds: [], numbers: new Map() };
+  }
+  const { kindAt, kinds, numbers } = generatedBase, index = tileY * SURVIVAL_WORLD_SIZE + tileX;
+  const known = kinds[kindAt[index]! - 1];
+  if (known !== undefined) return known;
+  const cell = generateBaseCell(seed, tileX, tileY), key = `${cell.elevation} ${cell.surface} ${cell.collisionReason}`;
+  let number = numbers.get(key);
+  if (number === undefined) { number = kinds.push(Object.freeze(cell)); numbers.set(key, number); }
+  kindAt[index] = number;
+  return kinds[number - 1]!;
 }
 
 export function canonicalCell(cell: MapCellOverride): MapCellOverride {

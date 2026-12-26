@@ -1,0 +1,61 @@
+{
+  "name": "icon_spell_chapter_illuminated_ichor",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........222...",
+        "..222222220002..",
+        "..200300000302..",
+        ".83000111113054.",
+        "..2000111113054.",
+        "..2000167613054.",
+        "..2000677763054.",
+        "..2000677763054.",
+        ".83000167763054.",
+        "..2000116113054.",
+        "..2000111113054.",
+        ".83000111113054.",
+        "..2003333333054.",
+        "..2200000000054.",
+        "....4444444444..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#151816",
+    "1": "#fff3d2",
+    "2": "#050606",
+    "3": "#f3deb0",
+    "4": "#2a1626",
+    "5": "#3b2230",
+    "6": "#d7dcc2",
+    "7": "#0b0c0c",
+    "8": "#38201c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_illuminated_ichor.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_illuminated_ichor.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

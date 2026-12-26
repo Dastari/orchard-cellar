@@ -54,7 +54,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   const selectRemove = () => { if (!model.constructionPending) options.onSelect({ kind: 'remove' }); };
   // The Remove plaque stays lit while removing is the selected tool; X selects it from the keyboard.
   const remove = uiButton({ id: 'build.remove', label: 'X', ariaLabel: 'Remove and refund (X)', onPress: selectRemove,
-    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0 },
+    layout: { width: uiFixed(28), height: uiFixed(31), padding: 0, shrink: 0 }, spill: { left: 1, top: 4, right: 1, bottom: 0 },
     face: (element, { context, art, hovered, focused, pressed, disabled }) => paintUiHudPlaque(context, art, element.rect,
       { icon: 'hud.hammer', hotkey: 'X', pressed, lit: hovered || focused || model.selection.kind === 'remove', disabled }) });
   const selected = uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [label, holding, remove]);
@@ -96,7 +96,8 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   Object.assign(frame.hooks, { onPointer: () => true, onWheel: () => true,
     onKeyCapture: (event: UiElementKey) => {
       if (event.key !== 'x' && event.key !== 'X' || event.ctrlKey || event.metaKey || event.altKey) return false;
-      if (!event.repeat && (model.view ?? 'catalogue') === 'catalogue') selectRemove();
+      const view = model.view ?? 'catalogue';
+      if (!event.repeat && (view === 'catalogue' || view === 'selection' && !model.furnishing)) selectRemove();
       return true;
     } });
   const slots = new Map<string, { wrapper: UiElement; slot: UiElement }>();
@@ -158,7 +159,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
     undo.setDisabled(pending || !model.canUndoMove);
     const tool = HEARTH_CONSTRUCTION_TOOLS.find(value => value.id === model.constructionTool);
     change.setProps({ label: tool ? 'Change construction tool' : 'Change selection' });
-    selectedLabel.setProps({ text: tool?.label ?? model.status ?? selectedName });
+    selectedLabel.setProps({ text: tool?.label ?? model.status ?? (held === null || model.furnishing ? selectedName : `${selectedName}, you have ${held}`) });
     const status = model.constructionStatus;
     review.setProps({ text: tool ? [status ? `${status.footprint} tiles` : '', ...(status?.materials.length ? status.materials : ['No material change']),
       pending ? 'Waiting for server' : status?.notice ?? 'Choose a tile to preview'].filter(Boolean).join('\n') : '' });

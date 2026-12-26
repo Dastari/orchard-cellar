@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { beginOidcLogin, endOidcSession, localProfilesEnabled, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import { openCamp, openedCamp, reopenLoadingScreen, setLoadingScreenStage, setLoadingTraveller, takeCamp } from '@orchard/engine/loading-screen';
 import { clearGatewayHandoff, saveGatewayHandoff } from '@orchard/engine/gateway-handoff';
@@ -9,6 +10,7 @@ import { offerCampSettings } from './camp-settings.js';
 import { campUrl, keepCampUntilWorld, rememberHero, rememberPlaying } from './camp-session.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { installConnectionLifecycle } from './connection-lifecycle.js';
+import { fetchWorldCode } from './fetch-ahead.js';
 import { CampConnection } from './net/camp-connection.js';
 import { pwaClient } from './pwa.js';
 import { SignInAgain } from './sign-in-card.js';
@@ -21,8 +23,9 @@ const COUNTDOWN_MS = 250;
 
 /** Opens the camp with the characters of the account, or of the local profile the address names. */
 export async function openCharacterCamp(): Promise<void> {
+  titleMusic.setScreen('camp');
   const slot = localProfilesEnabled ? new URLSearchParams(location.search).get('slot') : null, session = readOidcSession(), account = slot ?? session?.displayName;
-  document.title = 'Orchard & Cellar';
+  document.title = GAME_NAME;
   setLoadingScreenStage({ title: 'Looking for your characters', detail: 'Asking the server', progress: 36 });
   const { stage } = await openCamp(), canvas = document.querySelector<HTMLCanvasElement>('#game');
   if (canvas === null) throw new Error('Missing game canvas');
@@ -30,7 +33,7 @@ export async function openCharacterCamp(): Promise<void> {
   const world = new CampConnection(slot, () => { desk.worldChanged(); count(); });
   /** The account server wants the player again: the card comes to the fire, and the camp stays. */
   const again = new SignInAgain({
-    canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, changed: () => stage.refresh(), pressed: () => titleMusic.wake(),
+    canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, changed: () => stage.refresh(), pressed: () => titleMusic.wake('camp'),
     leave: () => { void beginOidcLogin('login').catch(signInFailed); }, go: () => world.signedIn(), other: () => location.assign('/'),
   });
   again.know(session);
@@ -42,9 +45,9 @@ export async function openCharacterCamp(): Promise<void> {
     keepCampUntilWorld(() => world.dispose());
     setLoadingTraveller({ hero, ...(account !== undefined && { account }), back: () => { rememberPlaying(false); saveGatewayHandoff(canvas); location.assign(campUrl('change')); } });
     titleMusic.leave(() => undefined);
-    document.title = 'Orchard & Cellar — Shared Overworld';
+    document.title = GAME_NAME;
     canvas.classList.add('custom-cursor');
-    canvas.setAttribute('aria-label', 'Orchard and Cellar shared overworld');
+    canvas.setAttribute('aria-label', `${GAME_NAME}, the world`);
     void reopenLoadingScreen({ title: 'Opening the gate', detail: 'Preparing the world', progress: 24 })
       .then(() => import('./overworld-main.js'))
       .catch((error: unknown) => {
@@ -68,8 +71,8 @@ export async function openCharacterCamp(): Promise<void> {
     stopWatching(); world.dispose();
     if (slot !== null) { titleMusic.leave(() => location.assign('/?menu=1')); return; }
     // the people leave the fire, the fire stays
-    const { camp } = openedCamp()!, since = performance.now();
-    stage.show(back => camp.arrivalScreen(back, { words: 'Signing out…', since }));
+    const { camp } = openedCamp()!;
+    stage.show(back => camp.arrivalScreen(back));
     void endOidcSession().then(() => signInAtCamp()).catch(signInFailed);
   };
 
@@ -97,9 +100,11 @@ export async function openCharacterCamp(): Promise<void> {
     again.close();
     return desk.screen(back);
   });
-  await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
-  canvas.setAttribute('aria-label', 'Orchard and Cellar characters');
-  titleMusic.wake();
+  await takeCamp({ onKey: () => titleMusic.wake('camp'), onPress: () => titleMusic.wake('camp') });
+  canvas.setAttribute('aria-label', `${GAME_NAME}, your characters`);
+  titleMusic.wake('camp');
   // the way into the world, and the fire that burns low when the connection is lost: it cannot be fetched then
-  void stage.prepare(...size, { hour: 'dawn' }).then(() => stage.prepare(...size, { hour: 'night', low: true }));
+  void stage.prepare(...size, { hour: 'dawn' }).then(() => stage.prepare(...size, { hour: 'night', low: true }))
+    // and then the code of the world, while the player chooses
+    .then(() => fetchWorldCode(), () => fetchWorldCode());
 }

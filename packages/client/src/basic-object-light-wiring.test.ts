@@ -19,9 +19,11 @@ describe('BUG-061 wiring', () => {
   });
 
   it('gives Basic the steady light for render-tick flicker (held torches, dropped lit items), so it never repaints per frame', () => {
-    for (const painter of ['gameplay-painter-players.ts', 'gameplay-painter-resources.ts']) {
-      const text = readFileSync(new URL(`./${painter}`, import.meta.url), 'utf8');
-      expect(text, painter).toContain('visualTickClock.renderTick');
+    const source = (file: string): string => readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+    expect(source('gameplay-painter-players.ts')).toContain('carriedPointLight(equippedLight');
+    for (const painter of ['gameplay-painter-players.ts', 'gameplay-painter-resources.ts']) expect(source(painter), painter).toContain('visualTickClock.renderTick');
+    for (const painter of ['carried-light.ts', 'gameplay-painter-resources.ts']) {
+      const text = source(painter);
       expect(text, painter).toMatch(/radiusTiles: (itemLight\.radiusTiles|radiusTiles) \+ flicker\.radiusOffset,\n\s+steady: \{ (?:radiusTiles: \1|\1), strengthPerMille: 1000 \},/u);
     }
   });

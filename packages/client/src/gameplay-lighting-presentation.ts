@@ -23,12 +23,26 @@ export class GameplayLightingPresentation {
     if (this.started || this.pages.active || this.pages.pending) this.pages.reset();
     this.started = false; this.prepared = false; this.failureValue = null;
   }
-  prepare(quality: LightingQualityState, requestedModel: LightingModel, failure: string | null): void {
+  prepare(
+    quality: LightingQualityState,
+    requestedModel: LightingModel,
+    failure: string | null,
+    prewarm?: () => boolean,
+  ): void {
     const previous = this.model;
-    if (quality.requested === 'basic' || requestedModel === 'classic') {
+    if (quality.requested === 'basic') {
       if (this.started || this.pages.active || this.pages.pending || this.failure !== null) this.reset();
       this.model = requestedModel;
-      quality.commit(quality.generation, quality.requested !== 'basic');
+      quality.commit(quality.generation, false);
+    } else if (requestedModel === 'classic') {
+      if (this.started || this.pages.active || this.pages.pending || this.failure !== null) this.reset();
+      if (quality.effective === 'basic' && prewarm !== undefined && !prewarm()) {
+        quality.reason = 'preparing';
+        quality.fallback(quality.generation, 'preparing');
+      } else {
+        this.model = requestedModel;
+        quality.commit(quality.generation, true);
+      }
     } else {
       const reason = failure ?? this.failure;
       if (reason !== null) {
@@ -47,18 +61,48 @@ export class GameplayLightingPresentation {
             if (generation === this.generation) this.failureValue = error instanceof Error ? error.message : String(error);
           });
         }
-        if (this.prepared && this.pages.commit()) {
+        const prewarmed = prewarm === undefined ? true : prewarm();
+        if (this.prepared && prewarmed && this.pages.commit()) {
           this.model = requestedModel;
           quality.commit(quality.generation, true);
         } else {
           // Preserve an already complete Classic or Dynamic frame until the
-          // new cohort is ready. Initial entry stays on complete Basic artwork.
+          // new cohort and staged occlusion pre-warm are ready.
           quality.reason = 'preparing';
           if (quality.effective === 'basic') quality.fallback(quality.generation, 'preparing');
         }
       }
     }
     this.modelChanged = previous !== this.model;
+  }
+}
+
+/** Dynamic light that failed comes back by itself: after some seconds, or sooner where something has changed that may
+ * have been the reason (the zoom, the space, sixteen tiles of way, the hour). Each failure in a row waits twice as long,
+ * so that a view that cannot be lit never goes back and forth; light that has held for a while starts afresh. */
+export class LightingRecovery {
+  static readonly FIRST_WAIT = 5_000;
+  static readonly LONGEST_WAIT = 60_000;
+  static readonly LEAST_WAIT = 2_000;
+  static readonly HELD = 30_000;
+  private failedAt: number | null = null;
+  private shownAt: number | null = null;
+  private where = '';
+  private wait = LightingRecovery.FIRST_WAIT;
+  /** Once a frame, before the light is prepared. True: forget the failure and prepare dynamic light again. */
+  due(failure: string | null, shown: 'basic' | 'dynamic', where: string, now: number): boolean {
+    if (failure === null) {
+      this.failedAt = null;
+      if (shown === 'basic') this.shownAt = null;
+      else if (now - (this.shownAt ??= now) >= LightingRecovery.HELD) this.wait = LightingRecovery.FIRST_WAIT;
+      return false;
+    }
+    this.shownAt = null;
+    if (this.failedAt === null) { this.failedAt = now; this.where = where; return false; }
+    const enough = where === this.where ? this.wait : Math.max(LightingRecovery.LEAST_WAIT, this.wait / 4);
+    if (now - this.failedAt < enough) return false;
+    this.failedAt = null; this.wait = Math.min(LightingRecovery.LONGEST_WAIT, this.wait * 2);
+    return true;
   }
 }
 

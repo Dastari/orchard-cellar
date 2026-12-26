@@ -1,0 +1,121 @@
+{
+  "name": "prop_north_wayside_bark_shelter",
+  "category": "props",
+  "size": [
+    62,
+    40
+  ],
+  "anchor": [
+    30,
+    31
+  ],
+  "frames": {
+    "base": [
+      [
+        ".1111111111111111111111111111111111111111111111111111111111...",
+        ".1cccccca66666666f666Bccc6f66666666f66666666accccccc65aaaa1...",
+        "1ccccccca66666666f6666ccc6f66666666f66666666accccccc65aaaaa1..",
+        "1Bccccca5ffffffff5aaaaaaaa56aaaaaaa56f777aff5a6a666665aaaa51..",
+        "16577777777777777797777777577ff7777779999d777777777777777551..",
+        ".15p9dd7d99dd99dd9d9dd777dddddddd7d7dddd97997dddddd7dd79951...",
+        "..11559db9555555555555555555555555555555555555555599995511....",
+        "....113d95fff555faaaaa11111aaffa5aaffffff5ff55aaaa5d7d11......",
+        "......3d93111111111111.....111111111111111111111113b93........",
+        "......3bpb44444444444444444444444444444444444444443b93........",
+        "......3bb400000000000000000000000000000000000000003b93........",
+        "......3bb400000000000000000000000000000000000000003b93........",
+        "......3b9400000000000000000000000000000000000000003b93........",
+        "......3b9400000000000000000000000000000000000000003pb3........",
+        "......3b9400000000000000000000000000000000000000003pb3........",
+        "......3b9400000000000000000000000000000000000000003pb3........",
+        "......3b9400000000000000000000000000000000000000003pb3SSSSS...",
+        "......3b9400000000000000000000000000000000000000003pb3SSSSSS..",
+        "......3b9400000000000000000000000000000000000000003pb3SSSSSSS.",
+        "......3b93444444444444422m822224422222mmy8mmyym4443pb3SSSSSSS.",
+        "......3b93.SSSSSSSSS22k8888888q88888888y222222222S3pb3SSSSSSS.",
+        "......3b93.SS222222282qkjjjm888kkqjjk82222kkqqkqj23pb3SSSSSSS.",
+        "......3b93.S2k888888k8j22222kjmj22222888kj8888882S3p93SSSSSSS.",
+        "......3b93.S288mmjjmj22222222222888888882888qkq82S3p93SSSSSSS.",
+        "......3b93.SS2m2222222qkkj88888qkkjkkkqjjjj8m222SS3b93SSSSSSS.",
+        "......3b93.SSS2SSSS2kmj222qjjjmmjjmm222222222SSSSS3b93SSSSSSS.",
+        "......3b93..SSSSSSSS222SSS2222222222SSSSSSSSSnSSSS3b93SSSSSn..",
+        "......3b93....SnSSnSSSSSSSSSSSSSSSSSSSSSSSSSSiSSnS3p93SniSSn.i",
+        "......3b93.....i.niSiSSiSSSSSSSSSSSSS.SSniiSSiSSiS3p9nn.i..n.i",
+        "......3b93......i.i.in....n...........i.iign.g.g.i3bbiigg.gi..",
+        ".......33.......g.geh.i.uug...........i.ggigge.ing.g3ggggnege.",
+        "..................eeshe.iwDu...hh.......eegeeeegi.ggge.eeg.ge.",
+        ".................hseeeh4eexr4.hoohu....eeA.gg.egg.eeee...g.eA.",
+        "................hoovrv4llzzll4uxvsxh.......ee..ee.............",
+        "...............hsrrr0zllllllllz0Cswwh.........................",
+        "...............hssvCt0lll00lll0ororth.........................",
+        "................hovstt0l0oo0l0soovoh..........................",
+        ".................hhoott0wxwt00oorhh...........................",
+        "...................hrhhhwxoth.hhh.............................",
+        "....................h...uuhh.................................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#10141f",
+    "1": "#160a12",
+    "2": "#1e1216",
+    "3": "#171019",
+    "4": "#0b0e17",
+    "5": "#1f0f16",
+    "6": "#8a4a38",
+    "7": "#1f1620",
+    "8": "#2a1a1c",
+    "9": "#5e4745",
+    "a": "#64322a",
+    "b": "#82675a",
+    "c": "#ac684a",
+    "d": "#3d2c33",
+    "e": "#1c4426",
+    "f": "#40201f",
+    "g": "#2e642e",
+    "h": "#141a2a",
+    "i": "#508438",
+    "j": "#a37b38",
+    "k": "#c8a154",
+    "l": "#1f2836",
+    "m": "#7a5628",
+    "n": "#80a648",
+    "o": "#abbac6",
+    "p": "#a78a72",
+    "q": "#e4c67c",
+    "r": "#7f91a6",
+    "s": "#d3dde0",
+    "t": "#55657e",
+    "u": "#6a5a20",
+    "v": "#1c2436",
+    "w": "#e4d488",
+    "x": "#c8b04c",
+    "y": "#50361f",
+    "z": "#36424f",
+    "A": "#10281a",
+    "B": "#cc8c66",
+    "C": "#f6f7f0",
+    "D": "#9a8430",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_bark_shelter.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_bark_shelter.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

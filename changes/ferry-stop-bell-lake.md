@@ -1,1 +1,0 @@
-- The ferry and the freight board call their stop on the main island "Bell Lake", after the land it lies in. The guide at the dock of Willowharbour says the same, and that the Delve cave is in the Watchwood.

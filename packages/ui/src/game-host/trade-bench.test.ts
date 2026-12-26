@@ -1,10 +1,13 @@
 import { writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, type ItemStack } from '@orchard/sim';
+import { bootstrapContentRegistry, EMPTY_GRIMOIRE_RECORD, pageFoundKey, type ItemStack } from '@orchard/sim';
+import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRAIL_SLUG } from '@orchard/sim/grimoire-fixture';
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
+import { uiCountOf } from '../kit/components/machine/stations.js';
+import { vatPlaceViews } from './bench-work.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
 const registry = bootstrapContentRegistry(), DESKTOP = { width: 640, height: 400, touch: false }, PHONE = { width: 390, height: 780, touch: true };
@@ -37,9 +40,45 @@ function bench(screen: typeof DESKTOP, first: TradeBenchFacts) {
 describe('what a trade bench offers', () => {
   it('shows needs, experience and the first piece bonus as the server counts them', () => {
     const sword = tradeBenchPieces(facts(GOODS)).find(({ id }) => id === 'arming_sword')!;
-    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140 });
+    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140, firstPieceFactor: 5 });
+    expect(sword.tradeBook).toMatchObject({ name: 'Smithing', made: 0 });
+    expect(sword.tradeBook!.total).toBeGreaterThan(30);
     expect(sword.needs).toEqual([{ itemKind: 'iron_bar', name: 'Iron Bar', needed: 3, carried: 6 }, { itemKind: 'leather', name: 'Leather', needed: 1, carried: 2 }, { itemKind: 'stick', name: 'Stick', needed: 1, carried: 4 }]);
-    expect(tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')).toMatchObject({ experience: 35, firstBonus: 0 });
+    const repeat = tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')!;
+    expect(repeat).toMatchObject({ experience: 35, firstBonus: 0, tradeBook: { name: 'Smithing', made: 1 } });
+    expect(repeat.firstPieceFactor).toBeUndefined();
+  });
+
+  it('follows tuned trade balance rows and omits trade books on non-trade benches', () => {
+    const scalar = (id: `balance:${string}`, value: number) => ({ id, kind: 'balance' as const, schemaVersion: 1 as const, group: 'trades', value, unit: 'count' as const, description: '' });
+    const tuned = {
+      ...registry,
+      balances: new Map([
+        ...registry.balances,
+        ['balance:trade_first_piece_factor', scalar('balance:trade_first_piece_factor', 3)],
+        ['balance:trade_bench_batch_maximum', scalar('balance:trade_bench_batch_maximum', 1)],
+      ]),
+    };
+    const sword = tradeBenchPieces(facts(GOODS, { registry: tuned })).find(({ id }) => id === 'arming_sword')!;
+    expect(sword).toMatchObject({ pieces: 1, experience: 105, firstBonus: 70, firstPieceFactor: 3 });
+    const dishes = tradeBenchPieces(facts([], { station: 'oven', title: 'Bread Oven' }));
+    for (const dish of dishes) expect(dish.tradeBook).toBeUndefined();
+  });
+});
+
+describe('stars on the work of a trade', () => {
+  const master = Object.fromEntries([...registry.skillTrees.values()].flatMap((tree) => tree.nodes).filter((node) => node.specialization === 'leather').map((node) => [node.id, node.maxRank]));
+  const goods = [['leather', 4], ['buckle', 2], ['wool_cloth', 1], ['beam', 1]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number, ...(itemKind === 'beam' || itemKind === 'buckle' ? {} : { label: '3' }) }));
+  const saddle = (ranks: Readonly<Record<string, number>>, carried = goods) => tradeBenchPieces(facts(carried, { station: 'saddler', title: 'Saddler\u2019s Bench', ranks })).find(({ id }) => id === 'saddle')!;
+  it('are shown before the work begins', () => {
+    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).quality).toBe('5 of 5 stars');
+    expect(saddle({}).quality).toBe('2 of 5 stars');
+    const plain = saddle({}, goods.map(({ itemKind, quantity }) => ({ itemKind, quantity })));
+    expect(plain.output.label).toBeUndefined(); expect(plain.quality).toBe('Plain');
+  });
+  it('are shown on a hide in the vat', () => {
+    const views = (ranks: Readonly<Record<string, number>>) => vatPlaceViews(registry, 'tanning_vat', ranks, [{ since: 1_000, liquor: 4 }, { since: 0, liquor: 0 }], 1_000n + 72_000n);
+    expect(views(master)[0]).toMatchObject({ name: 'Sole Leather', stack: { label: '3' } }); expect(views({})[0]!.stack!.label).toBeUndefined(); expect(views(master)[1]!.stack).toBeNull();
   });
 });
 
@@ -47,11 +86,17 @@ describe('the Bread Oven', () => {
   const larder = [['dough', 3], ['cooked_beef', 1], ['potato', 6], ['carrot', 4], ['onion', 5], ['wood', 9], ['parsley', 2], ['cooked_fish', 4]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
   it('says what each dish does for you, how long, and that one meal counts at a time', () => {
     const dishes = tradeBenchPieces(facts(larder, { station: 'oven', title: 'Bread Oven' }));
+    const stew = dishes.find(({ id }) => id === 'hearty_stew')!;
     expect(dishes.map(({ name, group, pieces }) => [name, group, pieces])).toEqual([
-      ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
-    expect(dishes[2]!.line).toBe('+8% max health');
-    expect(dishes[0]!.line).toBe('+2 luck with the fishing rod');
-    expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
+      ['Bread', 'Dishes', 3], ['Cranberry Rice', 'Dishes', 0], ['Date Cake', 'Dishes', 0], ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Saffron Rice', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
+    expect(stew.line).toBe('+8% max health');
+    expect(dishes.find(({ id }) => id === 'fish_pie')!.line).toBe('+2 luck with the fishing rod');
+    expect(stew.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
+  });
+
+  it('shows the stars that the finest goods in the bag give', () => {
+    const fine = larder.map((stack) => ({ ...stack, label: '4' })), stew = tradeBenchPieces(facts(fine, { station: 'oven', title: 'Bread Oven' })).find(({ id }) => id === 'hearty_stew')!;
+    expect(stew.output.label).toBe('4'); expect(stew.line).toBe('4 of 5 stars'); expect(stew.gives).toContain('+17% max health');
   });
 
   // A picture for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/game-host/trade-bench.test.ts
@@ -89,10 +134,23 @@ describe('the bench window', () => {
     }
   });
 
+  it('offers no Place, for a bench without a pattern has nothing to lay things on', () => {
+    for (const screen of [DESKTOP, PHONE]) expect(bench(screen, facts(GOODS)).window.root.entries().some(({ element }) => element.id === 'trade-bench.place')).toBe(false);
+  });
+
   it('makes nothing without the goods', () => {
     const { make, press } = bench(DESKTOP, facts());
     press('trade-bench.make');
     expect(make).not.toHaveBeenCalled();
+  });
+
+  it('names the plan book and seller on locked bench recipes, and unlocks them once known', () => {
+    const locked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set() }))
+      .find(({ id }) => id === 'weather_glass');
+    expect(locked?.locked).toBe('Read Weather Glass Plan (sold by Ada, Road Pedlar, Travelling Cartographer)');
+    const unlocked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set(['weather_glass']) }))
+      .find(({ id }) => id === 'weather_glass');
+    expect(unlocked?.locked).toBeUndefined();
   });
 
   it('keeps its nodes when the bag changes, closes with Escape and lets other windows open by key', () => {
@@ -198,4 +256,61 @@ describe('hot work at the anvil', () => {
     const coal = facts([...GOODS, { itemKind: 'coal', quantity: 1 }]);
     change({ hot: hot({}, 0), carried: coal.carried }); expect(node('pump')!.disabled).toBe(false);
   });
+});
+
+describe('Bookbinder\'s Bench mending and binding window', () => {
+  it('hides Binding when switched off and shows trails, mend/bind actions, and stop-lose-nothing when enabled', () => {
+    // Switched off (default bootstrap): no Binding button at the Bookbinder's Bench.
+    const offWindow = bench(DESKTOP, facts([], { station: 'bookbinding', title: "Bookbinder's Bench" }));
+    expect(offWindow.node('trade-bench.binding')?.rect.width ?? 0).toBe(0);
+
+    // Switched on with a test trail: shows Binding toggle and switches to the binding view on active job.
+    const enabledReg = registryWithTestGrimoire(registry, { enabled: true });
+    const mendPage = vi.fn(), bindChapter = vi.fn(), collectBinding = vi.fn(), cancelBinding = vi.fn();
+    const window = new TradeBenchWindow(art, {
+      make: vi.fn(), close: vi.fn(), key: () => true, mendPage, bindChapter, collectBinding, cancelBinding,
+    });
+    open.push(window);
+    const record = {
+      ...EMPTY_GRIMOIRE_RECORD,
+      foundPages: [pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 1), pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 2)],
+      selfFoundPages: [pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 1), pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 2)],
+    };
+    const benchFacts = facts(
+      [{ itemKind: 'test_prism_page_1', quantity: 1 }, { itemKind: 'test_prism_page_2', quantity: 1 }, { itemKind: 'test_prism_page_3', quantity: 1 },
+        { itemKind: 'paper', quantity: 1 }, { itemKind: 'string', quantity: 2 }, { itemKind: 'glue', quantity: 1 }, { itemKind: 'leather', quantity: 1 }],
+      {
+        registry: enabledReg,
+        station: 'bookbinding',
+        title: "Bookbinder's Bench",
+        bookbinding: {
+          placeableId: 42n,
+          record,
+          job: {
+            kind: 'bind',
+            trailSlug: TEST_GRIMOIRE_TRAIL_SLUG,
+            pageNumber: 0,
+            outputItemKind: TEST_GRIMOIRE_CHAPTER_KIND,
+            startTick: 100n,
+            endsTick: 200n,
+          },
+        },
+      },
+    );
+    window.update(benchFacts, { ...DESKTOP, tick: 150n });
+    const find = (id: string) => window.root.entries().find((entry) => entry.element.id === id)?.element;
+    expect(find('bookbinding.collect')?.disabled).toBe(true);
+    expect(find('bookbinding.cancel')?.disabled).toBe(false);
+
+    // At endsTick, Collect enables.
+    window.update(benchFacts, { ...DESKTOP, tick: 200n });
+    expect(find('bookbinding.collect')?.disabled).toBe(false);
+  });
+});
+
+it('counts the goods of the trades as one says them', () => {
+  const said = (kind: string, count: number) => uiCountOf(count, registry.items.get(`item:${kind}`)!.displayName);
+  expect([said('bark', 3), said('tannin', 4), said('tan_liquor', 2), said('wool_cloth', 2), said('yarn', 4), said('silk_thread', 4), said('blue_dye', 1)])
+    .toEqual(['3 bark', '4 tannin', '2 tanning liquor', '2 wool cloth', '4 yarn', '4 silk thread', '1 blue dye']);
+  expect([said('buckle', 2), said('turned_handle', 2), said('feather', 1), said('feather', 4), said('beam', 2)]).toEqual(['2 buckles', '2 turned handles', '1 feather', '4 feathers', '2 beams']);
 });

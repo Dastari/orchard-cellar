@@ -15,7 +15,7 @@
  * - `low_power`: gets less turning power than it needs. It works on, but slower.
  * - `no_fuel`: nothing left to burn.
  * - `no_water`: a boiler or a water wheel without water.
- * - `no_charge`: a storm jar that waits for lightning.
+ * - `no_charge`: a storm jar that waits for lightning, or a hand crank that nobody turns.
  * - `output_full`: what it made has nowhere to go. A belt that cannot pass on its load says this too.
  * - `off`: turned off by hand.
  * - `overloaded`: the machines behind this shaft or rope need more than it can carry. They work on, but slower.
@@ -65,7 +65,7 @@ export interface MachineView {
   readonly kind: string;
   readonly name: string;
   /** What sort of machine it is. Null when its content row is gone. */
-  readonly type: 'process' | 'belt' | 'store' | 'shaft' | 'boiler' | 'steam_engine' | 'wheel' | 'jar' | null;
+  readonly type: 'process' | 'belt' | 'store' | 'shaft' | 'boiler' | 'steam_engine' | 'wheel' | 'windmill' | 'horse_walk' | 'hand_crank' | 'pump' | 'pipe' | 'jar' | null;
   /** One line about what it does. Empty when the row has none. */
   readonly description: string;
   readonly state: MachineState;
@@ -105,7 +105,15 @@ export interface MachineView {
     /** Every machine that uses this shaft, for "Who uses it". */
     readonly users: readonly { readonly id: number; readonly kind: string; readonly name: string; readonly need: number }[];
   } | null;
-  /** What a storm jar still holds. Null for everything else. */
+  /** Sorter: what goes straight on. Null for everything else. */
+  readonly pick: readonly { readonly told: string; /** A kind to show it with. */ readonly kind: string; /** The name of the group, when it was told a whole one. */ readonly group: string | null }[] | null;
+  /** What a pipe or a tank carries now. Null when it is empty, and for everything else. */
+  readonly liquid: string | null;
+  /** Everything in it comes and goes through pipes. */
+  readonly pipes: boolean;
+  /** A boiler with a pipe: the water it has got through it. */
+  readonly boils?: { readonly kind: string; readonly stock: number; readonly room: number; readonly links: readonly MachineLink[] };
+  /** What a storm jar still holds, or how long a crank still turns. Null for everything else. */
   readonly charge: { readonly leftTicks: number; readonly totalTicks: number } | null;
   /** Null for machines that burn nothing. */
   readonly fuel: {

@@ -21,7 +21,7 @@ const GROUNDS: Readonly<Record<string, Tones>> = Object.fromEntries(Object.entri
   leaffloor: '6b4f33 766e40 55392c', redearth: 'ac5636 c46e44 97452d', jmoss: '25824f 369454 186b4b',
   shroom: '64579d 786aaf 574b8e', threads: 'b4a7c7 dcd4e6 9686ae', spore: '8a4887 af65a0 6e3673',
   desert: 'eeb978 f2c283 eab472', dunes: 'f4c98b fde0ab ebb370', gravel: 'dda162 e6ae6f c88855', clay: 'ca8d65 daa377 af7455',
-  ash: '3e3648 4a4153 352e3f', cinder: '302f44 404056 1f1e30', blacksand: '24212f 2d2a39 1f1c2a', lavarock: '372c3b 745148 131221', sulphur: 'a99556 bcaa6d 948045',
+  ash: '3e3648 4a4153 352e3f', cinder: '302f44 404056 1f1e30', blacksand: '24212f 2d2a39 1f1c2a', blackbeach: '2c2a38 3b3947 1e1c29', lavarock: '372c3b 745148 131221', sulphur: 'a99556 bcaa6d 948045',
   paleturf: '3f6f68 4b7b70 376461', deepturf: '284f56 2e585d 23464f', strands: '455c72 50687f 394e64', silvermoss: '64897f 74978a 587d76',
   moonsand: 'aabbca bdccd8 93a5b9', glass: '25335b 2a3a64 212e52', glassheart: '1f1d3f 252248 1a1838',
   mire: '292931 303038 1f1f27', sedge: '474b44 4f5348 3c413d', hump: '5b5c4f 676756 54564a', deadfloor: '33363a 393d3f 2c3034',
@@ -36,7 +36,7 @@ const ROAD = tones('9a8f86 b3a99e 7d736c');
 const BIOMES: Readonly<Record<string, string>> = {
   water: 'water:sea', oasis_water: 'water:oasis', freshwater: 'water:fresh', waterfall: 'water:fresh', lava: 'water:lava', beach: 'beach', coastal_cliff: 'beach', desert_shore: 'dunes',
   plains: 'grass', meadow: 'grass', forest: 'forest', highland: 'heath', ridge: 'heath', valley: 'lush', oasis: 'dry', savanna: 'dry', desert: 'desert', desert_ridge: 'desert',
-  dirt_terrace: 'dirt', dirt_ridge: 'dirt', volcanic_ash: 'ash',
+  dirt_terrace: 'dirt', dirt_ridge: 'dirt', volcanic_ash: 'ash', black_beach: 'blackbeach',
 };
 /** The tones of a land, or null when the list above lacks it. */
 export function farmLandTones(kind: string): Tones | null {

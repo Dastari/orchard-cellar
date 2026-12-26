@@ -1,6 +1,7 @@
 import { QUEST_TALK_MENU } from '../quest-engine/model.js';
 import { parseNpcOutfit } from './npc-definition.js';
-import { isQuestOwn, MAX_QUEST_SHOWN_PER_STAGE, type QuestPersonRef, type QuestShown, type QuestShownList, type QuestShownLook } from './quest-shown.js';
+import { QUEST_SCENE_LIMITS, QUEST_SCENE_LOOKS, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep, type QuestSceneWritten } from './quest-scene.js';
+import { isQuestFigure, isQuestOwn, MAX_QUEST_SHOWN_PER_STAGE, type QuestPersonRef, type QuestShown, type QuestShownFigure, type QuestShownList, type QuestShownLook } from './quest-shown.js';
 import { readQuestMark } from './quest-mark.js';
 import { HEARTH_FURNISHING_CATEGORIES, type HearthFurnishingCategory } from '../hearth-furnishing-categories.js';
 
@@ -20,6 +21,7 @@ export type QuestConditionContent =
   | { readonly questState: { readonly quest: QuestDefinitionId; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly quest: QuestDefinitionId; readonly ending: string } }
   | { readonly guild: { readonly id: `guild:${string}`; readonly membership?: 'none' | 'member' | 'finished' | 'left' | 'expelled'; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: `spell:${string}` }
   | { readonly knowsRecipe: `recipe:${string}` }
@@ -34,7 +36,9 @@ export type QuestConditionContent =
   | { readonly weather: string }
   | { readonly moon: string }
   | { readonly partySizeAtLeast: number }
-  | { readonly inPlace: string };
+  | { readonly inPlace: string }
+  /** How much lies in a store that all players fill together. */
+  | { readonly storeHolds: { readonly store: string; readonly item: `item:${string}`; readonly atLeast: number } };
 
 export interface QuestRewardContent {
   readonly bronze: number;
@@ -50,11 +54,12 @@ export type QuestEffectContent =
   | { readonly kind: 'placeSurfaceItem'; readonly goal: string; readonly surfaceId: string; readonly slot: number; readonly item: `item:${string}` }
   | { readonly kind: 'reward'; readonly reward: QuestRewardContent }
   | { readonly kind: 'remember'; readonly key: string; readonly value: string | number | boolean }
-  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number }
+  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number; readonly duty?: boolean }
   | { readonly kind: 'joinGuild' | 'leaveGuild' | 'finishGuild'; readonly guild: `guild:${string}` }
   | { readonly kind: 'setGuildRank'; readonly guild: `guild:${string}`; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spell: `spell:${string}` }
   | { readonly kind: 'learnRecipe'; readonly recipe: `recipe:${string}` }
+  /** A mixture of the Alchemy Bench. */ | { readonly kind: 'learnMixture'; readonly mixture: string }
   | { readonly kind: 'say'; readonly body: string; readonly tone: string; readonly durationTicks: number };
 
 /** A pool, a vein or a bush only this player sees. It holds as much as the goal still needs. */
@@ -67,6 +72,14 @@ export interface QuestOwnResourceContent {
   readonly item: `item:${string}`;
 }
 
+export interface QuestWorkStepContent {
+  /** What the key does, such as "Fit a new wheel". */
+  readonly does: string;
+  readonly takes?: readonly QuestItemAmountContent[];
+  /** How the thing looks from then on. */
+  readonly look?: QuestShownLook;
+}
+
 interface QuestGoalBase {
   readonly id: string;
   readonly label: string;
@@ -75,13 +88,23 @@ interface QuestGoalBase {
   readonly hidden?: boolean;
   /** Once done it stays done. */
   readonly sticky?: boolean;
+  /** The hours in which something waits there, when it is not all day. A hint for the Pocket Compass: it never keeps a goal from being done.
+   * Sealing a quest writes it, from the scene the goal leads to (`quest-hours.ts`). */
+  readonly hours?: QuestGoalHours;
 }
+/** Full hours of the clock, as with a remark of a person: from the first until just before the last, also over midnight. */
+export interface QuestGoalHours { readonly from: number; readonly to: number }
 export type QuestGoalContent = QuestGoalBase & (
   | { readonly kind: 'equipment'; readonly category: 'weapon' | 'body' }
   | { readonly kind: 'furnishing'; readonly category: HearthFurnishingCategory }
   | { readonly kind: 'collect'; readonly items: readonly QuestItemAmountContent[] }
   | { readonly kind: 'statistic'; readonly statisticKind: string; readonly subjectKind: string; readonly count: number; readonly ownResource?: QuestOwnResourceContent; readonly anySubject?: true; readonly place?: `place:${string}` }
-  | { readonly kind: 'give'; readonly npcs: readonly QuestPersonRef[]; readonly item: `item:${string}`; readonly count: number }
+  /** `store`: it goes into a store that all players fill together, and what anybody brings counts for everybody. */
+  | { readonly kind: 'give'; readonly npcs: readonly QuestPersonRef[]; readonly item: `item:${string}`; readonly count: number; readonly store?: string }
+  /** One press of the key after the other beside a thing of the quest's own: mend it, load it, open it, spoil it. */
+  | { readonly kind: 'work'; readonly thing: `own:${string}`; readonly steps: readonly QuestWorkStepContent[] }
+  /** Seconds spent at a named place. A line that asks for "not there" decides what leaving means. */
+  | { readonly kind: 'stay'; readonly place: `place:${string}`; readonly seconds: number }
   | { readonly kind: 'action'; readonly actionKind: string; readonly count: number }
   /** A named place, or a spot on the map for a goal that no named place fits. */
   | { readonly kind: 'location'; readonly place: `place:${string}` }
@@ -96,8 +119,11 @@ export type QuestLineTriggerContent =
   | { readonly kind: 'handIn' }
   | { readonly kind: 'choice'; readonly choice: string; readonly needsGoals?: boolean }
   | { readonly kind: 'timeout' }
-  | { readonly kind: 'event'; readonly counter: QuestCounterContent; readonly count: number }
-  | { readonly kind: 'when' };
+  /** `place`: only what happens there. */
+  | { readonly kind: 'event'; readonly counter: QuestCounterContent; readonly count: number; readonly place?: `place:${string}` }
+  | { readonly kind: 'when' }
+  /** The scene of the stage is over. `ends`: only when it ended in this way. */
+  | { readonly kind: 'scene'; readonly ends?: string };
 
 export interface QuestLineContent {
   readonly id: string;
@@ -169,6 +195,8 @@ export interface QuestStageContent {
   readonly talks?: readonly QuestTalkContent[];
   /** People and things that only this player sees. */
   readonly shows?: QuestShownList;
+  /** Plays once for this player while the stage lasts, when they come near. */
+  readonly scene?: QuestSceneWritten;
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLineContent[];
 }
@@ -251,9 +279,9 @@ const counter = (value: unknown, path: string): QuestCounterContent => { const s
 
 const GUILD_MEMBERSHIP = ['none', 'member', 'finished', 'left', 'expelled'] as const;
 const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionContent>> = {
-  allOf: (source) => ({ allOf: source.list('allOf', parseCondition) }),
-  anyOf: (source) => ({ anyOf: source.list('anyOf', parseCondition) }),
-  not: (source) => ({ not: parseCondition(source.raw('not'), source.at('not')) }),
+  allOf: (source) => ({ allOf: source.list('allOf', parseQuestCondition) }),
+  anyOf: (source) => ({ anyOf: source.list('anyOf', parseQuestCondition) }),
+  not: (source) => ({ not: parseQuestCondition(source.raw('not'), source.at('not')) }),
   memory: (source) => { const part = source.object('memory'); return { memory: part.end({ key: part.text('key'), ...part.maybe('equals', (key) => part.state(key)) }) }; },
   questState: (source) => { const part = source.object('questState'); return { questState: part.end({ quest: part.id('quest', 'quest'), state: part.one('state', ['available', 'active', 'complete', 'turned_in']) }) }; },
   questEnding: (source) => { const part = source.object('questEnding'); return { questEnding: part.end({ quest: part.id('quest', 'quest'), ending: part.text('ending') }) }; },
@@ -262,6 +290,7 @@ const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionCont
     return { guild: part.end({ id: part.id('id', 'guild'), ...part.maybe('membership', (key) => part.one(key, GUILD_MEMBERSHIP)), ...part.maybe('rankAtLeast', (key) => part.text(key)),
       ...part.maybe('timesLeftAtLeast', (key) => part.integer(key)), ...part.maybe('timesLeftAtMost', (key) => part.integer(key)) }) };
   },
+  noGuild: (source) => ({ noGuild: (source.flag('noGuild') || fail(source.at('noGuild'), 'expected true')) as true }),
   standing: (source) => { const part = source.object('standing'); return { standing: part.end({ with: part.text('with'), ...part.maybe('atLeast', (key) => part.integer(key, Number.MIN_SAFE_INTEGER)), ...part.maybe('atMost', (key) => part.integer(key, Number.MIN_SAFE_INTEGER)) }) }; },
   knowsSpell: (source) => ({ knowsSpell: source.id('knowsSpell', 'spell') }),
   knowsRecipe: (source) => ({ knowsRecipe: source.id('knowsRecipe', 'recipe') }),
@@ -276,8 +305,9 @@ const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionCont
   moon: (source) => ({ moon: source.text('moon') }),
   partySizeAtLeast: (source) => ({ partySizeAtLeast: source.integer('partySizeAtLeast', 1) }),
   inPlace: (source) => ({ inPlace: source.text('inPlace') }),
+  storeHolds: (source) => { const part = source.object('storeHolds'); return { storeHolds: part.end({ store: part.slug('store'), item: part.id('item', 'item'), atLeast: part.integer('atLeast', 1) }) }; },
 };
-function parseCondition(value: unknown, path: string): QuestConditionContent {
+export function parseQuestCondition(value: unknown, path: string): QuestConditionContent {
   const source = new Reader(value, path), keys = Object.keys(value as object), read = CONDITIONS[keys[0] ?? ''];
   return keys.length === 1 && read !== undefined ? source.end(read(source)) : fail(path, 'expected one condition');
 }
@@ -300,11 +330,12 @@ function readEffect(source: Reader): QuestEffectContent {
     case 'placeSurfaceItem': return { kind, goal: source.text('goal'), surfaceId: unsigned(source, 'surfaceId'), slot: source.integer('slot'), item: source.id('item', 'item') };
     case 'reward': return { kind, reward: parseReward(source.raw('reward'), source.at('reward')) };
     case 'remember': return { kind, key: source.text('key'), value: source.state('value') };
-    case 'changeStanding': return { kind, with: source.text('with'), amount: source.integer('amount', Number.MIN_SAFE_INTEGER) };
+    case 'changeStanding': return { kind, with: source.text('with'), amount: source.integer('amount', Number.MIN_SAFE_INTEGER), ...source.maybe('duty', (key) => source.flag(key)) };
     case 'joinGuild': case 'leaveGuild': case 'finishGuild': return { kind, guild: source.id('guild', 'guild') };
     case 'setGuildRank': return { kind, guild: source.id('guild', 'guild'), rank: source.text('rank') };
     case 'learnSpell': return { kind, spell: source.id('spell', 'spell') };
     case 'learnRecipe': return { kind, recipe: source.id('recipe', 'recipe') };
+    case 'learnMixture': return { kind, mixture: source.slug('mixture') };
     case 'say': return { kind, body: source.text('body'), tone: source.text('tone'), durationTicks: source.integer('durationTicks', 1) };
     default: return fail(source.at('kind'), `unknown quest effect ${kind}`);
   }
@@ -317,10 +348,18 @@ function parseOwnResource(value: unknown, path: string): QuestOwnResourceContent
     tileX: source.integer('tileX', Number.MIN_SAFE_INTEGER), tileY: source.integer('tileY', Number.MIN_SAFE_INTEGER), item: source.id('item', 'item') });
 }
 
+function parseWorkStep(value: unknown, path: string): QuestWorkStepContent {
+  const source = new Reader(value, path);
+  return source.end({ does: source.text('does'), ...source.maybe('takes', (key) => source.list(key, itemAmount)), ...source.maybe('look', (key) => parseLook(source.raw(key), source.at(key))) });
+}
+function goalHours(value: unknown, path: string): QuestGoalHours {
+  const source = new Reader(value, path), hour = (key: string): number => { const read = source.integer(key); return read < 24 ? read : fail(source.at(key), 'expected an hour from 0 to 23'); };
+  return source.end({ from: hour('from'), to: hour('to') });
+}
 function readGoal(source: Reader): QuestGoalContent {
   const kind = source.text('kind'), shared: QuestGoalBase = {
     id: source.text('id'), label: source.text('label'),
-    ...source.maybe('optional', (key) => source.flag(key)), ...source.maybe('hidden', (key) => source.flag(key)), ...source.maybe('sticky', (key) => source.flag(key)),
+    ...source.maybe('optional', (key) => source.flag(key)), ...source.maybe('hidden', (key) => source.flag(key)), ...source.maybe('sticky', (key) => source.flag(key)), ...source.maybe('hours', (key) => goalHours(source.raw(key), source.at(key))),
   };
   switch (kind) {
     case 'equipment': return { ...shared, kind, category: source.one('category', ['weapon', 'body']) };
@@ -328,11 +367,13 @@ function readGoal(source: Reader): QuestGoalContent {
     case 'collect': return { ...shared, kind, items: source.list('items', itemAmount) };
     case 'statistic': return { ...shared, kind, statisticKind: source.text('statisticKind'), subjectKind: source.subject('subjectKind'), count: source.integer('count', 1), ...source.maybe('ownResource', (key) => parseOwnResource(source.raw(key), source.at(key))),
       ...(source.has('anySubject') ? { anySubject: source.flag('anySubject') || fail(source.at('anySubject'), 'is true or not there') } as { anySubject: true } : {}), ...source.maybe('place', (key) => source.id(key, 'place')) };
-    case 'give': return { ...shared, kind, npcs: source.list('npcs', person), item: source.id('item', 'item'), count: source.integer('count', 1) };
+    case 'give': return { ...shared, kind, npcs: source.list('npcs', person), item: source.id('item', 'item'), count: source.integer('count', 1), ...source.maybe('store', (key) => source.slug(key)) };
+    case 'work': return { ...shared, kind, thing: source.id('thing', 'own'), steps: source.list('steps', parseWorkStep) };
+    case 'stay': return { ...shared, kind, place: source.id('place', 'place'), seconds: source.integer('seconds', 1) };
     case 'action': return { ...shared, kind, actionKind: source.text('actionKind'), count: source.integer('count', 1) };
     case 'location': return source.has('place') ? { ...shared, kind, place: source.id('place', 'place') } : { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
     case 'talk': return { ...shared, kind, npcs: source.list('npcs', person), count: source.integer('count', 1) };
-    case 'condition': return { ...shared, kind, when: parseCondition(source.raw('when'), source.at('when')) };
+    case 'condition': return { ...shared, kind, when: parseQuestCondition(source.raw('when'), source.at('when')) };
     case 'days': return { ...shared, kind, counter: counter(source.raw('counter'), source.at('counter')), perDay: source.integer('perDay', 1), days: source.integer('days', 1) };
     default: return fail(source.at('kind'), `unknown quest goal ${kind}`);
   }
@@ -340,15 +381,16 @@ function readGoal(source: Reader): QuestGoalContent {
 const parseGoal = (value: unknown, path: string): QuestGoalContent => { const source = new Reader(value, path); return source.end(readGoal(source)); };
 
 function readTrigger(source: Reader): QuestLineTriggerContent {
-  const kind = source.one('kind', ['done', 'handIn', 'choice', 'timeout', 'event', 'when']);
+  const kind = source.one('kind', ['done', 'handIn', 'choice', 'timeout', 'event', 'when', 'scene']);
+  if (kind === 'scene') return { kind, ...source.maybe('ends', (key) => source.slug(key)) };
   if (kind === 'choice') return { kind, choice: source.text('choice'), ...source.maybe('needsGoals', (key) => source.flag(key)) };
-  if (kind === 'event') return { kind, counter: counter(source.raw('counter'), source.at('counter')), count: source.integer('count', 1) };
+  if (kind === 'event') return { kind, counter: counter(source.raw('counter'), source.at('counter')), count: source.integer('count', 1), ...source.maybe('place', (key) => source.id(key, 'place')) };
   return { kind };
 }
 function parseLine(value: unknown, path: string): QuestLineContent {
   const source = new Reader(value, path), trigger = source.object('trigger');
   return source.end({ id: source.text('id'), to: source.text('to'), trigger: trigger.end(readTrigger(trigger)),
-    ...source.maybe('conditions', (key) => source.list(key, parseCondition)), ...source.maybe('effects', (key) => source.list(key, parseEffect)) });
+    ...source.maybe('conditions', (key) => source.list(key, parseQuestCondition)), ...source.maybe('effects', (key) => source.list(key, parseEffect)) });
 }
 function parseMoment(value: unknown, path: string): QuestMomentContent {
   const source = new Reader(value, path);
@@ -359,7 +401,7 @@ function parseAnswer(value: unknown, path: string): QuestTalkAnswerContent {
   const pull = (part: Reader): QuestAnswerPullContent => { const kind = part.one('kind', ['accept', 'handIn', 'choice']); return part.end(kind === 'choice' ? { kind, choice: part.text('choice') } : { kind }); };
   return source.end({
     id: source.slug('id'), label: source.text('label'), ...source.maybe('to', (key) => source.slug(key)), ...source.maybe('tone', (key) => source.one(key, ['accept', 'decline'])),
-    ...source.maybe('conditions', (key) => source.list(key, parseCondition)), ...source.maybe('lacks', (key) => source.text(key)),
+    ...source.maybe('conditions', (key) => source.list(key, parseQuestCondition)), ...source.maybe('lacks', (key) => source.text(key)),
     ...source.maybe('effects', (key) => source.list(key, parseEffect)), ...source.maybe('pulls', (key) => pull(source.object(key))),
   });
 }
@@ -367,7 +409,7 @@ function parsePage(value: unknown, path: string): QuestTalkPageContent {
   const source = new Reader(value, path), id = source.slug('id');
   return source.end({
     id: id === QUEST_TALK_MENU ? fail(source.at('id'), 'is the name of the menu') : id, ...source.maybe('speaker', (key) => source.text(key)), body: source.text('body'),
-    ...source.maybe('variants', (key) => source.list(key, (entry, at) => { const part = new Reader(entry, at); return part.end({ conditions: part.list('conditions', parseCondition), body: part.text('body') }); })),
+    ...source.maybe('variants', (key) => source.list(key, (entry, at) => { const part = new Reader(entry, at); return part.end({ conditions: part.list('conditions', parseQuestCondition), body: part.text('body') }); })),
     ...source.maybe('answers', (key) => source.list(key, parseAnswer)),
   });
 }
@@ -375,7 +417,7 @@ function parseTalk(value: unknown, path: string): QuestTalkContent {
   const source = new Reader(value, path), pages = source.list('pages', parsePage);
   return source.end({
     id: source.slug('id'), npc: person(source.raw('npc'), source.at('npc')), ...source.maybe('label', (key) => source.text(key)), ...source.maybe('goals', (key) => source.one(key, ['open', 'done'])),
-    ...source.maybe('conditions', (key) => source.list(key, parseCondition)), pages: pages.length > 0 ? pages : fail(source.at('pages'), 'expected at least one page'),
+    ...source.maybe('conditions', (key) => source.list(key, parseQuestCondition)), pages: pages.length > 0 ? pages : fail(source.at('pages'), 'expected at least one page'),
   });
 }
 function parseLook(value: unknown, path: string): QuestShownLook {
@@ -394,7 +436,7 @@ function parseShown(value: unknown, path: string): QuestShown {
   }
   const name = source.text('name');
   return source.end(kind === 'person'
-    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')) }
+    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')), ...source.maybe('follows', only) }
     : { ...at, name, kind, look: parseLook(source.raw('look'), source.at('look')), ...source.maybe('line', (key) => source.text(key)), ...source.maybe('quiet', only) });
 }
 /** The list as it is written, or the mark that stands in its place. */
@@ -404,6 +446,53 @@ export function parseShownList(value: unknown, path = 'shows'): QuestShownList {
   if (value.length > MAX_QUEST_SHOWN_PER_STAGE) fail(path, `expected ${MAX_QUEST_SHOWN_PER_STAGE} at most`);
   return value.map((entry: unknown, index) => parseShown(entry, `${path}[${index}]`));
 }
+const FACINGS = ['up', 'down', 'left', 'right'] as const;
+function parseSceneMove(value: unknown, path: string): QuestSceneMove {
+  const source = new Reader(value, path), kind = source.one('kind', ['show', 'hide', 'walk', 'turn', 'set', 'say', 'light', 'door', 'sound', 'cover', 'look', 'flash', 'words', 'camera', 'hold']);
+  const tile = () => ({ tileX: source.integer('tileX'), tileY: source.integer('tileY') });
+  switch (kind) {
+    case 'light': return source.end({ kind, level: source.integer('level') });
+    case 'cover': return source.end(source.flag('on') ? { kind, on: true, way: source.one('way', ['fade', 'iris', 'wipe']), colour: source.one('colour', ['black', 'white']), ...source.maybe('round', (key) => source.slug(key)) } : { kind, on: false });
+    case 'look': return source.end({ kind, look: source.one('look', QUEST_SCENE_LOOKS), level: source.integer('level') });
+    case 'flash': return source.end({ kind });
+    case 'words': return source.end({ kind, body: source.text('body') });
+    case 'camera': return source.end(source.raw('back') !== undefined ? { kind, back: source.flag('back') ? true as const : fail(source.at('back'), 'is true or not there') } : source.raw('to') !== undefined ? { kind, to: source.slug('to'), near: source.integer('near') } : { kind, ...tile(), near: source.integer('near') });
+    case 'hold': return source.end({ kind, on: source.flag('on') });
+    case 'sound': return source.end({ kind, sound: source.slug('sound') });
+    case 'door': { const id = source.slug('id'); return source.end(source.flag('open') ? { kind, id, open: true, ...tile() } : { kind, id, open: false }); }
+    case 'show': case 'hide': return source.end({ kind, who: source.slug('who') });
+    case 'walk': return source.end({ kind, who: source.slug('who'), ...tile() });
+    case 'turn': return source.end({ kind, who: source.slug('who'), facing: source.one('facing', FACINGS) });
+    case 'say': return source.end({ kind, who: source.slug('who'), body: source.text('body') });
+    default: return source.end({ kind, who: source.slug('who'), ...source.maybe('lit', (key) => source.flag(key)), ...source.maybe('open', (key) => source.flag(key)) });
+  }
+}
+function parseSceneAsk(source: Reader): QuestSceneAsk {
+  const answer = (value: unknown, path: string): QuestSceneAnswer => { const part = new Reader(value, path); return part.end({ id: part.slug('id'), label: part.text('label'), ...part.maybe('to', (key) => part.slug(key)) }); };
+  return source.end({
+    who: source.slug('who'), body: source.text('body'), answers: source.list('answers', answer),
+    ...source.maybe('silence', (key) => { const part = source.object(key); return part.end({ to: part.slug('to') }); }),
+  });
+}
+function parseSceneStep(value: unknown, path: string): QuestSceneStep {
+  const source = new Reader(value, path);
+  return source.end({
+    ...source.maybe('id', (key) => source.slug(key)), ticks: source.integer('ticks', 1), does: source.list('does', parseSceneMove),
+    ...source.maybe('ask', (key) => parseSceneAsk(source.object(key))), ...source.maybe('mark', (key) => source.flag(key) ? true as const : fail(source.at(key), 'is true or not there')),
+    ...source.maybe('next', (key) => source.raw(key) === null ? null : source.slug(key)), ...source.maybe('ends', (key) => source.slug(key)),
+  });
+}
+/** The scene as it is written, or the mark that stands in its place. */
+export function parseQuestScene(value: unknown, path = 'scene'): QuestSceneWritten {
+  if (typeof value === 'string') return readQuestMark(value) === null ? fail(path, 'expected object') : value;
+  const source = new Reader(value, path);
+  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); if ('follows' in made) fail(`${at}.follows`, 'is not for a scene'); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
+  const scene = source.end({ spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY'), withinTiles: source.integer('withinTiles', 1), ...source.maybe('when', (key) => source.list(key, parseQuestCondition)),
+    cast: source.list('cast', figure), steps: source.list('steps', parseSceneStep) });
+  if (scene.cast.length > QUEST_SCENE_LIMITS.cast) fail(`${path}.cast`, `expected ${QUEST_SCENE_LIMITS.cast} at most`);
+  if (scene.steps.length === 0 || scene.steps.length > QUEST_SCENE_LIMITS.steps) fail(`${path}.steps`, `expected 1 to ${QUEST_SCENE_LIMITS.steps}`);
+  return scene;
+}
 function parseStage(value: unknown, path: string): QuestStageContent {
   const source = new Reader(value, path);
   return source.end({
@@ -411,7 +500,8 @@ function parseStage(value: unknown, path: string): QuestStageContent {
     goals: source.list('goals', parseGoal), ...source.maybe('need', (key) => source.integer(key)), ...source.maybe('ordered', (key) => source.flag(key)),
     ...source.maybe('clockTicks', (key) => source.integer(key, 1)), ...source.maybe('onEnter', (key) => source.list(key, parseEffect)),
     ...source.maybe('moments', (key) => source.list(key, parseMoment)), ...source.maybe('talks', (key) => source.list(key, parseTalk)),
-    ...source.maybe('shows', (key) => parseShownList(source.raw(key), source.at(key))), lines: source.list('lines', parseLine),
+    ...source.maybe('shows', (key) => parseShownList(source.raw(key), source.at(key))), ...source.maybe('scene', (key) => parseQuestScene(source.raw(key), source.at(key))),
+    lines: source.list('lines', parseLine),
   });
 }
 function parseEnding(value: unknown, path: string): QuestEndingContent {
@@ -473,7 +563,7 @@ export function parseQuestDefinition(value: string | unknown): QuestContentDefin
     id: source.id('id', 'quest'), kind: 'quest', schemaVersion: 1,
     ...source.maybe('retired', (key) => source.flag(key) ? true as const : fail(source.at(key), 'expected true')), ...source.maybe('replacement', (key) => source.id(key, 'quest')),
     title: source.text('title'), summary: source.text('summary'), giver: source.id('giver', 'npc'),
-    ...source.maybe('prerequisites', (key) => source.list(key, (entry, at) => reference(entry, 'quest', at))), ...source.maybe('offerWhen', (key) => source.list(key, parseCondition)),
+    ...source.maybe('prerequisites', (key) => source.list(key, (entry, at) => reference(entry, 'quest', at))), ...source.maybe('offerWhen', (key) => source.list(key, parseQuestCondition)),
     ...source.maybe('offer', (key) => parseTalk(source.raw(key), source.at(key))),
     ...source.maybe('repeat', (key) => parseRepeat(source.object(key))), start: source.text('start'),
     ...source.maybe('onStart', (key) => source.list(key, parseEffect)), ...source.maybe('onAbandon', (key) => source.list(key, parseEffect)),

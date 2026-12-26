@@ -136,3 +136,22 @@ it('stays within its room on a long walk, with the picture right all the way', (
   for (let step = 0; step < 12; step += 1) for (let i = 0; i < 3; i += 1) frame(wide.map((place, n) => ({ ...place, source: { ...place.source, x: n % 7 * 16 + step } })));
   expect(kept.litGround.bytes).toBeLessThanOrEqual(6 * 1024 * 768 * 8);
 });
+
+it('keeps semi-transparent shadows dark in cached ground sheets across full and partial repaints (BUG-174)', () => {
+  const image = createCanvas(32, 16), context = image.getContext('2d');
+  context.fillStyle = '#c8b89a'; context.fillRect(0, 0, 16, 16);
+  context.fillStyle = 'rgba(0, 0, 0, 0.45)'; context.fillRect(16, 0, 16, 16);
+  markCanvasRevision(image, 1);
+  const { kept, frame } = pair();
+  const place: Place = { source: { image: image as unknown as CanvasImageSource, x: 0, y: 0, width: 32, height: 16 }, x: 8, y: 8 };
+  for (let i = 0; i < 3; i += 1) frame([place], 18);
+  // Trigger a partial strip repaint via a moving shadow caster, then settle back.
+  frame([place], 18, [person(16, 16)]);
+  frame([place], 18);
+  const lit = kept.groundSource(place.source, place.x, place.y, 0);
+  const data = pixels(lit);
+  const shadowOffset = (8 * 32 + 24) * 4;
+  expect([data[shadowOffset], data[shadowOffset + 1], data[shadowOffset + 2]]).toEqual([0, 0, 0]);
+  expect(data[shadowOffset + 3]).toBeGreaterThanOrEqual(113);
+  expect(data[shadowOffset + 3]).toBeLessThanOrEqual(116);
+});

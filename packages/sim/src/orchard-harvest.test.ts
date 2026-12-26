@@ -6,7 +6,7 @@ import {
   fallenFruitIndex, fallenFruitPlace, fruitTaken, fruitYield, HANGING_FRUIT_MAXIMUM, hangingFruit, nextFruitTick, orchardFruitStatus, orchardHarvestResult,
 } from './orchard-harvest.js';
 import { fruitSeedChanceBps } from './fruit-seeds.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { REAL_QUARTER_TICKS } from './time.js';
 import { TILE_SIZE_FIXED } from './state.js';
 const registry = bootstrapContentRegistry();
 const tree = { kind: 'tree_apple', tileX: 5, tileY: 5, depleted: false, health: 3, growthStage: 3 };
@@ -23,8 +23,8 @@ describe('orchard fruit state and source content', () => {
     const at = (ready: bigint, now: bigint) => hangingFruit({ ...tree, fruitReadyAtTick: ready }, harvest, now);
     expect(hangingFruit(tree, harvest, 0n)).toBe(HANGING_FRUIT_MAXIMUM);
     expect([at(0n, 100n), at(100n, 100n), at(101n, 100n)]).toEqual([6, 6, 5]);
-    // A tree picked under the old rule waits a day at most: two places are empty.
-    expect(at(100n + BigInt(AUTHORITY_TICKS_PER_DAY), 100n)).toBe(4);
+    // A tree picked under the old rule waits 15 real minutes at most: two places are empty.
+    expect(at(100n + BigInt(REAL_QUARTER_TICKS), 100n)).toBe(4);
     expect([at(100n + 5n * step, 100n), at(101n + 5n * step, 100n), at(100n + 900n * step, 100n)]).toEqual([1, 0, 0]);
     expect(hangingFruit({ ...tree, growthStage: 2 }, harvest, 0n)).toBe(0);
     expect(hangingFruit({ ...tree, depleted: true }, harvest, 0n)).toBe(0);
@@ -79,7 +79,7 @@ describe('orchard fruit state and source content', () => {
   it('authors all four picking outputs while destructive source loot yields only forestry materials', () => {
     for (const fruit of ['apple', 'pear', 'peach', 'cherry']) {
       expect(registry.resources.get(`resource:tree_${fruit}`)?.fruitHarvest)
-        .toEqual({ item: `item:${fruit}`, quantity: 2, cooldownTicks: AUTHORITY_TICKS_PER_DAY });
+        .toEqual({ item: `item:${fruit}`, quantity: 2, cooldownTicks: REAL_QUARTER_TICKS });
       expect(resolveResourceHitLoot(registry.loots, `tree_${fruit}`, 0, 3))
         .toEqual([{ itemKind: 'wood', quantity: 3 }, { itemKind: 'bark', quantity: 2 }]);
     }

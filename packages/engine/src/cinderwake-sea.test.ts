@@ -76,3 +76,43 @@ it('knows the foam of its own shore, and the cliffs that stand in stamps', () =>
   const tiles = cliffStampTiles({ ...records, prefabs: [cliff], objects: [...records.objects, off, out] }, 8, 8)!;
   expect([...tiles.keys()].filter(at => tiles[at] === 1)).toEqual([2 * 8 + 3]);
 });
+
+it.each([0.37, 0.6, 0.73, 1.25])('snaps Cinderwake sea sub-tiles and adjacent patches to shared integer edges at scale %s (BUG-106)', scale => {
+  const field = cinderwakeSeaField(shore(644, 207));
+  const cameraX = 635 * 16 + 3.25;
+  const cameraY = 205 * 16 + 1.75;
+  const paintPatch = (tileX: number, tileY: number) => {
+    const worldX = tileX * 16 + 32;
+    const worldY = tileY * 16 + 32;
+    const screenX = Math.round((worldX - cameraX) * scale);
+    const screenY = Math.round((worldY - cameraY) * scale);
+    const rects: { x: number; y: number; w: number; h: number }[] = [];
+    const context = {
+      globalAlpha: 1,
+      drawImage(_img: unknown, _sx: number, _sy: number, _sw: number, _sh: number, dx: number, dy: number, dw: number, dh: number) {
+        expect(Number.isInteger(dx)).toBe(true);
+        expect(Number.isInteger(dy)).toBe(true);
+        expect(Number.isInteger(dw)).toBe(true);
+        expect(Number.isInteger(dh)).toBe(true);
+        rects.push({ x: screenX + dx, y: screenY + dy, w: dw, h: dh });
+      },
+    };
+    drawCinderwakeSea(field, context as unknown as CanvasRenderingContext2D, { x: 0, y: 0 } as AssetFrameSource,
+      64, worldX, worldY, -32, -32, scale, { x: cameraX, y: cameraY, screenX, screenY });
+    return rects;
+  };
+  const left = paintPatch(640, 205);
+  const right = paintPatch(644, 205);
+  expect(left.length).toBeGreaterThan(0);
+  expect(right.length).toBeGreaterThan(0);
+  // Every adjacent sub-tile in a row meets on the exact same integer x coordinate.
+  const firstRowY = left[0]!.y;
+  const firstRow = left.filter((rect) => rect.y === firstRowY).sort((a, b) => a.x - b.x);
+  for (let index = 1; index < firstRow.length; index += 1) {
+    expect(firstRow[index]!.x).toBe(firstRow[index - 1]!.x + firstRow[index - 1]!.w);
+  }
+  // Adjacent 64x64 sea patches meet on the exact same screen pixel with zero gap or overlap.
+  const leftMaxX = Math.max(...left.map((rect) => rect.x + rect.w));
+  const rightMinX = Math.min(...right.map((rect) => rect.x));
+  expect(rightMinX).toBe(leftMaxX);
+});

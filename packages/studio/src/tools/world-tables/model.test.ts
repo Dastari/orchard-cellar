@@ -20,7 +20,13 @@ describe('WorldAuthoringModel', () => {
   it('exposes the authored traversal policy through the generic world-table browser', () => {
     const model = createWorldAuthoringModel({ access: 'read_only' });
     expect(WORLD_TABLE_KINDS).toContain('world_rules');
+    expect(WORLD_TABLE_KINDS).toContain('guild');
     expect(model.browser('world_rules').map(row => row.id)).toEqual(['world_rules:traversal']);
+    expect(model.browser('guild').map(row => row.id)).toEqual(['guild:farmers']);
+    expect(WORLD_TABLE_KINDS).toContain('zone');
+    expect(model.browser('zone')).toEqual([]);
+    expect(WORLD_TABLE_KINDS).toContain('land_rules');
+    expect(model.browser('land_rules').map(row => row.id)).toEqual(['land_rules:friends', 'land_rules:open']);
   });
   it('shares deterministic browser, validation, history, diff, undo, and CAS publish state', async () => {
     const publishContentChangeSet = vi.fn(async () => undefined);

@@ -1,1 +1,0 @@
-- The low shores in the north of Willowharbour have a way out: a trodden trail climbs the end of the hill (map change `willow-shores`, published on its own).

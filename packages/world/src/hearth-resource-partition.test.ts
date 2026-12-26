@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'respawnMiningResources');
@@ -13,7 +14,7 @@ function island(...closed: readonly (readonly [number, number])[]): sim.Collisio
   for (const [x, y] of closed) blocked[y * 832 + x] = 1;
   return { width: 832, height: 832, blocked };
 }
-function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = island(), standing = false, plots: readonly { tileX: number; tileY: number }[] = []) {
+function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = island(), standing = false, plots: readonly { tileX: number; tileY: number }[] = [], suppressions?: ReadonlySet<string>) {
   let row = { id, kind: 'ore_iron', spaceId, tileX: 725, tileY: 169, depleted: !standing,
     respawnAtTick: standing ? 0n : 100n, activationOrdinal: 2, spawnSiteId: 99n, miningClass: 'pure', richness: 0,
     maximumRichness: 2, health: 0, yieldProgress: 0, yieldsProduced: 2, producedOre: true };
@@ -24,14 +25,14 @@ function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = isla
   const deleteClaim = vi.fn();
   const candidates = vi.fn(() => [{ id: 200, tileX: 400, tileY: 400 }]);
   const ctx = { db: {
-    world_seed: { id: { find: () => null } },
+    chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => null } },
     world_resource: { by_chunk: { filter: () => [row, authoredActive] }, by_depleted: { filter: () => row.depleted ? [row] : [] },
       id: { update: (next: typeof row) => { updates.push(next); row = next; } } },
     player_position: { iter: () => [] }, world_soil: { by_chunk: { filter: () => [] } },
     world_placeable: { by_chunk: { filter: () => [] } }, world_chest: { by_chunk: { filter: () => [] } },
     world_resource_mining_claim: { resourceId: { delete: deleteClaim } },
   } };
-  const dependencies = { ...sim, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
+  const dependencies = { ...sim, chance, chanceNumber, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
     contentRegistry: () => sim.bootstrapContentRegistry(),
     oreGroundOpen, miningClassForResource: () => 'pure', surfaceOreRespawnCandidates: candidates,
     islandFarmPlots: () => plots, FARM_PLOT: 5,
@@ -39,7 +40,7 @@ function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = isla
     generatedWorldResourceRow: (value: typeof row) => value,
   };
   const run = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
-  return { candidates, deleteClaim, updates, row: () => row, run: () => run(ctx, 100n, ground ?? undefined) };
+  return { candidates, deleteClaim, updates, row: () => row, run: () => run(ctx, 100n, ground ?? undefined, suppressions) };
 }
 describe('Orchard rotating ore and authored island resource partition', () => {
   it('recognizes only the original 48 same-space legacy-kind slots', () => {
@@ -92,6 +93,15 @@ describe('Orchard rotating ore and authored island resource partition', () => {
     expect(inside.candidates).toHaveBeenCalledOnce(); expect(inside.updates).toEqual([]);
     const beside = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island(), false, [{ tileX: 395, tileY: 396 }]); beside.run();
     expect(beside.row()).toMatchObject({ tileX: 400, tileY: 400, depleted: false });
+  });
+  it('takes ore off a tile the map keeps free of it, and brings none back there', () => {
+    const ore = BigInt(sim.ORE_RESOURCE_ID_BASE), free = (x: number, y: number) => new Set([sim.oreFreeTile(x, y)]);
+    const paved = fixture(ore, 0, island(), true, [], free(725, 169)); paved.run();
+    expect(paved.row()).toMatchObject({ tileX: 400, tileY: 400, depleted: false });
+    const nowhere = fixture(ore, 0, island(), false, [], free(400, 400)); nowhere.run();
+    expect(nowhere.candidates).toHaveBeenCalledOnce(); expect(nowhere.updates).toEqual([]);
+    const other = fixture(ore, 0, island(), true, [], free(1, 1)); other.run();
+    expect(other.updates).toEqual([]);
   });
   it('waits without a verified island', () => {
     for (const standing of [false, true]) {

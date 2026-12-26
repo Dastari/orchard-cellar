@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ropeAhead, ropesAtOnce, TOPSIDE_SPACE_ID,
-  TILE_SIZE_FIXED, type ClimbDirection, type CollisionMap, type Vec2Fixed,
+  checkSpaceLandAction, climbTile, CLIMBING_ROPE_ITEM, deckRope, deckRopeRefusal, findRopePlace, reachesRope, ropeAhead, ropeFoot, ropesAtOnce,
+  TILE_SIZE_FIXED, type ClimbDirection, type CollisionMap, type ContentRegistry, type Standing, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import type { WorldReducerContext as Context } from './index.js';
@@ -29,6 +29,8 @@ export const climbing_rope = table(
 
 /** What the world lends to this file. */
 export interface RopeServices {
+  /** Optional content registry for the land rules table; defaults to today's rules when omitted. */
+  readonly registry?: (ctx: Context) => ContentRegistry;
   /** Refuses whoever may not change anything now. */ readonly requireReady: (ctx: Context, position: Position) => void;
   readonly busyHands: (ctx: Context) => boolean;
   readonly collision: (ctx: Context, spaceId: number) => CollisionMap;
@@ -44,16 +46,21 @@ type Db = Pick<Context['db'], 'climbing_rope'>;
 function ready(ctx: Context, services: RopeServices): Position {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
-  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('rope_outdoors_only');
+  const decision = checkSpaceLandAction(services.registry?.(ctx), {
+    spaceId: position.spaceId,
+    role: 'visitor',
+    action: 'hang_rope',
+  });
+  if (!decision.allowed) throw new SenderError(decision.code);
   services.requireReady(ctx, position);
   if (services.busyHands(ctx)) throw new SenderError('hands_occupied');
   return position;
 }
 
-/** Hangs a rope where the player stands and looks. The world finds the wall itself. */
-export function hangRope(ctx: Context, services: RopeServices): void {
-  const position = ready(ctx, services), place = findRopePlace(position, position.facing, services.collision(ctx, position.spaceId), services.throwSteps(ctx));
-  if (place === null) throw new SenderError('rope_no_wall');
+/** Hangs a rope where the player stands and looks. The world finds the wall itself. `thrown` says that the hook flew up from the foot of it. */
+export function hangRope(ctx: Context, services: RopeServices): { readonly position: Position; readonly thrown: boolean } {
+  const position = ready(ctx, services), map = services.collision(ctx, position.spaceId), place = findRopePlace(position, position.facing, map, services.throwSteps(ctx));
+  if (place === null) throw new SenderError(deckRopeRefusal(position, position.facing, map) === 'ground' ? 'rope_no_landing' : 'rope_no_wall');
   const { tileX, tileY, direction, steps } = place;
   for (const rope of ctx.db.climbing_rope.by_place.filter([position.spaceId, tileX, tileY])) if (rope.direction === direction) throw new SenderError('rope_hangs_here');
   services.take(ctx, CLIMBING_ROPE_ITEM);
@@ -65,6 +72,8 @@ export function hangRope(ctx: Context, services: RopeServices): void {
   }
   ctx.db.climbing_rope.insert({ id: 0n, owner: ctx.sender, spaceId: position.spaceId, chunkX: chunkAt(tileX * TILE_SIZE_FIXED), chunkY: chunkAt(tileY * TILE_SIZE_FIXED),
     tileX, tileY, direction, steps, hungTick: ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n });
+  const foot = ropeFoot(place), [standsX, standsY] = climbTile(position);
+  return { position, thrown: standsX === foot.tileX && standsY === foot.tileY };
 }
 
 /** Takes a rope of one's own back, from the top or from the foot. */
@@ -83,4 +92,22 @@ export function ropeSteps(db: Db, spaceId: number, from: Vec2Fixed, direction: C
   let steps = 0;
   for (const rope of db.climbing_rope.by_place.filter([spaceId, tileX, tileY])) if (rope.direction === direction) steps = Math.max(steps, rope.steps);
   return steps;
+}
+
+/** Where the rope over the edge of a deck ahead leads to, up or down, or null when none hangs there. It has to reach all the way. */
+export function deckRopeWay(db: Db, spaceId: number, from: Standing, direction: string, map: CollisionMap): Standing | null {
+  const edge = deckRope(from, direction, map);
+  if (edge === null || typeof edge === 'string') return null;
+  const { tileX, tileY, direction: climbs, steps } = edge.place;
+  for (const rope of db.climbing_rope.by_place.filter([spaceId, tileX, tileY])) if (rope.direction === climbs && rope.steps >= steps) return edge.to;
+  return null;
+}
+
+/** The climb up the rope somebody stands at the foot of. Below a deck the way ahead is open, so a push alone does not say that they want up. */
+export function deckRopeUp(ctx: Context, services: RopeServices, id: bigint): { readonly position: Position; readonly to: Standing; readonly direction: ClimbDirection } {
+  const position = ready(ctx, services), rope = ctx.db.climbing_rope.id.find(id);
+  if (rope === null) throw new SenderError('rope_gone');
+  const direction = rope.direction as ClimbDirection, edge = deckRope(position, direction, services.collision(ctx, position.spaceId));
+  if (edge === null || typeof edge === 'string' || rope.spaceId !== position.spaceId || edge.to.deck !== true || edge.place.tileX !== rope.tileX || edge.place.tileY !== rope.tileY || edge.place.steps > rope.steps) throw new SenderError('out_of_range');
+  return { position, to: edge.to, direction };
 }

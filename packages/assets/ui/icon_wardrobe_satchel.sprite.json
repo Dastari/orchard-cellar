@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_satchel",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00111100....",
+        "...0220000110...",
+        "..0200....0010..",
+        ".020........010.",
+        ".02000000000010.",
+        "0222222222222220",
+        "2222333111112444",
+        "2223333111114444",
+        "0523333111114440",
+        "0553333111114460",
+        ".05533777711660.",
+        ".02755899866790.",
+        ".02337799774990.",
+        ".02333777744990.",
+        ".09999999999990.",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#cc7638",
+    "2": "#f9c680",
+    "3": "#e99d52",
+    "4": "#9c4a2e",
+    "5": "#ffa184",
+    "6": "#dc4a42",
+    "7": "#3a1520",
+    "8": "#420c26",
+    "9": "#6b2c26"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_satchel.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_satchel.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -116,11 +116,12 @@ const LAYOUTS: Record<string, Layout> = {
 for (const spec of now.machines.values()) {
   if (spec.engine.type !== 'process' || spec.power === 0) continue;
   const width = Math.max(...spec.at.east!.cells.map(({ x }) => x)) + 1, row = -Math.min(...spec.at.east!.shaftIn.map(({ y }) => y));
-  for (const { id, inputs } of spec.processes) for (const link of ['shaft', 'gearbox']) for (const many of spec.throughShaft ? [1, 3, 6] : [1]) {
+  for (const { id, inputs, ticks } of spec.processes) for (const link of ['shaft', 'gearbox']) for (const many of spec.throughShaft ? [1, 3, 6] : [1]) {
     LAYOUTS[`${many} × ${spec.kind} on a ${link}, ${id.slice(8)}`] = {
       places: [
-        ['boiler', 0, 0, 'east', { fuel: some('coal', 32) }], ['steam_engine', 1, 0], [link, 2, 0],
-        ...Array.from({ length: many }, (_, i): Place => [spec.kind, 3 + i * width, row, 'east', { recipe: id, input: inputs.map((s) => ({ kind: s.kind, count: s.count * 4 })) }]),
+        // Six drums that share an engine need hours for one hide.
+        ['boiler', 0, 0, 'east', { fuel: some('coal', ticks > 10_000 ? 99 : 32) }], ['steam_engine', 1, 0], [link, 2, 0],
+        ...Array.from({ length: many }, (_, i): Place => [spec.kind, 3 + i * width, row, 'east', { recipe: id, input: inputs.map((s) => ({ kind: s.kind, count: s.count * 4 })), ...(spec.burns[0] ? { fuel: some(spec.burns[0], 8) } : {}) }]),
       ], water: (_, y) => y === -1,
     };
   }
@@ -132,9 +133,10 @@ describe('the raised numbers of turning power', () => {
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(before, kind)]))).toEqual(BEFORE);
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(now, kind)])))
       .toEqual({ storm_jar: 8, waterwheel: 16, steam_engine: 32, mill: 8, sawmill: 8, press: 8, crusher: 10 });
-    // Nothing else in the game gives turning power or asks for it, but a lift that came later and takes as much as a mill.
-    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual([...Object.keys(BEFORE), 'bucket_lift'].sort());
-    expect(now.machines.get('bucket_lift')!.power).toBe(8);
+    // What came later is measured by them: a lift takes as much as a mill, a horse gives as much as a jar, and a hand the least.
+    const later = { bucket_lift: 8, millstone: 8, juice_press: 8, essence_still: 8, packing_table: 4, spinning_frame: 4, power_loom: 8, paper_mill: 4, power_lathe: 4, power_mixer: 4, fed_furnace: 4, drum_tannery: 8, foundry: 4, tunnel_kiln: 4, trip_hammer: 8, water_pump: 4, crane_arm: 2, barrel_filler: 2, hand_crank: 2, horse_walk: 8, windmill: 24 };
+    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual([...Object.keys(BEFORE), ...Object.keys(later)].sort());
+    expect(Object.fromEntries(Object.keys(later).map((kind) => [kind, number(now, kind)]))).toEqual(later);
     // One rope carries a water wheel and a half.
     expect(now.machines.get('rope_drive')!.engine).toMatchObject({ carries: 24 });
   });

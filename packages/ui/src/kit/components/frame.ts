@@ -38,10 +38,12 @@ export function uiFrame(options: UiFrameOptions = {}): UiElement {
       return { min: { width: 0, height: 0 }, preferred: { width: 0, height: 0 } };
     },
     paint(element, { context, art }) {
-      if (!art || surface === 'unframed') return;
+      // A book that becomes a single page on a phone changes its surface.
+      const shown = (element.props['surface'] ?? surface) as UiSurfaceStyle;
+      if (!art || shown === 'unframed') return;
       const r = element.rect;
       if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
-      if (surface === 'book') {
+      if (shown === 'book') {
         const book = art.skin.book['book_open.base.0']!;
         const source = selectAtlasFrame(book.asset.metadata, book.entry.group);
         if (!source) return;
@@ -56,11 +58,11 @@ export function uiFrame(options: UiFrameOptions = {}): UiElement {
             if (b.width > 0 && b.height > 0) drawArt(context, book.asset.image, a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height);
           }
         }
-      } else if (surface === 'wood_parchment') {
+      } else if (shown === 'wood_parchment') {
         paintUiSkin(context, art.skin.frame, 'wood', r);
         paintUiSkin(context, art.skin.frame, 'parchment', { x: r.x + 10, y: r.y + 10, width: Math.max(0, r.width - 20), height: Math.max(0, r.height - 20) });
-      } else paintUiSkin(context, art.skin.frame, surface === 'tonal' ? `${tone}.idle`
-        : ['wood', 'parchment', 'thin'].includes(surface) ? surface : `${surface}.idle`, r);
+      } else paintUiSkin(context, art.skin.frame, shown === 'tonal' ? `${tone}.idle`
+        : ['wood', 'parchment', 'thin'].includes(shown) ? shown : `${shown}.idle`, r);
     },
   });
   const chrome = uiFlex({ width: 'grow', height: options.layout?.height && options.layout.height !== 'fit' ? 'grow' : 'fit', direction: 'column', gap: 8, padding }, []);

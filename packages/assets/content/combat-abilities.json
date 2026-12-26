@@ -1,0 +1,3299 @@
+[
+  {
+    "id": "combat_ability:angry_bees_cloud",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cloud of Stings",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 1.8,
+    "windUpTicks": 14,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 110,
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:angry_bees_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Sting",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 4,
+    "widthTiles": 1,
+    "beyond": true,
+    "windUpTicks": 12,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 60
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:bandaged_dead_blow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Heavy Hand",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.9,
+    "degrees": 120,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:bandaged_dead_dust",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Old Dust",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 3.5,
+    "degrees": 90,
+    "windUpTicks": 16,
+    "activeTicks": 6,
+    "recoveryTicks": 18,
+    "cooldownTicks": 140,
+    "use": {
+      "maxTiles": 3.5,
+      "weight": 70
+    },
+    "hit": {
+      "damagePermille": 400,
+      "status": {
+        "kind": "afraid",
+        "ticks": 24
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:bark_walker_roots",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Creeping Roots",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.2,
+    "windUpTicks": 26,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 140,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 500,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "special",
+    "projectile": "foe_root_creep"
+  },
+  {
+    "id": "combat_ability:bark_walker_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Two-Arm Slam",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.2,
+    "degrees": 130,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 22,
+    "cooldownTicks": 60,
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:bird_blades",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Falling Blades",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 0.9,
+    "degrees": 80,
+    "count": 5,
+    "windUpTicks": 22,
+    "activeTicks": 14,
+    "recoveryTicks": 14,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2.5,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 800
+    },
+    "clip": "blades",
+    "projectile": "storm_feather"
+  },
+  {
+    "id": "combat_ability:bird_bolts",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Its Own Thunder",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.2,
+    "count": 8,
+    "spreadTiles": 5.4,
+    "everyTicks": 4,
+    "windUpTicks": 28,
+    "activeTicks": 32,
+    "recoveryTicks": 12,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      },
+      "blockable": false
+    },
+    "clip": "bolts",
+    "projectile": "sky_bolt"
+  },
+  {
+    "id": "combat_ability:bird_clap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thunderclap",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 6.6,
+    "innerTiles": 2,
+    "windUpTicks": 26,
+    "activeTicks": 4,
+    "recoveryTicks": 10,
+    "cooldownTicks": 150,
+    "use": {
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1400
+    },
+    "clip": "clap",
+    "projectile": "sky_bolt"
+  },
+  {
+    "id": "combat_ability:bird_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Dive",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 14,
+    "widthTiles": 2.6,
+    "beyond": true,
+    "windUpTicks": 28,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 1,
+      "weight": 130
+    },
+    "hit": {
+      "damagePermille": 1400,
+      "pushTiles": 3
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 90,
+      "damageTakenPermille": 1600
+    },
+    "clip": "dive",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:bird_gust",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Wings of Wind",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 8,
+    "degrees": 100,
+    "windUpTicks": 24,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 500,
+      "pushTiles": 4,
+      "blockable": false
+    },
+    "clip": "gust",
+    "projectile": "wind_gust"
+  },
+  {
+    "id": "combat_ability:bird_peck",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Beak",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.4,
+    "widthTiles": 1.6,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 5,
+      "weight": 140
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1
+    },
+    "clip": "peck",
+    "projectile": "ground_break"
+  },
+  {
+    "id": "combat_ability:bird_talons",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Talons",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4,
+    "degrees": 120,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "clip": "talons"
+  },
+  {
+    "id": "combat_ability:bog_crawler_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Under the Mud",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 1.4,
+    "hidden": true,
+    "windUpTicks": 18,
+    "activeTicks": 14,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 6
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:bog_crawler_tongue",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Tongue",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 55,
+    "hit": {
+      "damagePermille": 900,
+      "pullTiles": 1.5
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:clay_blower_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Kiln Breath",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 3,
+    "degrees": 90,
+    "windUpTicks": 15,
+    "activeTicks": 5,
+    "recoveryTicks": 16,
+    "cooldownTicks": 110,
+    "use": {
+      "maxTiles": 3
+    },
+    "hit": {
+      "damagePermille": 600,
+      "pushTiles": 2,
+      "status": {
+        "kind": "burning",
+        "ticks": 40
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:clay_blower_dart",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Clay Dart",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 0.5,
+    "degrees": 30,
+    "count": 3,
+    "windUpTicks": 14,
+    "activeTicks": 10,
+    "recoveryTicks": 14,
+    "cooldownTicks": 60,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 900
+    },
+    "clip": "attack",
+    "projectile": "foe_clay_dart"
+  },
+  {
+    "id": "combat_ability:coil_snake_strike",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Strike",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.8,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:coil_snake_wind",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Wind Round",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.7,
+    "degrees": 360,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 120,
+    "use": {
+      "maxTiles": 1.7,
+      "weight": 70
+    },
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:crag_hurler_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ground Slam",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 20,
+    "cooldownTicks": 80,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:crag_hurler_throw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thrown Stone",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.2,
+    "windUpTicks": 22,
+    "activeTicks": 2,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack",
+    "projectile": "foe_thrown_stone"
+  },
+  {
+    "id": "combat_ability:delve_black_ice",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Black ice",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.4,
+    "count": 3,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 14,
+    "cooldownTicks": 190,
+    "patch": {
+      "ground": "frost",
+      "ticks": 140,
+      "everyTicks": 10,
+      "damagePermille": 120,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_blow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Heavy blow",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.9,
+    "degrees": 120,
+    "windUpTicks": 13,
+    "activeTicks": 3,
+    "recoveryTicks": 12,
+    "cooldownTicks": 34,
+    "use": {
+      "maxTiles": 1.9,
+      "weight": 160
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 0.75
+    }
+  },
+  {
+    "id": "combat_ability:delve_breaker",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breaker",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 3.2,
+    "windUpTicks": 24,
+    "activeTicks": 3,
+    "recoveryTicks": 24,
+    "cooldownTicks": 160,
+    "use": {
+      "maxTiles": 3.2
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 3,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_crush",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Crushing leap",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 5.5,
+    "widthTiles": 1.5,
+    "windUpTicks": 22,
+    "activeTicks": 9,
+    "recoveryTicks": 24,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 1.8
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1.5,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_dread",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of the crypt",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 4,
+    "degrees": 70,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 20,
+    "cooldownTicks": 190,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 600,
+      "status": {
+        "kind": "afraid",
+        "ticks": 24
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_ember_rain",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rain of embers",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.1,
+    "count": 4,
+    "spreadTiles": 2.8,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 700,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "fire",
+      "ticks": 90,
+      "everyTicks": 20,
+      "damagePermille": 200,
+      "status": {
+        "kind": "burning",
+        "ticks": 40
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_fire_ring",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ring of fire",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.5,
+    "innerTiles": 1.6,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 26,
+    "cooldownTicks": 200,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "status": {
+        "kind": "burning",
+        "ticks": 80
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_flood",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rising water",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.5,
+    "count": 3,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 14,
+    "cooldownTicks": 180,
+    "patch": {
+      "ground": "water",
+      "ticks": 140,
+      "everyTicks": 10,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_frost_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of frost",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 4.5,
+    "degrees": 60,
+    "windUpTicks": 20,
+    "activeTicks": 5,
+    "recoveryTicks": 20,
+    "cooldownTicks": 150,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 800,
+      "status": {
+        "kind": "chilled",
+        "ticks": 80
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_ice_shards",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shards of ice",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 0.5,
+    "degrees": 70,
+    "count": 5,
+    "windUpTicks": 16,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 1.5
+    },
+    "hit": {
+      "damagePermille": 700
+    }
+  },
+  {
+    "id": "combat_ability:delve_mend",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Threads that mend",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 1,
+    "windUpTicks": 40,
+    "activeTicks": 1,
+    "recoveryTicks": 16,
+    "cooldownTicks": 420,
+    "use": {
+      "healthBelowPermille": 450
+    },
+    "self": {
+      "healPermille": 80
+    }
+  },
+  {
+    "id": "combat_ability:delve_puff",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Burst of spores",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.8,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 22,
+    "cooldownTicks": 130,
+    "use": {
+      "maxTiles": 2.8
+    },
+    "hit": {
+      "damagePermille": 800,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_quake",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shaken ground",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.5,
+    "innerTiles": 1.6,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 26,
+    "cooldownTicks": 200,
+    "use": {
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_quicksand",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Quicksand",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.4,
+    "count": 4,
+    "spreadTiles": 3,
+    "everyTicks": 4,
+    "windUpTicks": 20,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 190,
+    "patch": {
+      "ground": "rubble",
+      "ticks": 150,
+      "everyTicks": 10,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_rockfall",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rockfall",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.1,
+    "count": 4,
+    "spreadTiles": 2.6,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 70,
+      "everyTicks": 20,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_root_line",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Grasping roots",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 6.5,
+    "widthTiles": 0.9,
+    "windUpTicks": 18,
+    "activeTicks": 3,
+    "recoveryTicks": 18,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "rooted",
+        "ticks": 30
+      },
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_shoulder",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Headlong",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 0.8,
+    "beyond": true,
+    "windUpTicks": 20,
+    "activeTicks": 12,
+    "recoveryTicks": 22,
+    "cooldownTicks": 140,
+    "use": {
+      "minTiles": 2.2
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    }
+  },
+  {
+    "id": "combat_ability:delve_sink",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The sand gives way",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 5,
+    "windUpTicks": 24,
+    "activeTicks": 4,
+    "recoveryTicks": 20,
+    "cooldownTicks": 160,
+    "use": {
+      "minTiles": 1.6,
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 2.5,
+      "blockable": false
+    }
+  },
+  {
+    "id": "combat_ability:delve_spore_rain",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rain of spores",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.2,
+    "count": 4,
+    "spreadTiles": 2.8,
+    "everyTicks": 5,
+    "windUpTicks": 22,
+    "activeTicks": 18,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 500,
+      "blockable": false
+    },
+    "patch": {
+      "ground": "spores",
+      "ticks": 110,
+      "everyTicks": 20,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 60
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_thorns",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thorns from below",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1,
+    "count": 5,
+    "spreadTiles": 2.4,
+    "everyTicks": 3,
+    "windUpTicks": 20,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 170,
+    "patch": {
+      "ground": "rubble",
+      "ticks": 100,
+      "everyTicks": 20,
+      "damagePermille": 350,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      }
+    }
+  },
+  {
+    "id": "combat_ability:delve_undertow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Undertow",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 5.5,
+    "degrees": 50,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 5.5
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 2.5
+    }
+  },
+  {
+    "id": "combat_ability:elite_call_help",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Horn Call",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 10,
+    "windUpTicks": 16,
+    "activeTicks": 2,
+    "recoveryTicks": 8,
+    "cooldownTicks": 400,
+    "use": {
+      "maxTiles": 14
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 120,
+      "powerPermille": 1200,
+      "powerTicks": 120,
+      "friendsTiles": 10
+    },
+    "clip": "attack",
+    "elite": {
+      "title": "Horned"
+    }
+  },
+  {
+    "id": "combat_ability:elite_enrage",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rage",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 1,
+    "windUpTicks": 14,
+    "activeTicks": 1,
+    "recoveryTicks": 2,
+    "cooldownTicks": 1200,
+    "use": {
+      "maxTiles": 14,
+      "healthBelowPermille": 400
+    },
+    "self": {
+      "hastePermille": 1350,
+      "hasteTicks": 1200,
+      "powerPermille": 1350,
+      "powerTicks": 1200
+    },
+    "clip": "attack",
+    "elite": {
+      "title": "Raging"
+    }
+  },
+  {
+    "id": "combat_ability:elite_frost_trail",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Frost Behind It",
+    "form": "patch",
+    "aim": "self",
+    "reachTiles": 0.5,
+    "widthTiles": 1.1,
+    "windUpTicks": 10,
+    "activeTicks": 1,
+    "recoveryTicks": 0,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 10
+    },
+    "patch": {
+      "ground": "frost",
+      "ticks": 120,
+      "everyTicks": 20,
+      "damagePermille": 200,
+      "status": {
+        "kind": "chilled",
+        "ticks": 40
+      }
+    },
+    "clip": "attack",
+    "elite": {
+      "title": "Frosty",
+      "biomes": [
+        "snow"
+      ]
+    }
+  },
+  {
+    "id": "combat_ability:elite_reflect_shots",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Mirror Skin",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 1,
+    "windUpTicks": 12,
+    "activeTicks": 1,
+    "recoveryTicks": 2,
+    "cooldownTicks": 240,
+    "use": {
+      "maxTiles": 14
+    },
+    "self": {
+      "reflectTicks": 60
+    },
+    "clip": "attack",
+    "elite": {
+      "title": "Mirrored"
+    }
+  },
+  {
+    "id": "combat_ability:elite_stomp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stomp",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.5,
+    "windUpTicks": 24,
+    "activeTicks": 2,
+    "recoveryTicks": 24,
+    "cooldownTicks": 180,
+    "use": {
+      "maxTiles": 2.25
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1.5,
+      "blockable": false
+    },
+    "elite": {
+      "title": "Heavy"
+    }
+  },
+  {
+    "id": "combat_ability:elite_stone_shield",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shield of Stones",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 1,
+    "windUpTicks": 10,
+    "activeTicks": 1,
+    "recoveryTicks": 4,
+    "cooldownTicks": 420,
+    "use": {
+      "maxTiles": 14
+    },
+    "self": {
+      "shieldPermille": 240,
+      "shieldTicks": 240
+    },
+    "clip": "attack",
+    "elite": {
+      "title": "Stony"
+    }
+  },
+  {
+    "id": "combat_ability:frost_owl_drop",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Silent Drop",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 1.1,
+    "beyond": true,
+    "windUpTicks": 13,
+    "activeTicks": 9,
+    "recoveryTicks": 14,
+    "cooldownTicks": 60,
+    "use": {
+      "minTiles": 1.5,
+      "maxTiles": 6
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:frost_owl_scream",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Scream",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4,
+    "windUpTicks": 16,
+    "activeTicks": 6,
+    "recoveryTicks": 14,
+    "cooldownTicks": 160,
+    "use": {
+      "maxTiles": 4,
+      "weight": 60
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:frost_shambler_drift",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Snowdrift",
+    "form": "patch",
+    "aim": "self",
+    "reachTiles": 1,
+    "widthTiles": 3,
+    "windUpTicks": 20,
+    "activeTicks": 6,
+    "recoveryTicks": 18,
+    "cooldownTicks": 240,
+    "use": {
+      "maxTiles": 4,
+      "weight": 60
+    },
+    "patch": {
+      "ground": "frost",
+      "ticks": 120,
+      "everyTicks": 20,
+      "damagePermille": 200,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:frost_shambler_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ice Fists",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.3,
+    "degrees": 130,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 22,
+    "cooldownTicks": 60,
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:giant_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Pillar Blow",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.6,
+    "widthTiles": 1.9,
+    "windUpTicks": 24,
+    "activeTicks": 3,
+    "recoveryTicks": 10,
+    "cooldownTicks": 110,
+    "use": {
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1400,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1500
+    },
+    "clip": "slam",
+    "projectile": "ground_break"
+  },
+  {
+    "id": "combat_ability:giant_stamp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Ford Jumps",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 5.4,
+    "innerTiles": 1.9,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 90,
+    "use": {
+      "maxTiles": 5.4
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 1.5
+    },
+    "clip": "stamp",
+    "projectile": "ground_break"
+  },
+  {
+    "id": "combat_ability:giant_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Wide Swing",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4.4,
+    "degrees": 150,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 90,
+    "use": {
+      "maxTiles": 4.4
+    },
+    "hit": {
+      "damagePermille": 800,
+      "pushTiles": 3
+    },
+    "clip": "sweep"
+  },
+  {
+    "id": "combat_ability:giant_throw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Bridge Stone",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 11,
+    "widthTiles": 1.6,
+    "windUpTicks": 30,
+    "activeTicks": 2,
+    "recoveryTicks": 16,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 3,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 500,
+      "everyTicks": 200,
+      "shelter": true
+    },
+    "clip": "throw",
+    "projectile": "bridge_stone"
+  },
+  {
+    "id": "combat_ability:giant_throw_three",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Three Bridge Stones",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 11,
+    "widthTiles": 1.6,
+    "count": 3,
+    "spreadTiles": 3.4,
+    "everyTicks": 9,
+    "windUpTicks": 30,
+    "activeTicks": 22,
+    "recoveryTicks": 16,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 2.5
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 1
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 400,
+      "everyTicks": 200,
+      "shelter": true
+    },
+    "clip": "throw",
+    "projectile": "bridge_stone"
+  },
+  {
+    "id": "combat_ability:giant_wave",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Wave",
+    "form": "shot",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 6,
+    "windUpTicks": 34,
+    "activeTicks": 30,
+    "recoveryTicks": 22,
+    "cooldownTicks": 200,
+    "use": {
+      "minTiles": 1
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 3,
+      "status": {
+        "kind": "slowed",
+        "ticks": 60
+      },
+      "blockable": false
+    },
+    "clip": "wave",
+    "projectile": "wave",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:ice_wolf_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Frost Bite",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3.5,
+    "widthTiles": 1,
+    "windUpTicks": 12,
+    "activeTicks": 6,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "chilled",
+        "ticks": 40
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:ice_wolf_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ice Breath",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 4,
+    "degrees": 70,
+    "windUpTicks": 16,
+    "activeTicks": 8,
+    "recoveryTicks": 16,
+    "cooldownTicks": 140,
+    "use": {
+      "maxTiles": 4,
+      "weight": 70
+    },
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "chilled",
+        "ticks": 80
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:leech_swarm_fall",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Fall On",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.7,
+    "degrees": 140,
+    "windUpTicks": 13,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:leech_swarm_flow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Flow Over",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 4,
+    "widthTiles": 1.6,
+    "beyond": true,
+    "windUpTicks": 14,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 1.5,
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 60
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:marsh_light_call",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Come Here",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.5,
+    "windUpTicks": 22,
+    "activeTicks": 6,
+    "recoveryTicks": 16,
+    "cooldownTicks": 160,
+    "use": {
+      "maxTiles": 4.5,
+      "weight": 70
+    },
+    "hit": {
+      "damagePermille": 200,
+      "pullTiles": 2.5
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:marsh_light_flame",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cold Flame",
+    "form": "shot",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 0.7,
+    "windUpTicks": 13,
+    "activeTicks": 10,
+    "recoveryTicks": 12,
+    "cooldownTicks": 55,
+    "use": {
+      "minTiles": 1.5,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "chilled",
+        "ticks": 40
+      }
+    },
+    "clip": "attack",
+    "projectile": "foe_cold_flame"
+  },
+  {
+    "id": "combat_ability:moor_tusker_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Tusk Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.2,
+    "beyond": true,
+    "windUpTicks": 18,
+    "activeTicks": 16,
+    "recoveryTicks": 20,
+    "cooldownTicks": 90,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_tusker_gore",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Gore",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.7,
+    "degrees": 140,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:moor_wolf_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Leaping Bite",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 12,
+    "activeTicks": 6,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_wolf_howl",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Howl",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 8,
+    "windUpTicks": 12,
+    "activeTicks": 20,
+    "recoveryTicks": 8,
+    "cooldownTicks": 400,
+    "use": {
+      "maxTiles": 8,
+      "weight": 60
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 160,
+      "friendsTiles": 8
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:old_boar_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Downhill Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 9,
+    "widthTiles": 1.8,
+    "beyond": true,
+    "windUpTicks": 24,
+    "activeTicks": 20,
+    "recoveryTicks": 40,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 9
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 40,
+      "damageTakenPermille": 1300
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:old_boar_gore",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Broken Tusk",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.3,
+    "degrees": 150,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 18,
+    "cooldownTicks": 55,
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 1.5
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:puffball_burst",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Puff",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 20,
+    "activeTicks": 5,
+    "recoveryTicks": 20,
+    "cooldownTicks": 70,
+    "use": {
+      "maxTiles": 2.2
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:puffball_hop",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "High Hop",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 4,
+    "widthTiles": 1.1,
+    "windUpTicks": 12,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:queen_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Spore Breath",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 6.6,
+    "degrees": 80,
+    "windUpTicks": 24,
+    "activeTicks": 12,
+    "recoveryTicks": 10,
+    "cooldownTicks": 140,
+    "hit": {
+      "damagePermille": 700,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      },
+      "blockable": false
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 36,
+      "damageTakenPermille": 1400
+    },
+    "clip": "breath",
+    "projectile": "spore_cloud"
+  },
+  {
+    "id": "combat_ability:queen_call",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Come, Little Ones",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 8,
+    "windUpTicks": 24,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 360,
+    "use": {
+      "maxTiles": 14,
+      "addsBelow": 1
+    },
+    "summon": {
+      "enemy": "enemy:sporeling",
+      "count": 2,
+      "radiusTiles": 4,
+      "maximum": 4
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:queen_caps",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Falling Caps",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 11,
+    "widthTiles": 1.3,
+    "count": 6,
+    "spreadTiles": 4.4,
+    "everyTicks": 6,
+    "windUpTicks": 28,
+    "activeTicks": 34,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 800
+    },
+    "patch": {
+      "ground": "spores",
+      "ticks": 120,
+      "everyTicks": 20,
+      "damagePermille": 150,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "caps",
+    "projectile": "small_cap"
+  },
+  {
+    "id": "combat_ability:queen_roots",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Root Rush",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 10,
+    "widthTiles": 1.3,
+    "degrees": 64,
+    "count": 3,
+    "windUpTicks": 22,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 90,
+    "use": {
+      "minTiles": 2,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "roots",
+    "projectile": "root_burst"
+  },
+  {
+    "id": "combat_ability:queen_sink",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Under the Moss",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 11,
+    "widthTiles": 2.2,
+    "hidden": true,
+    "windUpTicks": 20,
+    "activeTicks": 30,
+    "recoveryTicks": 8,
+    "cooldownTicks": 190,
+    "use": {
+      "minTiles": 1.5
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "sink",
+    "projectile": "sink_mound",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:queen_spin",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Whirling Rim",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4.8,
+    "innerTiles": 1.8,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 80,
+    "use": {
+      "maxTiles": 4.8
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2.5
+    },
+    "clip": "spin"
+  },
+  {
+    "id": "combat_ability:road_arrow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Aimed Arrow",
+    "form": "shot",
+    "aim": "target",
+    "reachTiles": 9,
+    "widthTiles": 0.5,
+    "windUpTicks": 16,
+    "activeTicks": 16,
+    "recoveryTicks": 12,
+    "cooldownTicks": 60,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:road_rush",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rush",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 1.2,
+    "windUpTicks": 16,
+    "activeTicks": 10,
+    "recoveryTicks": 20,
+    "cooldownTicks": 160,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 1
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 20,
+      "damageTakenPermille": 1300
+    },
+    "clip": "rush"
+  },
+  {
+    "id": "combat_ability:road_signpost_round",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Round the Compass",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 3,
+    "windUpTicks": 22,
+    "activeTicks": 5,
+    "recoveryTicks": 26,
+    "cooldownTicks": 240,
+    "use": {
+      "maxTiles": 3
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 3
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_signpost_smash",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Signpost Smash",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.6,
+    "degrees": 80,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 22,
+    "cooldownTicks": 70,
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 22,
+      "damageTakenPermille": 1300
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_slash",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Slash",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.8,
+    "degrees": 100,
+    "windUpTicks": 12,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 40,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_smoke",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Smoke Pot",
+    "form": "patch",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 1.9,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 260,
+    "use": {
+      "maxTiles": 6
+    },
+    "patch": {
+      "ground": "smoke",
+      "ticks": 140,
+      "everyTicks": 20,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "throw"
+  },
+  {
+    "id": "combat_ability:road_stone",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Sling Stone",
+    "form": "shot",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 0.5,
+    "windUpTicks": 16,
+    "activeTicks": 14,
+    "recoveryTicks": 12,
+    "cooldownTicks": 60,
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "throw",
+    "projectile": "stone"
+  },
+  {
+    "id": "combat_ability:road_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shaft Sweep",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.4,
+    "degrees": 180,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 140,
+    "use": {
+      "maxTiles": 1.6,
+      "playersWithin": 1
+    },
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 2
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_thrust",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Long Thrust",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1100
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_two_arrows",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Two Arrows",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 0.5,
+    "degrees": 24,
+    "count": 2,
+    "windUpTicks": 20,
+    "activeTicks": 14,
+    "recoveryTicks": 20,
+    "cooldownTicks": 220,
+    "use": {
+      "minTiles": 2,
+      "healthBelowPermille": 700
+    },
+    "hit": {
+      "damagePermille": 800
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:road_whistle",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Whistle",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 8,
+    "windUpTicks": 14,
+    "activeTicks": 2,
+    "recoveryTicks": 14,
+    "cooldownTicks": 400,
+    "use": {
+      "healthBelowPermille": 750
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 120,
+      "friendsTiles": 8
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:ruin_arrows",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Arrows from the Windows",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 0.8,
+    "degrees": 70,
+    "count": 5,
+    "windUpTicks": 22,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 3,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "volley",
+    "projectile": "fire_arrow"
+  },
+  {
+    "id": "combat_ability:ruin_bell",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Bell",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 9,
+    "innerTiles": 2.8,
+    "windUpTicks": 34,
+    "activeTicks": 8,
+    "recoveryTicks": 18,
+    "cooldownTicks": 180,
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 2,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      },
+      "blockable": false
+    },
+    "clip": "bell",
+    "projectile": "bell_wave",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:ruin_fall",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Tower Falls",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 3.4,
+    "windUpTicks": 36,
+    "activeTicks": 5,
+    "recoveryTicks": 14,
+    "cooldownTicks": 220,
+    "use": {
+      "maxTiles": 7,
+      "weight": 140
+    },
+    "hit": {
+      "damagePermille": 1700,
+      "pushTiles": 3,
+      "blockable": false
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 70,
+      "damageTakenPermille": 1600
+    },
+    "clip": "fall",
+    "projectile": "tower_break",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:ruin_last_stones",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Rest of the Roof",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.4,
+    "count": 8,
+    "spreadTiles": 5.4,
+    "everyTicks": 4,
+    "windUpTicks": 26,
+    "activeTicks": 32,
+    "recoveryTicks": 8,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1500
+    },
+    "clip": "stones",
+    "projectile": "castle_stone"
+  },
+  {
+    "id": "combat_ability:ruin_stomp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Leg Comes Down",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.6,
+    "widthTiles": 2.2,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 12,
+    "cooldownTicks": 110,
+    "use": {
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 38,
+      "damageTakenPermille": 1400
+    },
+    "clip": "stomp",
+    "projectile": "tower_break"
+  },
+  {
+    "id": "combat_ability:ruin_stones",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stones from the Roof",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.4,
+    "count": 6,
+    "spreadTiles": 4.8,
+    "everyTicks": 5,
+    "windUpTicks": 28,
+    "activeTicks": 30,
+    "recoveryTicks": 14,
+    "cooldownTicks": 140,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 160,
+      "everyTicks": 20,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 24
+      }
+    },
+    "clip": "stones",
+    "projectile": "castle_stone"
+  },
+  {
+    "id": "combat_ability:ruin_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Portcullis",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4.8,
+    "degrees": 160,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "use": {
+      "maxTiles": 4.8
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 3
+    },
+    "clip": "sweep"
+  },
+  {
+    "id": "combat_ability:sand_scorpion_burrow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Under the Sand",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 6,
+    "widthTiles": 1.3,
+    "hidden": true,
+    "windUpTicks": 18,
+    "activeTicks": 14,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 6
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:sand_scorpion_sting",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Tail Sting",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 2.6,
+    "widthTiles": 0.9,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 100
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:shade_rake",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cold Hands",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2,
+    "degrees": 130,
+    "windUpTicks": 12,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "chilled",
+        "ticks": 40
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:shade_step",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Out of Sight",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.3,
+    "hidden": true,
+    "windUpTicks": 14,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 140,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "afraid",
+        "ticks": 20
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:shard_crawler_burst",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shard Burst",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 3.5,
+    "windUpTicks": 22,
+    "activeTicks": 5,
+    "recoveryTicks": 22,
+    "cooldownTicks": 130,
+    "use": {
+      "maxTiles": 3.5,
+      "weight": 80
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 22,
+      "damageTakenPermille": 1300
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:shard_crawler_claw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Glass Claw",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.9,
+    "degrees": 120,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 48,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:shore_crab_claw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Claw Snap",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.8,
+    "degrees": 110,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:shore_crab_foam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Foam",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 3,
+    "degrees": 80,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "use": {
+      "maxTiles": 3,
+      "weight": 60
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:snap_plant_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Snap",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 3.2,
+    "widthTiles": 1,
+    "windUpTicks": 13,
+    "activeTicks": 3,
+    "recoveryTicks": 18,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 1000,
+      "pullTiles": 1
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:snap_plant_sap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Sticky Sap",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 3.5,
+    "windUpTicks": 16,
+    "activeTicks": 6,
+    "recoveryTicks": 16,
+    "cooldownTicks": 130,
+    "use": {
+      "maxTiles": 3.5,
+      "weight": 60
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "slowed",
+        "ticks": 60
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:spore_folk_club",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Grown Fist",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.8,
+    "degrees": 120,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:spore_folk_shake",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Mending Spores",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 5,
+    "windUpTicks": 20,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 200,
+    "use": {
+      "maxTiles": 8,
+      "friendHurtBelowPermille": 700,
+      "weight": 200
+    },
+    "self": {
+      "healPermille": 180,
+      "friendsTiles": 5
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:sporeling_puff",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Little Puff",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 1.6,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 60,
+    "use": {
+      "maxTiles": 1.5
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "attack",
+    "projectile": "spore_cloud"
+  },
+  {
+    "id": "combat_ability:stag_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Antlers Down",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 2.2,
+    "beyond": true,
+    "windUpTicks": 28,
+    "activeTicks": 18,
+    "recoveryTicks": 18,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 1,
+      "weight": 140
+    },
+    "hit": {
+      "damagePermille": 1400,
+      "pushTiles": 3
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 80,
+      "damageTakenPermille": 1600
+    },
+    "clip": "charge",
+    "projectile": "frost_step",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:stag_icicles",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Icicles",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.2,
+    "count": 8,
+    "spreadTiles": 5.2,
+    "everyTicks": 4,
+    "windUpTicks": 26,
+    "activeTicks": 32,
+    "recoveryTicks": 12,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 800
+    },
+    "clip": "call",
+    "projectile": "icicle"
+  },
+  {
+    "id": "combat_ability:stag_leap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "High Leap",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 10,
+    "widthTiles": 2.1,
+    "windUpTicks": 18,
+    "activeTicks": 12,
+    "recoveryTicks": 20,
+    "cooldownTicks": 120,
+    "use": {
+      "minTiles": 3
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1.5
+    },
+    "patch": {
+      "ground": "frost",
+      "ticks": 160,
+      "everyTicks": 20,
+      "damagePermille": 120,
+      "status": {
+        "kind": "chilled",
+        "ticks": 30
+      }
+    },
+    "clip": "leap",
+    "projectile": "ice_spikes"
+  },
+  {
+    "id": "combat_ability:stag_stamp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ice Breaks Out",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 5.8,
+    "innerTiles": 1.9,
+    "windUpTicks": 22,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 110,
+    "use": {
+      "maxTiles": 5.8
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "chilled",
+        "ticks": 60
+      }
+    },
+    "clip": "stamp",
+    "projectile": "ice_spikes"
+  },
+  {
+    "id": "combat_ability:stag_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Antler Sweep",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4.2,
+    "degrees": 140,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "use": {
+      "maxTiles": 4.2
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 2
+    },
+    "clip": "sweep"
+  },
+  {
+    "id": "combat_ability:web_spider_net",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thrown Web",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1,
+    "windUpTicks": 20,
+    "activeTicks": 2,
+    "recoveryTicks": 20,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "attack",
+    "projectile": "foe_web_shot"
+  },
+  {
+    "id": "combat_ability:web_spider_pounce",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Pounce",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 12,
+    "activeTicks": 5,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 3
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 80
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:wild_stag_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Antler Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.3,
+    "beyond": true,
+    "windUpTicks": 16,
+    "activeTicks": 15,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:wild_stag_stamp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stamp",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "hit": {
+      "damagePermille": 600,
+      "pushTiles": 1.5,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:wreck_anchor_drag",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Chain Drag",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 5.5,
+    "widthTiles": 1,
+    "windUpTicks": 20,
+    "activeTicks": 5,
+    "recoveryTicks": 22,
+    "cooldownTicks": 200,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 3
+    },
+    "clip": "rush"
+  },
+  {
+    "id": "combat_ability:wreck_anchor_drop",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Anchor Drop",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.5,
+    "widthTiles": 1.6,
+    "windUpTicks": 22,
+    "activeTicks": 4,
+    "recoveryTicks": 28,
+    "cooldownTicks": 90,
+    "hit": {
+      "damagePermille": 1300
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 26,
+      "damageTakenPermille": 1400
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_bolt",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Heavy Bolt",
+    "form": "shot",
+    "aim": "target",
+    "reachTiles": 9,
+    "widthTiles": 0.6,
+    "windUpTicks": 20,
+    "activeTicks": 14,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:wreck_cut",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cutlass Cut",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.8,
+    "degrees": 110,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 13,
+    "cooldownTicks": 36,
+    "hit": {
+      "damagePermille": 900
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_high_tide",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "High Tide",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 4,
+    "innerTiles": 1.4,
+    "windUpTicks": 26,
+    "activeTicks": 6,
+    "recoveryTicks": 28,
+    "cooldownTicks": 300,
+    "use": {
+      "healthBelowPermille": 600
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:wreck_hook",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Boat Hook",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 4,
+    "widthTiles": 0.8,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "use": {
+      "minTiles": 1.8,
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 600,
+      "pullTiles": 2
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_leap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Over the Rail",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 4.5,
+    "widthTiles": 1.3,
+    "windUpTicks": 18,
+    "activeTicks": 10,
+    "recoveryTicks": 20,
+    "cooldownTicks": 200,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1100
+    },
+    "clip": "rush"
+  },
+  {
+    "id": "combat_ability:wreck_mend",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rum and Bandages",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 6,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 220,
+    "use": {
+      "friendHurtBelowPermille": 700
+    },
+    "self": {
+      "healPermille": 220,
+      "friendsTiles": 6
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:wreck_prongs",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Prongs",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 2.6,
+    "widthTiles": 0.9,
+    "windUpTicks": 13,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 44,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_slops",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Bucket of Slops",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 3,
+    "degrees": 60,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 90,
+    "hit": {
+      "damagePermille": 400,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      }
+    },
+    "clip": "throw"
+  },
+  {
+    "id": "combat_ability:wyrm_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Bite",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 1.8,
+    "windUpTicks": 20,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 60,
+    "use": {
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1
+    },
+    "clip": "bite",
+    "projectile": "crystal_shard_land"
+  },
+  {
+    "id": "combat_ability:wyrm_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of Splinters",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 8,
+    "degrees": 54,
+    "windUpTicks": 26,
+    "activeTicks": 20,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 950,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      },
+      "blockable": false
+    },
+    "clip": "breath",
+    "projectile": "crystal_spike"
+  },
+  {
+    "id": "combat_ability:wyrm_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Through the Rock",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 2.4,
+    "hidden": true,
+    "windUpTicks": 22,
+    "activeTicks": 34,
+    "recoveryTicks": 8,
+    "cooldownTicks": 170,
+    "use": {
+      "minTiles": 1.5,
+      "weight": 130
+    },
+    "hit": {
+      "damagePermille": 1500,
+      "pushTiles": 2.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 54,
+      "damageTakenPermille": 1500
+    },
+    "clip": "dive",
+    "projectile": "crystal_mound",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_hunt",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "It Hunts by Sound",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 2,
+    "hidden": true,
+    "windUpTicks": 14,
+    "activeTicks": 24,
+    "recoveryTicks": 8,
+    "cooldownTicks": 70,
+    "use": {
+      "minTiles": 1.5,
+      "weight": 150
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 34,
+      "damageTakenPermille": 1700
+    },
+    "clip": "dive",
+    "projectile": "crystal_mound",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_shards",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Crown Bursts",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 10,
+    "widthTiles": 0.8,
+    "degrees": 330,
+    "count": 12,
+    "windUpTicks": 30,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1500
+    },
+    "clip": "shards",
+    "projectile": "crystal_shard",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_spires",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Floor Hums",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.3,
+    "count": 9,
+    "spreadTiles": 5.6,
+    "everyTicks": 4,
+    "windUpTicks": 26,
+    "activeTicks": 36,
+    "recoveryTicks": 12,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 260,
+      "everyTicks": 200,
+      "shelter": true
+    },
+    "clip": "spires",
+    "projectile": "crystal_spike"
+  },
+  {
+    "id": "combat_ability:wyrm_tail",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Tail from Below",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 2,
+    "windUpTicks": 22,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 90,
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2
+    },
+    "clip": "tail",
+    "projectile": "ground_break"
+  }
+]

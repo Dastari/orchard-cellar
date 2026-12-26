@@ -4,7 +4,7 @@ import { settleMapRegions, type MapRegion } from './map-regions.js';
 /** Keys, never array offsets: unrelated objects/terrain are absent from uploads. */
 const COLLECTIONS = [
   'cells', 'objects', 'prefabs', 'landmarks', 'layers', 'anchors', 'scenery',
-  'transitions', 'stairRuns', 'combatRegions', 'generatedSuppressions', 'resourcePlacements', 'entityStates', 'regions',
+  'transitions', 'stairRuns', 'combatRegions', 'generatedSuppressions', 'resourcePlacements', 'entityStates', 'regions', 'decks',
 ] as const;
 type Collection = typeof COLLECTIONS[number];
 const METADATA = [

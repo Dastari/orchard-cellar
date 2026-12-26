@@ -8,7 +8,7 @@ import { WALL_TILES, WIDE_RAIN, writeStrikes } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { PassedCasts } from './net/passed-casts.js';
-import { MAX_STAGED_SPELLS, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
+import { MAX_STAGED_SPELLS, spellJumpImpactDelayMs, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
 
 beforeAll(() => { vi.stubGlobal('ImageData', ImageData); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) }); });
 afterAll(() => vi.unstubAllGlobals());
@@ -35,6 +35,14 @@ it('gathers at the tip of the named caster and detaches at the release', () => {
   const head = { ...flying.places.head };
   show([cast], 19, { anchors: new Map([['caster', { x: 90, y: 70, tip: { x: 99, y: 44 } }]]) }, stage); expect(flying.places.origin).toEqual(from); expect(flying.places.head).toEqual(head);
   show([cast], 19, { anchors: new Map() }, stage); expect(flying.places.head).toEqual(head);
+});
+it('leaves the staff where its tip is in the throw, not where it was raised', () => {
+  const stage = new SpellStage(), thrust: MagicAnchor = { x: 24, y: 48, hand: { x: 33, y: 40 }, tip: { x: 44, y: 30 }, holding: true }, thrown = { anchors: new Map([['caster', thrust]]) };
+  show([charge], 15, {}, stage); picture(stage);
+  const [view] = show([cast], 16, {}, stage); stage.update(input([cast], 16, thrown)); picture(stage);
+  expect(view!.places.origin).toEqual({ x: 44, y: 30 });
+  // Once is enough: afterwards the staff goes back and the flight keeps its beginning.
+  show([cast], 17, {}, stage); picture(stage); expect(view!.places.origin).toEqual({ x: 44, y: 30 });
 });
 it('knows where a flight began for someone who comes in the middle of it', () => {
   const [view] = show([cast], 19); expect(view!.places.origin).toEqual({ x: 36, y: 22 }); expect(view!.places.head.x).toBeGreaterThan(36);
@@ -184,4 +192,18 @@ it('flashes a ward when it takes a blow, and lets it end with a sound of its own
   show([], 90, { states: [{ ...state, amount: 500, since: 90n }] }, stage); expect(view!.hit).toBe(-1);
   show([], 95, {}, stage);
   expect(heard).toEqual(['spell_ward_hit', 'spell_ward_break']);
+});
+it('delays Chain Lightning damage numbers to match each jumped arc hop (BUG-167)', () => {
+  const book = spellBook(bootstrapContentRegistry());
+  const chain = { ...cast, spell: 'chain_lightning', target: 5n, subject: '5,7,8,9', impact: 20n, cells: 4 } as MagicCast;
+  expect(spellJumpImpactDelayMs([chain], book, 1, 5n, 20n)).toBe(0);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 7n, 20n)).toBe(125);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 8n, 20n)).toBe(250);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 9n, 20n)).toBe(375);
+  expect(spellJumpImpactDelayMs([chain], book, 2, 7n, 20n)).toBe(0);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 7n, 30n)).toBe(0);
+  const spark = { ...chain, spell: 'spark' } as MagicCast;
+  expect(spellJumpImpactDelayMs([spark], book, 1, 7n, 20n)).toBe(200);
+  const fire = { ...chain, spell: 'fire' } as MagicCast;
+  expect(spellJumpImpactDelayMs([fire], book, 1, 7n, 20n)).toBe(0);
 });

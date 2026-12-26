@@ -116,7 +116,7 @@ describe('live content authority schema and reducers', () => {
     expect(heartbeat.indexOf("throw new SenderError('content_reconnect_required')"))
       .toBeLessThan(heartbeat.indexOf('connection_presence_v2.insert'));
     const start = heartbeat.indexOf('(ctx, { active }) => {') + '(ctx, { active }) => {'.length;
-    const heartbeatBody = heartbeat.slice(start, heartbeat.indexOf('\n});', start));
+    const heartbeatBody = heartbeat.slice(start, heartbeat.indexOf('\n}));', start));
     const beat = new Function('ctx', 'active', 'requireAuthorizedSender', 'SenderError', heartbeatBody) as
       (ctx: unknown, active: boolean, authorize: () => void, error: typeof Error) => unknown;
     const authorize = vi.fn();

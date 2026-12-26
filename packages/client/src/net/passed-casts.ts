@@ -13,6 +13,8 @@ export class PassedCasts {
   gone(row: MagicCast): void { if (row.release > 0n) { this.rows.push(row); if (this.rows.length > KEPT) this.rows.shift(); } }
   /** Each cast once. */
   take(): readonly MagicCast[] { if (this.rows.length === 0) return NONE; const { rows } = this; this.rows = []; return rows; }
+  /** Non-destructive view of recently ended casts before the frame stage consumes them. */
+  peek(): readonly MagicCast[] { return this.rows.length === 0 ? NONE : this.rows; }
   clear(): void { this.rows = []; }
 }
 const NONE: readonly MagicCast[] = [];

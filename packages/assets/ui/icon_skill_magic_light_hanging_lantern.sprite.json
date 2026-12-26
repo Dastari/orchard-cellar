@@ -1,0 +1,71 @@
+{
+  "name": "icon_skill_magic_light_hanging_lantern",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000111001111111",
+        "0111120330011111",
+        "0012220000222110",
+        "1122240000222211",
+        "1222403567042221",
+        "1224033577704221",
+        "8844000000004422",
+        "884900aaaa004422",
+        "24bc00adea00c422",
+        "2bbc00deed00cb88",
+        "88bb00d66d00cb88",
+        "88bb00e66e00bb88",
+        "f88b00000000bb88",
+        "f880635577g6088f",
+        "ff8h00000000888f",
+        "ffihhh00008888ff"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a0820",
+    "1": "#101634",
+    "2": "#312c36",
+    "3": "#ecc058",
+    "4": "#584438",
+    "5": "#cc8a30",
+    "6": "#fff0a8",
+    "7": "#9c5820",
+    "8": "#3a394e",
+    "9": "#8c663a",
+    "a": "#f08024",
+    "b": "#5f4f4b",
+    "c": "#916e48",
+    "d": "#ffb440",
+    "e": "#ffc84a",
+    "f": "#1a2650",
+    "g": "#673018",
+    "h": "#465066",
+    "i": "#28406c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_light_hanging_lantern.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_light_hanging_lantern.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

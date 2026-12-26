@@ -1,2 +1,0 @@
-- New: the Weather Glass. It hangs on a wall at home and tells everyone in the room tomorrow's sky, the hours of rain and where the wind will blow, on its own face and in a line under the place name. Ada sells its plan; it is made at the workbench from planks, glass tubes, a copper plate, a bronze bar and a glass pane.
-- Rain falls on other days every year, as often as before. A running world changes over at the start of its next day.

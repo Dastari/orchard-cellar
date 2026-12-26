@@ -168,19 +168,22 @@ describe('overworld art topology', () => {
     expect(boatCardinalFacing('downLeft')).toBe('left');
   });
 
-  it('seats the rider on the middle thwart for every cardinal facing', () => {
+  it('seats the rider on the middle thwart whichever way the boat points', () => {
     expect(boatRiderOffset('right')).toEqual({ x: -1, y: 14 });
     expect(boatRiderOffset('down')).toEqual({ x: 0, y: 14 });
     expect(boatRiderOffset('left')).toEqual({ x: 1, y: 14 });
     expect(boatRiderOffset('up')).toEqual({ x: 0, y: 18 });
-    expect(boatRiderOffset('upLeft')).toEqual({ x: 1, y: 14 });
+    expect(boatRiderOffset('upLeft')).toEqual({ x: 1, y: 15 });
+    expect(boatRiderOffset('upRight')).toEqual({ x: -1, y: 15 });
+    expect(boatRiderOffset('downLeft')).toEqual({ x: 1, y: 13 });
+    expect(boatRiderOffset('downRight')).toEqual({ x: -1, y: 13 });
   });
 
   it('keeps an idle rider still and lifts a rowing one with the boat', () => {
     expect([0, 1, 2, 3, 4, 5].map((frame) => boatTravelBob(false, frame))).toEqual([0, 0, 0, 0, 0, 0]);
-    expect([0, 2, 4, 6, 8, 10, 12].map((frame) => boatTravelBob(true, frame))).toEqual([0, 0, 1, 1, 1, 0, 0]);
-    expect(boatRiderOffset('right', true, 4)).toEqual({ x: -1, y: 13 });
-    expect(boatRiderOffset('down', true, 4)).toEqual({ x: 0, y: 13 });
+    expect([0, 3, 6, 9, 12, 15, 18].map((frame) => boatTravelBob(true, frame))).toEqual([0, 0, 1, 1, 1, 0, 0]);
+    expect(boatRiderOffset('right', true, 6)).toEqual({ x: -1, y: 13 });
+    expect(boatRiderOffset('down', true, 6)).toEqual({ x: 0, y: 13 });
   });
 
   it('mirrors west-facing boats without turning the hull upside down', () => {
@@ -209,7 +212,12 @@ describe('overworld art topology', () => {
     expect(wildlifeAnimationName('cow', 'up', true, 'up')).toBe('walk_up');
     expect(wildlifeAnimationName('pig', 'left', false, 'sleep')).toBe('sleep_side');
     expect(wildlifeAnimationName('chicken', 'right', false, 'graze')).toBe('forage_side');
-    expect(wildlifeAnimationName('duck', 'left', true, 'left')).toBe('swim_side');
+    // Ducks and swans paddle while they swim, and sleep on the water: `swim_side` is the row of the sleeping bird.
+    for (const bird of ['duck', 'swan'] as const) {
+      expect(wildlifeAnimationName(bird, 'left', true, 'left')).toBe('paddle_swim');
+      expect(wildlifeAnimationName(bird, 'left', false, 'idle')).toBe('idle_swim');
+      expect(wildlifeAnimationName(bird, 'left', false, 'sleep')).toBe('swim_side');
+    }
     expect(wildlifeAnimationName('frog', 'down', true, 'down')).toBe('hop_side');
     expect(wildlifeAnimationName('bee', 'up', true, 'up')).toBe('fly_side');
     expect(wildlifeAnimationName('vulture', 'left', false, 'sleep')).toBe('sleep_side');

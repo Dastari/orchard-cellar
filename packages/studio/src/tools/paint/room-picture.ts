@@ -2,6 +2,7 @@ import { drawAuthoredOverworldObject, GroundChunkCache, sortWorldDepthItems, ter
 import { enqueueHearthInteriorFurniture } from '@orchard/engine/hearth-interior-scene';
 import { enqueueHearthLobbyFurniture } from '@orchard/engine/hearth-lobby-scene';
 import { drawPlayerFigure } from '@orchard/engine/player-figure';
+import { enqueueRoomThings } from '@orchard/engine/room-things';
 import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_PIXELS, type ContentRegistry, type Direction, type MapPoint, type NpcContentDefinition, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
@@ -66,7 +67,9 @@ export class RoomPictures {
     clipPaintSide(context, viewport, () => { withRedrawnArt(context, camera.zoom, () => {
       context.translate(viewport.x, viewport.y);
       room.ground.draw(context, art, room.terrain, camera.x, camera.y, camera.zoom, viewport.width, viewport.height);
-      if (room.space.hearthLobby) enqueueHearthLobbyFurniture(context, art, room.registry, camera.x, camera.y, camera.zoom, add); else enqueueHearthInteriorFurniture(context, art, room.registry, spaceId, camera.x, camera.y, camera.zoom, add);
+      if (room.space.roomPlan) enqueueRoomThings(room.registry, room.space.roomPlan, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom, now: 0, night: false, visible: { left: camera.x, top: camera.y, right: camera.x + viewport.width / camera.zoom, bottom: camera.y + viewport.height / camera.zoom }, enqueue: add });
+      else if (room.space.hearthLobby) enqueueHearthLobbyFurniture(context, art, room.registry, camera.x, camera.y, camera.zoom, add);
+      else enqueueHearthInteriorFurniture(context, art, room.registry, spaceId, camera.x, camera.y, camera.zoom, add);
       for (const standing of people) items.push({ footY: standing.at.tileY * TILE_SIZE_PIXELS + FEET, elevationLayer: 0, depthPhase: 'entity', tie: standing.key, draw: () => { if (!drawPersonStanding(context, this.assets, standing, camera)) ready = false; } });
       for (const item of sortWorldDepthItems(items)) item.draw();
     }); });

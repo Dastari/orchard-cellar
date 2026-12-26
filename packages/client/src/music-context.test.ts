@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CombatMusicSignal, EncounterMusic, nearbyThreat, musicSpaceContext, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, nearbyThreat, musicSpaceContext, SailingMusicSignal, worldMusicContext } from './music-context.js';
 
 describe('music context from game state', () => {
   it('maps spaces to music zones and mood tags', () => {
@@ -12,6 +12,8 @@ describe('music context from game state', () => {
       generator: 'roguelike', environment: 'underground', audioBed: 'cave',
       rogueRoom: { seed: 1, roomNumber: 3, roomKind: 'boss', theme: 'volcanic' },
     })).toEqual({ zone: 'delve', tags: ['delve:volcanic', 'room:boss'] });
+    // A ground without music of its own is not silent.
+    expect(musicSpaceContext({ generator: 'roguelike', environment: 'underground', audioBed: 'cave', rogueRoom: { theme: 'ice', roomKind: 'combat' } as never }).tags).toEqual(['delve:ice', 'delve:cave', 'room:combat']);
   });
 
   it('only reports the biome outdoors and translates rain', () => {
@@ -47,6 +49,45 @@ describe('music context from game state', () => {
     expect(signal.observe({ nowMs: 5_000, hostileNearby: true, struckEnemy: false })).toBe(true);
     signal.reset();
     expect(signal.observe({ nowMs: 5_001, hostileNearby: false, struckEnemy: false })).toBe(false);
+  });
+
+  it('tracks open-water sailing under full sail and holds across short stops, tacking, and stepping off', () => {
+    const signal = new SailingMusicSignal(10_000);
+    const base = { nowMs: 0, topside: true, aboard: true, openWater: true, sailsSet: true, fullSail: true, underWay: true };
+
+    // Lying still, furled, harbour/river, or unmounted/ferry never start sea music.
+    expect(signal.observe({ ...base, nowMs: 0, underWay: false })).toEqual({ sea: false, fullSail: false });
+    expect(signal.observe({ ...base, nowMs: 100, sailsSet: false, fullSail: false })).toEqual({ sea: false, fullSail: false });
+    expect(signal.observe({ ...base, nowMs: 200, openWater: false })).toEqual({ sea: false, fullSail: false });
+    expect(signal.observe({ ...base, nowMs: 300, aboard: false })).toEqual({ sea: false, fullSail: false });
+
+    // Half sail on open water sets sea zone without full-sail tag.
+    expect(signal.observe({ ...base, nowMs: 1_000, fullSail: false })).toEqual({ sea: true, fullSail: false });
+    const halfSailCtx = worldMusicContext({
+      space: { generator: 'island', environment: 'outdoor', audioBed: 'estate' },
+      biome: 'water', raining: false, combat: false, sailing: { sea: true, fullSail: false },
+    });
+    expect(halfSailCtx).toMatchObject({ zone: 'sea', biome: 'water', tags: [] });
+
+    // Full sail on open water sets sea zone + sail:full.
+    expect(signal.observe({ ...base, nowMs: 2_000 })).toEqual({ sea: true, fullSail: true });
+    const fullSailCtx = worldMusicContext({
+      space: { generator: 'island', environment: 'outdoor', audioBed: 'estate' },
+      biome: 'water', raining: false, combat: false, sailing: { sea: true, fullSail: true },
+    });
+    expect(fullSailCtx).toMatchObject({ zone: 'sea', biome: 'water', tags: ['sail:full'] });
+
+    // Short stop, tacking (speed/sails drop), or stepping off briefly hold without jumping.
+    expect(signal.observe({ ...base, nowMs: 6_000, underWay: false })).toEqual({ sea: true, fullSail: true });
+    expect(signal.observe({ ...base, nowMs: 8_000, sailsSet: false, fullSail: false })).toEqual({ sea: true, fullSail: true });
+    expect(signal.observe({ ...base, nowMs: 11_000, aboard: false, openWater: false })).toEqual({ sea: true, fullSail: true });
+    // After the 10s hold expires, sea music releases.
+    expect(signal.observe({ ...base, nowMs: 12_500, aboard: false, openWater: false })).toEqual({ sea: false, fullSail: false });
+
+    // Stepping indoors clears sailing immediately without waiting for the hold.
+    expect(signal.observe({ ...base, nowMs: 20_000 })).toEqual({ sea: true, fullSail: true });
+    expect(signal.observe({ ...base, nowMs: 20_100, topside: false })).toEqual({ sea: false, fullSail: false });
+    expect(signal.observe({ ...base, nowMs: 20_200, aboard: false, openWater: false })).toEqual({ sea: false, fullSail: false });
   });
 });
 

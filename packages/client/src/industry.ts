@@ -32,6 +32,8 @@ import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
 import { MachineWindowHost, workshopSubject, type MachineSubject } from './machine-window.js';
 import { nearestInReach, tilesAway } from './content/station-labels.js';
+import { cropCalendarOffsetForSnapshot } from './content/timing-clock.js';
+import { DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { WORKSHOP_MENU, workshopMenu } from './workshop-panel.js';
 import { DockMenuHost, type DockSubject } from './dock-menu.js';
 import {
@@ -73,6 +75,7 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
       ...(action.store ? { store: action.store } : {}),
     });
   if (action.op === 'choose') return JSON.stringify({ revision, op: action.op, id: action.id, recipe: action.recipe });
+  if (action.op === 'pick') return JSON.stringify({ revision, op: action.op, id: action.id, pick: action.pick });
   return JSON.stringify({ revision, op: action.op, id: action.id });
 }
 
@@ -219,7 +222,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   const workshopDock: DockSubject = {
     id: 'workshop',
     read: () => workshopMenu(control, {
-      title: menuTitle(), art, cliffs: !!hills?.heights, message: feedback.textContent ?? '',
+      title: menuTitle(), art, cliffs: !!hills?.heights, touch: globalThis.matchMedia?.('(pointer: coarse)').matches === true, message: feedback.textContent ?? '',
       staff: enterprise.available ? enterprise.triggerLabel : undefined,
     }),
     act(id) {
@@ -229,7 +232,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       else control.choose(id.startsWith(WORKSHOP_MENU.part) ? id.slice(WORKSHOP_MENU.part.length) : null);
       syncMenus();
     },
-    close: closeMenu,
+    close: putMenuAway,
   };
   const railwayDock: DockSubject = {
     id: 'railway',
@@ -256,11 +259,19 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     control.choose(null);
     syncMenus();
   }
+  /** Closed by whoever builds, who may open it again further on and go on. */
+  function putMenuAway() {
+    menuOpen = false;
+    control.putAway();
+    syncMenus();
+  }
   function openStaff() {
     if (!enterprise.openModal()) say(enterprise.lastError ?? 'Workshop staff data is still loading.');
   }
+  let dayMinutes = DAY_MINUTES;
   const enterprise = new EnterpriseOverlayHost({
     host,
+    dayMinutes: () => dayMinutes,
     sendCommand: (commandJson) => {
       if (typeof network.enterpriseCommand !== 'function') {
         return Promise.reject(new Error('Workshop staff controls are unavailable on this connection.'));
@@ -304,6 +315,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     syncMenus();
     machines.clear();
     tracks.clear();
+    occupiedCache = EMPTY_TILES;
+    occupiedDirty = false;
     passengerPositions.clear();
     latestRevision = -1;
     if (!art) loading = false;
@@ -394,6 +407,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       actor = id;
     }
     camera = cam;
+    dayMinutes = dayMinutesOf(cropCalendarOffsetForSnapshot(snapshot));
     if (hills?.ground !== ground) hills = { ground, heights: landHeights(ground) };
     rail.heights = hills.heights;
     standing = { x: player.x, y: player.y };
@@ -422,6 +436,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       railJson = railway.snapshotJson;
       view = JSON.parse(railJson) as RailProjection;
       tracks = new Set(view.rails.map(key));
+      occupiedDirty = true;
       passengerPositions.clear();
       for (const car of view.cars)
         for (const seat of car.seats) {
@@ -435,6 +450,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       rail.clear();
       view = undefined;
       tracks.clear();
+      occupiedDirty = true;
       passengerPositions.clear();
       railJson = '';
       latestRevision = -1;
@@ -475,6 +491,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       if (current?.works !== workshop.works || current.site.machines !== catalogue) {
         const { works } = workshop;
         machines = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
+        occupiedDirty = true;
         const claim = {
           owner: works.owner,
           id: String(spaceId),
@@ -686,9 +703,40 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return labels.read(current.works, current.site.machines, current.skills, control.target ?? pointed,
       { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick, hills?.heights);
   }
+  const EMPTY_TILES: readonly { readonly tileX: number; readonly tileY: number }[] = [];
+  let occupiedCache: readonly { readonly tileX: number; readonly tileY: number }[] = EMPTY_TILES;
+  let occupiedDirty = false;
+  /** Tiles occupied by machines or tracks in the active space, so overhanging cliff-edge rocks leave them clear. */
+  function occupiedTiles(): readonly { readonly tileX: number; readonly tileY: number }[] {
+    if (!occupiedDirty) return occupiedCache;
+    occupiedDirty = false;
+    const spaceId = camera?.spaceId;
+    if (spaceId === undefined) return occupiedCache = EMPTY_TILES;
+    const seen = new Set<string>();
+    const result: { readonly tileX: number; readonly tileY: number }[] = [];
+    const add = (tileX: number, tileY: number) => {
+      const k = `${tileX},${tileY}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      result.push({ tileX, tileY });
+    };
+    if (current) {
+      for (const m of current.works.machines) {
+        if (m.spaceId !== spaceId) continue;
+        for (const t of footprint(m, current.site.machines)) add(t.tileX, t.tileY);
+      }
+    }
+    if (view) {
+      for (const r of view.rails) {
+        if (r.spaceId === spaceId) add(r.tileX, r.tileY);
+      }
+    }
+    return occupiedCache = result.length === 0 ? EMPTY_TILES : result;
+  }
   return {
     sync,
     machinesOnGround,
+    occupiedTiles,
     get audibleMachines() { return current?.works.machines; },
     label,
     clear,
@@ -709,7 +757,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
         railway: rail.offered ? { name: 'Railway', open: rail.active } : undefined,
       };
     },
-    toggleWorkshop: () => (menuOpen ? closeMenu() : openMenu()),
+    toggleWorkshop: () => (menuOpen ? putMenuAway() : openMenu()),
     toggleRailway() {
       if (rail.active) return rail.closePanel();
       if (host.hidden) return;
@@ -722,6 +770,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
+    rideSound: () => actor ? rail.rideSound(actor) : undefined,
     riding: () => !!actor && rail.riding(actor),
     leave: () => {
       if (beltPointer !== null) return;

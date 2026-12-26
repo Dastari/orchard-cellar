@@ -1,0 +1,64 @@
+{
+  "name": "icon_spell_chapter_gilded_rain",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........222...",
+        "..222222224662..",
+        "..256864444882..",
+        ".1956600000b631.",
+        "..2554000000431.",
+        "..2554007000431.",
+        "..2544007700431.",
+        "..2554077700431.",
+        ".19544077700431.",
+        "..2554000000431.",
+        "..2554000000431.",
+        ".1956600000b631.",
+        "..25683aaa38831.",
+        "..2233333333331.",
+        "....1111111111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1b2650",
+    "1": "#3a1018",
+    "2": "#140f36",
+    "3": "#5a1a1c",
+    "4": "#2459d0",
+    "5": "#26369a",
+    "6": "#1c1a52",
+    "7": "#3fc0ff",
+    "8": "#9be9ff",
+    "9": "#ffec86",
+    "a": "#ffcb3a",
+    "b": "#10142e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_gilded_rain.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_gilded_rain.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

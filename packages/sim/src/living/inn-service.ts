@@ -5,6 +5,9 @@ import { marketPrice } from './economy.js';
 
 export type InnDish = 'cooked_fish' | 'pantry_lunch' | 'turnip_staple';
 export type InnDrink = 'orchard_tea';
+export type InnMealKind = 'breakfast' | 'midday' | 'supper';
+export const INN_MEALS: readonly InnMealKind[] = ['breakfast', 'midday', 'supper'] as const;
+export type InnMealSlot = 0 | 1 | 2;
 export type InnSeatPhase =
   | 'booked'
   | 'seated'
@@ -126,6 +129,9 @@ export interface InnServiceState {
   innName: string;
   spaceId: number;
   serviceDay: number;
+  /** 0 = breakfast, 1 = midday, 2 = supper. Omitted on pre-World-D4 snapshots (treated as 2 / supper). */
+  mealSlot?: InnMealSlot;
+  meal?: InnMealKind;
   targetBookings: number;
   eatRequiredTicks: number;
   kitchenPass: { tileX: number; tileY: number };
@@ -205,6 +211,8 @@ export interface InnServiceProjection {
   innName: string;
   spaceId: number;
   serviceDay: number;
+  mealSlot?: InnMealSlot;
+  meal?: InnMealKind;
   targetBookings: number;
   kitchenPass: { tileX: number; tileY: number };
   hearth: { tileX: number; tileY: number } | null;
@@ -260,17 +268,63 @@ const MAX_HISTORY_REQUESTS = 32;
 const MAX_RECEIPTS = 16;
 const MAX_SETTLED_PAYMENTS = 64;
 
-const atHourOfDay = (dayStart: number, hour: number) =>
-  dayStart + Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY);
+const atClockOfDay = (dayStart: number, hour: number, minute = 0) =>
+  dayStart + Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
+
+const MEAL_SCHEDULE: readonly {
+  readonly slot: InnMealSlot;
+  readonly meal: InnMealKind;
+  readonly open: readonly [number, number];
+  readonly cutoff: readonly [number, number];
+  readonly start: readonly [number, number];
+  readonly end: readonly [number, number];
+}[] = [
+  { slot: 0, meal: 'breakfast', open: [7, 0], cutoff: [8, 0], start: [8, 30], end: [10, 30] },
+  { slot: 1, meal: 'midday', open: [11, 30], cutoff: [12, 30], start: [13, 0], end: [15, 0] },
+  { slot: 2, meal: 'supper', open: [16, 0], cutoff: [17, 30], start: [18, 0], end: [21, 0] },
+] as const;
+
+export function mealWindowForDay(serviceDay: number, slot: InnMealSlot): InnServiceWindow {
+  const dayStart = serviceDay * AUTHORITY_TICKS_PER_DAY;
+  const spec = MEAL_SCHEDULE[slot]!;
+  return {
+    openTick: atClockOfDay(dayStart, spec.open[0], spec.open[1]),
+    cutoffTick: atClockOfDay(dayStart, spec.cutoff[0], spec.cutoff[1]),
+    serviceStartTick: atClockOfDay(dayStart, spec.start[0], spec.start[1]),
+    serviceEndTick: atClockOfDay(dayStart, spec.end[0], spec.end[1]),
+  };
+}
+
+export function activeMealWindow(calendarTick: number): {
+  readonly serviceDay: number;
+  readonly mealSlot: InnMealSlot;
+  readonly meal: InnMealKind;
+  readonly window: InnServiceWindow;
+} | null {
+  const safe = Math.max(0, Math.floor(calendarTick));
+  const serviceDay = Math.floor(safe / AUTHORITY_TICKS_PER_DAY);
+  for (const spec of MEAL_SCHEDULE) {
+    const window = mealWindowForDay(serviceDay, spec.slot);
+    if (safe >= window.openTick && safe < window.serviceEndTick) {
+      return { serviceDay, mealSlot: spec.slot, meal: spec.meal, window };
+    }
+  }
+  return null;
+}
 
 export function defaultEveningWindow(serviceDay: number): InnServiceWindow {
-  const dayStart = serviceDay * AUTHORITY_TICKS_PER_DAY;
-  return {
-    openTick: atHourOfDay(dayStart, 14),
-    cutoffTick: atHourOfDay(dayStart, 17),
-    serviceStartTick: atHourOfDay(dayStart, 18),
-    serviceEndTick: atHourOfDay(dayStart, 21),
-  };
+  return mealWindowForDay(serviceDay, 2);
+}
+
+export function innMealTitle(meal?: InnMealKind): string {
+  switch (meal) {
+    case 'breakfast':
+      return 'Breakfast';
+    case 'midday':
+      return 'Midday Meal';
+    default:
+      return 'Supper';
+  }
 }
 
 /** Discover dining seats dynamically from any HearthInterior — no town hard-coding. */
@@ -336,9 +390,9 @@ export function discoverInnLayout(interior: HearthInterior, targetBookings = DEF
     }
   }
 
-  const range = interior.furniture.find((f) => f.kind.endsWith('_cooking_range'));
+  const range = interior.furniture.find((f) => /_(?:cooking_)?range$/.test(f.kind));
   const kitchenTable = interior.furniture.find(
-    (f) => f.kind.endsWith('_writing_table') && range && Math.abs(f.tileX - range.tileX) <= 3 && Math.abs(f.tileY - range.tileY) <= 4,
+    (f) => /_(?:writing|chopping)_table$/.test(f.kind) && range && Math.abs(f.tileX - range.tileX) <= 3 && Math.abs(f.tileY - range.tileY) <= 4,
   );
   const hearth = interior.furniture.find((f) => f.kind.endsWith('_hearth')) ?? null;
 
@@ -358,6 +412,8 @@ export interface CreateInnServiceOptions {
   town: string;
   interior: HearthInterior;
   tick: number;
+  mealSlot?: InnMealSlot;
+  meal?: InnMealKind;
   targetBookings?: number;
   openingReady?: number;
   openingInbound?: number;
@@ -395,7 +451,9 @@ export function createInnService(options: CreateInnServiceOptions): InnServiceSt
   }
 
   const serviceDay = Math.floor(tick / AUTHORITY_TICKS_PER_DAY);
-  const window = options.window ?? defaultEveningWindow(serviceDay);
+  const mealSlot: InnMealSlot = options.mealSlot ?? 2;
+  const meal: InnMealKind = options.meal ?? INN_MEALS[mealSlot]!;
+  const window = options.window ?? mealWindowForDay(serviceDay, mealSlot);
   const layout = discoverInnLayout(interior, targetBookings);
 
   return {
@@ -404,6 +462,8 @@ export function createInnService(options: CreateInnServiceOptions): InnServiceSt
     innName: interior.name,
     spaceId: interior.spaceId,
     serviceDay,
+    mealSlot,
+    meal,
     targetBookings,
     eatRequiredTicks,
     kitchenPass: layout.kitchenPass,
@@ -605,18 +665,20 @@ export function projectInnMenu(
     status = 'shortfall';
   }
 
-  let headline = 'Full Harbour Supper';
+  const mealTitle = innMealTitle(service.meal);
+  const mealLower = mealTitle.toLowerCase();
+  let headline = `Full Harbour ${mealTitle}`;
   let consequence = `Six bookings planned · ${fishReady} roast fish ready` + (service.pantry.openingInbound ? `, ${service.pantry.openingInbound} finishing in kitchen` : '') + '.';
 
   if (delivery.status === 'on_time') {
     headline =
       delivery.source === 'npc_only'
-        ? 'Full Harbour Supper · Resident Delivery'
-        : 'Full Harbour Supper · Catch Delivered';
+        ? `Full Harbour ${mealTitle} · Resident Delivery`
+        : `Full Harbour ${mealTitle} · Catch Delivered`;
     consequence =
       delivery.source === 'npc_only'
-        ? `${carrier ?? 'A resident porter'} brought ${delivery.deliveredQuantity} raw fish in time (${delivery.wageBronze} bronze paid). Full fish supper is on.`
-        : `${carrier === 'you' ? 'Your' : 'A porter’s'} delivery of ${delivery.deliveredQuantity} raw fish arrived on time (${delivery.wageBronze} bronze paid). Full fish supper is on.`;
+        ? `${carrier ?? 'A resident porter'} brought ${delivery.deliveredQuantity} raw fish in time (${delivery.wageBronze} bronze paid). Full fish ${mealLower} is on.`
+        : `${carrier === 'you' ? 'Your' : 'A porter’s'} delivery of ${delivery.deliveredQuantity} raw fish arrived on time (${delivery.wageBronze} bronze paid). Full fish ${mealLower} is on.`;
   } else if (delivery.status === 'late') {
     headline = 'Late Catch · Alternate Menu & Carryover';
     consequence =
@@ -624,9 +686,9 @@ export function projectInnMenu(
       (delivery.cookedOnTime > 0
         ? `Only ${delivery.cookedOnTime} cooked before service; `
         : 'None cooked before service; ') +
-      `${delivery.carryoverTomorrow} fish held as tomorrow’s stock. Remaining guests move to alternate dishes.`;
+      `${delivery.carryoverTomorrow} fish held for the next meal. Remaining guests move to alternate dishes.`;
   } else if (delivery.status === 'missed') {
-    headline = status === 'shortfall' ? 'Short Catch · Supper Shortfall' : 'Short Catch · Alternate Menu Active';
+    headline = status === 'shortfall' ? `Short Catch · ${mealTitle} Shortfall` : 'Short Catch · Alternate Menu Active';
     consequence =
       `Landing fish order missed${delivery.reason ? ` (${delivery.reason})` : ''}. ` +
       (stock.pantryLunch > 0
@@ -635,7 +697,7 @@ export function projectInnMenu(
           ? `{first:npc:willow_cook} fell back to Hearth Turnip Broth (${stock.stapleMeal} available).`
           : 'No alternate pantry stock remains — late guests will be turned away.');
   } else if (stock.fireLit) {
-    headline = 'Harbour Supper · Hearth Cooking';
+    headline = `Harbour ${mealTitle} · Hearth Cooking`;
     consequence = `${stock.rawFishAtKitchen} raw fish roasting on the hearth (${fishReady} portions already ready).`;
   }
 
@@ -828,6 +890,8 @@ export function projectInnService(
     innName: service.innName,
     spaceId: service.spaceId,
     serviceDay: service.serviceDay,
+    ...(service.mealSlot !== undefined ? { mealSlot: service.mealSlot } : {}),
+    ...(service.meal !== undefined ? { meal: service.meal } : {}),
     targetBookings: service.targetBookings,
     kitchenPass: { ...service.kitchenPass },
     hearth: service.hearth ? { ...service.hearth } : null,

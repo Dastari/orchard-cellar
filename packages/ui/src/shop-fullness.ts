@@ -1,6 +1,7 @@
 import type { ContentRegistry } from '@orchard/sim';
 import { shopAppetiteFor, shopAppetiteStep, shopHungerGroup, shopHungryAgainMicros, shopWishes,
   type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
+import { uiCountOf } from './kit/components/machine/stations.js';
 
 const HOUR_MICROS = 3_600_000_000n;
 
@@ -53,8 +54,8 @@ export function shopFullness(registry: ContentRegistry, plan: ShopSalePlan, stat
 export function shopWishRows(registry: ContentRegistry, state: ShopSaleState): readonly { readonly itemKind: string; readonly title: string; readonly detail: string }[] {
   return shopWishes(registry, state).filter(({ left }) => left > 0).map((wish) => {
     const hours = Math.max(1, Math.ceil(Number((wish.untilMicros - state.nowMicros) / 1_000_000n) / 3_600)), days = Math.ceil(hours / 24);
-    const name = wish.name ?? registry.items.get(`item:${wish.itemKinds[0]!}`)?.displayName ?? '';
-    return { itemKind: wish.itemKinds[0]!, title: `Wants ${wish.left} ${name}`,
+    const wanted = wish.name ? `${wish.left} ${wish.name}` : uiCountOf(wish.left, registry.items.get(`item:${wish.itemKinds[0]!}`)?.displayName ?? '');
+    return { itemKind: wish.itemKinds[0]!, title: `Wants ${wanted}`,
       detail: `Pays ${wish.percent - 100}% more for ${hours < 24 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : `${days} ${days === 1 ? 'day' : 'days'}`}` };
   });
 }

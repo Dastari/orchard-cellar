@@ -1,0 +1,62 @@
+{
+  "name": "icon_treasure_map",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........0000...",
+        "..00000001120...",
+        ".011222222220...",
+        "..02222222320...",
+        "..02222223430...",
+        "..05222223320...",
+        "...05222627680..",
+        "...05222266820..",
+        "...05222228820..",
+        "...05222262880..",
+        "...09522282220..",
+        "....0955aaaaaa0.",
+        "...09aa0000000..",
+        "...0000.........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c0d18",
+    "1": "#957663",
+    "2": "#e2cba4",
+    "3": "#10363a",
+    "4": "#2c6a40",
+    "5": "#2f6a8c",
+    "6": "#a63d3c",
+    "7": "#58291f",
+    "8": "#7c2430",
+    "9": "#5a98ae",
+    "a": "#c4a582"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_treasure_map.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_treasure_map.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

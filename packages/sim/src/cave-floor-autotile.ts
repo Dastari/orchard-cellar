@@ -86,19 +86,19 @@ export function caveFloorAutotilePlan(
   const south = rockyAt(0, 1);
   const west = rockyAt(-1, 0);
   let transitionFrame: number | null = null;
-  if (north && west) transitionFrame = 14;
-  else if (north && east) transitionFrame = 12;
-  else if (south && west) transitionFrame = 8;
-  else if (south && east) transitionFrame = 6;
+  if (north && west) transitionFrame = 0;
+  else if (north && east) transitionFrame = 1;
+  else if (south && west) transitionFrame = 3;
+  else if (south && east) transitionFrame = 4;
   else if (north) transitionFrame = 13;
   else if (east) transitionFrame = 9;
   else if (south) transitionFrame = 7;
   else if (west) transitionFrame = 11;
 
   const insetFrames: number[] = [];
-  if (!north && !west && rockyAt(-1, -1)) insetFrames.push(4);
-  if (!north && !east && rockyAt(1, -1)) insetFrames.push(3);
-  if (!south && !west && rockyAt(-1, 1)) insetFrames.push(1);
-  if (!south && !east && rockyAt(1, 1)) insetFrames.push(0);
+  if (!north && !west && rockyAt(-1, -1)) insetFrames.push(14);
+  if (!north && !east && rockyAt(1, -1)) insetFrames.push(12);
+  if (!south && !west && rockyAt(-1, 1)) insetFrames.push(8);
+  if (!south && !east && rockyAt(1, 1)) insetFrames.push(6);
   return { transitionFrame, insetFrames };
 }

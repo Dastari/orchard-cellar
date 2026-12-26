@@ -11,9 +11,12 @@
  * content:validate` fails when a solid object has no entry. */
 import boundsJson from '../../assets/content/object-bounds.json' with { type: 'json' };
 import type { ContentRegistry } from './content/registry.js';
+import { resolveObjectDefinitionAppearance } from './content/object-archetype.js';
 import { runtimeObjectFootprintTiles } from './content/object-capabilities.js';
+import type { ObjectContentDefinition } from './content/object-definition.js';
 import { runtimeSpaceSurfaceObstacle, type RuntimeSpaceSurfaceReference } from './content/runtime.js';
 import { MARLOW_TENT_BOOKSHELF_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE } from './spaces.js';
+import { roomLowObstacles, roomSluiceBoxes, type RoomSluice } from './room-plan.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionObstacle } from './state.js';
 import {
   connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex, connectedObjectIsTall,
@@ -43,6 +46,8 @@ export interface ObjectBounds {
   readonly flat?: boolean;
   /** Stops actors even where the map prefab carries no collision cells. */
   readonly solid?: boolean;
+  /** Also stops boats on water (a moored ferry or a tower rising out of a lake). */
+  readonly water?: boolean;
   /** Why the area differs from the lowest rows of the drawing, when it was reviewed and is meant to. */
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
@@ -164,6 +169,11 @@ function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, soli
   return feet;
 }
 const QUARTER = TILE_SIZE_FIXED / 4;
+/** True when one enabled map object also blocks boats on water (e.g. a ferry or a stone tower in a lake). */
+export function mapObjectBlocksWater(document: MapObjectConnectionRecords, object: MapObjectInstance): boolean {
+  const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
+  return prefab !== null && prefab.placements.some(placement => objectBounds(placement.assetName)?.water === true);
+}
 /** What one enabled map object blocks on the ground, in the order every producer lists it. */
 export function mapObjectCollisionObstacles(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly CollisionObstacle[] {
   const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
@@ -210,39 +220,98 @@ function landmarkFenceMask(landmarks: readonly MapLandmarkInstance[], landmark: 
 }
 
 export interface PlacedObjectRow {
+  /** Only a wheel that moves water is asked for it. */
+  readonly id?: bigint;
   readonly kind: string; readonly definitionId?: string;
   readonly tileX: number; readonly tileY: number;
   readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string;
 }
-/** What each placed object blocks. Pass every placed object that is standing in
+/** What is stored with a placed thing, or nothing if it cannot be read. */
+function storedState(row: Pick<PlacedObjectRow, 'stateJson'>): Readonly<Record<string, string | number | boolean>> {
+  try {
+    const state: unknown = JSON.parse(row.stateJson || '{}');
+    return typeof state === 'object' && state !== null && !Array.isArray(state) ? state as Record<string, string | number | boolean> : {};
+  } catch { return {}; }
+}
+/** The pieces at the sides of a placed thing that join the walls round it: the piers of a gate. */
+export function placedPosts(
+  registry: Pick<ContentRegistry, 'objects' | 'tilesets'>, definition: ObjectContentDefinition | null, tileX: number, tileY: number,
+): readonly (Pick<ConnectedObjectCell, 'tileX' | 'tileY' | 'family'> & { readonly definition: ObjectContentDefinition })[] {
+  return (definition?.components.sprite?.posts ?? []).flatMap(({ object, tilesEast }) => {
+    const post = registry.objects.get(object), family = connectedObjectDefinitionFamily(post, connectedObjectCatalogue(registry.tilesets));
+    return post === undefined || post.retired === true || family === null ? [] : [{ tileX: tileX + tilesEast, tileY, family, definition: post }];
+  });
+}
+/** A gate as it stands when it is open, or null for a thing that does not open to let people through. */
+export function openedGate<Row extends PlacedObjectRow>(registry: ContentRegistry, row: Row): Row | null {
+  const definition = placeableObjectDefinition(registry, row), { collision, overrides = [] } = definition?.components ?? {};
+  if (collision?.when?.state !== 'open' && !overrides.some(({ when, sprite }) => sprite !== undefined && when['open'] === true)) return null;
+  return { ...row, open: true, stateJson: JSON.stringify({ ...storedState(row), open: true }) };
+}
+/** A gate as it stands when it is shut, or null for a thing that does not open to let people through. */
+export function closedGate<Row extends PlacedObjectRow>(registry: ContentRegistry, row: Row): Row | null {
+  const definition = placeableObjectDefinition(registry, row), { collision, overrides = [] } = definition?.components ?? {};
+  if (collision?.when?.state !== 'open' && !overrides.some(({ when, sprite }) => sprite !== undefined && when['open'] === true)) return null;
+  return { ...row, open: false, stateJson: JSON.stringify({ ...storedState(row), open: false }) };
+}
+const sluices = new WeakMap<object, ReadonlyMap<string, RoomSluice>>();
+/** The sluice a placed wheel moves, or nothing for any other thing. */
+export function sluiceOfWheel(registry: Pick<ContentRegistry, 'spaces'>, { id }: Pick<PlacedObjectRow, 'id'>): RoomSluice | undefined {
+  if (id === undefined || registry.spaces === undefined) return undefined;
+  let known = sluices.get(registry.spaces);
+  if (known === undefined) sluices.set(registry.spaces, known = new Map([...registry.spaces.values()].flatMap(space => space.retired === true ? [] : space.roomPlan?.sluices ?? []).map(sluice => [sluice.wheel, sluice])));
+  return known.size === 0 ? undefined : known.get(String(id));
+}
+const turnedRow = (row: PlacedObjectRow): boolean => (storedState(row)['open'] ?? row.open) === true;
+/** The wheels among everything placed that are turned now. */
+export function turnedWheels(registry: Pick<ContentRegistry, 'spaces'>, rows: Iterable<PlacedObjectRow>): ReadonlySet<string> {
+  const turned = new Set<string>();
+  for (const row of rows) if (sluiceOfWheel(registry, row) !== undefined && turnedRow(row)) turned.add(String(row.id));
+  return turned;
+}
+/** What each placed object blocks, a wheel with the ways it floods and the grates it holds. Pass every placed object that is standing in
  * the space: a fence takes its shape from the pieces beside it, as its drawing does. */
 export function placedObjectObstacles(registry: ContentRegistry, rows: readonly PlacedObjectRow[]): readonly (readonly CollisionObstacle[])[] {
   const catalogue = connectedObjectCatalogue(registry.tilesets);
-  const cells = new Map<PlacedObjectRow, ConnectedObjectCell>();
+  const cells = new Map<PlacedObjectRow, ConnectedObjectCell>(), posts = new Map<PlacedObjectRow, readonly ConnectedObjectCell[]>();
   const definitions = rows.map(row => {
     const definition = placeableObjectDefinition(registry, row), family = connectedObjectDefinitionFamily(definition, catalogue);
     if (definition !== null && family !== null) cells.set(row, { tileX: row.tileX, tileY: row.tileY, elevation: 0, space: 0, family, definition });
+    if (definition?.components.sprite?.posts !== undefined) posts.set(row, placedPosts(registry, definition, row.tileX, row.tileY).map(post => ({ ...post, elevation: 0, space: 0 })));
     return definition;
   });
-  let mask: ReturnType<typeof connectedObjectIndex> | undefined;
-  return rows.map((row, index) => {
+  let index: ReturnType<typeof connectedObjectIndex> | undefined;
+  const mask = (cell: ConnectedObjectCell) => (index ??= connectedObjectIndex([...cells.values(), ...[...posts.values()].flat()], catalogue))(cell);
+  const body = (row: PlacedObjectRow, at: number): readonly CollisionObstacle[] => {
     if (!runtimePlaceableBlocksMovement(registry, row)) return [];
     const cell = cells.get(row);
     if (cell !== undefined) {
-      mask ??= connectedObjectIndex([...cells.values()], catalogue);
       // A gate is drawn across its whole tile whatever stands beside it.
-      const gate = definitions[index]!.components.sprite?.fenceJoin !== true;
+      const gate = definitions[at]!.components.sprite?.fenceJoin !== true;
       const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
       if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, !connectedObjectIsTall(cell.family));
     }
-    const sprite = definitions[index]?.components.sprite, asset = sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
+    const sprite = definitions[at]?.components.sprite;
+    // A gate that stands open has another picture, which stands on other feet.
+    const asset = definitions[at]?.components.overrides?.some(({ sprite: other }) => other?.asset !== undefined) === true
+      ? resolveObjectDefinitionAppearance(definitions[at]!, { open: row.open, ...storedState(row) }).sprite?.asset : sprite?.asset;
+    const bounds = asset === undefined ? null : objectBounds(asset);
     if (bounds !== null) return [...footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!)),
       ...(sprite!.parts ?? []).flatMap(part => part.flat === true ? [] : footObstacles(objectBounds(part.asset)?.feet ?? [], row.tileX, row.tileY - (part.rowsBack ?? 0)))];
     // Unavailable content stays solid rather than opening a passage.
-    if (definitions[index] === null) return [tileObstacle(row.tileX, row.tileY)];
+    if (definitions[at] === null) return [tileObstacle(row.tileX, row.tileY)];
     return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));
+  };
+  return rows.map((row, index) => {
+    const sides = posts.get(row), sluice = sluiceOfWheel(registry, row);
+    if (sluice !== undefined) return [...body(row, index), ...roomLowObstacles(roomSluiceBoxes(sluice, turnedRow(row)))];
+    return sides === undefined ? body(row, index) : [...body(row, index),
+      ...sides.flatMap(post => footObstacles(joinFeet(post.family, mask(post)) ?? [], post.tileX, post.tileY, !connectedObjectIsTall(post.family)))];
   });
 }
+/** The tiles from which a placed thing joins its neighbours: its own, and those of its posts. */
+export const placedJoinTiles = (registry: ContentRegistry, row: PlacedObjectRow): readonly { readonly tileX: number; readonly tileY: number }[] =>
+  [row, ...placedPosts(registry, placeableObjectDefinition(registry, row), row.tileX, row.tileY)];
 /** A chest row or a combat target: one drawing on one tile. A target is `low`, because it stops a shot by itself. */
 export function standingObjectObstacles(
   assetName: string | undefined, tileX: number, tileY: number, low = assetName !== undefined && LOW_OBJECTS.has(assetName),

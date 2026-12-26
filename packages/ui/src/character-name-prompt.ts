@@ -1,5 +1,4 @@
 import { normalizeCharacterName } from '@orchard/sim/character-name';
-import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacterName, type UiCharacterNameElement } from './kit/components/character-name.js';
@@ -18,7 +17,6 @@ const INVALID_NAME = "Use 3-20 letters, numbers, spaces, - or '.";
  * beside the field, and the cellar barrel for the logo sign. */
 export interface CharacterNamePromptArt {
   readonly portrait?: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
-  readonly cask?: LoadedAsset;
 }
 
 
@@ -42,7 +40,7 @@ export class CharacterNamePrompt {
     this.gate = uiCharacterName({
       onSubmit: name => { void this.submit(name); },
       onChange: () => { if (this.error !== null) { this.error = null; this.refresh(); } },
-      portrait: presentation.portrait, cask: presentation.cask,
+      portrait: presentation.portrait,
     });
     this.gate.setStyle({ visible: false });
     this.root.mount(this.gate);

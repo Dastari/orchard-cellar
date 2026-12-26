@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import studioHtml from '../index.html?raw';
+import studioStartScreen from './tools/paint/start-screen.ts?raw';
+import studioTopBandSource from './tools/paint/top-band.ts?raw';
+import studioConnectionSource from './shell/connection-status.ts?raw';
+import studioAppSource from './tools/paint/app.ts?raw';
+import studioShellAppSource from './shell/app.ts?raw';
 import realmJson from '../../../ops/orchard-auth/realm/orchard-realm.json?raw';
 import edgeHttpTop from '../../../ops/orchard-auth/npm/http_top.conf?raw';
 import studioEnvironment from '../../../ops/orchard-runtime/orchard-studio.env.example?raw';
@@ -122,5 +127,19 @@ describe('Orchard Studio static deployment', () => {
     expect(studioProxyFragment).toContain(STUDIO_PRODUCTION_CSP);
     expect(studioProxyFragment).toContain('more_set_headers "Content-Security-Policy:');
     expect(studioProxyFragment).not.toContain('add_header Content-Security-Policy');
+  });
+
+  it('presents the authoring workbench as Vespertine Studio everywhere a person reads it while keeping its address and code names', () => {
+    expect(studioHtml).toContain('<title>Vespertine Studio</title>');
+    expect(studioHtml).toContain('aria-label="Vespertine Studio canvas workbench"');
+    expect(studioHtml).not.toMatch(/Orchard Studio|Cellar Studio/u);
+    const realm = JSON.parse(realmJson) as { clients: Array<{ clientId: string; name: string; redirectUris: string[] }> };
+    const studioClient = realm.clients.find(({ clientId }) => clientId === 'orchard-studio');
+    expect(studioClient?.name).toBe('Vespertine Studio');
+    expect(studioClient?.redirectUris).toEqual(['https://cellar.dastari.net/']);
+    for (const source of [studioStartScreen, studioTopBandSource, studioConnectionSource, studioAppSource, studioShellAppSource]) {
+      expect(source).toContain('Vespertine Studio');
+      expect(source).not.toMatch(/Orchard Studio|Cellar Studio/u);
+    }
   });
 });

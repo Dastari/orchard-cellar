@@ -41,20 +41,21 @@ const LANES: Readonly<Record<string, readonly SkillLane[]>> = {
   industry: [{ id: 'works', name: 'Works' }, { id: 'rail', name: 'Belts and rail' }, { id: 'power', name: 'Power' }, { id: 'fire', name: 'Fire' }, { id: 'liquids', name: 'Liquids' }],
 };
 const LANE_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries({
-  bow: ['archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley'],
+  bow: ['archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley', 'hunters_stride'],
   blade: ['blade_training', 'quick_recovery', 'power_swing', 'blade_dancer'],
-  guard: ['battle_conditioning', 'shield_discipline', 'battle_hardened'],
+  guard: ['battle_conditioning', 'weapon_arts', 'shield_discipline', 'battle_hardened', 'soft_step'],
   works: ['ind_crank', 'ind_eye', 'ind_oil', 'ind_gears', 'ind_pattern', 'ind_engineer'], rail: ['ind_belt', 'ind_flow', 'ind_timetable'],
   power: ['ind_wind', 'ind_steam', 'ind_night'], fire: ['ind_stoker', 'ind_bellows', 'ind_pour', 'ind_foundry'],
   liquids: ['ind_cooper', 'ind_joints', 'ind_still'],
 }).flatMap(([lane, ids]) => ids.map(id => [id, lane])));
+const TRADE_LANES: Readonly<Record<string, string>> = { smithing: 'smithing', leather: 'leather', tailoring: 'tailor', woodwork: 'wood', jewels: 'jewel' };
 /** Which part of its track a skill belongs to; the root belongs to all of them. */
 export function skillLaneOf(node: SkillNodeDefinition): string | null {
   if (node.root) return null;
   const listed = LANE_OF[node.id]; if (listed) return listed;
   if (node.track === 'magic') return node.id.split('_')[1] ?? 'fire';
   if (node.track === 'farming') return node.specialization ?? 'farming';
-  if (node.track === 'explorer') return node.id.startsWith('sail_') ? 'sailing' : 'way';
+  if (node.track === 'explorer') return TRADE_LANES[node.specialization ?? ''] ?? (node.id.startsWith('sail_') ? 'sailing' : 'way');
   return LANES[node.track]?.[0]?.id ?? 'all';
 }
 /** The lanes of a track that have skills in the data, and the trades that come later. */
@@ -66,7 +67,7 @@ export function skillLanesOf(track: string, nodes: readonly SkillNodeDefinition[
 /** `step`: a small step with ranks. `major`: a skill of its own. `cap`: the end of a branch. */
 export type SkillKind = 'root' | 'step' | 'major' | 'cap';
 const CAPS = new Set(['perfect_volley', 'blade_dancer', 'horizon_chaser', 'cartographer', 'harvest_festival', 'mother_lode', 'ore_mapping', 'master_angler', 'master_forester',
-  'herd_keeper', 'hive_keeper', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain', 'magic_fire_flame_wall', 'magic_storm_thunderhead', 'magic_wisp_daybreak', 'magic_rain_harvest_moon']);
+  'herd_keeper', 'hive_keeper', 'leather_nothing_wasted', 'tailor_master_weaver', 'jewel_brilliant_cut', 'wood_fine_grain', 'smith_masterwork', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain', 'magic_fire_flame_wall', 'magic_storm_thunderhead', 'magic_wisp_daybreak', 'magic_rain_harvest_moon']);
 /** The skills that teach a spell stand on a square plate, however many ranks they have. */
 const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend',
   'fire_flame_burst', 'fire_ember_storm', 'storm_thunderclap', 'storm_chain_lightning', 'storm_charge', 'rain_ice_path', 'rain_root_snare', 'wisp_ward', 'ways_hearth', 'ways_mark', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));

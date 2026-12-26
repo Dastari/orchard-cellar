@@ -1,0 +1,481 @@
+[
+  {
+    "id": "gear_set:black_bulwark",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Black Bulwark",
+    "pieces": [
+      "item:bulwark_helm",
+      "item:bulwark_plate",
+      "item:bulwark_fists",
+      "item:bulwark_legs",
+      "item:bulwark_boots",
+      "item:war_cape"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "maxHealth",
+            "target": "maxHealth",
+            "layer": "flat",
+            "value": 5000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "armorPct",
+            "target": "armorPct",
+            "layer": "flat",
+            "value": 200,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "attack",
+            "target": "attackPower",
+            "layer": "pctAdd",
+            "value": 700,
+            "source": "equipment"
+          },
+          {
+            "id": "maxHealth",
+            "target": "maxHealth",
+            "layer": "flat",
+            "value": 7000,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:crystal_plate",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Crystal Plate",
+    "pieces": [
+      "item:crystal_helm",
+      "item:crystal_cuirass",
+      "item:crystal_gauntlets",
+      "item:crystal_greaves",
+      "item:crystal_sabatons",
+      "item:crystal_mantle"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "arcana",
+            "target": "maxMana",
+            "layer": "pctAdd",
+            "value": 800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "manaRegen",
+            "target": "manaRegen",
+            "layer": "flat",
+            "value": 90,
+            "source": "equipment"
+          },
+          {
+            "id": "armor",
+            "target": "armor",
+            "layer": "flat",
+            "value": 10,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "int",
+            "target": "int",
+            "layer": "flat",
+            "value": 3,
+            "source": "equipment"
+          },
+          {
+            "id": "wis",
+            "target": "wis",
+            "layer": "flat",
+            "value": 3,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:dune_scale",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Dune Scale",
+    "pieces": [
+      "item:scale_helm",
+      "item:dune_hauberk",
+      "item:scale_gloves",
+      "item:sirwal",
+      "item:curled_boots",
+      "item:sand_cloak"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "heatResist",
+            "target": "heatResist",
+            "layer": "flat",
+            "value": 800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "swing",
+            "target": "swingSpeed",
+            "layer": "pctAdd",
+            "value": -500,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "heatResist",
+            "target": "heatResist",
+            "layer": "flat",
+            "value": 1200,
+            "source": "equipment"
+          },
+          {
+            "id": "attack",
+            "target": "attackPower",
+            "layer": "pctAdd",
+            "value": 500,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:marsh_oilskin",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Marsh Oilskin",
+    "pieces": [
+      "item:souwester",
+      "item:oilskin_coat",
+      "item:oil_gloves",
+      "item:swamp_waders",
+      "item:wader_boots",
+      "item:reed_pack"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "poisonResist",
+            "target": "poisonResist",
+            "layer": "flat",
+            "value": 800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "healthRegen",
+            "target": "healthRegen",
+            "layer": "flat",
+            "value": 60,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "poisonResist",
+            "target": "poisonResist",
+            "layer": "flat",
+            "value": 1200,
+            "source": "equipment"
+          },
+          {
+            "id": "vigour",
+            "target": "maxVigour",
+            "layer": "pctAdd",
+            "value": 1000,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:rangers_green",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Green",
+    "pieces": [
+      "item:ranger_hood",
+      "item:ranger_coat",
+      "item:archer_gloves",
+      "item:ranger_leggings",
+      "item:ranger_boots",
+      "item:leaf_cloak"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "ranged",
+            "target": "rangedPower",
+            "layer": "pctAdd",
+            "value": 300,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "wanderer",
+            "target": "sprintVigourCost",
+            "layer": "pctAdd",
+            "value": -800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "criticalChance",
+            "target": "criticalChance",
+            "layer": "flat",
+            "value": 250,
+            "source": "equipment"
+          },
+          {
+            "id": "ranged",
+            "target": "rangedPower",
+            "layer": "pctAdd",
+            "value": 400,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:raven_vestments",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Raven Vestments",
+    "pieces": [
+      "item:raven_hood",
+      "item:raven_robe",
+      "item:raven_gloves",
+      "item:raven_wraps",
+      "item:raven_boots",
+      "item:raven_cape"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "poison",
+            "target": "poisonResist",
+            "layer": "flat",
+            "value": 600,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "arcana",
+            "target": "maxMana",
+            "layer": "pctAdd",
+            "value": 1000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "int",
+            "target": "int",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          },
+          {
+            "id": "con",
+            "target": "con",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:starlit_regalia",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Starlit Regalia",
+    "pieces": [
+      "item:star_hat",
+      "item:star_robe",
+      "item:star_gloves",
+      "item:star_trousers",
+      "item:star_slippers",
+      "item:star_mantle"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "arcana",
+            "target": "maxMana",
+            "layer": "pctAdd",
+            "value": 1000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "manaRegen",
+            "target": "manaRegen",
+            "layer": "flat",
+            "value": 120,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "int",
+            "target": "int",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          },
+          {
+            "id": "wis",
+            "target": "wis",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gear_set:winterhide",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Winterhide",
+    "pieces": [
+      "item:fur_hood",
+      "item:fur_parka",
+      "item:fur_mitts",
+      "item:hide_trousers",
+      "item:snow_boots",
+      "item:wolf_pelt"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "coldResist",
+            "target": "coldResist",
+            "layer": "flat",
+            "value": 800,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "maxHealth",
+            "target": "maxHealth",
+            "layer": "flat",
+            "value": 4000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "coldResist",
+            "target": "coldResist",
+            "layer": "flat",
+            "value": 1200,
+            "source": "equipment"
+          },
+          {
+            "id": "vigourRegen",
+            "target": "vigourRegen",
+            "layer": "flat",
+            "value": 80,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  }
+]

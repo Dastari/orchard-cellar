@@ -13,7 +13,7 @@ afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
 function productionMenu(window: 'settings' | 'developer') {
   const volume = vi.fn(), time = vi.fn(), twoBars = vi.fn();
   const menu = new SystemMenus(art, { action: vi.fn(), close: vi.fn(), back: vi.fn(), key: () => false,
-    volume, mute: vi.fn(), background: vi.fn(), nameplates: vi.fn(), reducedFlashes: vi.fn(), shipSteering: vi.fn(), unhurriedAnswers: vi.fn(), twoBars, interfaceSize: vi.fn(), lighting: vi.fn(), worldScale: vi.fn(),
+    volume, mute: vi.fn(), background: vi.fn(), nameplates: vi.fn(), reducedFlashes: vi.fn(), reducedMotion: vi.fn(), shipSteering: vi.fn(), unhurriedAnswers: vi.fn(), twoBars, smoothLetters: vi.fn(), interfaceSize: vi.fn(), lighting: vi.fn(), worldScale: vi.fn(),
     presentationCap: vi.fn(), experimentalWebGL: vi.fn(), touch: vi.fn(), time });
   const model: SystemMenuModel = { window, width: 320, height: 180, frame: { x: 4, y: 4, width: 312, height: 172 },
     audioVolumes: { master: .8, music: .7, sfx: .6 }, canAdministerWorld: true,

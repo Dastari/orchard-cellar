@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEmptyMapDocument, createMapPrefabDocument, LIVE_ISLAND_MAP_ID, migrateMapDocumentV2,
   STREETLAMP_DEFINITION, STREETLAMP_ID_BASE, type MapObjectInstance, type MapPrefabDocumentV2,
 } from '@orchard/sim';
-import type { StudioLiveRows } from '../../shell/outliners.js';
-import { mapEditorLiveMarkers, pickTopmostVisibleMapEntity } from './editor-controller.js';
+import {
+  StudioInspectorKernel, StudioNotifications, StudioSelectionBus, StudioValidationPanel,
+  type StudioLiveRows,
+} from '../../shell/index.js';
+import { MapEditorController, mapEditorLiveMarkers, pickTopmostVisibleMapEntity } from './editor-controller.js';
+import { MapEditorModel } from './model.js';
 import { classifyLiveOwnership, mapStreetlampLiveBindings } from './live-ownership.js';
 import { mapRuntimeObjectAvailability } from './runtime-object-actions.js';
 
@@ -101,5 +105,52 @@ describe('ownership-aware live markers (Studio/Map Editor)', () => {
       role: 'owner', hasLiveApi: true };
     expect(mapRuntimeObjectAvailability({ ...input, marker: markers[1]! })).toEqual({ allowed: true, authority: 'owner' });
     expect(mapRuntimeObjectAvailability({ ...input, marker: markers[0]! })).toMatchObject({ allowed: false });
+  });
+
+  it('drags world-owned live placeables through the audited admin move drop without dragging lamps or player rows (BUG-012)', () => {
+    const model = new MapEditorModel(LIVE_ISLAND_MAP_ID, {
+      selection: new StudioSelectionBus(),
+      inspector: new StudioInspectorKernel(),
+      validation: new StudioValidationPanel(),
+      notifications: new StudioNotifications(),
+      live: () => null,
+    }, null);
+    const controller = new MapEditorController(model);
+    controller.setViewport({ x: 0, y: 0, width: 512, height: 512 });
+    expect(controller.restoreSession({ ...controller.snapshot(), camera: { x: 0, y: 0, zoom: 1 } })).toBe(true);
+    controller.selectEditingTool('objects');
+    controller.setLiveRows(rows([
+      lampRow,
+      { id: 900n, spaceId: 0, kind: 'bench', definitionId: 'object:bench', ownerIdentity: WORLD, tileX: 10, tileY: 12 },
+      { id: 901n, spaceId: 0, kind: 'bench', definitionId: 'object:bench', ownerIdentity: PLAYER, tileX: 14, tileY: 12 },
+    ]));
+    const onDrop = vi.fn();
+    controller.setLiveObjectDragHandler({ canDrag: () => true, onDrop });
+
+    // World-owned placeable (not a map-materialized lamp) drags and invokes the admin move drop.
+    controller.pointerDown({ x: 10 * 16 + 8, y: 12 * 16 + 8 }, 0);
+    expect(controller.snapshot().dragDestination).toMatchObject({ kind: 'live-object', id: '900', tileX: 10, tileY: 12 });
+    controller.pointerMove({ x: 16 * 16 + 8, y: 18 * 16 + 8 });
+    expect(controller.snapshot().dragDestination).toMatchObject({ kind: 'live-object', id: '900', tileX: 16, tileY: 18 });
+    expect(controller.liveMarkers().find(({ id }) => id === '900')).toMatchObject({ tileX: 16, tileY: 18 });
+    controller.pointerUp();
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(onDrop).toHaveBeenCalledWith(
+      expect.objectContaining({ id: '900', entityKind: 'placeable', ownership: 'world', tileX: 10, tileY: 12 }),
+      expect.objectContaining({ tileX: 16, tileY: 18 }),
+    );
+    expect(model.dirty()).toBe(false);
+
+    // Player-owned placeables and map-materialized lamps do not drag.
+    controller.pointerDown({ x: 14 * 16 + 8, y: 12 * 16 + 8 }, 0);
+    expect(controller.snapshot().dragDestination).toBeNull();
+    controller.pointerUp();
+    controller.pointerDown({ x: 20 * 16 + 8, y: 24 * 16 + 8 }, 0);
+    expect(controller.snapshot().dragDestination).toBeNull();
+    controller.pointerUp();
+    expect(onDrop).toHaveBeenCalledTimes(1);
+
+    controller.dispose();
+    model.dispose();
   });
 });

@@ -1,0 +1,68 @@
+{
+  "name": "icon_grimoire_dark",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...2222222222...",
+        ".2201111441cc2..",
+        ".510111100000a5.",
+        ".299411077888885",
+        ".21041100000065.",
+        "591011000040013.",
+        ".21910a0070aaa5.",
+        "2d10100000e07885",
+        "5d1011a00701165.",
+        ".21911000040063.",
+        ".210110000777775",
+        "5910414000000785",
+        ".21941441411165.",
+        ".22211141116663.",
+        "...3b66666fbbb3.",
+        "....3333333333.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0b0c0c",
+    "1": "#202622",
+    "2": "#050606",
+    "3": "#15152a",
+    "4": "#151816",
+    "5": "#0b0d0b",
+    "6": "#1f2138",
+    "7": "#b9c0a4",
+    "8": "#6b765f",
+    "9": "#8d9782",
+    "a": "#f0f2de",
+    "b": "#757f94",
+    "c": "#4a5446",
+    "d": "#30382f",
+    "e": "#2b332a",
+    "f": "#cbd1d2"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_grimoire_dark.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_grimoire_dark.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.grimoire"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -15,6 +15,7 @@ import { solidTiles, takenTiles } from '../map-change-room.js';
 import type { RowTables } from '../map-change-rows.js';
 import type { ArtEntry } from './change.js';
 import { GroundPlan, inMainIsland, key, MAIN_ISLAND } from './ground.js';
+import { FRAME as TOWER_HILL } from './tower-hill.js';
 
 export type HidePlant = 'bush_berries' | 'bush_green' | 'grass_green';
 export interface Hide { readonly plant: HidePlant; readonly tileX: number; readonly tileY: number }
@@ -26,7 +27,8 @@ const STEPS: readonly (readonly [number, number])[] = [[5, 1], [-5, 1], [4, 4], 
 const ROOM = { left: -2, right: 2, up: -3, down: 1 } as const;
 /** Small growth that a bush may stand among. */
 const SMALL = /^nature_(grass|flower|flower_grass|mushroom)$/u;
-const MARK = 'isle-hide-';
+export const HIDE_MARK = 'isle-hide-';
+const MARK = HIDE_MARK;
 
 /** The same number for the same tile on every machine, spread evenly. */
 const chance = (x: number, y: number, salt: number): number => {
@@ -35,9 +37,17 @@ const chance = (x: number, y: number, salt: number): number => {
   return (value >>> 0) / 0x1_0000_0000;
 };
 
+/** Ground that other plans are drawn for. No plant of this change goes there. */
+export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [
+  { minX: 413, minY: 430, maxX: 493, maxY: 498 },
+  TOWER_HILL,
+];
+const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
+
 /** Tiles that already hold something: rows of the world, things of the map, places of the story, and wild growth of some size. */
 export function fullTiles(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry): ReadonlySet<string> {
   const full = new Set(takenTiles(tables)), gone = new Set(map.generatedSuppressions), prefabs = new Map(map.prefabs.map(prefab => [prefab.id, prefab]));
+  for (const { id, tileX, tileY } of map.resourcePlacements ?? []) if (!gone.has(`resource-${id}`) && inMainIsland(tileX, tileY)) full.add(key(tileX, tileY));
   const fill = (left: number, top: number, right: number, bottom: number) => { for (let y = top; y <= bottom; y += 1) for (let x = left; x <= right; x += 1) full.add(key(x, y)); };
   for (const { tileX, tileY, prefabId, enabled } of map.objects) if (enabled && inMainIsland(tileX, tileY)) {
     const prefab = prefabs.get(prefabId), left = tileX - (prefab?.pivot.tileX ?? 0), top = tileY - (prefab?.pivot.tileY ?? 0);
@@ -53,7 +63,7 @@ export function fullTiles(map: MapDocumentV3, tables: RowTables, registry: Conte
 /** Where the plants go. The same map and the same rows always give the same places. */
 export function chooseHides(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry): Hide[] {
   const ground = new GroundPlan(map), full = fullTiles(map, tables, registry), solid = solidTiles(map), known = new Map<string, boolean>();
-  const plain = (x: number, y: number): boolean => { const at = key(x, y); let answer = known.get(at); if (answer === undefined) known.set(at, answer = ground.ground(x, y) === 'grass' && !full.has(at) && !solid(x, y)); return answer; };
+  const plain = (x: number, y: number): boolean => { const at = key(x, y); let answer = known.get(at); if (answer === undefined) known.set(at, answer = ground.ground(x, y) === 'grass' && !full.has(at) && !solid(x, y) && !leftOut(x, y) && map.cells[at]?.parts?.some(({ slot }) => slot === 'forest') !== true); return answer; };
   const fits = (x: number, y: number): boolean => {
     const level = ground.level(x, y);
     for (let dy = ROOM.up; dy <= ROOM.down; dy += 1) for (let dx = ROOM.left; dx <= ROOM.right; dx += 1) if (!inMainIsland(x + dx, y + dy) || ground.level(x + dx, y + dy) !== level || !plain(x + dx, y + dy)) return false;

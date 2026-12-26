@@ -30,4 +30,5 @@ export default __t.row({
   equippedLit: __t.bool().name("equipped_lit"),
   low: __t.bool(),
   shroud: __t.u8(),
+  deck: __t.bool(),
 });

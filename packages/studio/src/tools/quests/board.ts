@@ -46,7 +46,8 @@ function stageRows(stage: QuestStageContent, words: QuestWords): readonly Said[]
   ];
 }
 /** The drawing of a quest: who asks, every stage, every ending, and the lines between them. */
-export function questBoard(quest: QuestContentDefinition, words: QuestWords, light: QuestBoardLight = {}): QuestBoard {
+export function questBoard(quest: QuestContentDefinition, all: QuestWords, light: QuestBoardLight = {}): QuestBoard {
+  const words = all.of(quest);
   const lanes = questLanes(quest), chosen = (id: string) => ({ ...lanes.get(id)!, chosen: light.chosen === id, ...(light.wrong?.has(id) ? { mark: light.wrong.get(id)! } : {}) });
   const cards: UiStudioBoardCard[] = [
     { id: ASKED, title: `${words.person(quest.giver)} asks`, tone: 'start', ...chosen(ASKED), rows: rows([...(quest.prerequisites ?? []).map((id): Said => ({ icon: 'lock', text: `After ${words.quest(id)}` })), ...(quest.offerWhen ?? []).map((part): Said => ({ icon: 'lock', text: words.condition(part) })), ...(quest.onStart ?? []).map(effect => words.effect(effect)), ...(quest.repeat ? [{ icon: 'turn', text: 'Can be done again' } as const] : [])]), foot: { text: 'Start', tone: 'good' } },

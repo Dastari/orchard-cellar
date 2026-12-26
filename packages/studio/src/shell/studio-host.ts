@@ -7,7 +7,7 @@ export const STUDIO_OLD_ITEMS_PATH = '/author/items/old';
 /** Where the people editor of before stays: health, orders for the village, recipes in exchange, what somebody can cross. */
 export const STUDIO_OLD_PEOPLE_PATH = '/author/npcs/old';
 /** The pages of the new frame, with the address of the tool whose rights they need. Every other address belongs to a tool that still stands in the old one. */
-const FRAME_PATHS: Readonly<Record<string, string>> = { '/': '/build/map', '/build/map': '/build/map', '/author/items': '/author/items', '/author/dialogue': '/author/dialogue', '/author/npcs': '/author/npcs', '/author/quests': '/author/quests' };
+const FRAME_PATHS: Readonly<Record<string, string>> = { '/': '/build/map', '/build/map': '/build/map', '/author/items': '/author/items', '/author/dialogue': '/author/dialogue', '/author/npcs': '/author/npcs', '/author/quests': '/author/quests', '/author/names': '/author/npcs', '/author/rules': '/author/world-tables', '/author/rooms': '/author/npcs' };
 /** Tools of before beside a page that replaces them, and the address the old shell knows them by. */
 const OLD_PATHS: Readonly<Record<string, string>> = { [STUDIO_OLD_MAP_PATH]: '/build/map', [STUDIO_OLD_ITEMS_PATH]: '/author/items', [STUDIO_OLD_PEOPLE_PATH]: '/author/npcs' };
 

@@ -1,0 +1,70 @@
+{
+  "name": "icon_grimoire_great",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".2222222222222..",
+        "2901859ddddf852.",
+        "2001550000015573",
+        "200110611000187c",
+        "299100188106144c",
+        "200118bbbb41117c",
+        "20011aabbg416073",
+        "29011aabhe410073",
+        "29011aaaee410073",
+        "2001114ae410187c",
+        "200100141166144c",
+        "2991100066661f7c",
+        "2001850066018573",
+        "20015544444f5573",
+        ".221116000071183",
+        "...333333333333."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#243656",
+    "1": "#0c1424",
+    "2": "#080c1a",
+    "3": "#2f2a48",
+    "4": "#7c8bb4",
+    "5": "#abbcd6",
+    "6": "#17233c",
+    "7": "#4b4468",
+    "8": "#ffffff",
+    "9": "#f2f8fa",
+    "a": "#3fc0ff",
+    "b": "#f0fdff",
+    "c": "#1c1b36",
+    "d": "#d3e0ec",
+    "e": "#2459d0",
+    "f": "#2a2a4c",
+    "g": "#1c8cf0",
+    "h": "#9be9ff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_grimoire_great.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_grimoire_great.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.grimoire"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

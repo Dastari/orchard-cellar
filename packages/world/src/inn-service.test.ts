@@ -333,7 +333,7 @@ describe('Willow Lantern six-supper service loop', () => {
     state = openEveningServiceCommand(registry, state, {
       town,
       revision: state.revision,
-      tick: 6000,
+      tick: 23_000,
       openingReady: 0,
       openingInbound: 0,
     }).state;
@@ -344,14 +344,14 @@ describe('Willow Lantern six-supper service loop', () => {
     const debit = vi.fn();
     state = runInn(registry, state, state.revision, 'accept', {
       actor: 'alice',
-      tick: 6010,
+      tick: 23_010,
       at: innAttendance(registry, kitchenPos),
       learned: true,
       debit,
     }).state;
     state = runInn(registry, state, state.revision, 'dispatch', {
       actor: 'alice',
-      tick: 6050,
+      tick: 23_050,
       at: innAttendance(registry, landingPos),
       learned: true,
       debit,

@@ -98,6 +98,27 @@ describe('Operate and Observe kit tools', () => {
     } finally { preview.mockRestore(); }
   });
 
+  it('shows a plain message for short reasons and renders skill tracks as a table instead of JSON (BUG-166)', async () => {
+    const { enter, press, node, render, options } = fixture('players');
+    await press('players-find');
+    await press('players-results-table:rows');
+    chooseKit(render(), 'players-tab', 'skills');
+
+    const detail = node('players-tab-detail')?.label ?? '';
+    expect(detail).not.toContain('[{');
+    expect(detail).not.toContain('TRACKS');
+    const skillsTable = node('players-skills-table');
+    expect(skillsTable).toBeDefined();
+    const skillRowsText = kitElements(render()).map(element => element.label).join('\n');
+    expect(skillRowsText).toContain('Farming');
+    expect(skillRowsText).toContain('Mining');
+
+    const push = vi.spyOn(options.controller.notifications, 'push');
+    enter('players-reason', 'test');
+    await press('players-preview-set_skill_level');
+    expect(push).toHaveBeenCalledWith('error', 'Preview skill level failed', 'Give a reason of at least 8 characters.');
+  });
+
   it.each([160, 300])('keeps operator actions within a %i px drawer', async width => {
     for (const [id, select] of [
       ['objects', 'objects-results-table:rows'], ['membership', 'membership-results-table:rows'],

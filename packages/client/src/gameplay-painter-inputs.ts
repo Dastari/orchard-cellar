@@ -1,6 +1,6 @@
 import type { GameplayCelestialPass } from './gameplay-celestial-pass.js';
 import type { generateSurvivalDecorations, CollisionMap, Direction, PlayerState, SpaceDefinition, MiningNodeClass, GeneratedSurvivalDecoration, MapLandmarkInstance, RuntimeObjectProcessor } from '@orchard/sim';
-import type { WorldPlaceable, WorldResource } from '@orchard/world-bindings/types';
+import type { NearDart, WorldPlaceable, WorldResource } from '@orchard/world-bindings/types';
 import type { OverworldView } from './net/overworld-connection.js';
 import type { PlayerCellRow } from './net/player-container-cells.js';
 import type { AvatarAnimationController, LocalActionPresentation, RenderTickClock, VisualTickClock, SampledProjectile, SampledRemote } from './net/netcode.js';
@@ -9,7 +9,7 @@ import type { GroundChunkCache } from '@orchard/engine/ground-cache';
 import type { PointLight, UnifiedLightReceiver } from '@orchard/engine/lighting';
 import type { WindTreeSource } from '@orchard/engine/weather-effects';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
-import type { LocalProjectilePrediction } from './overworld-prediction.js';
+import type { LocalProjectileHitEvent, LocalProjectileStart, LocalProjectileTracker } from './local-projectile-flight.js';
 import type { SelectedEntityTarget, TargetableWorldEntity } from './entity-targeting.js';
 import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { AuthoredActionArt } from './content/action-art.js';
@@ -19,14 +19,7 @@ import type { FarmNeighbours } from './farm-neighbours.js';
 import type { LoadedAsset } from '@orchard/ui';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
-export interface PendingBowProjectile extends LocalProjectilePrediction {
-  readonly token: number;
-  /** What flies: an arrow, or the stone of a sling. */
-  readonly ammunitionItemKind: string;
-  readonly mounted: boolean;
-  readonly ownerProjectileIdsAtRelease: ReadonlySet<bigint>;
-  readonly releasedAtAuthorityTick: bigint;
-}
+export type PendingBowProjectile = LocalProjectileStart;
 
 export interface RuntimeSurvivalDecoration extends GeneratedSurvivalDecoration {
   readonly landmark?: MapLandmarkInstance;
@@ -59,12 +52,18 @@ export interface GameplayPainterInputs {
   readonly weatherVisualTick: number;
   readonly lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number; } | null;
   readonly renderWeatherTick: bigint;
+  /** The calendar tick of the sun, the moon, the lamps and the lit windows, when somebody looks at a day of another length. Absent: that of the world. */
+  readonly skyTick?: bigint;
   readonly renderWeather: import("@orchard/sim").WeatherVisualState;
   readonly alpha: number;
   /** Gather light sources into pointLights. Every lighting mode uses them; Basic draws hard-edged pools (BUG-061). */
   readonly collectLights: boolean;
   readonly objectPresentations: LiveObjectPresentationCache;
   /** How a sailing ship is drawn; the facing and the movement count for one that is moved the old way. */
+  /** Where somebody stands who rides on a ferry or a balloon; null for everybody else. */
+  /** Whether anybody goes along on this ship besides its helmsman. */
+  readonly crewed?: (boatId: bigint) => boolean;
+  readonly aboard?: (id: string) => import('./passages.js').AboardAt | null;
   readonly shipPose: (boat: import('./ship-view.js').Boat, facing: Direction, moving: boolean) => import('@orchard/engine/ship-art').ShipPose;
   /** Tells the water where a ship lies in this frame. */
   readonly shipOnWater: (boat: import('./ship-view.js').Boat, pose: import('@orchard/engine/ship-art').ShipPose, x: number, y: number) => void;
@@ -85,37 +84,52 @@ export interface GameplayPainterInputs {
   /** Topside's authored map content (static world S4e): the chunk window's records in
    * chunk mode `on`, else the live map document; null off topside. */
   readonly topsideMapRecords: TopsideMapRecords | null;
+  /** In a place where rooms stay dark: what can be seen of it. */
+  readonly roomsShown?: import('./room-sight.js').RoomsShown | undefined;
   readonly visible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly enqueueWorldDepth: (worldX: number, worldFootY: number, item: import("@orchard/engine/renderer").WorldDepthItem, terrainSampleY?: number, unifiedReceiver?: UnifiedLightReceiver, shadowContactY?: number, shadowBody?: import("@orchard/engine/overworld-art").ActorShadowBody) => void;
   readonly visualTickClock: VisualTickClock;
   readonly frameLightingModel: "classic" | "unified";
   readonly drawSouthFacingReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
-  readonly nameplates: { x: number; y: number; name: string; offline?: boolean; }[];
+  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; level?: import('./enemy-levels.js').PlateLevel | undefined; }[];
   readonly worldResourcesIncludingPersonalQuest: (snapshot: OverworldView) => readonly WorldResource[];
   readonly homesteadSurroundingResources: (seed: number) => readonly RenderWorldResource[];
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
   readonly windTrees: WindTreeSource[];
   readonly treeShakeRemaining: Map<bigint, number>;
+  readonly boatShakeRemaining: Map<bigint, number>;
   /** Veins a swing glanced off, ticks remaining; drawn as sparks without a shake. */
   readonly resourceGlanceRemaining: ReadonlyMap<bigint, number>;
+  /** Fruit on its way from a tree to whoever picked it. */
+  readonly fruitPicks?: import('./fruit-picking.js').FruitPicks;
   readonly effectPhase: number;
   readonly miningClassFromWire: (value: string, spaceId: number) => MiningNodeClass;
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;
   readonly renderAuthorityTick: bigint;
   readonly cropAutomaticallyWateredForSnapshot: (snapshot: Pick<OverworldView, "placeables" | "content">, spaceId: number, tileX: number, tileY: number) => boolean;
-  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => bigint;
+  readonly cropCalendarOffsetForSnapshot: (snapshot: Pick<OverworldView, "clock" | "environment">) => import("@orchard/sim/calendar-pace").CalendarLead;
   readonly cropGreenhouseProtectedForSnapshot: (snapshot: Pick<OverworldView, "homesteads" | "placeables" | "content">, spaceId: number) => boolean;
   readonly liveItemContentDefinition: (snapshot: OverworldView, itemKind: string) => import("@orchard/sim").ItemContentDefinition | null;
+  readonly darts?: Iterable<NearDart>;
   readonly projectileDisplay: Map<bigint, SampledProjectile>;
   readonly projectileFlightTicks: Map<bigint, number>;
   readonly projectileHitProgress: Map<bigint, number>;
   readonly renderTickClock: RenderTickClock;
-  readonly pendingBowProjectile: PendingBowProjectile | null;
+  readonly localProjectiles: LocalProjectileTracker;
+  readonly localProjectileNowMs?: number;
+  readonly onLocalProjectileHit?: (event: LocalProjectileHitEvent) => void;
   readonly projectileCollision: CollisionMap;
   readonly animatedOpenChestId: bigint | null;
   readonly closingChestId: bigint | null;
   readonly chestAnimationStartedAtMs: number;
   readonly projectionAt: (worldX: number, worldFootY: number) => number;
+  /** The tools for whatever is on a deck; undefined on a map without one. */
+  readonly upper?: import('./painter-level.js').PainterLevel | undefined;
+  readonly decks?: import('@orchard/engine/deck-view').DeckView | undefined;
+  /** Whether the player of this screen stands on one. */
+  readonly localOnDeck?: boolean;
+  /** Whether somebody or something stands on a deck there. */
+  readonly standsHigh?: import('./painter-level.js').StandsHigh | undefined;
   readonly targetableEntities: TargetableWorldEntity[];
   readonly clientProcessorRuntime: (
     snapshot: OverworldView,
@@ -133,7 +147,11 @@ export interface GameplayPainterInputs {
   readonly projectTargetable: (entity: TargetableWorldEntity, worldX: number, worldFootY: number) => TargetableWorldEntity;
   readonly horseAnimationFrame: number;
   readonly targetableFromVisualBounds: (target: SelectedEntityTarget, bounds: WorldVisualBounds | null, fallbackX: number, fallbackY: number, fallback: { readonly halfWidth: number; readonly height: number; }) => TargetableWorldEntity;
-  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; } | null;
+  readonly wildlifeProfile: (snapshot: OverworldView, npcId: bigint) => { readonly species: string; readonly variant: number; readonly family?: string } | null;
+  /** The eggs in each nest of this farm. */
+  readonly eggsInNests: ReadonlyMap<bigint, number>;
+  /** The hired hands of the farm one stands on. */
+  readonly farmhands: readonly import('./farmhands.js').Farmhand[];
   readonly NPC_HIT_FLASH_MS: number;
   readonly remoteDisplay: Map<string, SampledRemote>;
   readonly previousRemoteDisplay: Map<string, SampledRemote>;

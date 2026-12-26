@@ -234,6 +234,14 @@ export class RailwayClient {
   riding(actor: string) {
     return this.view.cars.some((c) => c.seats.some((s) => s.rider === actor));
   }
+  rideSound(actor: string) {
+    const car = this.view.cars.find(c => c.seats.some(s => s.rider === actor));
+    if (!car) return undefined;
+    const status = this.rail?.trains.find(t => t.id === car.train)?.status;
+    if (status === 'braking') return 'braking' as const;
+    if (status !== 'running') return 'stopped' as const;
+    return car.visual === 'minecart' ? 'cart' as const : 'train' as const;
+  }
   /** The player's own freight cars here. */
   freightCars(): FreightCar[] {
     const { snapshot } = this;

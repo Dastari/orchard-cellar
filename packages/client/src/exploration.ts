@@ -2,6 +2,7 @@ import { WORLD_CHUNK_SIZE } from '@orchard/sim/world-chunk';
 import {
   TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
+  TOWN_ALARM,
   runtimeObjectDefinition,
   runtimeObjectFootprintTiles,
 } from '@orchard/sim';
@@ -14,6 +15,7 @@ import {
 } from '@orchard/engine/terrain-sampling';
 import type { TopsideMapRecords } from './topside-map-records.js';
 import type { OverworldView } from './net/overworld-connection.js';
+import type { RoomsShown } from './room-sight.js';
 import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
 
 import { TOPSIDE_SIGHT_RADIUS_TILES as SIGHT_TILES } from './exploration-policy.js';
@@ -56,6 +58,10 @@ export const UNSEEN_LAND = UNKNOWN;
 export interface Sight {
   x: number;
   y: number;
+  /** In a place where rooms stay dark until somebody has been in them. It has no rim: only those rooms hide what is in them. */
+  rooms?: Pick<RoomsShown, 'spaceId' | 'hides'>;
+  /** The space one looks at, where it is not the island. */
+  spaceId?: number;
   /** In tiles, where it is not the usual one: the round of a spyglass. */
   radius?: number;
   projection?: {
@@ -72,14 +78,17 @@ export interface Sight {
 export function terrainSight(terrain: TerrainArray, px: number, py: number, projectedY: number): Sight {
   const minDepth = terrainProjectedDepthForElevation(terrain, terrainMinimumElevation(terrain)) / 16;
   const maxDepth = terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain)) / 16;
-  if (minDepth === maxDepth) return { x: px / 16, y: py / 16 };
+  const spaceId = terrain.spaceId === TOPSIDE_SPACE_ID ? {} : { spaceId: terrain.spaceId };
+  if (minDepth === maxDepth) return { x: px / 16, y: py / 16, ...spaceId };
   return {
+    ...spaceId,
     x: px / 16, y: projectedY / 16,
     projection: { terrain, revision: terrainElevationCacheRevision(terrain), minDepth, maxDepth },
   };
 }
 
 export function within(sight: Sight, x: number, y: number) {
+  if (sight.rooms) return !sight.rooms.hides(x * 16, y * 16);
   const dx2 = (x - sight.x) ** 2, radius2 = (sight.radius ?? SIGHT_TILES) ** 2;
   if (dx2 > radius2) return false;
   const dy = y - sight.y;
@@ -96,7 +105,7 @@ export function within(sight: Sight, x: number, y: number) {
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
   let revision: number | undefined, x: number, y: number, radius: number | undefined;
-  let projection: Sight['projection'];
+  let projection: Sight['projection'], rooms: Sight['rooms'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
   return (
@@ -113,6 +122,7 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
+      rooms === sight.rooms &&
       radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
       projection?.revision === sight.projection?.revision &&
@@ -129,6 +139,7 @@ function selector<K, V>(key: (v: V) => K) {
     y = sight.y;
     radius = sight.radius;
     projection = sight.projection;
+    rooms = sight.rooms;
     previousActor = actor;
     previousPlayers = players;
     previousNpcs = npcs;
@@ -147,10 +158,18 @@ export class SightProjection {
   private projectiles = byId<Row<OverworldView['projectiles']>>();
   private items = byId<Row<OverworldView['worldItems']>>();
   private speech = byId<Row<OverworldView['worldSpeech']>>();
+  private placeables = byId<Row<OverworldView['placeables']>>();
+  private chests = byId<Row<OverworldView['chests']>>();
+  private resources = byId<Row<OverworldView['resources']>>();
+  private surfaces = byId<Row<OverworldView['surfaces']>>();
 
-  project(view: OverworldView, sight: Sight): OverworldView {
+  /** `still` is the sight for what does not move, where that is remembered longer than people are. */
+  project(view: OverworldView, sight: Sight, still = sight): OverworldView {
+    const spaceId = sight.rooms?.spaceId ?? sight.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
-      row.spaceId === TOPSIDE_SPACE_ID && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+      row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+    const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
+      row.spaceId !== spaceId || within(still, row.tileX + 0.5, row.tileY + 0.5);
     const actor = view.identityHex;
     const players = this.players(
       view.players,
@@ -168,6 +187,13 @@ export class SightProjection {
       ...view,
       players,
       npcs,
+      ...(sight.rooms && {
+        placeables: this.placeables(view.placeables, still, actor, tileVisible),
+        chests: this.chests(view.chests, still, actor, tileVisible),
+        resources: this.resources(view.resources, still, actor, tileVisible),
+        surfaces: this.surfaces(view.surfaces, still, actor, tileVisible),
+        ownShown: view.ownShown.filter((row) => row.kind === 'follower' || tileVisible(row)),
+      }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),
       projectiles: this.projectiles(view.projectiles, sight, actor, at),
       worldItems: this.items(view.worldItems, sight, actor, at),
@@ -175,11 +201,13 @@ export class SightProjection {
         view.worldSpeech,
         sight,
         actor,
+        // The alarm of the town bell comes from no place. Each screen works out whether one hears it.
         (s) =>
-          at(s) &&
-          (s.speakerNpcId === undefined
-            ? players.get(s.speaker.toHexString()) !== undefined
-            : npcs.get(s.speakerNpcId) !== undefined),
+          s.kind === TOWN_ALARM.speech ||
+          (at(s) &&
+            (s.speakerNpcId === undefined
+              ? players.get(s.speaker.toHexString()) !== undefined
+              : npcs.get(s.speakerNpcId) !== undefined)),
         players,
         npcs,
       ),
@@ -247,6 +275,7 @@ export class Exploration {
   /** The fog has the colour of the painted sea. */
   private deepSea = false;
   private stamp = '';
+  private softStamp = '';
   private textureVersion = 0;
   constructor(
     readonly width: number,
@@ -332,7 +361,7 @@ export class Exploration {
       for (const h of homes) this.plots.set(h.overworldTileY * 65536 + h.overworldTileX, ROOF);
       if (placed && registry)
         for (const row of placed) {
-          if (row.spaceId !== TOPSIDE_SPACE_ID) continue;
+          if (row.spaceId !== terrain.spaceId) continue;
           const def = runtimeObjectDefinition(registry, row);
           if (!def?.components.sprite?.asset.startsWith('building_')) continue;
           for (const tile of runtimeObjectFootprintTiles(registry, row, 'placement'))
@@ -428,8 +457,14 @@ export class Exploration {
     // Without it, remembered ground stays at daytime brightness all night. Steps of
     // four keep the raster reusable while the light drifts.
     const [red, green, blue] = [ambient.r, ambient.g, ambient.b].map((v) => Math.min(255, Math.round(v / 4) * 4));
-    const stamp = [this.revision, left, top, width, height, Math.round(px / 4), Math.round(py / 4),
-      red, green, blue].join('/');
+    // Where the raster lands on the screen, in whole screen pixels. The circle of sight takes
+    // up what that rounding loses, so that it glides with the player and not in raster steps.
+    const landX = Math.round((left - cameraX) * scale),
+      landY = Math.round((top - cameraY) * scale);
+    const x = ((px - cameraX) * scale - landX) / (4 * scale),
+      y = ((py - cameraY) * scale - landY) / (4 * scale);
+    const softStamp = [this.revision, left, top, width, height].join('/');
+    const stamp = [softStamp, x.toFixed(3), y.toFixed(3), red, green, blue].join('/');
     if (!this.atlas) {
       this.atlas = surface(this.width, this.height);
       const atlas = this.atlas;
@@ -465,17 +500,19 @@ export class Exploration {
       // them smoothly: neighbours run into each other over about three tiles.
       const softWidth = Math.ceil(width / 8),
         softHeight = Math.ceil(height / 8);
-      if (this.softened?.canvas.width !== softWidth || this.softened.canvas.height !== softHeight)
-        this.softened = surface(softWidth, softHeight);
+      const resized = this.softened?.canvas.width !== softWidth || this.softened.canvas.height !== softHeight;
+      if (resized) this.softened = surface(softWidth, softHeight);
       const soft = this.softened ?? out;
-      soft.imageSmoothingEnabled = true;
-      soft.fillStyle = UNKNOWN;
-      soft.fillRect(0, 0, softWidth, softHeight);
-      soft.drawImage(this.atlas.canvas, left / 16, top / 16, softWidth * 2, softHeight * 2, 0, 0, softWidth, softHeight);
+      // The ground below changes only with the map or a new raster place; the circle moves every frame.
+      if (resized || soft === out || softStamp !== this.softStamp) {
+        this.softStamp = softStamp;
+        soft.imageSmoothingEnabled = true;
+        soft.fillStyle = UNKNOWN;
+        soft.fillRect(0, 0, softWidth, softHeight);
+        soft.drawImage(this.atlas.canvas, left / 16, top / 16, softWidth * 2, softHeight * 2, 0, 0, softWidth, softHeight);
+      }
       out.imageSmoothingEnabled = true;
       out.drawImage(soft.canvas, 0, 0, softWidth, softHeight, 0, 0, softWidth * 8, softHeight * 8);
-      const x = Math.round((px - left) / 4),
-        y = Math.round((py - top) / 4);
       const dusk = out.createRadialGradient(x, y, radius / 4, x, y, radius / 4 + FOG_FADE_TILES * 4);
       dusk.addColorStop(0, 'rgba(13,20,33,0)');
       dusk.addColorStop(1, `rgba(13,20,33,${FOG_FADE_ALPHA})`);
@@ -492,7 +529,7 @@ export class Exploration {
       fade.addColorStop(1, 'transparent');
       out.globalCompositeOperation = 'destination-out';
       out.fillStyle = fade;
-      out.fillRect(x - radius / 4, y - radius / 4, radius / 2, radius / 2);
+      out.fillRect(0, 0, width, height);
       out.globalCompositeOperation = 'source-over';
     }
     webglFrameSource(
@@ -505,8 +542,8 @@ export class Exploration {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(
       out.canvas,
-      Math.round((left - cameraX) * scale),
-      Math.round((top - cameraY) * scale),
+      landX,
+      landY,
       width * 4 * scale,
       height * 4 * scale,
     );

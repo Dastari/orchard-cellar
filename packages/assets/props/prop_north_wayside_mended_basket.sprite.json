@@ -1,0 +1,83 @@
+{
+  "name": "prop_north_wayside_mended_basket",
+  "category": "props",
+  "size": [
+    21,
+    24
+  ],
+  "anchor": [
+    10,
+    21
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00..........",
+        ".......005300........",
+        ".....0044001300......",
+        "....04300..00350.....",
+        "...0300......0310....",
+        "...01000000000010....",
+        "...0501351445g030....",
+        "..0532222111145430...",
+        "..0322222111111430...",
+        "..0ccc2221111111c0...",
+        "..054c222111111510...",
+        "...04522211114420....",
+        "...0a144113322520....",
+        "...0eeaa113322250SSS.",
+        "...0aae1331139d20SSSS",
+        "...0gee411199dhc0SSSS",
+        "...015aab13999d10SSSS",
+        "b...0111b319bd90SSSSS",
+        "b.b.051481898d50SSSSS",
+        ".8.8.04181b3520SSSSS.",
+        ".7.7.7807778700SS....",
+        "..77.66876666.7......",
+        "..666..66f6f66.......",
+        "....................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#1e1216",
+    "1": "#7a5628",
+    "2": "#50361f",
+    "3": "#c8a154",
+    "4": "#e4c67c",
+    "5": "#a37b38",
+    "6": "#4a4a26",
+    "7": "#6e7034",
+    "8": "#98984a",
+    "9": "#a38262",
+    "a": "#5e4745",
+    "b": "#c4c06c",
+    "c": "#2a1a1c",
+    "d": "#241a1e",
+    "e": "#a78a72",
+    "f": "#2c2a1c",
+    "g": "#f8e6ae",
+    "h": "#77594a",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_mended_basket.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_mended_basket.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

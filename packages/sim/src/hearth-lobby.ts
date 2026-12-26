@@ -1,6 +1,6 @@
 import {terrainPlaneCollisionBytesForElevationGrid} from './terrain-plane-collision.js';
 import {combatSegmentObstructed} from './combat-actions.js';
-import {collisionCellIndex,positionCollides,playerInteractionOrigin} from './movement.js';
+import {PLAYER_HITBOX_FOOT_OFFSET,positionCollides,playerInteractionOrigin,terrainPlaneAtPosition} from './movement.js';
 import {fixtureObstacles,footObstacles,objectBounds} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,TILE_SIZE_FIXED,type Vec2Fixed,type CollisionMap} from './state.js';
 import {BOOTSTRAP_SPACE_DEFINITIONS} from './content/bootstrap-spaces.js';
@@ -184,12 +184,9 @@ export function hearthLobbyFloorTheme(tileY:number,floorThresholdY=HEARTH_LOBBY_
 /** One physical reach contract for the lobby prompt and portal authority. */
 export function hearthLobbyPortalApproachClear(position:Vec2Fixed,portal:{fromTileX:number;fromTileY:number},collision:CollisionMap):boolean{
   const threshold={x:(portal.fromTileX+.5)*TILE_SIZE_FIXED,y:(portal.fromTileY+.5)*TILE_SIZE_FIXED};
+  const body={x:threshold.x,y:threshold.y+PLAYER_HITBOX_FOOT_OFFSET};
   const dx=position.x-threshold.x,dy=position.y-threshold.y;
-  if(dx*dx+dy*dy>(1.5*TILE_SIZE_FIXED)**2||positionCollides(position,collision)||positionCollides(threshold,collision))return false;
-  const elevation=(point:Vec2Fixed)=>{
-    const cell=collisionCellIndex(collision,Math.floor(point.x/TILE_SIZE_FIXED),Math.floor(point.y/TILE_SIZE_FIXED));
-    return cell<0?0:collision.elevations?.[cell]??0;
-  };
-  return elevation(position)===elevation(threshold)
-    &&!combatSegmentObstructed(playerInteractionOrigin(position),playerInteractionOrigin(threshold),collision);
+  if(dx*dx+dy*dy>(1.5*TILE_SIZE_FIXED)**2||positionCollides(position,collision)||positionCollides(body,collision))return false;
+  return terrainPlaneAtPosition(position,collision)===terrainPlaneAtPosition(body,collision)
+    &&!combatSegmentObstructed(playerInteractionOrigin(position),playerInteractionOrigin(body),collision);
 }

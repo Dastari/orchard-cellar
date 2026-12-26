@@ -1,5 +1,96 @@
 [
   {
+    "id": "shop:bakery_seller",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:camp_cook",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:cooked_beef"
+      },
+      {
+        "item": "item:cooked_chicken"
+      },
+      {
+        "item": "item:cooked_pork"
+      },
+      {
+        "item": "item:salt"
+      },
+      {
+        "item": "item:apple"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:camp_smith",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:coal"
+      },
+      {
+        "item": "item:copper_pickaxe"
+      },
+      {
+        "item": "item:tin_ore"
+      },
+      {
+        "item": "item:hearth_common_sword_plan"
+      },
+      {
+        "item": "item:hearth_common_body_plan"
+      },
+      {
+        "item": "item:hearth_prospector_pendant_plan"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:cartographer",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:spyglass_plan"
+      },
+      {
+        "item": "item:weather_glass_plan"
+      },
+      {
+        "item": "item:hearth_wayfarer_pendant_plan"
+      },
+      {
+        "item": "item:lantern"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:delve_supplies",
     "kind": "shop",
     "schemaVersion": 1,
@@ -99,6 +190,48 @@
         "item": "item:grape_seeds"
       },
       {
+        "item": "item:rye_seeds"
+      },
+      {
+        "item": "item:rice_seeds"
+      },
+      {
+        "item": "item:cranberry_seeds"
+      },
+      {
+        "item": "item:prickly_pear_seeds"
+      },
+      {
+        "item": "item:date_seed"
+      },
+      {
+        "item": "item:red_vine_cutting"
+      },
+      {
+        "item": "item:white_vine_cutting"
+      },
+      {
+        "item": "item:golden_vine_cutting"
+      },
+      {
+        "item": "item:pruning_shears"
+      },
+      {
+        "item": "item:lamb"
+      },
+      {
+        "item": "item:calf"
+      },
+      {
+        "item": "item:chick"
+      },
+      {
+        "item": "item:sheep_shears"
+      },
+      {
+        "item": "item:hay"
+      },
+      {
         "item": "item:fireleaf_seeds"
       },
       {
@@ -109,6 +242,46 @@
       },
       {
         "item": "item:hedge_cutting"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:clear_spirit_leaflet"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:ferryman",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:fishing_rod"
+      },
+      {
+        "item": "item:salt"
+      },
+      {
+        "item": "item:shell"
+      },
+      {
+        "item": "item:cooked_fish"
+      },
+      {
+        "item": "item:torch"
       }
     ],
     "currency": {
@@ -137,6 +310,9 @@
       },
       {
         "item": "item:fishing_rod"
+      },
+      {
+        "item": "item:anglers_notebook"
       },
       {
         "item": "item:bow"
@@ -174,6 +350,236 @@
     }
   },
   {
+    "id": "shop:guard_captain",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:hearth_common_sword"
+      },
+      {
+        "item": "item:hearth_common_shield"
+      },
+      {
+        "item": "item:hearth_common_bow"
+      },
+      {
+        "item": "item:arrow"
+      },
+      {
+        "item": "item:hearth_common_head_plan"
+      },
+      {
+        "item": "item:hearth_common_shield_plan"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:marsh_herbalist",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:fireleaf_seeds"
+      },
+      {
+        "item": "item:moonwort_seeds"
+      },
+      {
+        "item": "item:graveroot_seeds"
+      },
+      {
+        "item": "item:pond_slime"
+      },
+      {
+        "item": "item:orchard_tea"
+      },
+      {
+        "item": "item:health_potion_minor"
+      },
+      {
+        "item": "item:vigour_potion_minor"
+      },
+      {
+        "item": "item:mana_potion_minor"
+      },
+      {
+        "item": "item:herbalist_notes"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:mountain_guide",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:torch"
+      },
+      {
+        "item": "item:lantern"
+      },
+      {
+        "item": "item:standing_torch"
+      },
+      {
+        "item": "item:tent_plans"
+      },
+      {
+        "item": "item:cooked_mutton"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:pass_keeper",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:orchard_tea"
+      },
+      {
+        "item": "item:torch"
+      },
+      {
+        "item": "item:wool"
+      },
+      {
+        "item": "item:apple"
+      },
+      {
+        "item": "item:cooked_mutton"
+      },
+      {
+        "item": "item:warm_hands_leaflet"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:pedlar",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:orchard_tea"
+      },
+      {
+        "item": "item:weather_glass_plan"
+      },
+      {
+        "item": "item:hearth_wayfarer_pendant_plan"
+      },
+      {
+        "item": "item:furniture_rustic_guitar_plan"
+      },
+      {
+        "item": "item:furniture_rustic_round_clock_plan"
+      },
+      {
+        "item": "item:lantern"
+      },
+      {
+        "item": "item:backpack"
+      },
+      {
+        "item": "item:cool_head_leaflet"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:shepherd",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:wool"
+      },
+      {
+        "item": "item:hedge_cutting"
+      },
+      {
+        "item": "item:apple"
+      },
+      {
+        "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:stable_keeper",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:furniture_rustic_hay_bale"
+      },
+      {
+        "item": "item:furniture_rustic_hay_stack_plan"
+      },
+      {
+        "item": "item:carrot_seeds"
+      },
+      {
+        "item": "item:apple"
+      },
+      {
+        "item": "item:hearth_harvest_pendant_plan"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:trapper",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:bow"
+      },
+      {
+        "item": "item:arrow"
+      },
+      {
+        "item": "item:bone"
+      },
+      {
+        "item": "item:animal_fat"
+      },
+      {
+        "item": "item:feather"
+      },
+      {
+        "item": "item:hearth_forester_pendant_plan"
+      },
+      {
+        "item": "item:darts_plans"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:willow_archivist",
     "kind": "shop",
     "schemaVersion": 1,
@@ -195,6 +601,9 @@
       },
       {
         "item": "item:spyglass_plan"
+      },
+      {
+        "item": "item:clear_waters_book"
       }
     ],
     "currency": {
@@ -226,6 +635,27 @@
       },
       {
         "item": "item:clay"
+      },
+      {
+        "item": "item:fishing_smack"
+      },
+      {
+        "item": "item:mail_cutter"
+      },
+      {
+        "item": "item:trading_ketch"
+      },
+      {
+        "item": "item:storm_sail"
+      },
+      {
+        "item": "item:broad_rudder"
+      },
+      {
+        "item": "item:copper_sheathing"
+      },
+      {
+        "item": "item:stern_lantern"
       }
     ],
     "currency": {
@@ -254,6 +684,19 @@
       },
       {
         "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:willow_councillor",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:pear"
       }
     ],
     "currency": {
@@ -743,7 +1186,70 @@
         "item": "item:old_house_window_plans"
       },
       {
+        "item": "item:old_house_work_plans"
+      },
+      {
         "item": "item:garden_plans"
+      },
+      {
+        "item": "item:tent_plans"
+      },
+      {
+        "item": "item:farm_kitchen_plans"
+      },
+      {
+        "item": "item:shore_hut_plans"
+      },
+      {
+        "item": "item:sunken_court_plans"
+      },
+      {
+        "item": "item:wood_lodge_plans"
+      },
+      {
+        "item": "item:old_drains_plans"
+      },
+      {
+        "item": "item:inn_plans"
+      },
+      {
+        "item": "item:bakery_plans"
+      },
+      {
+        "item": "item:school_plans"
+      },
+      {
+        "item": "item:family_beds_plans"
+      },
+      {
+        "item": "item:cottage_plans"
+      },
+      {
+        "item": "item:square_house_plans"
+      },
+      {
+        "item": "item:river_house_plans"
+      },
+      {
+        "item": "item:rope_walk_plans"
+      },
+      {
+        "item": "item:tide_house_plans"
+      },
+      {
+        "item": "item:smithy_plans"
+      },
+      {
+        "item": "item:store_plans"
+      },
+      {
+        "item": "item:joiner_plans"
+      },
+      {
+        "item": "item:loom_plans"
+      },
+      {
+        "item": "item:yard_plans"
       }
     ],
     "currency": {
@@ -766,6 +1272,31 @@
       },
       {
         "item": "item:peach"
+      },
+      {
+        "item": "item:cooked_beef"
+      },
+      {
+        "item": "item:cooked_chicken"
+      },
+      {
+        "item": "item:cooked_fish"
+      },
+      {
+        "item": "item:orchard_tea"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:willow_midwife",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:orchard_tea"
       }
     ],
     "currency": {
@@ -777,6 +1308,15 @@
     "kind": "shop",
     "schemaVersion": 1,
     "offers": [
+      {
+        "item": "item:hook_pick"
+      },
+      {
+        "item": "item:tension_iron"
+      },
+      {
+        "item": "item:locks_plans"
+      },
       {
         "item": "item:hearth_common_sword"
       },
@@ -936,6 +1476,12 @@
       },
       {
         "item": "item:arrow"
+      },
+      {
+        "item": "item:smoked_glass"
+      },
+      {
+        "item": "item:sea_chart"
       },
       {
         "item": "item:wool"
@@ -1110,6 +1656,43 @@
       },
       {
         "item": "item:furniture_rustic_hay_stack_plan"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:wreck_salvager",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:barrel"
+      },
+      {
+        "item": "item:shell"
+      },
+      {
+        "item": "item:sand"
+      },
+      {
+        "item": "item:shore_hut_plans"
+      },
+      {
+        "item": "item:hearth_angler_pendant_plan"
       }
     ],
     "currency": {

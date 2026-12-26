@@ -14,6 +14,7 @@ import { assetsRoot, loadAssets, loadPalette, readJson } from './assets/load.js'
 import { compileSong } from '@orchard/engine/audio/sequencer';
 import type { SongSource } from '@orchard/engine/audio/types';
 import { validateAudioAssignment } from '@orchard/engine/audio/music-director';
+import { validateRecordedMusicManifest, type RecordedMusicManifest } from '@orchard/engine/audio/cue-playback';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { compileBakedShadow } from './assets/baked-shadow.js';
 import { sourcePaletteErrors } from './assets/source-palette.js';
@@ -122,13 +123,17 @@ function validateCanonicalSize(asset: AssetSource, errors: string[]): void {
     const licensedActionCanvas = asset.sourcePaletteMode === 'exact' && (
       (width === 16 && height === 16)
       || (width === 32 && (height === 32 || height === 40))
+      || (width === 40 && height === 32)
       || (width === 48 && height === 48)
       || (width === 64 && height === 64)
     );
     const licensedToolActionCanvas = width === 64 && height === 64
       && asset.name.startsWith('tool_cf_') && asset.sourcePaletteMode === 'exact';
-    if (!bodyCanvas && !licensedActionCanvas && !licensedToolActionCanvas) {
-      errors.push(`${asset.name}: characters must be 16x32 or an exact licensed 16/32/48/64px action canvas`);
+    // Our own beasts, foes and farm animals are cut to their drawing, with their twice as fine strip in `detail/`; none is wider than eight tiles.
+    const drawnBeast = asset.sourcePaletteMode === 'exact' && (asset.tags?.includes('actor.enemy') === true || asset.tags?.includes('animal.farm') === true)
+      && asset.sourcePath?.startsWith('packages/assets/detail/') === true && width <= 128 && height <= 128;
+    if (!bodyCanvas && !licensedActionCanvas && !licensedToolActionCanvas && !drawnBeast) {
+      errors.push(`${asset.name}: characters must be 16x32, an exact licensed 16/32/40/48/64px action canvas or an own drawing of at most 128x128`);
     }
   }
   if (asset.category === 'trees') {
@@ -578,7 +583,10 @@ export async function validateAssetSources(): Promise<void> {
   validateSongs(songs, errors);
   const assignment = await readJson(new URL('music/audio-assignment.json', assetsRoot));
   const songNames = new Set(songs.flatMap((song) => isRecord(song) && typeof song['name'] === 'string' ? [song['name']] : []));
-  errors.push(...validateAudioAssignment(assignment, songNames).map((error) => `audio-assignment.json: ${error}`));
+  const recordedManifest = await readJson(new URL('music/recordings/manifest.json', assetsRoot)) as RecordedMusicManifest;
+  errors.push(...validateRecordedMusicManifest(recordedManifest, songNames).map((error) => `recordings/manifest.json: ${error}`));
+  const playableCues = new Set([...songNames, ...Object.keys(recordedManifest.cues ?? {})]);
+  errors.push(...validateAudioAssignment(assignment, playableCues).map((error) => `audio-assignment.json: ${error}`));
   validateSfx(sfx, errors);
   if (errors.length > 0) throw new Error(`Asset validation failed:\n${errors.join('\n')}`);
   console.log(`Validated ${assets.length} art assets, ${songs.length} songs, ${sfx.length} SFX, 55 palette colors, and four seasonal remaps.`);

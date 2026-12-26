@@ -11,7 +11,7 @@ export type { WoodPicture, WoodSet } from './wood/woodsquare.mjs';
 export const WOOD_PAINTER_VERSION: number = VERSION;
 
 /** The kinds of forest a map tile may name, in a fixed order. Each has a sheet of trees in `wood/data`. */
-export const WOOD_KINDS: readonly string[] = Object.freeze(['ash', 'birch', 'cedar', 'charred', 'crystal', 'crystal_violet', 'cypress', 'dead', 'ethereal', 'jungle', 'mixed', 'mushroom', 'oak', 'pine', 'redwood', 'snowpine']);
+export const WOOD_KINDS: readonly string[] = Object.freeze(['ash', 'birch', 'cedar', 'charred', 'crystal', 'crystal_violet', 'cypress', 'dead', 'ethereal', 'jungle', 'mixed', 'mushroom', 'oak', 'pine', 'pine_old', 'redwood', 'snowpine']);
 
 export interface WoodSquareInput {
   /** Top left tile of the square on the screen grid: map tile (x, tileY) on level l is drawn in row tileY - l. */

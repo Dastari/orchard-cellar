@@ -1,0 +1,65 @@
+{
+  "name": "icon_spell_page_sealed_moon",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000bb0000...",
+        "..01111c311110..",
+        "...0111c311110..",
+        "...01114411110..",
+        "...0915aa51990..",
+        "...08564663880..",
+        "...05a44663580..",
+        "...05a44663580..",
+        "...08564463880..",
+        "...09233335990..",
+        "..072224422270..",
+        "..072222322270..",
+        "..07222c377770..",
+        "..000000b0000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#fff3d2",
+    "2": "#dfbe8a",
+    "3": "#7c8bb4",
+    "4": "#2a2a4c",
+    "5": "#4a2c26",
+    "6": "#abbcd6",
+    "7": "#b98f60",
+    "8": "#f3deb0",
+    "9": "#8a6244",
+    "a": "#f2f8fa",
+    "b": "#1c1b36",
+    "c": "#d3e0ec"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_sealed_moon.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_sealed_moon.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

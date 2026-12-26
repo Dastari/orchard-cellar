@@ -47,6 +47,17 @@ describe('PWA update presentation', () => {
     expect(registration.update).toHaveBeenCalledOnce();
   });
 
+  it('goes on without updates where the browser blocks workers and answers with nothing', async () => {
+    const serviceWorker = Object.assign(new EventTarget(), { controller: null, register: vi.fn(async () => undefined) });
+    vi.stubEnv('PROD', true); vi.stubGlobal('isSecureContext', true); vi.stubGlobal('navigator', { serviceWorker });
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible', querySelector: () => null }));
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setInterval: vi.fn() }));
+    const client = new PwaClient(); await client.start();
+    expect(client.status).toBe('error');
+    await expect(client.checkForUpdate()).resolves.toBeUndefined();
+    expect(client.status).toBe('error');
+  });
+
   it('does not take the very first worker for an update while it takes charge', async () => {
     const worker = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
     const registration = Object.assign(new EventTarget(), { waiting: null as typeof worker | null, installing: worker as typeof worker | null, update: vi.fn(async () => undefined) });

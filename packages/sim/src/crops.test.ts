@@ -8,7 +8,10 @@ import {
   cropDefinition,
   cropDefinitionForSeed,
   cropStoredKindForSeed,
+  cropGrowingTimeBetween,
   cropGrowthAt,
+  strawRefusal,
+  winterCover,
   cropPlantingRefusal,
   moonIsUpAt,
   ticksUntilMoonlit,
@@ -21,6 +24,7 @@ import {
   wateredGrowthBetween,
   type CropKind,
 } from './crops.js';
+import { changedPace } from './calendar-pace.js';
 import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootstrap-registry.js';
 import { buildContentRegistry } from './content/registry.js';
 import { runtimeCropDefinition, runtimeCropDefinitionForSeed } from './content/runtime.js';
@@ -103,6 +107,10 @@ describe('crop catalogue', () => {
     expect(cropDefinition('grape')?.growthTicks).toBe(30n * minuteTicks);
   });
 
+  it('has something to grow outdoors in winter: leek, cabbage, garlic and rye, and nothing else but a quest\'s own', () => {
+    expect(AUTHORED_CROP_DEFINITIONS.filter(({ seasonless }) => seasonless === true).map(({ kind }) => kind).sort()).toEqual(['bob_fast_strawberry', 'cabbage', 'garlic', 'leek', 'rye']);
+  });
+
   it('gives Bob\'s quest seed a one-water, thirty-second strawberry crop', () => {
     const definition = AUTHORED_CROP_DEFINITIONS.find(({ tags }) => tags?.includes('crop.quest')) ?? null;
     const seedItemKind = definition?.seedItemKind ?? '';
@@ -118,7 +126,7 @@ describe('crop catalogue', () => {
     expect(cropDefinitionForSeed(seedItemKind)).toBe(definition);
     expect(cropStoredKindForSeed(seedItemKind, definition)).toBe(definition.kind);
     expect(cropDefinition(definition.kind)).toStrictEqual(definition);
-    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(26);
+    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(32);
     expect(isCropKind(definition.kind)).toBe(false);
     expect(isCropSeedKind(seedItemKind)).toBe(false);
   });
@@ -226,6 +234,30 @@ describe('season-gated crop growth', () => {
     expect(greenhouse).toMatchObject({ growthTicks: 200n, inSeason: true });
   });
 
+  it('grows at half speed in winter under straw, and at full speed again in spring', () => {
+    const year = seasonTicks * 4n;
+    expect(cropSeasonalGrowthBetween(winterStarts + 100n, winterStarts + 300n, 'straw')).toBe(100n);
+    expect(cropSeasonalGrowthBetween(winterStarts - 100n, winterStarts + 100n, 'straw')).toBe(150n);
+    expect(cropSeasonalGrowthBetween(year - 100n, year + 100n, 'straw')).toBe(150n);
+    // A day of 200 minutes: half of the real time counts too.
+    const paces = changedPace(winterStarts, 0n, 200);
+    expect(Number(cropGrowingTimeBetween(paces, 0n, 24_000n, 'straw'))).toBeCloseTo(12_000, -2);
+    const wheat = cropDefinition('wheat')!, from = winterStarts + 100n;
+    const under = (strawAtTick: bigint) => cropGrowthAt(wheat, 0n, from, 0n, from + 200n, false, true, 0n, winterCover(false, { strawAtTick }));
+    expect(under(0n)).toMatchObject({ growthTicks: 0n, inSeason: false, slowed: false });
+    expect(under(from)).toMatchObject({ growthTicks: 100n, inSeason: true, slowed: true });
+    expect(cropGrowthAt(wheat, 0n, 100n, 0n, 300n, false, true, 0n, 'straw')).toMatchObject({ growthTicks: 200n, slowed: false });
+  });
+
+  it('refuses straw where it would be wasted', () => {
+    const wheat = cropDefinition('wheat')!;
+    expect(strawRefusal(wheat, { strawAtTick: 0n }, false, false)).toBeNull();
+    expect(strawRefusal(wheat, { strawAtTick: 5n }, false, false)).toBe('bed_already_covered');
+    expect(strawRefusal(wheat, {}, false, true)).toBe('crop_already_mature');
+    expect(strawRefusal(wheat, {}, true, false)).toBe('crop_needs_no_straw');
+    expect(strawRefusal(cropDefinition('leek')!, {}, false, false)).toBe('crop_needs_no_straw');
+  });
+
   it('keeps Bob\'s fast quest strawberries active outdoors during winter', () => {
     const definition = AUTHORED_CROP_DEFINITIONS.find(({ tags }) => tags?.includes('crop.quest'))!;
     const plantedTick = winterStarts + 100n;
@@ -243,12 +275,14 @@ describe('the herbs for spells', () => {
     const at = (hour: number) => (day * BigInt((hour + 18) % 24)) / 24n;
     expect([at(6), at(20), at(21), at(0), at(4), at(5)].map(moonIsUpAt)).toEqual([false, false, true, true, true, false]);
   });
-  it('lets Moonwort grow in moonlight only, one night from seed to harvest', () => {
+  it('lets Moonwort grow in moonlight only, ripening in 5 real minutes of night', () => {
     expect(grown('moonwort', 0n, day / 2n)).toMatchObject({ growthTicks: 0n, asleep: true, mature: false });
-    expect(grown('moonwort', 0n, day * 20n / 24n)).toMatchObject({ asleep: false, mature: false, stage: 2 });
-    expect(grown('moonwort', 0n, day)).toMatchObject({ mature: true });
-    // By day the same time brings a Fireleaf nearly to its harvest.
-    expect(grown('fireleaf', 0n, day / 2n).growthTicks).toBe(day / 2n);
+    // 21:00 is day * 15 / 24; 3.5 real minutes later (4200 ticks) it is 70% grown (stage 2).
+    const moonRise = (day * 15n) / 24n;
+    expect(grown('moonwort', 0n, moonRise + 4_200n)).toMatchObject({ asleep: false, mature: false, stage: 2 });
+    expect(grown('moonwort', 0n, moonRise + 6_000n)).toMatchObject({ mature: true });
+    // By day Fireleaf grows immediately up to its cap.
+    expect(grown('fireleaf', 0n, 6_000n).growthTicks).toBe(6_000n);
   });
   it.each([[0n, 1n], [0n, 6_000n], [0n, 6_001n], [day * 22n / 24n, 750n], [day * 22n / 24n, 751n], [day - 1n, 13_000n]])('finds the hour at which so much moonlight has passed (%s, %s)', (from, ticks) => {
     const wait = ticksUntilMoonlit(from, ticks);

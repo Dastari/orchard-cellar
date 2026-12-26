@@ -63,7 +63,7 @@ tokens. Account access does not grant release approval or world owner privileges
 
 ## T3 shared browser preview
 
-Use `https://orchard.dastari.net/` as the canonical Orchard & Cellar URL for
+Use `https://orchard.dastari.net/` as the canonical Vespertine URL for
 T3 shared-browser preview and visual verification.
 
 ## Cellar Studio rapid development

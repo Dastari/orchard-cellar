@@ -38,7 +38,7 @@ const BIOMES: Readonly<Record<MapBiomeId, FarmLandRule>> = {
   ridge: land({ becomes: 'highland' }),
   dirt_terrace: land(), dirt_ridge: land({ becomes: 'dirt_terrace' }),
   volcanic_ash: land(),
-  beach: sand(), desert: sand(), desert_shore: sand(),
+  beach: sand(), desert: sand(), desert_shore: sand(), black_beach: sand(),
   desert_ridge: sand({ becomes: 'desert' }), coastal_cliff: sand({ becomes: 'beach' }),
   paving: road(),
 };
@@ -57,7 +57,7 @@ const GROUNDS: Readonly<Record<string, FarmLandRule>> = {
   // desert
   ...each('desert dunes gravel', sand), ...each('clay', land),
   // volcanic: ash feeds plants, rock and sulphur do not
-  ...each('ash cinder', land), ...each('blacksand lavarock sulphur', sand),
+  ...each('ash cinder', land), ...each('blacksand blackbeach lavarock sulphur', sand),
   // drafts: ethereal, crystal, desolate
   ...each('paleturf deepturf strands silvermoss', land), ...each('moonsand glass glassheart', sand),
   ...each('mire sedge hump', land), ...each('deadfloor', sand),

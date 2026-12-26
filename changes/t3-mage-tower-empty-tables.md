@@ -1,2 +1,0 @@
-- Three empty tables for the mage tower set, in all three styles: a long walnut table, a walnut desk and a round walnut table. Put lamps, books or a desk cloth of your own on them. The recipes are in The Tower Study plans. The skulls with candles now stand on a table too, and those you already placed stay where they are. The black desk cloth hangs over the edge of a table instead of standing on it.
-- When a book of plans gets more recipes, everybody who has read it learns them for nothing the next time they enter the world. The three empty tables are the first.

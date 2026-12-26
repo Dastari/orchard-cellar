@@ -26,4 +26,5 @@ export default __t.row({
   residenceArchitectureJson: __t.string().name("residence_architecture_json"),
   homeTileX: __t.u16().name("home_tile_x"),
   homeTileY: __t.u16().name("home_tile_y"),
+  friendsWelcome: __t.bool().name("friends_welcome"),
 });

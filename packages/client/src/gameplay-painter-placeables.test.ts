@@ -202,6 +202,18 @@ describe('live placeable rendering authority', () => {
     expect(artDraw.authored).not.toHaveBeenCalled();
   });
 
+  it('draws the piers of a garden gate beside it, joined to the walls there, and keeps them while its middle is just outside', () => {
+    const registry = bootstrapContentRegistry(), gate = { ...placeable('object:garden_gate', 'garden_gate', 90n), tileX: 4 };
+    const wall = { ...placeable('object:garden_wall', 'garden_wall', 91n), tileX: 1 };
+    const { queue } = paint(registry, [gate, wall]);
+    expect(queue.map(({ tie, footY }) => [tie, footY])).toEqual([['placeable:90:post-0:0', 64], ['placeable:90:post-1:0', 64], ['placeable:90', 64], ['placeable:91:0', 64]]);
+    for (const item of queue) item.draw();
+    // The gate itself is one picture; its piers and the wall come from the tiles that join.
+    expect(artDraw.authored).toHaveBeenCalledTimes(1);
+    expect(paint(registry, [{ ...gate, tileX: 17 }]).queue.map(({ tie }) => tie)).toContain('placeable:90:post-0:0');
+    expect(paint(registry, [{ ...gate, tileX: 60 }]).queue).toHaveLength(0);
+  });
+
   it('draws a pavilion as floor, rear columns and front, each at its own foot line', () => {
     const picture = (name: string) => ({ name, anchor: [8, 15], metadata: { animations: { base: [{ x: 0, y: 0, width: 16, height: 16 }] } } }) as unknown as LoadedAsset;
     const { queue } = paint(bootstrapContentRegistry(), [placeable('object:garden_pavilion', 'garden_pavilion', 81n)], vi.fn(() => ({

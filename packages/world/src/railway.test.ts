@@ -104,6 +104,18 @@ describe('saved railway authority', () => {
     expect(send('disembark')).toBe('ok');
     expect(a.from).toEqual(tile(3, 3));
   });
+  it('lets somebody get on whose own feet reach onto the tile of the car, but not when others are in the way', () => {
+    const { world, a, send } = setup();
+    for (let x = 2; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'minecart', facing: 'east' })).toBe('ok');
+    a.from = tile(3, 3);
+    // Right at the track from the south: for the world somebody stands on that tile, and it is the player.
+    world.clear = ({ tileX, tileY }) => tileX !== 3 || tileY !== 2;
+    a.portClear = () => false;
+    expect(send('board', { train: 'r4', car: 0 })).toBe('rejected');
+    a.portClear = () => true;
+    expect(send('board', { train: 'r4', car: 0 })).toBe('ok');
+  });
   it('charges fuel and transfers only the adjacent cargo stack once', () => {
     const { world, a, inventory, send, read } = setup();
     for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');

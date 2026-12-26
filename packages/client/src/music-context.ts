@@ -3,10 +3,14 @@ import type { MusicContextUpdate } from '@orchard/engine/audio/audio-bus';
 import type { MusicZone } from '@orchard/engine/audio/music-director';
 import type { SpaceDefinition } from '@orchard/sim';
 
+/** Grounds without music of their own yet play that of their nearest kin. */
+const DELVE_MUSIC_KIN: Readonly<Record<string, string>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon', caps: 'cave', sands: 'dungeon' };
+
 /** Coarse music zone and mood tags for the space the player is in. */
 export function musicSpaceContext(space: Pick<SpaceDefinition, 'generator' | 'environment' | 'audioBed' | 'rogueRoom'>): { zone: MusicZone; tags: string[] } {
   if (space.rogueRoom !== undefined) {
-    return { zone: 'delve', tags: [`delve:${space.rogueRoom.theme}`, `room:${space.rogueRoom.roomKind}`] };
+    const { theme, roomKind } = space.rogueRoom, kin = DELVE_MUSIC_KIN[theme];
+    return { zone: 'delve', tags: [`delve:${theme}`, ...(kin === undefined ? [] : [`delve:${kin}`]), `room:${roomKind}`] };
   }
   if (space.generator === 'delve_lobby') return { zone: 'delve', tags: ['delve:lobby'] };
   if (space.audioBed === 'cave') return { zone: 'cellar', tags: [] };
@@ -41,6 +45,59 @@ export class CombatMusicSignal {
   reset(): void { this.lastEngagedMs = Number.NEGATIVE_INFINITY; }
 }
 
+export interface SailingObservation {
+  readonly nowMs: number;
+  /** True while in the topside overworld; indoors/delves clear sailing immediately. */
+  readonly topside: boolean;
+  /** Player is aboard a sailing vessel (not on foot, horse, rowing boat, or ferry). */
+  readonly aboard: boolean;
+  /** Vessel is on open sea water (not a harbour, harbour mouth, river, or pond). */
+  readonly openWater: boolean;
+  /** Anchor is up, sails are raised above neutral, and wind is blowing. */
+  readonly sailsSet: boolean;
+  /** Full sail is set. */
+  readonly fullSail: boolean;
+  /** Vessel is making headway under sail (above poling speed). */
+  readonly underWay: boolean;
+}
+
+export interface SailingMusicState {
+  readonly sea: boolean;
+  readonly fullSail: boolean;
+}
+
+/**
+ * Turns per-frame sailing evidence into steady open-sea and full-sail signals.
+ * A boat lying still, in a harbour, or on a river never triggers sea music; once
+ * under way on open water, short stops, tacking, or stepping off for a moment
+ * hold the state so the music does not jump.
+ */
+export class SailingMusicSignal {
+  private lastSeaMs = Number.NEGATIVE_INFINITY;
+  private lastFullSailMs = Number.NEGATIVE_INFINITY;
+
+  constructor(private readonly holdMs = 10_000) {}
+
+  observe(observation: SailingObservation): SailingMusicState {
+    if (!observation.topside) {
+      this.reset();
+      return { sea: false, fullSail: false };
+    }
+    const rawSea = observation.aboard && observation.openWater && observation.sailsSet && observation.underWay;
+    const rawFull = rawSea && observation.fullSail;
+    if (rawSea) this.lastSeaMs = observation.nowMs;
+    if (rawFull) this.lastFullSailMs = observation.nowMs;
+    const sea = observation.nowMs - this.lastSeaMs <= this.holdMs;
+    const fullSail = sea && observation.nowMs - this.lastFullSailMs <= this.holdMs;
+    return { sea, fullSail };
+  }
+
+  reset(): void {
+    this.lastSeaMs = Number.NEGATIVE_INFINITY;
+    this.lastFullSailMs = Number.NEGATIVE_INFINITY;
+  }
+}
+
 export interface HostileCandidate {
   readonly x: number;
   readonly y: number;
@@ -61,7 +118,7 @@ export function nearbyThreat(
   let elite = false;
   const limit = radius * radius;
   for (const enemy of enemies) {
-    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant'
+    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant' || enemy.wanderDirection === 'asleep'
       || CALM_ACTIVITIES.has(enemy.wanderDirection)) continue;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
@@ -80,13 +137,18 @@ export function worldMusicContext(input: {
   readonly raining: boolean;
   readonly inn?: boolean;
   readonly combat: boolean;
+  readonly sailing?: SailingMusicState;
 }): MusicContextUpdate {
-  const { zone, tags } = musicSpaceContext(input.space);
+  const base = musicSpaceContext(input.space);
+  const atSea = base.zone === 'overworld' && input.sailing?.sea === true;
+  const zone: MusicZone = atSea ? 'sea' : base.zone;
+  const tags = [...base.tags];
   if (zone === 'interior' && input.inn) tags.push('room:inn');
+  if (atSea && input.sailing?.fullSail) tags.push('sail:full');
   return {
     scene: 'world',
     zone,
-    biome: zone === 'overworld' || zone === 'homestead' ? input.biome : null,
+    biome: zone === 'overworld' || zone === 'homestead' || zone === 'sea' ? input.biome : null,
     weather: input.raining ? 'rain' : 'clear',
     combat: input.combat,
     tags,

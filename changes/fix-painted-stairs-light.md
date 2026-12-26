@@ -1,1 +1,0 @@
-- At night, painted stairs take the light of torches and fires like the walls beside them. They used to stay dark.
