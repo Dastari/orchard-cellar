@@ -59,7 +59,7 @@
     "lifecycle:build": "tsx scripts/lifecycle-code-build.ts build",
     "lifecycle:integrity": "tsx scripts/lifecycle-artifact-integrity.ts",
     "world:state-parity": "npm run world:state-parity -w @orchard/tools --",
-    "world:release:typecheck": "tsc -p scripts/tsconfig.release.json",
+    "world:release:typecheck": "tsc -p scripts/tsconfig.release.json --incremental --tsBuildInfoFile build/typecheck/release.tsbuildinfo",
     "world:rejoin-smoke": "tsx scripts/world-rejoin-smoke.ts",
     "world:stage-a:acceptance": "tsx scripts/stage-a-acceptance.ts",
     "world:placeable:acceptance": "tsx scripts/placeable-interaction-acceptance.ts",

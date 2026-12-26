@@ -25,7 +25,7 @@ describe('client optimization boundaries', () => {
     expect(atlasBuilder).toContain("new URL('atlas.markers.json', outputRoot)");
     expect(atlasBuilder).toContain("new URL('atlas.meta.json', outputRoot), JSON.stringify(runtimeMetadata)");
     expect(atlasBuilder).toContain('atlas_${category}.meta.json');
-    expect(assetLoader).toContain("fetch(`/generated/atlas.markers.json?rev=");
+    expect(assetLoader).toContain("loadArtFile(`/generated/atlas.markers.json?rev=");
     expect(assetLoader).toContain('Object.keys(markerOverrides).length === 0');
   });
 
