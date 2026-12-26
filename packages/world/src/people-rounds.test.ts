@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, personStopAt, roomPlanCollisionForSpace, type NpcContentDefinition } from '@orchard/sim';
 import { houseDoors, seenBy, stepRounds, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
@@ -28,6 +29,11 @@ describe('the rounds of people who live outdoors', () => {
     const there = { ...at(3, 3), facing: 'left', wanderDirection: 'work' };
     expect(stepRounds(shepherd, there, moment(10n))).toBeNull();
     expect(unwatchedPlace(shepherd, there, moment(10n, { watched: () => false }))).toBeNull();
+  });
+  it('lets somebody look round who has heard or seen something, and turns them back when that is over', () => {
+    const looks = { ...at(3, 3), facing: 'right', wanderDirection: 'work' };
+    expect(stepRounds(shepherd, looks, moment(10n, { turned: true }))).toBeNull(); expect(stepRounds(shepherd, looks, moment(10n))).toMatchObject({ facing: 'left' });
+    expect(readFileSync(new URL('./index.ts', import.meta.url), 'utf8')).toMatch(/stepRounds\(walker, npc, \{[^\n]*turned: ctx\.db\.npc_doubt\.npcId\.find\(npc\.id\) !== null/u);
   });
   it('turns the way the stop says', () => { expect(stepRounds(shepherd, at(3, 3), moment(10n))).toMatchObject({ facing: 'left', wanderDirection: 'work' }); });
   it('waits before a wall while a player looks, and is there when nobody does', () => {
