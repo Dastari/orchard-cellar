@@ -20,6 +20,16 @@ export const BENCH_FAILURES: FailureWording = [
   ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
 
+/** The Alchemy Bench. It never says whether there is something to find in a pair. */
+export const ALCHEMY_FAILURES: FailureWording = [
+  ['alchemy_not_ready', 'Nobody here knows this craft yet'], ['hands_are_full', 'Finish what lies on the bench first'], ['hands_are_busy', 'It is not finished yet'],
+  ['nothing_at_the_bench', 'Nothing stands on the bench'], ['alchemy_unknown_way', 'That is not done at this bench'], ['alchemy_gives_nothing', 'This gives nothing here'],
+  ['alchemy_ingredient_unknown', 'This gives nothing here'], ['alchemy_size_unknown', 'Make a small batch of it first'], ['skill_level_required', 'You need a higher level for this strength'],
+  ['alchemy_not_by_heart', 'Make it once by hand with every step clean'], ['alchemy_only_by_hand', 'The greater strength is made by hand only'], ['alchemy_jars_full', 'All three jars are full. Draw one off'],
+  ['alchemy_glass_missing', 'You need an empty Glass Tube for each'], ['wrong_step', 'Another step comes first'], ['already_in_the_pot', 'It is in the pot already'], ['nothing_in_the_pot', 'Put something into the pot first'],
+  ['tap_is_open', 'The tap is open already'], ['tap_is_shut', 'The tap is shut'], ['nothing_poured', 'Pour some in first'], ...BENCH_FAILURES,
+];
+
 /** A bow runs out of arrows, a sling out of pebbles. */
 export const ammunitionFailures = (ammunition: string): FailureWording => [['out_of_arrows', `No ${ammunition.toLowerCase()}s left`]];
 

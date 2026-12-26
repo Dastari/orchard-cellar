@@ -155,6 +155,14 @@ export const AdminWorldValidationReport = __t.object("AdminWorldValidationReport
 });
 export type AdminWorldValidationReport = __Infer<typeof AdminWorldValidationReport>;
 
+export const AlchemyLore = __t.object("AlchemyLore", {
+  id: __t.u8(),
+  loreJson: __t.string(),
+  updatedBy: __t.identity(),
+  updatedAt: __t.timestamp(),
+});
+export type AlchemyLore = __Infer<typeof AlchemyLore>;
+
 export const AnimalFriend = __t.object("AnimalFriend", {
   npcId: __t.u64(),
   identity: __t.identity(),
@@ -1389,6 +1397,15 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
 
+export const OwnAlchemy = __t.object("OwnAlchemy", {});
+export type OwnAlchemy = __Infer<typeof OwnAlchemy>;
+
+export const OwnAlchemyRecord = __t.object("OwnAlchemyRecord", {
+  identity: __t.identity(),
+  alchemyJson: __t.string(),
+});
+export type OwnAlchemyRecord = __Infer<typeof OwnAlchemyRecord>;
+
 export const OwnAnimalFriends = __t.object("OwnAnimalFriends", {});
 export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 
@@ -1944,6 +1961,13 @@ export const PlantCare = __t.object("PlantCare", {
   prunedYear: __t.u32(),
 });
 export type PlantCare = __Infer<typeof PlantCare>;
+
+export const PlayerAlchemy = __t.object("PlayerAlchemy", {
+  identity: __t.identity(),
+  deskJson: __t.string(),
+  notesJson: __t.string(),
+});
+export type PlayerAlchemy = __Infer<typeof PlayerAlchemy>;
 
 export const PlayerAppearance = __t.object("PlayerAppearance", {
   identity: __t.identity(),

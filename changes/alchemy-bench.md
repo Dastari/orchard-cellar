@@ -1,0 +1,3 @@
+- The Alchemy Bench: build one at a workbench from planks, iron plates, glass tubes and an Ore Mortar. Grind, heat, distil and mix two goods into something new. Nothing burns down while you are away.
+- A clean batch teaches your hands: from then on the bench makes a mixture you know as last time.
+- What does not work out becomes Dregs. Four of them make Compost.

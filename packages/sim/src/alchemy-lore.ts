@@ -36,10 +36,11 @@ function mixture(value: unknown, path: string): AlchemyMixture {
     ...(row['fine'] === undefined ? {} : { fine: list(row['fine'], `${path}.fine`, (entry, at) => { const one = object(entry, at, ['itemKind', 'quantity']); return { itemKind: text(one['itemKind'], `${at}.itemKind`), quantity: whole(one['quantity'], `${at}.quantity`, 1, 99) }; }) }) };
 }
 export function parseAlchemyLore(value: unknown): AlchemyLore {
-  const row = object(value, 'lore', ['traits', 'mixtures', 'oilGoods']), traits = object(row['traits'], 'traits', Object.keys((row['traits'] ?? {}) as object));
+  const row = object(value, 'lore', ['traits', 'mixtures', 'oilGoods', 'guilds']), traits = object(row['traits'], 'traits', Object.keys((row['traits'] ?? {}) as object));
   return {
     traits: Object.fromEntries(Object.entries(traits).map(([key, entry]) => { const [itemKind = '', way = ''] = key.split(':'); text(itemKind, `traits.${key}`); return [traitKey(itemKind, oneOf(way, `traits.${key}`, ALCHEMY_WAYS)), trait(entry, `traits.${key}`, way)]; })),
     mixtures: list(row['mixtures'], 'mixtures', mixture), oilGoods: list(row['oilGoods'], 'oilGoods', text),
+    ...(row['guilds'] === undefined ? {} : { guilds: Object.fromEntries(Object.entries(object(row['guilds'], 'guilds', ALCHEMY_HANDS)).map(([hand, guild]) => [hand, typeof guild === 'string' && /^guild:[a-z0-9_]{1,64}$/u.test(guild) ? guild : fail(`guilds.${hand}`, 'expected a guild')])) }),
   };
 }
 /** Everything that would make the lore unplayable or dishonest. `priceOf` is what a shop pays, undefined for no such item. */

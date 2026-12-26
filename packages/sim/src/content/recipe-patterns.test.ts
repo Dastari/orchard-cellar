@@ -26,6 +26,10 @@ const SHAPELESS_ALLOWED = new Set([
   'recipe:shelter_charms', 'recipe:mirror_charms', 'recipe:ground_charms', 'recipe:starfall_book',
   // Taken out of the crate or sack a machine packed.
   'recipe:unpack_apple_crate', 'recipe:unpack_brick_crate', 'recipe:unpack_flour_sack', 'recipe:unpack_plank_crate',
+  // A whole bench of 17 pieces does not fit into nine cells.
+  'recipe:alchemy_bench',
+  // What went wrong at that bench rots like anything else.
+  'recipe:compost_from_dregs',
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */

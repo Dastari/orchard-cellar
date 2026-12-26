@@ -75,7 +75,7 @@ import { isVine, vineOnSlope } from '@orchard/sim/vines';
 import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
-import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
+import { ALCHEMY_FAILURES, ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { childAsleep, ITEM_PICKUP_REACH_FIXED, ROGUE_DOOR_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
@@ -1668,6 +1668,13 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     stop: () => showResult(network.stopWork(), null, undefined, BENCH_FAILURES),
     lay: () => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.layHide(bench.id), null, undefined, BENCH_FAILURES); },
     take: (place) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.takeHide(bench.id, place), null, undefined, BENCH_FAILURES); },
+  },
+  alchemy: {
+    begin: (batch) => showResult(network.beginAlchemy(batch), null, undefined, ALCHEMY_FAILURES),
+    hand: (act, at) => showResult(network.handAlchemy(act, at), null, undefined, ALCHEMY_FAILURES),
+    fill: () => showResult(network.fillAlchemyVials(), null, undefined, ALCHEMY_FAILURES),
+    take: () => showResult(network.takeAlchemy(), null, undefined, ALCHEMY_FAILURES),
+    putAway: () => showResult(network.putAwayAlchemy(), null, undefined, ALCHEMY_FAILURES),
   },
   forging: {
     start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
@@ -8165,7 +8172,8 @@ function renderFrame(alpha = 1): void {
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || dyeVats.modal || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
-      near: hotWorkStations(snapshot), hotWork: network.hotWork, benchWork: network.benchWork,
+      near: hotWorkStations(snapshot), hotWork: network.hotWork, benchWork: network.benchWork, alchemyJson: network.alchemyJson,
+      level: (track) => skillLevelForExperience(skillTracks.find((row) => row.track === track)?.experience ?? 0n, runtimeProgression(snapshot.content.registry)),
       grimoire: network.ownGrimoire() ?? null,
       bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),
@@ -10830,6 +10838,8 @@ Object.assign(window, {
       casts: [...network.travelCasts()].map(cast => ({ owner: cast.owner.toHexString(), kind: cast.kind, start: Number(cast.start), ends: Number(cast.ends), ready: cast.ready })),
       passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })),
       doors: [...network.travelPortals()].map(row => ({ entrance: row.entrance, stone: row.stone, guests: row.guests, opened: Number(row.opened), closes: Number(row.closes) })) }),
+    /** The player's own bench and notes, as the server sent them. */
+    alchemyStatus: () => network.alchemyJson,
     townStatus: () => ({ law: network.ownTownLaw() ?? null, lock: network.ownTownLock() ?? null }),
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),
     setWorldZoom: (zoom: number) => {

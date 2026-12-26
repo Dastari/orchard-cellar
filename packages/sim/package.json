@@ -179,6 +179,7 @@
     "./crafting": "./src/crafting.ts",
     "./smithing": "./src/smithing.ts",
     "./alchemy": "./src/alchemy.ts",
+    "./alchemy-desk": "./src/alchemy-desk.ts",
     "./trades": "./src/trades.ts",
     "./bench-work": "./src/bench-work.ts",
     "./tree-regrowth": "./src/tree-regrowth.ts",

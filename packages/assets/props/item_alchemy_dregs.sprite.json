@@ -1,0 +1,75 @@
+{
+  "name": "item_alchemy_dregs",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...4444444444...",
+        "..455i555bibb4..",
+        "..455g555bgbb4..",
+        "..h6666666666h..",
+        "..188888888881..",
+        ".1k9999999999c1.",
+        ".1j7777777777c1.",
+        ".1d222222222aa1.",
+        ".1d222222222aa1.",
+        ".1d222222ff2aa1.",
+        ".1jf00000000aa1.",
+        ".1e0000000003c1.",
+        ".1e000000000331.",
+        ".1e000000000331.",
+        "..1c3333333333..",
+        "...1111111111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "alchemy"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3d2c33",
+    "1": "#122a3e",
+    "2": "#7a5628",
+    "3": "#1f1620",
+    "4": "#260f1c",
+    "5": "#b06436",
+    "6": "#1d2140",
+    "7": "#c8a154",
+    "8": "#1c4458",
+    "9": "#c4efe6",
+    "a": "#50361f",
+    "b": "#86412b",
+    "c": "#4f9ea6",
+    "d": "#a37b38",
+    "e": "#5e4745",
+    "f": "#82675a",
+    "g": "#5a2726",
+    "h": "#15152b",
+    "i": "#f3bb6b",
+    "j": "#ffffff",
+    "k": "#86ccc8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_alchemy_dregs.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_alchemy_dregs.hd2.png"
+}

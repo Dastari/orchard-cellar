@@ -108,7 +108,7 @@ describe('what comes of it', () => {
 describe('the notebook', () => {
   it('learns what both goods do, and the mixture or that there is none', () => {
     const work = start().work, after = notesAfter(EMPTY_ALCHEMY_NOTES, lore, work, 0);
-    expect(after).toEqual({ traits: ['test_root:distilled', 'test_leaf:heated'], mixtures: ['test_drops'], clean: ['test_drops'], barren: [], stirs: [] });
+    expect(after).toEqual({ traits: ['test_root:distilled', 'test_leaf:heated'], mixtures: ['test_drops'], clean: ['test_drops'], barren: [], stirs: [], healed: 0 });
     const failed = notesAfter(after, lore, { ...work, goods: [{ ...work.goods[0], way: 'heated' }, work.goods[1]] }, 1);
     expect(failed.barren).toEqual(['biting+lively@water']); expect(failed.stirs).toEqual(['biting']);
     expect(notesAfter(failed, lore, { ...work, goods: [{ ...work.goods[0], way: 'heated' }, work.goods[1]] }, 1)).toEqual(failed);
@@ -116,7 +116,10 @@ describe('the notebook', () => {
   it('hands out nothing but what one has found', () => {
     const known = knownLore(learnTraits(EMPTY_ALCHEMY_NOTES, 'test_leaf:heated', 'no_such:ground'), lore), sent = JSON.stringify(known);
     expect(Object.keys(known.traits)).toEqual(['test_leaf:heated']); expect(known.mixtures.map(({ id }) => id)).toEqual(['test_draught']);
-    for (const secret of ['test_root', 'test_slime', 'test_drops', 'test_flask', 'numbing', 'bright', 'oilGoods']) expect(sent).not.toContain(secret);
+    for (const secret of ['test_root', 'test_slime', 'test_drops', 'test_flask', 'numbing', 'bright']) expect(sent).not.toContain(secret);
+    // What keeps in oil is told once one can make something in oil, and then only of goods one knows.
+    expect(known.oilGoods).toEqual([]);
+    const oil = knownLore({ ...learnTraits(EMPTY_ALCHEMY_NOTES, 'test_leaf:heated', 'test_root:ground'), mixtures: ['test_flask'] }, lore); expect(oil.oilGoods).toEqual(['test_root']);
   });
 });
 

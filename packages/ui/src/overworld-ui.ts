@@ -8,6 +8,7 @@ import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { UiDayLook, UiDeveloperModel } from './kit/components/developer.js';
 import type { Blow } from '@orchard/sim/smithing';
+import type { AlchemyCommands } from './game-host/alchemy-bench.js';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult, tradeBalance } from '@orchard/sim/trades';
 import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from '@orchard/sim/grimoire';
@@ -543,6 +544,8 @@ export interface OverworldUiCallbacks {
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
   readonly benchWork?: { readonly start: (recipeId: string, pieces: number) => void; readonly stop: () => void; readonly lay: () => void; readonly take: (place: number) => void };
+  /** The Alchemy Bench (wiki: Roadmap/Chemistry). */
+  readonly alchemy?: AlchemyCommands;
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
   /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
   readonly bookbinding?: {
@@ -1557,6 +1560,7 @@ export class OverworldUi {
     this.tradeBench ??= new TradeBenchWindow(art, {
       make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+      ...(this.callbacks.alchemy === undefined ? {} : { alchemy: this.callbacks.alchemy }),
       work: (recipeId, pieces) => this.callbacks.benchWork?.start(recipeId, pieces), stopWork: () => this.callbacks.benchWork?.stop(),
       layHide: () => this.callbacks.benchWork?.lay(), takeHide: place => this.callbacks.benchWork?.take(place),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),

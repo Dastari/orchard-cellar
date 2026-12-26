@@ -14,7 +14,8 @@ export type AlchemyProperty = typeof ALCHEMY_PROPERTIES[number];
 export const ALCHEMY_BASES = ['water', 'sunflower_oil', 'clear_spirit'] as const;
 export type AlchemyBase = typeof ALCHEMY_BASES[number];
 /** What the experience of a mixture counts for: what it is for decides. */
-export type AlchemyTrack = 'magic' | 'farming' | 'combat';
+export const ALCHEMY_TRACKS = ['magic', 'farming', 'combat'] as const;
+export type AlchemyTrack = typeof ALCHEMY_TRACKS[number];
 /** Whose own part it is. Their members have the better hand at it. */
 export const ALCHEMY_HANDS = ['healing', 'mages', 'farmers', 'blades'] as const;
 export type AlchemyHand = typeof ALCHEMY_HANDS[number];
@@ -43,7 +44,8 @@ export interface AlchemyMixture {
 export interface AlchemyLore {
   readonly traits: Readonly<Record<string, AlchemyTrait>>;
   readonly mixtures: readonly AlchemyMixture[];
-  /** Some goods lose their gift in oil. */ readonly oilGoods: readonly string[];
+  /** The only goods that keep their gift in oil. */ readonly oilGoods: readonly string[];
+  /** The guild whose members have the better hand, by whose part it is. */ readonly guilds?: Readonly<Partial<Record<AlchemyHand, string>>>;
 }
 export const traitKey = (itemKind: string, way: AlchemyWay): string => `${itemKind}:${way}`;
 export const pairKey = (a: AlchemyProperty, b: AlchemyProperty): string => [a, b].sort().join('+');
@@ -268,8 +270,9 @@ export interface AlchemyNotes {
   /** Mixtures once made by hand without a slip. */ readonly clean: readonly string[];
   /** Pairs that do nothing in a base, as `pair@base`. */ readonly barren: readonly string[];
   /** Properties of which one knows that they do something with another. */ readonly stirs: readonly AlchemyProperty[];
+  /** Healing batches made by hand. */ readonly healed: number;
 }
-export const EMPTY_ALCHEMY_NOTES: AlchemyNotes = Object.freeze({ traits: [], mixtures: [], clean: [], barren: [], stirs: [] });
+export const EMPTY_ALCHEMY_NOTES: AlchemyNotes = Object.freeze({ traits: [], mixtures: [], clean: [], barren: [], stirs: [], healed: 0 });
 const add = <T extends string>(list: readonly T[], ...more: readonly T[]): readonly T[] => { const fresh = more.filter((one, at) => !list.includes(one) && more.indexOf(one) === at); return fresh.length === 0 ? list : [...list, ...fresh]; };
 export const learnTraits = (notes: AlchemyNotes, ...keys: readonly string[]): AlchemyNotes => ({ ...notes, traits: add(notes.traits, ...keys) });
 export const learnMixtures = (notes: AlchemyNotes, ...ids: readonly string[]): AlchemyNotes => ({ ...notes, mixtures: add(notes.mixtures, ...ids) });
@@ -290,11 +293,14 @@ export interface AlchemyKnown {
   readonly traits: Readonly<Record<string, AlchemyTrait>>;
   readonly mixtures: readonly (AlchemyMixture & { readonly clean: boolean })[];
   readonly barren: readonly string[]; readonly stirs: readonly AlchemyProperty[];
+  /** Which of the goods one knows keep their gift in oil. Empty until one can make something in oil. */ readonly oilGoods: readonly string[];
 }
+export const EMPTY_ALCHEMY_KNOWN: AlchemyKnown = Object.freeze({ traits: {}, mixtures: [], barren: [], stirs: [], oilGoods: [] });
 export function knownLore(notes: AlchemyNotes, lore: AlchemyLore): AlchemyKnown {
+  const mixtures = lore.mixtures.filter((mixture) => knowsMixture(notes, mixture)).map((mixture) => ({ ...mixture, clean: notes.clean.includes(mixture.id) }));
   return {
     traits: Object.fromEntries(notes.traits.flatMap((key) => lore.traits[key] === undefined ? [] : [[key, lore.traits[key]]])),
-    mixtures: lore.mixtures.filter((mixture) => knowsMixture(notes, mixture)).map((mixture) => ({ ...mixture, clean: notes.clean.includes(mixture.id) })),
-    barren: notes.barren, stirs: notes.stirs,
+    mixtures, barren: notes.barren, stirs: notes.stirs,
+    oilGoods: mixtures.some(({ bases }) => bases.includes('sunflower_oil')) ? lore.oilGoods.filter((itemKind) => notes.traits.some((key) => key.startsWith(`${itemKind}:`))) : [],
   };
 }

@@ -39,6 +39,9 @@ import { creditCrafted, makePieces, type TradeDependencies } from './trade-craft
 import {
   BENCH_TIMER, bench_work, benchTimerFires, layInVat, piecesOf, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
 } from './bench-work.js';
+import {
+  alchemy_lore, beginAtBench, fillVials, handAtBench, ownAlchemyRow, ownAlchemyRows, player_alchemy, putAway, takeRepeated, upsertAlchemyLore as putAlchemyLore, type AlchemyDependencies,
+} from './alchemy.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
@@ -4124,6 +4127,7 @@ const spacetimedb = schema({
   workshop_stroke,
   hot_work,
   bench_work,
+  alchemy_lore, player_alchemy,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -9688,6 +9692,13 @@ export const ownHotWork = spacetimedb.view(
   { name: 'own_hot_work', public: true },
   t.array(hot_work.rowType),
   (ctx) => { const row = ctx.db.hot_work.identity.find(ctx.sender); return row === null ? [] : [row]; },
+);
+
+/** The sender's work at the alchemy bench, and what their notebook knows of the lore. The lore itself goes to nobody. */
+export const ownAlchemy = spacetimedb.view(
+  { name: 'own_alchemy', public: true },
+  t.array(ownAlchemyRow),
+  (ctx) => ownAlchemyRows(ctx.db, ctx.sender),
 );
 
 /** What the sender makes at a bench now. */
@@ -22311,13 +22322,13 @@ function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry
 }
 
 /** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
-function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number): void {
+function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number, track?: SkillTrack): void {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, { itemKind } = recipe.output;
   recordPlayerStatistic(ctx, ctx.sender, 'crafting_actions', BigInt(pieces), authorityTick);
   recordPlayerStatistic(ctx, ctx.sender, 'items_crafted', BigInt(quantity), authorityTick, itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(quantity), authorityTick, itemKind);
   recordPlayerStatistic(ctx, ctx.sender, 'largest_craft_batch', BigInt(quantity), authorityTick, itemKind);
-  creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
+  creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces, track);
 }
 
 /** Whether the sender rests now, for what changes only then, such as the chapters in a book. */
@@ -22427,6 +22438,26 @@ export const pumpForge = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => 
 export const strikeForging = spacetimedb.reducer({ blow: t.string() }, (ctx, { blow }) => hotWorkReducer(ctx, () => strikeHotWork(hotWork, ctx, blow)));
 export const quenchForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => quenchHotWork(hotWork, ctx)));
 export const putDownForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putDownHotWork(ctx)));
+
+/** The alchemy bench (wiki: Roadmap/Chemistry). */
+const alchemy: AlchemyDependencies = {
+  now: hotWork.now, registry: (ctx) => contentRegistry(ctx), carried: goodsForBench,
+  benchNear: (ctx) => craftingStationNear(ctx, contentRegistry(ctx), 'alchemy', HOT_WORK_REACH),
+  level: (ctx, track) => questServices.trackLevel(ctx, ctx.sender, track),
+  credit: (ctx, recipe, quantity, track) => { recordCrafted(ctx, recipe, 1, quantity, track); refreshSenderQuestsFromInventory(ctx); },
+};
+export const beginAlchemy = spacetimedb.reducer(
+  { first: t.string(), firstWay: t.string(), second: t.string(), secondWay: t.string(), base: t.string(), size: t.u8(), again: t.bool() },
+  (ctx, begin) => hotWorkReducer(ctx, () => beginAtBench(alchemy, ctx, begin)),
+);
+export const handAlchemy = spacetimedb.reducer({ act: t.string(), at: t.u8() }, (ctx, { act, at }) => hotWorkReducer(ctx, () => handAtBench(alchemy, ctx, act, at)));
+export const fillAlchemyVials = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => fillVials(alchemy, ctx)));
+export const takeAlchemy = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => takeRepeated(alchemy, ctx)));
+export const putAwayAlchemy = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putAway(alchemy, ctx)));
+export const upsertAlchemyLore = spacetimedb.reducer({ loreJson: t.string() }, (ctx, { loreJson }) => {
+  requireStudioScope(ctx, 'world_rules');
+  putAlchemyLore(ctx, contentRegistry(ctx), accountOf(ctx.sender), loreJson);
+});
 
 export const craftInventoryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), craftAll: t.bool() },

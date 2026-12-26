@@ -108,6 +108,7 @@ import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import AskForTownGoodReducer from "./ask_for_town_good_reducer";
 import AskFriendReducer from "./ask_friend_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
+import BeginAlchemyReducer from "./begin_alchemy_reducer";
 import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
 import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BeginTownLockReducer from "./begin_town_lock_reducer";
@@ -162,6 +163,7 @@ import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
+import FillAlchemyVialsReducer from "./fill_alchemy_vials_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FillFeederReducer from "./fill_feeder_reducer";
 import FitShipPartReducer from "./fit_ship_part_reducer";
@@ -172,6 +174,7 @@ import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GiveFarmhandWorkReducer from "./give_farmhand_work_reducer";
 import GiveToVillageReducer from "./give_to_village_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
+import HandAlchemyReducer from "./hand_alchemy_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
@@ -230,6 +233,7 @@ import PumpForgeReducer from "./pump_forge_reducer";
 import PurchaseHomesteadUpgradeReducer from "./purchase_homestead_upgrade_reducer";
 import PurchaseResidenceExpansionReducer from "./purchase_residence_expansion_reducer";
 import PurchaseSkillNodeReducer from "./purchase_skill_node_reducer";
+import PutAwayAlchemyReducer from "./put_away_alchemy_reducer";
 import PutDownForgingReducer from "./put_down_forging_reducer";
 import PutTownGoodBackReducer from "./put_town_good_back_reducer";
 import QuenchForgingReducer from "./quench_forging_reducer";
@@ -309,6 +313,7 @@ import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeAlchemyReducer from "./take_alchemy_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
 import TakeHideReducer from "./take_hide_reducer";
 import TakeMarketGoodReducer from "./take_market_good_reducer";
@@ -330,6 +335,7 @@ import TreadGrapesReducer from "./tread_grapes_reducer";
 import TrySceneReducer from "./try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
+import UpsertAlchemyLoreReducer from "./upsert_alchemy_lore_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UseDelveFixtureReducer from "./use_delve_fixture_reducer";
 import UsePortalReducer from "./use_portal_reducer";
@@ -417,6 +423,7 @@ import OwnActiveHearthStashRow from "./own_active_hearth_stash_table";
 import OwnActivePlaceableRow from "./own_active_placeable_table";
 import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
+import OwnAlchemyRow from "./own_alchemy_table";
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnBenchWorkRow from "./own_bench_work_table";
@@ -1702,6 +1709,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAdminWorldValidationReportsRow),
+  ownAlchemy: __table({
+    name: 'own_alchemy',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnAlchemyRow),
   ownAnimalFriends: __table({
     name: 'own_animal_friends',
     indexes: [
@@ -2536,6 +2550,7 @@ const reducersSchema = __reducers(
   __reducerSchema("ask_for_town_good", AskForTownGoodReducer),
   __reducerSchema("ask_friend", AskFriendReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
+  __reducerSchema("begin_alchemy", BeginAlchemyReducer),
   __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
   __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
   __reducerSchema("begin_town_lock", BeginTownLockReducer),
@@ -2590,6 +2605,7 @@ const reducersSchema = __reducers(
   __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
+  __reducerSchema("fill_alchemy_vials", FillAlchemyVialsReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fill_feeder", FillFeederReducer),
   __reducerSchema("fit_ship_part", FitShipPartReducer),
@@ -2600,6 +2616,7 @@ const reducersSchema = __reducers(
   __reducerSchema("give_farmhand_work", GiveFarmhandWorkReducer),
   __reducerSchema("give_to_village", GiveToVillageReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
+  __reducerSchema("hand_alchemy", HandAlchemyReducer),
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
@@ -2658,6 +2675,7 @@ const reducersSchema = __reducers(
   __reducerSchema("purchase_homestead_upgrade", PurchaseHomesteadUpgradeReducer),
   __reducerSchema("purchase_residence_expansion", PurchaseResidenceExpansionReducer),
   __reducerSchema("purchase_skill_node", PurchaseSkillNodeReducer),
+  __reducerSchema("put_away_alchemy", PutAwayAlchemyReducer),
   __reducerSchema("put_down_forging", PutDownForgingReducer),
   __reducerSchema("put_town_good_back", PutTownGoodBackReducer),
   __reducerSchema("quench_forging", QuenchForgingReducer),
@@ -2737,6 +2755,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_alchemy", TakeAlchemyReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
   __reducerSchema("take_hide", TakeHideReducer),
   __reducerSchema("take_market_good", TakeMarketGoodReducer),
@@ -2758,6 +2777,7 @@ const reducersSchema = __reducers(
   __reducerSchema("try_scene", TrySceneReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
+  __reducerSchema("upsert_alchemy_lore", UpsertAlchemyLoreReducer),
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_delve_fixture", UseDelveFixtureReducer),
   __reducerSchema("use_portal", UsePortalReducer),

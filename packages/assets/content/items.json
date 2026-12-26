@@ -17,6 +17,43 @@
     }
   },
   {
+    "id": "item:alchemy_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Alchemy Bench",
+    "icon": {
+      "asset": "icon_alchemy_alchemy"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.alchemy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
+    "id": "item:alchemy_dregs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dregs",
+    "icon": {
+      "asset": "item_alchemy_dregs"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted",
+      "alchemy.waste"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:amethyst_dust",
     "kind": "item",
     "schemaVersion": 1,
@@ -1328,7 +1365,8 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal"
+      "material.animal",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": 12,
@@ -5942,7 +5980,8 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.crystal"
+      "material.crystal",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -8514,7 +8553,8 @@
       "item.crop",
       "material.raw",
       "material.herb",
-      "crop.fireleaf"
+      "crop.fireleaf",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -23641,7 +23681,8 @@
     "tags": [
       "item.crop",
       "item.food",
-      "crop.garlic"
+      "crop.garlic",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -24572,7 +24613,8 @@
       "item.crop",
       "material.raw",
       "material.herb",
-      "crop.graveroot"
+      "crop.graveroot",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -25096,6 +25138,63 @@
     "economy": {
       "buy": null,
       "sell": 9
+    }
+  },
+  {
+    "id": "item:health_potion_greater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greater Health Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_healing_greater"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    }
+  },
+  {
+    "id": "item:health_potion_minor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Minor Health Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_healing_minor"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:health_potion_standard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Health Potion",
+    "icon": {
+      "asset": "icon_alchemy_potion_healing_standard"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "item.potion",
+      "alchemy.mixture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
     }
   },
   {
@@ -28721,7 +28820,8 @@
       "item.food",
       "item.consumable",
       "material.raw",
-      "material.animal"
+      "material.animal",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -32439,7 +32539,8 @@
       "item.crop",
       "material.raw",
       "material.herb",
-      "crop.moonwort"
+      "crop.moonwort",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -33840,7 +33941,8 @@
     "tags": [
       "item.crop",
       "item.food",
-      "crop.parsley"
+      "crop.parsley",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -34580,7 +34682,8 @@
     "tags": [
       "item.resource",
       "item.cellar",
-      "cellar.pomace"
+      "cellar.pomace",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -40826,7 +40929,8 @@
       "item.resource",
       "material.raw",
       "material.monster",
-      "material.pending_source"
+      "material.pending_source",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -43996,7 +44100,8 @@
       "item.crop",
       "item.food",
       "crop.sunflower",
-      "crop.flower"
+      "crop.flower",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
@@ -45687,7 +45792,8 @@
     "maxStack": 99,
     "tags": [
       "item.crop",
-      "crop.valerian"
+      "crop.valerian",
+      "alchemy.ingredient"
     ],
     "economy": {
       "buy": null,
