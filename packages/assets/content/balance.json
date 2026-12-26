@@ -1561,7 +1561,7 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "magic",
-    "value": 0,
+    "value": 1,
     "unit": "count",
     "description": "Switches spell page trails, finding, mending, binding, and grimoire casting on (1) or off (0) for players."
   },

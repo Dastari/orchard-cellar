@@ -828,12 +828,21 @@
       "item:lantern_scroll",
       "item:mend_scroll",
       "item:ward_scroll",
-      "item:calm_scroll"
+      "item:calm_scroll",
+      "item:kindle_page_1",
+      "item:kindle_page_2_faded",
+      "item:kindle_page_2",
+      "item:kindle_page_3",
+      "item:kindle_chapter"
     ],
     "reducers": [
       "castSpell",
       "castSpellAt",
-      "tendMemoryStone"
+      "tendMemoryStone",
+      "claimSpellPage",
+      "startPageMend",
+      "startChapterBind",
+      "collectBookbindingJob"
     ]
   }
 }

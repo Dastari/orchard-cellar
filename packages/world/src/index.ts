@@ -71,7 +71,7 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
+  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnQuestSpell, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import {
   bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding, deleteTrailSecret,
@@ -6812,7 +6812,7 @@ const questServices: QuestServices = {
     return home !== null;
   },
   staged: (ctx, identity, tick) => offerScenes(ctx, questServices, identity, tick),
-  learnSpell: (ctx, identity, spell) => learnSpells(ctx.db, identity, [spell.replace('spell:', '')]),
+  learnSpell: (ctx, identity, spell) => learnQuestSpell(ctx.db, identity, spell.replace('spell:', '')),
   learnRecipe: (ctx, identity, recipe, learnedAtTick) => {
     const recipeId = recipe.replace('recipe:', ''), id = `${identity.toHexString()}:${recipeId}`;
     if (ctx.db.player_known_recipe.id.find(id) !== null) return;
@@ -24289,13 +24289,18 @@ export const interactNpc = spacetimedb.reducer(
     });
     const current = ctx.db.active_dialogue.identity.find(ctx.sender);
     clearActiveHearthStash(ctx,ctx.sender);
+    // A teacher without a bed in the village still has hours. A talk already
+    // under way may finish. A new visitor hears when to come back.
+    const hours = npcDefinition.day?.hours;
+    const hour = hours && seen.standIn === undefined && definition.nodes['off_duty'] ? gameHour(cropCalendarTick(ctx)) : undefined;
+    const offDuty = hours && hour !== undefined && (hour < hours.from || hour >= hours.to);
     const next = {
       identity: ctx.sender,
       npcId,
       dialogueId: merchant.dialogueId,
-      nodeId: definition.initialNodeId,
+      nodeId: offDuty ? 'off_duty' : definition.initialNodeId,
       // A stand-in is not somebody the player knows by this name, and does not greet with their memories.
-      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, favourTick(ctx), {
+      socialGreeting: offDuty || seen.standIn !== undefined ? '' : rememberInteraction(ctx, favourTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
       judgedTick: authorityTick,
@@ -24307,7 +24312,7 @@ export const interactNpc = spacetimedb.reducer(
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
       npc.kind,
     );
-    recordPlayerStatistic(
+    if (!offDuty) recordPlayerStatistic(
       ctx, ctx.sender, 'quest_npc_talks', 1n,
       authorityTick,
       npc.id.toString(),
@@ -33231,6 +33236,8 @@ const magicServices = {
   skillLevel: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], track: SkillTrack): number => skillLevelForExperience(
     ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   playerSkillRanks, contentRegistry, grantSkillExperience,
+  practiceHit: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], mark: string, tick: bigint): void =>
+    recordWhenKnown(ctx, identity, 'quest_actions', tick, `fire_${mark}`),
   spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => recordWhenKnown(ctx, identity, 'spells_cast', tick, spell),
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, goodsInPouches, takeFromPouches, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,

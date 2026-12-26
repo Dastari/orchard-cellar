@@ -683,6 +683,7 @@ function castSpellAtPointer(spell: Spell): void {
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
   const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);
   const aim = aimSpell(row, {
+    spaceId: activeSpaceDefinition.spaceId,
     point: worldPointer ? { x: Math.round(x * FIXED_UNITS_PER_PIXEL), y: Math.round((y + depth) * FIXED_UNITS_PER_PIXEL) } : null,
     npc: (target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined) ?? null,
     player: target?.kind === 'player' ? target.id : null,
@@ -2000,7 +2001,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   fulfillVillageOrder:offer=>network.fulfillVillageOrder(offer.id,offer.revision,offer.contentHash,offer.totalBronze),
   openWork: () => { const speaker = speakerId(latestSnapshot); void network.closeNpcDialogue().catch(() => undefined); openWorkBoard(speaker); },
   payUnionDues: (periods) => showReportedResult(network.payUnionDues(periods), 'Your union dues are paid'),
-  leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the union'),
+  leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the guild'),
   chooseDialogueOption: (choiceId) => { if (!townLaw.answer(choiceId) && !answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), null); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { if (!townLaw.dismiss() && !closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },

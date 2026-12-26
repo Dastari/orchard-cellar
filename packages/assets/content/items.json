@@ -12,7 +12,7 @@
       "item.crafted"
     ],
     "economy": {
-      "buy": null,
+      "buy": 60,
       "sell": 1
     }
   },
@@ -498,7 +498,7 @@
       "magic.staff"
     ],
     "economy": {
-      "buy": null,
+      "buy": 80,
       "sell": 1
     },
     "durability": {
@@ -535,7 +535,7 @@
       "magic.wand"
     ],
     "economy": {
-      "buy": null,
+      "buy": 80,
       "sell": 1
     },
     "durability": {
@@ -29794,7 +29794,7 @@
       "material.scribing"
     ],
     "economy": {
-      "buy": null,
+      "buy": 10,
       "sell": 4
     }
   },
@@ -30759,6 +30759,91 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:kindle_chapter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kindle Chapter",
+    "icon": {
+      "asset": "icon_spell_chapter_plain_fire"
+    },
+    "maxStack": 1,
+    "tags": [
+      "spell.chapter"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:kindle_page_1",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kindle · Page 1 of 3",
+    "icon": {
+      "asset": "icon_spell_page_fire"
+    },
+    "maxStack": 10,
+    "tags": [
+      "spell.page"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:kindle_page_2",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kindle · Page 2 of 3",
+    "icon": {
+      "asset": "icon_spell_page_fire"
+    },
+    "maxStack": 10,
+    "tags": [
+      "spell.page"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:kindle_page_2_faded",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kindle · Faded Page 2 of 3",
+    "icon": {
+      "asset": "icon_spell_page_faded"
+    },
+    "maxStack": 10,
+    "tags": [
+      "spell.page"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:kindle_page_3",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kindle · Page 3 of 3",
+    "icon": {
+      "asset": "icon_spell_page_fire"
+    },
+    "maxStack": 10,
+    "tags": [
+      "spell.page"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
     }
   },
   {
@@ -33317,7 +33402,7 @@
       "magic.scroll"
     ],
     "economy": {
-      "buy": null,
+      "buy": 30,
       "sell": 11
     }
   },
@@ -35458,7 +35543,7 @@
       "material.scribing"
     ],
     "economy": {
-      "buy": null,
+      "buy": 8,
       "sell": 1
     }
   },
@@ -43395,7 +43480,7 @@
       }
     ],
     "economy": {
-      "buy": null,
+      "buy": 90,
       "sell": 19
     },
     "durability": {
@@ -48100,7 +48185,7 @@
       }
     ],
     "economy": {
-      "buy": null,
+      "buy": 260,
       "sell": 115
     },
     "durability": {
@@ -49203,7 +49288,7 @@
       "item.crafted"
     ],
     "economy": {
-      "buy": null,
+      "buy": 30,
       "sell": 1
     }
   },

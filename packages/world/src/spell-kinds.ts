@@ -73,6 +73,11 @@ const bolt: SpellBehaviour = {
     if (since < 0) return;
     const hit = since === 0;
     if (!hit && (!cast.cells || !numbers.burnEveryTicks || since % numbers.burnEveryTicks || since > numbers.burns * numbers.burnEveryTicks)) return;
+    if (hit && cast.subject && cast.target === 0n) {
+      moment.s.practiceHit(ctx, cast.owner, cast.subject, tick);
+      practise([cast.subject]);
+      return;
+    }
     const npc = ctx.db.world_npc.id.find(cast.target);
     if (!npc || hit && distance(npc, aimOf(cast)) > 12 * U) return;
     if (!hit && isWet(moment, npc.id)) return;
@@ -122,6 +127,13 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
   const width = radius * 2 + 1;
   for (let i = 0; i < width * width; i++) {
     const tileX = Math.floor(aim.x / T) + (i % width) - radius, tileY = Math.floor(aim.y / T) + Math.floor(i / width) - radius;
+    // The flower beds east of the tower steps are scenery. Show rain on them
+    // without creating farm soil, changing a crop or awarding farming practice.
+    if (player.spaceId === TOPSIDE_SPACE_ID && ((tileY === 404 && (tileX === 481 || tileX === 486))
+      || (tileY === 400 && (tileX === 482 || tileX === 484))) && !hidden({ x: (tileX + .5) * T, y: (tileY + .5) * T })) {
+      mask |= 1 << i;
+      if (!apply) return mask;
+    }
     const id = s.worldSoilId(player.spaceId, tileX, tileY), crop = ctx.db.world_crop.id.find(id), soil = ctx.db.world_soil.id.find(id);
     if (!crop || !soil || !s.mutableFarmTileAuthorized(ctx, player, tileX, tileY)
       || (player.spaceId === TOPSIDE_SPACE_ID && !sameAccount(crop.owner, player.identity))

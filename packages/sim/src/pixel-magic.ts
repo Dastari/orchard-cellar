@@ -1,4 +1,21 @@
+import { TILE_SIZE_FIXED as T } from './state.js';
+
 export type Point = { x: number; y: number };
+// Feet of the two straw dummies and the two round targets on the west side of
+// the tower yard. These are scenery, never combatants. Catch the face above the feet.
+export const practiceMarks = [
+  ['north_dummy', 460, 406], ['north_target', 460, 409],
+  ['south_target', 461, 412], ['south_dummy', 470, 412],
+] as const;
+
+export function practiceMarkAt(point: Point): (Point & { readonly subject: string }) | undefined {
+  for (const [subject, tileX, tileY] of practiceMarks) {
+    const x = (tileX + .5) * T, y = (tileY - .25) * T;
+    if (Math.abs(point.x - x) <= .75 * T && Math.abs(point.y - y) <= T) return { x, y, subject };
+  }
+  return undefined;
+}
+
 /** Staffs, wands and spell books. A two-handed focus counts only while the off hand is empty. The tier is a tenth of
  * the item level. */
 export const focuses: Readonly<Record<string, { readonly hands: 1 | 2; readonly tier: number }>> = {

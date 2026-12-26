@@ -110,20 +110,31 @@ export function learnSpells(db: BarDb, identity: Identity, taught: readonly Spel
   }
 }
 
+// A lesson survives a reset even when a skill can also teach the same spell.
+// Store the receipt on the character with the other permanent quest flags.
+const lessonId = (identity: Identity, spell: Spell) => `${identity.toHexString()}:lesson:${spell}`;
+
+export function learnQuestSpell(db: BarDb & Pick<Db, 'player_quest_flag'>, identity: Identity, spell: Spell): void {
+  const id = lessonId(identity, spell);
+  if (!db.player_quest_flag.id.find(id)) db.player_quest_flag.insert({ id, identity, flag: `lesson:${spell}` });
+  learnSpells(db, identity, [spell]);
+}
+
 /** The first primer. `spell_book.learned` says that a character read it, also before spells had rows. */
 export const FIRST_PRIMER = 'aether_primer';
 
 /** Brings the known spells in line with what the character read and trained. A spell learned by a skill is known for as
  * long as the player has a rank in it; one from a primer stays. */
 export function ensureLearnedSpells(
-  db: BarDb & Pick<Db, 'spell_book'>, identity: Identity, book: SpellBook, ranks: Readonly<Record<string, number>>,
+  db: BarDb & Pick<Db, 'spell_book' | 'player_quest_flag'>, identity: Identity, book: SpellBook, ranks: Readonly<Record<string, number>>,
 ): void {
   const trained = [...book.spells].filter(([, { learn }]) => learn.skill !== undefined && (ranks[learn.skill] ?? 0) > 0).map(([spell]) => spell);
   const read = db.spell_book.identity.find(identity)?.learned ? book.primers.get(FIRST_PRIMER) ?? [] : [];
   learnSpells(db, identity, [...read, ...trained]);
   for (const row of spellRows(db, identity)) {
     const learn = book.spells.get(row.spell)?.learn;
-    if (row.learned && learn?.skill !== undefined && learn.primer === undefined && !trained.includes(row.spell)) {
+    if (row.learned && learn?.skill !== undefined && learn.primer === undefined && !trained.includes(row.spell)
+      && !db.player_quest_flag?.id.find(lessonId(identity, row.spell))) {
       db.character_spell.id.update({ ...row, learned: false, slot: OFF_BAR });
     }
   }

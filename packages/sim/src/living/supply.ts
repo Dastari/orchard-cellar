@@ -1,4 +1,5 @@
 import { questContentEffects, questContentGoals, questRewardItems } from '../content/quest-definition.js';
+import { pageMendMaterials, pageMendTicks, trailBindTicks } from '../grimoire.js';
 import type { ContentRegistry } from '../content/registry.js';
 
 type Quantity = { readonly item: string; readonly count: number };
@@ -48,6 +49,29 @@ export function supplyGraph(registry: ContentRegistry, { incomplete = false }: {
     for (const input of batch.inputs) lookup(input.item).usedBy.push(batch.id);
     for (const fuel of batch.fuelOptions ?? []) lookup(fuel).usedBy.push(batch.id);
     for (const output of batch.outputs) lookup(output.item).producedBy.push(batch.id);
+  }
+  // The public trail describes how the pages are restored and bound. Where each one
+  // turns up, and the clues on it, belong to the world alone.
+  for (const trail of registry.spellTrails.values()) {
+    if (trail.retired) continue;
+    const station = 'station.bookbinding';
+    for (const page of trail.pages) {
+      const parts = page.halves ?? [page.fadedItem ?? page.sealedItem ?? page.item];
+      for (const item of parts) source(item, 'spell', trail.id);
+      if (page.state === 'whole') continue;
+      const mend = page.state !== 'sealed';
+      method({
+        id: `${trail.id}:${page.number}`,
+        inputs: [...parts.map(item => ({ item, count: 1 })), ...pageMendMaterials(page)],
+        outputs: [{ item: page.item, count: 1 }],
+        ...(mend && { station, ticks: pageMendTicks(page) }),
+      });
+    }
+    method({
+      id: trail.id, station, ticks: trailBindTicks(trail),
+      inputs: [...trail.pages.map(({ item }) => ({ item, count: 1 })), ...trail.binding.materials],
+      outputs: [{ item: trail.chapter, count: 1 }],
+    });
   }
   for (const r of registry.recipes.values()) {
     if (r.retired) continue;

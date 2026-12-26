@@ -285,7 +285,7 @@ export function planGuildRankAdvance(
   if (guild.retired === true) return refuse('guild_not_found');
   if (existing === undefined || existing.state !== 'member') return refuse('guild_not_member');
   const targetRank = guildRankNumber(guild, rankId);
-  if (targetRank === 0) return refuse('guild_rank_not_found');
+  if (targetRank === 0 || guild.ranks[targetRank - 1]?.closed) return refuse('guild_rank_not_found');
   if (targetRank !== existing.rank + 1) return refuse('guild_rank_order_required');
 
   const rankDef = guild.ranks[targetRank - 1]!;

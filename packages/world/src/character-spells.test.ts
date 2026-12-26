@@ -66,6 +66,7 @@ function world(sender: Person = mage) {
   const byOwner = { by_identity: (row: Row) => [row['identity']] };
   const db = {
     character_spell: table('id', byOwner),
+    player_quest_flag: table('id', byOwner),
     spell_book: table('identity'),
     player_container_cell: table('id', { ...byOwner, by_identity_container: row => [row['identity'], row['container']] }),
     inventory_cursor: table('identity'),
@@ -185,6 +186,8 @@ describe('placing a spell', () => {
     expect(known()).toEqual(['fire', 'spark', 'rain', 'wisp']);
     sync({}); expect(known()).toEqual(['fire', 'rain', 'wisp']); expect(w.layout().spells).toMatchObject({ spark: -1 });
     sync({ magic_spark: 2 }); expect(known()).toContain('spark');
+    characterSpells.learnQuestSpell(w.db as never, mage as never, 'spark');
+    sync({}); expect(known()).toContain('spark');
   });
   it('refuses spells nobody has learned, unknown ids and cells outside the bar', () => {
     const w = world();

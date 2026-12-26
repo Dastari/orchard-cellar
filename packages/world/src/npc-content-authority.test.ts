@@ -146,25 +146,27 @@ describe('active NPC runtime authority', () => {
     const statistic = vi.fn();
     const remember = vi.fn(() => 'Good to see you again.');
     let seen: { gone: boolean; standIn?: { spaceId: number; tileX: number; tileY: number } } = { gone: false };
+    let hour = 12;
+    let dialogueId = 'willow_storekeeper';
     const interact = new Function(
       'requireAuthorizedSender', 'mountedNpcFor', 'npcWithinInteractionReach',
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
       'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'favourTick', 'isQuestOwnNpcId',
-      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'deckBetween', 'childAsleep', 'keeperAsleep', code,
+      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', 'deckBetween', 'childAsleep', 'keeperAsleep', 'gameHour', 'cropCalendarTick', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
       clearStash, statistic, Error, remember, () => 9n, (id: bigint) => id === 77n,
-      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, () => false, sim.childAsleep, sim.keeperAsleep,
+      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED, () => false, sim.childAsleep, sim.keeperAsleep, () => hour, () => 0n,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
     let there: Omit<typeof npc, 'wanderDirection'> & { wanderDirection: string } = npc;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => null } },
       player_position: { identity: { find: () => ({ spaceId: 0, x: 0, y: 0 }) } },
       world_npc: { id: { find: () => there } },
-      world_merchant: { npcId: { find: () => ({ dialogueId: 'willow_storekeeper' }) } },
+      world_merchant: { npcId: { find: () => ({ dialogueId }) } },
       world_clock: { id: { find: () => ({ authorityTick: 12n }) } },
       active_dialogue: { identity: { find: () => null }, insert: insertDialogue },
     } };
@@ -192,6 +194,19 @@ describe('active NPC runtime authority', () => {
     for (const mock of [updateNpc, insertDialogue, statistic]) expect(mock).not.toHaveBeenCalled();
     there = { ...beds, wanderDirection: 'stand' }; interact(ctx, { npcId: beds.id }); expect(insertDialogue).toHaveBeenCalledOnce(); there = npc;
     insertDialogue.mockClear(); there = { ...npc, id: sim.nightKeepers(activeRegistry)[0]!.npcId, wanderDirection: 'sleep' }; expect(() => interact(ctx, { npcId: there.id })).toThrow('npc_asleep'); expect(insertDialogue).not.toHaveBeenCalled(); there = npc;
+
+    const teacher = activeRegistry.npcs.get('npc:tower_garden')!;
+    dialogueId = 'tower_garden';
+    there = { ...npc, id: BigInt(teacher.runtimeId), kind: dialogueId };
+    statistic.mockClear();
+    for (const at of [5, 6, 16, 17]) {
+      hour = at;
+      interact(ctx, { npcId: there.id });
+      expect(insertDialogue).toHaveBeenLastCalledWith(expect.objectContaining({ nodeId: at >= 6 && at < 17 ? 'greeting' : 'off_duty' }));
+    }
+    expect(statistic.mock.calls.filter(call => call[2] === 'quest_npc_talks')).toHaveLength(2);
+    there = npc;
+    dialogueId = 'willow_storekeeper';
 
     for (const unavailable of [registryWithNpc(true), registryWithNpc('missing')]) {
       registry = unavailable;

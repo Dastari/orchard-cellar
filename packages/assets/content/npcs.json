@@ -5238,6 +5238,496 @@
     ]
   },
   {
+    "id": "npc:tower_garden",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966662",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Colete",
+    "familyName": "Calenge",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 34,
+      "tileY": 11
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_garden",
+    "questGiver": [
+      "quest:tower_shield"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_garden",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 17
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_flower_garland"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.green/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "staff_crook"
+      }
+    },
+    "remarks": [
+      {
+        "say": "There. A new leaf. I was beginning to worry."
+      },
+      {
+        "say": "Come in. Let me see your hands. Have you been practising with fire?"
+      },
+      {
+        "say": "Listen to the roof. The little ones will drink well tonight.",
+        "weather": "rain"
+      },
+      {
+        "say": "Morning, love. Hold that pot while I take a cutting.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "A steady hand already. Try the other one tomorrow.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Here, smell this leaf. Rub it between your fingers first."
+      },
+      {
+        "say": "My good scissors have gone for a walk again."
+      },
+      {
+        "say": "The fern’s doing better since I moved it away from the kettle."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_gate",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966660",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Tevenot",
+    "familyName": "Coche",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 20,
+      "tileY": 10
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_gate",
+    "shop": "shop:tower_gate",
+    "questGiver": [
+      "quest:tower_door",
+      "quest:tower_return"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_gate",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_felt_cap"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "book_quill"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Two bottles of ink, one apology. That comes to twenty."
+      },
+      {
+        "say": "I mind the gate. The gate minds very well. The people upstairs are another matter."
+      },
+      {
+        "say": "The rain’s got into my ledger. Look, the fours are swimming away.",
+        "weather": "rain"
+      },
+      {
+        "say": "First one here gets the warm stool.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "You’ve had a go, then! I’ll put the burn salve out.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Please wipe your feet twice. Once for me and once for the books."
+      },
+      {
+        "say": "The little bottles are ink. The big one’s my tea."
+      },
+      {
+        "say": "Careful on the steps. They were built for long legs."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_library",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966663",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Ansel",
+    "familyName": "Bison",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 8,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_library",
+    "questGiver": [
+      "quest:tower_jars",
+      "quest:tower_beds",
+      "quest:tower_sceptic"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_library",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 22
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cloth_hood"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.blue/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "spell_book"
+      }
+    },
+    "remarks": [
+      {
+        "say": "A thumb is a poor bookmark. Particularly at supper."
+      },
+      {
+        "say": "One moment. I had nearly reached the end of a sentence."
+      },
+      {
+        "say": "A damp book takes twice the room. Kindly stand on the mat.",
+        "weather": "rain"
+      },
+      {
+        "say": "The light is good at this hour. Even the small print has come out.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "You cast a spell. Now try writing down what you did.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "I found a slice of cheese in the atlas. Again."
+      },
+      {
+        "say": "A whisper carries beautifully under this roof. Unfortunately."
+      },
+      {
+        "say": "That shelf is in order. I should like to remember it this way."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_observatory",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966664",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Gaillart",
+    "familyName": "Boucel",
+    "home": {
+      "spaceId": 65515,
+      "tileX": 13,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_observatory",
+    "questGiver": [
+      "quest:tower_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_observatory",
+    "day": {
+      "hours": {
+        "from": 11,
+        "to": 22
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wizard_hat"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.blue/cloth.purple/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "staff_orb"
+      }
+    },
+    "remarks": [
+      {
+        "say": "The stars, at least, keep their appointments."
+      },
+      {
+        "say": "You have climbed the stairs. That disposes of the first objection."
+      },
+      {
+        "say": "Cloud above, visitors below. A poor night for observation.",
+        "weather": "rain"
+      },
+      {
+        "say": "I see the sun has risen. We had expected as much.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "A little practice, I see. What an agreeable surprise.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "I put that chair there for the moonrise."
+      },
+      {
+        "say": "If you must breathe on the glass, use the little one."
+      },
+      {
+        "say": "The moon is late by half a minute. I fear for my clock."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_yard",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966661",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Hersent",
+    "familyName": "Tartarin",
+    "home": {
+      "spaceId": 0,
+      "tileX": 467,
+      "tileY": 408
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_yard",
+    "questGiver": [
+      "quest:tower_targets"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_yard",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 18
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.red/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "wand_twig"
+      }
+    },
+    "remarks": [
+      {
+        "say": "Your other left. Yes. Hold that thought."
+      },
+      {
+        "say": "Stand on this side of me, please. I am down to my last eyebrow."
+      },
+      {
+        "say": "Sodden straw. A reprieve for the dummy.",
+        "weather": "rain"
+      },
+      {
+        "say": "Stand with your back to the sun. Yes, the bright one.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "There was a spark. I distinctly saw it.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Storm first, lecture afterwards. You will hear more of it."
+      },
+      {
+        "say": "The scorch on that wall predates my appointment."
+      },
+      {
+        "say": "If your sleeve smokes, put the wand down. In that order."
+      }
+    ]
+  },
+  {
     "id": "npc:town_guard_east",
     "kind": "npc",
     "schemaVersion": 1,

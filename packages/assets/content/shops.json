@@ -549,6 +549,45 @@
     }
   },
   {
+    "id": "shop:tower_gate",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:paper"
+      },
+      {
+        "item": "item:ink"
+      },
+      {
+        "item": "item:ash_staff"
+      },
+      {
+        "item": "item:ash_wand"
+      },
+      {
+        "item": "item:aether_primer"
+      },
+      {
+        "item": "item:wisp_scroll"
+      },
+      {
+        "item": "item:mend_scroll"
+      },
+      {
+        "item": "item:staff_crook",
+        "membersOf": "guild:mages"
+      },
+      {
+        "item": "item:wand_spiral",
+        "membersOf": "guild:mages"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:trapper",
     "kind": "shop",
     "schemaVersion": 1,

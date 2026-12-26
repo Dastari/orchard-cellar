@@ -634,6 +634,15 @@ export class NpcInteractionUi {
         this.ordersOpen = true;
         this.refresh();
     }
+    else if (id === '__leave_tower') {
+        const member = this.towerMember();
+        if (member && this.callbacks.leaveGuild) {
+            const epoch = this.epoch;
+            void this.callbacks.leaveGuild(member.guildId).then(() => {
+                if (this.epoch === epoch && !this.root.disposed) this.callbacks.closeDialogue();
+            }, () => { /* The connection reports a refused departure. */ });
+        }
+    }
     else if (id === '__union') {
         this.unionOpen = true;
         this.refresh();
@@ -816,6 +825,10 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
+    private towerMember() {
+        if (this.model?.dialogueId !== 'tower_gate' || this.model.questTalk?.standIn !== undefined) return undefined;
+        return this.model.guilds?.find(row => row.guildId === 'guild:mages' && row.state === 'member');
+    }
     private unionChoices(): readonly NpcChoice[] {
         const name = this.callbacks.payUnionDues && this.callbacks.leaveGuild && this.model?.questTalk?.standIn === undefined ? unionChoice(this.model?.contentRegistry, this.model?.npcId) : null;
         return name === null ? [] : [{ id: '__union', label: name, nextNodeId: null }];
@@ -823,6 +836,16 @@ export class NpcInteractionUi {
     /** What a person does besides talking: orders, work and the union. It is asked at the beginning of a talk and never stands
      * between a question and its answers. The union comes last, before the goodbye. */
     private withDeskChoices(first: boolean, choices: readonly NpcChoice[]): readonly NpcChoice[] {
+        if (this.model?.dialogueId === 'tower_gate') {
+            const member = this.towerMember();
+            if (!member) return choices.filter(choice => choice.id !== 'membership');
+            if (this.model.nodeId === 'membership' && this.callbacks.leaveGuild) {
+                return [{ id: '__leave_tower', label: 'Strike my name from the book.', tone: 'decline', nextNodeId: null }, ...choices];
+            }
+            const guild = this.model.contentRegistry?.guilds.get(member.guildId);
+            const note = `${guild?.ranks[member.rank - 1]?.name ?? ''} · ${member.standing} standing`;
+            return choices.map(choice => choice.id === 'membership' ? { ...choice, note } : choice);
+        }
         if (!first) return choices;
         return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []),
             ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []),

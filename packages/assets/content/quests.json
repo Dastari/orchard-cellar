@@ -9053,6 +9053,1313 @@
     ]
   },
   {
+    "id": "quest:tower_beds",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Dry Beds",
+    "summary": "Cast Summon Rain in the tower yard and bring moonwort back to the library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉249fb865fa4bccfe.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉249fb865fa4bccfe.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉249fb865fa4bccfe.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉249fb865fa4bccfe.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉249fb865fa4bccfe.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Summon Rain in the tower yard",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "rain",
+            "count": 1,
+            "place": "place:mage_tower"
+          },
+          {
+            "id": "g1",
+            "label": "Bring one moonwort",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉249fb865fa4bccfe.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉249fb865fa4bccfe.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉249fb865fa4bccfe.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉249fb865fa4bccfe.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉249fb865fa4bccfe.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 60,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_door",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Door on the Hill",
+    "summary": "Ask {first:npc:tower_garden} in the herb room what lights the lamps. Return to {first:npc:tower_gate}.",
+    "giver": "npc:tower_gate",
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉7cc75bc9ecbdc3ee.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7cc75bc9ecbdc3ee.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7cc75bc9ecbdc3ee.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7cc75bc9ecbdc3ee.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7cc75bc9ecbdc3ee.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Talk to {first:npc:tower_garden} in the east room",
+            "kind": "talk",
+            "npcs": [
+              "npc:tower_garden"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7cc75bc9ecbdc3ee.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7cc75bc9ecbdc3ee.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7cc75bc9ecbdc3ee.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉7cc75bc9ecbdc3ee.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 30
+            }
+          ],
+          "items": [
+            {
+              "item": "item:ash_wand",
+              "count": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "learnSpell",
+            "spell": "spell:wisp"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:rain"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:fire"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_jars",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Empty Jars",
+    "summary": "Bring five Ember Essence to {first:npc:tower_library} in the west library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉0c6de9f11e7a3413.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉0c6de9f11e7a3413.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉0c6de9f11e7a3413.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉0c6de9f11e7a3413.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉0c6de9f11e7a3413.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring five Ember Essence",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉0c6de9f11e7a3413.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉0c6de9f11e7a3413.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉0c6de9f11e7a3413.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉0c6de9f11e7a3413.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉0c6de9f11e7a3413.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Wizards' Guild",
+    "summary": "Speak to {first:npc:tower_gate} about returning to the tower.",
+    "giver": "npc:tower_gate",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "left"
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉6d342becd8f5e5df.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉6d342becd8f5e5df.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉6d342becd8f5e5df.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉6d342becd8f5e5df.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉6d342becd8f5e5df.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉6d342becd8f5e5df.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉6d342becd8f5e5df.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉6d342becd8f5e5df.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉6d342becd8f5e5df.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉6d342becd8f5e5df.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉6d342becd8f5e5df.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉6d342becd8f5e5df.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_sceptic",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Sceptic",
+    "summary": "Cast Wisp Light at the Willowharbour landing. Report back to {first:npc:tower_library}.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉c1d446916c317828.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉c1d446916c317828.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉c1d446916c317828.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉c1d446916c317828.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉c1d446916c317828.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Wisp Light at the landing",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "wisp",
+            "count": 1,
+            "place": "place:willowharbour_landing"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉c1d446916c317828.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉c1d446916c317828.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉c1d446916c317828.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉c1d446916c317828.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉c1d446916c317828.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 80,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_shield",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Between You and It",
+    "summary": "Bring ink and paper to {first:npc:tower_garden} to learn Ward.",
+    "giver": "npc:tower_garden",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_garden",
+      "label": "✉b548dec2e34e2a0d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉b548dec2e34e2a0d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉b548dec2e34e2a0d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉b548dec2e34e2a0d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉b548dec2e34e2a0d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring one ink and one paper",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉b548dec2e34e2a0d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉b548dec2e34e2a0d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉b548dec2e34e2a0d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉b548dec2e34e2a0d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉b548dec2e34e2a0d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 70
+            }
+          ],
+          "items": [
+            {
+              "item": "item:moon_powder",
+              "count": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:ward"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_targets",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Three Targets",
+    "summary": "Hit three different marks in the west yard with Firebolt. Talk to {first:npc:tower_yard} when you are ready.",
+    "giver": "npc:tower_yard",
+    "prerequisites": [
+      "quest:tower_door"
+    ],
+    "offerWhen": [
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_yard",
+      "label": "✉799c14b5512b0af7.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉799c14b5512b0af7.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉799c14b5512b0af7.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉799c14b5512b0af7.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉799c14b5512b0af7.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Hit the northern dummy",
+            "kind": "action",
+            "actionKind": "fire_north_dummy",
+            "count": 1
+          },
+          {
+            "id": "g1",
+            "label": "Hit the northern round target",
+            "kind": "action",
+            "actionKind": "fire_north_target",
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Hit the southern round target",
+            "kind": "action",
+            "actionKind": "fire_south_target",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉799c14b5512b0af7.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉799c14b5512b0af7.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉799c14b5512b0af7.11",
+                    "to": "c"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉799c14b5512b0af7.12"
+              },
+              {
+                "id": "c",
+                "body": "✉799c14b5512b0af7.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉799c14b5512b0af7.14",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 80
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Trial of the Cold Room",
+    "summary": "Visit the tower cellar, cast Ward there and report to {first:npc:tower_observatory} with Magic level 8.",
+    "giver": "npc:tower_observatory",
+    "prerequisites": [
+      "quest:tower_shield"
+    ],
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:mages",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_observatory",
+      "label": "✉5eb3dbdf38c2177d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉5eb3dbdf38c2177d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉5eb3dbdf38c2177d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉5eb3dbdf38c2177d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉5eb3dbdf38c2177d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Ward in the tower cellar",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "ward",
+            "count": 1,
+            "place": "place:mage_tower_cellar"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉5eb3dbdf38c2177d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      },
+                      {
+                        "standing": {
+                          "with": "guild:mages",
+                          "atLeast": 100
+                        }
+                      }
+                    ],
+                    "lacks": "✉5eb3dbdf38c2177d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉5eb3dbdf38c2177d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉5eb3dbdf38c2177d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉5eb3dbdf38c2177d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 100
+            }
+          ],
+          "items": [
+            {
+              "item": "item:spell_pouch",
+              "count": 1
+            },
+            {
+              "item": "item:charged_dust",
+              "count": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:mages",
+            "rank": "adept"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:frost_shard"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "quest:two_hundred_steps",
     "kind": "quest",
     "schemaVersion": 1,
