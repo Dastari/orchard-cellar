@@ -1590,8 +1590,8 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:vest | inert: wardrobe_equipment_passives | — | economy.sell=59; equip.itemLevel=9; maxStack=1; modifiers.0.value=13; schemaVersion=1 |
 | item:vial_antidote | inert: alchemy_goods | — | economy.sell=20; maxStack=20; schemaVersion=1 |
 | item:vial_numbing | inert: alchemy_goods | — | economy.sell=60; maxStack=20; schemaVersion=1 |
-| item:vial_poison | inert: quiet-tools-and-darts | — | economy.sell=60; maxStack=20; schemaVersion=1 |
-| item:vial_sleep | inert: quiet-tools-and-darts | — | economy.sell=60; maxStack=20; schemaVersion=1 |
+| item:vial_poison | inert: alchemy_goods | — | economy.sell=60; maxStack=20; schemaVersion=1 |
+| item:vial_sleep | inert: alchemy_goods | — | economy.sell=60; maxStack=20; schemaVersion=1 |
 | item:vigour_potion_greater | data graph | secondary | economy.sell=96; maxStack=16; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:vigour_potion_minor | data graph | secondary | economy.buy=60; economy.sell=24; maxStack=16; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:vigour_potion_standard | data graph | secondary | economy.sell=48; maxStack=16; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |

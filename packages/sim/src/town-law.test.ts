@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
+  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -47,14 +47,9 @@ describe('the second press', () => {
 });
 
 describe('what it costs', () => {
-  it('is never more than a quarter of the purse, and nothing for whoever sits', () => {
-    expect([settleBill(law, 'give_back', 1_000, 9_999), settleBill(law, 'pay', 1_000, 99_999), settleBill(law, 'pay', 1_000, 400), settleBill(law, 'sit', 1_000, 400), settleBill(law, 'pay', 1_000, 0)]).toEqual([100, 2_000, 100, 0, 0]);
-  });
-  it('makes the shop of the owner dearer after giving back only, for an hour', () => {
-    const back = settledName(law, GOOD_NAME, 'give_back', 'npc:willow_smith', NOW), paid = settledName(law, GOOD_NAME, 'pay', 'npc:willow_smith', NOW), later = NOW + BigInt(law.memory.settledMinutes) * MINUTE;
-    expect([dearerPermille(law, back, 'npc:willow_smith', NOW), dearerPermille(law, back, 'npc:willow_cook', NOW), dearerPermille(law, back, 'npc:willow_smith', later), dearerPermille(law, paid, 'npc:willow_smith', NOW)]).toEqual([law.memory.dearerPermille, 0, 0, 0]);
-    let name = GOOD_NAME; for (let time = 0; time < law.memory.manyADay; time += 1) name = settledName(law, name, 'pay', '', NOW);
-    expect([dearerPermille(law, name, 'npc:willow_cook', NOW), dearerPermille(law, name, 'npc:willow_cook', NOW + 86_400_000_000n)]).toEqual([law.memory.dearerPermille, 0]);
+  it('makes all shops dearer until the next day for whoever is held too often on one', () => {
+    let name = GOOD_NAME; for (let time = 0; time < law.memory.manyADay; time += 1) { expect(dearerPermille(law, name, NOW)).toBe(0); name = settledName(law, name, NOW); }
+    expect([dearerPermille(law, name, NOW), dearerPermille(law, name, NOW + 86_400_000_000n)]).toEqual([law.memory.dearerPermille, 0]);
   });
   it('is rounded against the player and changes nothing for a good name', () => {
     const economy = { buyPriceBronze: 15, sellPriceBronze: 15 };
@@ -164,15 +159,28 @@ describe('guards', () => {
     expect(roundLeg([west], west[1]!, { tileX: 62, tileY: 3 })).toBeNull();
     for (const x of [21, 22, 25, 40]) expect(roundLeg([west], { tileX: x, tileY: 0 }, { tileX: 62, tileY: 3 })).toBeNull();
   });
+  it('go across between two stops that are near each other instead of the whole way round', () => {
+    // A long narrow round: there on one side of the street, back on the other.
+    const narrow = [[0, 0], [20, 0], [40, 0], [60, 0], [60, 16], [40, 16], [20, 16], [0, 16]].map(([tileX, tileY]) => ({ tileX: tileX!, tileY: tileY! }));
+    expect(roundLeg([narrow], narrow[1]!, { tileX: 20, tileY: 24 })).toBe(6); expect(roundLeg([narrow], narrow[1]!, { tileX: 20, tileY: 24 }, 14, 14)).toBe(0);
+  });
   it('get from everywhere on a round to every door of a house with a thing of the town', () => {
     const rounds = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)), stops = rounds.flat();
     const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space }) => space === toSpace));
     expect(doors.length).toBeGreaterThan(4);
+    // Also from the farthest stop they are there while it still helps.
+    const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000; let street = 0, wall = 0;
     for (const from of stops) for (const { fromTileX: tileX, fromTileY: tileY } of doors) {
-      let here = from, legs = 0;
-      for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
+      let here = from, legs = 0, tiles = 0;
+      for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { tiles += Math.abs(here.tileX - stops[leg]!.tileX) + Math.abs(here.tileY - stops[leg]!.tileY); here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
       expect(Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY), `${from.tileX},${from.tileY} to ${tileX},${tileY}`).toBeLessThanOrEqual(20);
+      const seconds = (tiles + Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY)) / pace;
+      if (from.deck) wall = Math.max(wall, seconds); else street = Math.max(street, seconds);
     }
+    expect(street).toBeLessThan(45);
+    // The sea wall extends beyond the old rounds, with just one stair at the far end.
+    expect(wall).toBeGreaterThan(street);
+    expect(wall).toBeLessThan(law.chase.giveUpSeconds);
   });
 });
 
@@ -187,6 +195,14 @@ describe('the row of the law', () => {
     expect(townLawIssues(there)).toEqual([]);
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);
+  });
+  it('reads the previous release with the new prices and retains its own way out', () => {
+    const out = { tileX: 160, tileY: 405 };
+    const older = { ...law, crimes: undefined, settle: { backPermille: 100, payPermille: 2_000, pursePermille: 250, sitSeconds: 120, room: law.settle.room, out },
+      memory: { ...law.memory, settledMinutes: 60, soughtMinutes: 120 } };
+    expect(parseTownLawDefinition(JSON.stringify(older))).toEqual({ ...law, settle: { ...law.settle, out } });
+    expect(() => parseTownLawDefinition({ ...older, memory: law.memory })).toThrow('memory.settledMinutes');
+    expect(() => parseTownLawDefinition({ ...law, crimes: undefined })).toThrow('crimes');
   });
   it('is read as it was before there were private areas: a new module lives with the old content until the new one is out', () => {
     // The nine words of 0.112, whose law knew nothing of areas.

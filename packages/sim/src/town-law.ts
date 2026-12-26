@@ -62,42 +62,25 @@ export const insideTown = (law: TownLawDefinition, at: Vec2Fixed): boolean => {
   return x >= law.edge.left && x <= law.edge.right + 1 && y >= law.edge.top && y <= law.edge.bottom + 1;
 };
 
-/** The three ways to settle with a guard. In each of them the things go back. */
-export const SETTLE_WAYS = ['give_back', 'pay', 'sit'] as const;
-export type SettleWay = (typeof SETTLE_WAYS)[number];
-export const isSettleWay = (value: string): value is SettleWay => (SETTLE_WAYS as readonly string[]).includes(value);
-/** What it costs in bronze. Whoever has little pays little: never more than a share of what they carry. */
-export function settleBill(law: TownLawDefinition, way: SettleWay, worth: number, purse: number): number {
-  if (way === 'sit') return 0;
-  const { backPermille, payPermille, pursePermille } = law.settle;
-  return Math.min(Math.ceil(worth * (way === 'pay' ? payPermille : backPermille) / 1_000), Math.floor(purse * pursePermille / 1_000));
-}
-
 export interface TownName {
   /** All in microseconds of real time; 0 means not at all. */
-  readonly warnedUntil: bigint; readonly settledUntil: bigint; readonly soughtUntil: bigint; readonly dearerUntil: bigint;
-  /** Whose shop remembers. */ readonly keeper: string;
+  readonly warnedUntil: bigint; readonly dearerUntil: bigint;
   /** The real day the counters belong to. */ readonly day: number;
   readonly timesToday: number; readonly clearedToday: number;
 }
-export const GOOD_NAME: TownName = { warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 0, timesToday: 0, clearedToday: 0 };
+export const GOOD_NAME: TownName = { warnedUntil: 0n, dearerUntil: 0n, day: 0, timesToday: 0, clearedToday: 0 };
 const MINUTE = 60_000_000n, DAY = 86_400_000_000n;
 export const realDay = (micros: bigint): number => Number(micros / DAY);
 /** The counters of today. */
 export const nameToday = (name: TownName, micros: bigint): TownName => name.day === realDay(micros) ? name : { ...name, day: realDay(micros), timesToday: 0, clearedToday: 0 };
 export const warnedName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), warnedUntil: micros + BigInt(law.memory.warnedMinutes) * MINUTE });
-/** Nobody got the things back, but they know the face. */
-export const soughtName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), soughtUntil: micros + BigInt(law.memory.soughtMinutes) * MINUTE });
-/** Held and settled. Only who neither paid nor sat is remembered by the keeper. */
-export function settledName(law: TownLawDefinition, name: TownName, way: SettleWay, keeper: string, micros: bigint): TownName {
+/** Held and settled. Whoever needs that many times on one day finds all shops of the town dearer until the next. */
+export function settledName(law: TownLawDefinition, name: TownName, micros: bigint): TownName {
   const today = nameToday(name, micros), timesToday = today.timesToday + 1;
-  return { ...today, timesToday, soughtUntil: 0n,
-    ...(way === 'give_back' ? { keeper, settledUntil: micros + BigInt(law.memory.settledMinutes) * MINUTE } : {}),
-    ...(timesToday >= law.memory.manyADay ? { dearerUntil: BigInt(realDay(micros) + 1) * DAY } : {}) };
+  return { ...today, timesToday, ...(timesToday >= law.memory.manyADay ? { dearerUntil: BigInt(realDay(micros) + 1) * DAY } : {}) };
 }
-/** What this shop asks more and pays less, in thousandths. No door is ever shut. */
-export const dearerPermille = (law: TownLawDefinition | null, name: TownName | null, npc: string, micros: bigint): number =>
-  law !== null && name !== null && (name.dearerUntil > micros || (name.settledUntil > micros && name.keeper === npc)) ? law.memory.dearerPermille : 0;
+/** What the shops of the town ask more and pay less, in thousandths. No door is ever shut. */
+export const dearerPermille = (law: TownLawDefinition | null, name: Pick<TownName, 'dearerUntil'> | null, micros: bigint): number => law !== null && name !== null && name.dearerUntil > micros ? law.memory.dearerPermille : 0;
 export const askedPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.ceil(bronze * (1_000 + dearer) / 1_000);
 export const paidPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.floor(bronze * (1_000 - dearer) / 1_000);
 
@@ -155,34 +138,37 @@ export function visitEnd({ visits }: Pick<TownLawDefinition, 'visits'>, { round,
   return null;
 }
 interface Stop { readonly tileX: number; readonly tileY: number; /** Up on a deck. */ readonly deck?: boolean }
+/** The rounds are drawn along open ways. Between two other stops there may be a house, so such a cut counts for a third more than its bare length. */
+const CUT = 4 / 3;
 /** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
- * guards together are the streets of the town: each is a circle, and from one to another it goes where they come near. Onto a deck and down again it
- * goes only between two stops of one round that follow each other, which stand at the two ends of a stair.
- * A round may come by the same place twice. */
-export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14): number | null {
+ * guards together are the streets of the town. A shortcut can join two stops at street level up to `across` apart.
+ * On a wall, follow the round to the stair. Repeated stops at the same place join the routes in both directions. */
+export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14, across = 24): number | null {
   const far = (a: Stop, b: Stop): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY), stops = rounds.flat(), level = (a: Stop, b: Stop): boolean => (a.deck === true) === (b.deck === true);
   if (level(from, goal) && far(from, goal) <= straight) return null;
   const nearest = (to: Stop): number => stops.reduce((best, stop, at) => level(stop, to) && (best < 0 || far(stop, to) < far(stops[best]!, to)) ? at : best, -1);
   const here = nearest(from), there = nearest(goal);
   if (here < 0 || there < 0) return null;
   // The last stretch may begin with a way round a house. It is not left again for the stop it began at.
-  if (here === there) return far(from, goal) <= far(stops[there]!, goal) + straight ? null : here;
-  const off = far(from, stops[here]!) > 1;
-  if (off && level(from, goal) && far(from, goal) <= far(from, stops[here]!)) return null;
-  if (off && from.deck !== true) return here;
-  // From the goal back to here, so that the first step is known at the end.
-  const cost = stops.map((_, at) => at === there ? 0 : Infinity), next = stops.map(() => there), open = new Set(stops.keys()), circle = rounds.flatMap((round, number) => round.map((_, at) => ({ number, at, long: round.length })));
-  while (open.has(here)) {
+  if (here === there && far(from, goal) <= far(stops[there]!, goal) + straight) return null;
+  // From the goal back to every stop, so that the first step is known at the end.
+  const cost = stops.map((stop, at) => at === there || (level(stop, goal) && far(stop, goal) <= straight) ? far(stop, goal) : Infinity), next = stops.map(() => -1), open = new Set(stops.keys()), circle = rounds.flatMap((round, number) => round.map((_, at) => ({ number, at, long: round.length })));
+  while (open.size > 0) {
     const at = [...open].reduce((best, one) => cost[one]! < cost[best]! ? one : best);
-    if (cost[at] === Infinity) return null;
+    if (cost[at] === Infinity) break;
     open.delete(at);
     for (const one of open) {
-      const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), way = far(stops[at]!, stops[one]!);
-      if (way > 0 && a.number === b.number ? step !== 1 && step !== a.long - 1 : way > straight || !level(stops[at]!, stops[one]!)) continue;
-      if (cost[at]! + way < cost[one]!) { cost[one] = cost[at]! + way; next[one] = way === 0 ? next[at]! : at; }
+      const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), known = a.number === b.number && (step === 1 || step === a.long - 1), bare = far(stops[at]!, stops[one]!);
+      if (!known && (bare > across || !level(stops[at]!, stops[one]!) || (bare > 0 && stops[at]!.deck))) continue;
+      const way = known ? bare : bare * CUT;
+      if (cost[at]! + way < cost[one]!) { cost[one] = cost[at]! + way; next[one] = bare === 0 ? next[at]! : at; }
     }
   }
+  // At a stop: on to the next one, or straight to the goal. Between two stops: to the one that leads there soonest, which need not be the nearest.
   const on = next[here]!;
-  // On a deck nothing is in the way: whoever is called turns to the stair at once, and not first to a stop behind them.
-  return off && !(level(stops[on]!, from) && far(from, stops[on]!) < far(stops[here]!, stops[on]!)) ? here : on;
+  if (far(from, stops[here]!) <= 1) return on === -1 ? null : on;
+  // On a wall, go straight towards the stair, without doubling back to a stop just passed.
+  if (from.deck) return on >= 0 && level(stops[on]!, from) && far(from, stops[on]!) < far(stops[here]!, stops[on]!) ? on : here;
+  const whole = (at: number): number => far(from, stops[at]!) + cost[at]!, first = stops.reduce((best, stop, at) => (at === here || (level(from, stop) && far(from, stop) <= across)) && whole(at) < whole(best) ? at : best, here);
+  return cost[first] === Infinity || (here === there && far(from, goal) <= whole(first)) ? null : first;
 }

@@ -1,6 +1,10 @@
 /** Effectively continuous 8-bit falloff after the light-only layer is
  * bilinear composited. The flood itself remains integer and allocation-free. */
 export const LIGHT_BANDS = 255;
+/** Fraction of direct streetlamp light reflected into a prop's shadow (BUG-277). */
+const STREETLAMP_REFLECTED_SHARE = 1 / 5;
+const REFLECTED_BANDS = Uint8Array.from({ length: LIGHT_BANDS + 1 },
+  (_, band) => Math.round(band * STREETLAMP_REFLECTED_SHARE));
 export const LIGHT_OPEN = 0;
 export const LIGHT_HARD_BLOCKER = 1;
 export const LIGHT_SOFT_ATTENUATOR = 2;
@@ -17,7 +21,7 @@ export const TRUNK_SHADOW_LENGTH_TEXELS = 64;
 const TRUNK_SHADOW_MAX_OPACITY = 1000;
 
 export type LightFacing = 'up' | 'right' | 'down' | 'left';
-export type LightProfile = 'steady' | 'flame' | 'pulse';
+export type LightProfile = 'steady' | 'flame' | 'pulse' | 'streetlamp';
 
 export interface FloodLight {
   readonly centerX: number;
@@ -166,10 +170,15 @@ export class QuantizedLightFlood {
       occlusion, trunkOwners, trunkCellIndices, trunkCellCount,
     );
     if ((hasDirectionalBlockers || hasTrunkBlockers) && !hasSoftAttenuators) {
+      // Only soften prop shadows. Keep the existing blackout for terrain
+      // and cliffs when a lamp's visibility mask includes either.
+      const reflect = light.profile === 'streetlamp'
+        && (occlusionKinds & ((1 << LIGHT_HARD_BLOCKER) | (1 << LIGHT_CLIFF_FACE_BLOCKER))) === 0;
       this.applyOpen(
         pixels, width, centerX, centerY,
         minX, minY, maxX, maxY, radiusCost, initialStrength,
         hasDirectionalBlockers, receiverOwners, occlusion, relitReceiverOwners, trunkOwners, hasTrunkBlockers,
+        reflect ? Math.round(LIGHT_BANDS * STREETLAMP_REFLECTED_SHARE * 1000 / (light.intensityPerMille ?? 1000)) : 0,
       );
       return;
     }
@@ -479,6 +488,7 @@ export class QuantizedLightFlood {
     relitReceiverOwners: Uint16Array | null = null,
     casterOwners: Uint16Array | null = null,
     hasTrunkBlockers = false,
+    reflectedPeakBand = 0,
   ): void {
     const centerSubtexelX = Math.round(centerX * 16);
     const centerSubtexelY = Math.round(centerY * 16);
@@ -521,6 +531,13 @@ export class QuantizedLightFlood {
         if (band === 0) continue;
         const index = rowIndex + x;
         if (visibilityRequired && visibleEpoch[index] !== epoch) {
+          // Classic has only one RGB target. Where another lamp already
+          // wins even against direct light, skip both relighting and shade.
+          if (reflectedPeakBand > 0 && !hasSouthFace) {
+            const offset = index * 4;
+            if (pixels[offset]! >= bandRed[band]! && pixels[offset + 1]! >= bandGreen[band]!
+              && pixels[offset + 2]! >= bandBlue[band]!) continue;
+          }
           const receiverOwner = relitOwners === null ? 0 : relitOwners[index]!;
           const elevatedReceiverIsVisible = receiverOwner !== 0
             && visibleReceiverOwnerEpoch[receiverOwner] === epoch
@@ -533,7 +550,12 @@ export class QuantizedLightFlood {
             && this.frontFaceHasClearLine(
               occlusion, width, roundCenterX, roundCenterY, x, y,
             );
-          if (!elevatedReceiverIsVisible && !frontFaceReceivesLight) continue;
+          if (!elevatedReceiverIsVisible && !frontFaceReceivesLight) {
+            if (reflectedPeakBand === 0) continue;
+            // Cap the reflection at the same distance where direct light
+            // saturates. Near the rim it follows the lamp's normal falloff.
+            band = Math.min(REFLECTED_BANDS[band]!, reflectedPeakBand);
+          }
         }
         if (hasTrunkBlockers && trunkShadowEpoch[index] === epoch
           && (receiverOwners === null ? 0 : receiverOwners[index]!) !== trunkShadowOwner[index]!) {

@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
 import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
-import { buyerModel, guardModel, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
+import { buyerModel, guardModel, lasting, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
 import { lockKeys } from './town-window.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
 const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, inHand: 'empty', itemName: kind => kind.replaceAll('_', ' '), ...more });
 const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
-  warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, ...more });
+  warnedUntil: 0n, dearerUntil: 0n, day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, knownWhen: [], knownKinds: [], knownWhat: [], knownOwed: [], knownUntil: [], ...more });
+/** What the guards know of: the deed, what it was about, and what is gone since. */
+const knows = (...deeds: readonly (readonly [string, string, number])[]): Partial<TownRecord> => ({ knownKinds: deeds.map(([kind]) => kind), knownWhat: deeds.map(([, what]) => what), knownOwed: deeds.map(([, , owed]) => owed), knownUntil: deeds.map(() => MICROS + 1n) });
 const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
 const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER = BigInt(registry.npcs.get(law.buyer.npc)!.runtimeId);
 
@@ -50,12 +52,15 @@ describe('taking', () => {
 });
 
 describe('a guard', () => {
-  const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'] }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' }, guardAt = { x: beside.position.x + TILE, y: beside.position.y };
+  const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'], ...knows(['took_hand', 'smith_goblet', 0]) }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' }, guardAt = { x: beside.position.x + TILE, y: beside.position.y };
   it('asks by itself, and again only when spoken to', () => {
-    const it = screen(held); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(true); it.press('pay', 'choose'); expect(it.calls.settle).toHaveBeenCalledWith('pay');
-    it.window.close(); it.client.update(view(), [guard], null); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
-    it.offers(beside, view(), [guard])[0]!.activate(); expect(it.window.isOpen).toBe(true);
-    it.set(record()); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
+    const it = screen(held); it.client.update(view(), [guard], null);
+    expect(it.client.talk?.npcId).toBe(EAST); expect(it.window.isOpen).toBe(false);
+    it.client.dismiss(); it.client.update(view(), [guard], null);
+    expect(it.client.talk).toBeNull(); expect(it.calls.settle).not.toHaveBeenCalled();
+    it.offers(beside, view(), [guard])[0]!.activate(); expect(it.client.talk?.talk.time.left).toBe(1);
+    it.client.answer('watch:pay'); expect(it.calls.settle).toHaveBeenCalledWith('pay');
+    it.set(record()); it.client.update(view(), [guard], null); expect(it.client.talk).toBeNull();
   });
   it('has their question answered first, before any talk with them or with somebody nearer', () => {
     const interactions = new WorldInteractionRegistry<typeof held, never>(), { client } = screen(held), talk = vi.fn(), at = beside.position;
@@ -63,10 +68,45 @@ describe('a guard', () => {
     interactions.register('town-law', () => client.interactions(view(), beside, [{ ...guard, ...guardAt }]));
     expect(interactions.resolve(held, at.x, at.y)?.prompt).toBe('[E] Answer Town Guard');
   });
-  it('says the price of each answer as the world will take it', () => {
-    const worth = honestWorth(registry, good.item), notes = guardModel(law, held, view(), 'Town Guard').rows.map(({ note }) => note);
-    expect(notes[0]).toContain(`${Math.ceil(worth / 10)} bronze`); expect(notes[1]).toContain(`${worth * 2} bronze`); expect(notes[2]).toContain('2 minutes');
-    expect(guardModel(law, held, view({ purse: 0n }), 'Town Guard').rows.map(({ note }) => note.startsWith('Free'))).toEqual([true, true, true]);
+  it('notes each price, the value of a missing goblet and what a short purse can cover', () => {
+    const list = record({ ...held, carriedGoods: [], ...knows(['took_hand', 'smith_goblet', 840], ['picked_brass', 'smith_chest', 0], ['would_not_leave', 'private_area:ember_and_iron', 0]) });
+    const { page, time } = guardModel(law, list, view(), 'Night Guard');
+    expect(time).toEqual({ left: 1, hurry: false });
+    expect(page.body).toContain('gold goblet'); expect(page.body).toContain('Say nothing and you sit.');
+    expect(page.body).not.toContain('watch-book');
+    expect(page.answers.map(({ note }) => note)).toEqual(['12 silver 40 bronze', '8 silver 40 bronze and 2 and a half minutes in the cell', undefined]);
+    expect(page.answers[2]!.label).toBe('Show me the log.');
+    expect(page.book.entries.map(({ price }) => price)).toEqual(['2 silver or 1 minute', '1 silver 50 bronze or 1 minute', '50 bronze or half a minute']);
+    expect(page.book.entries[0]).toMatchObject({ heading: 'Ember and Iron', deed: 'Took the gold goblet.', returned: 'Not given back, 8 silver 40 bronze to make good.' });
+    expect(page.book.entries[1]!.deed).toBe('Opened Bram’s chest without a key.');
+    const [pay, sit] = guardModel(law, list, view({ purse: 640n }), 'Night Guard').page.answers;
+    expect(pay!.note).toBe('Short of 12 silver 40 bronze. 6 silver 40 bronze and 2 minutes in the cell');
+    expect(sit!.note).toBe('6 silver 40 bronze and 3 minutes and 10 seconds in the cell');
+  });
+  it('speaks of the worst three, newest first for ties, and keeps the words while the time runs', () => {
+    const list = record({ ...held, knownWhen: [1n, 0n], ...knows(['took_hand', 'smith_goblet', 0], ['picked_iron', 'store_cupboard', 0], ['ran_away', '', 0], ['picked_steel', 'archive_desk', 0], ['struck_guard', '', 0]) });
+    const { page } = guardModel(law, list, view(), 'Guard');
+    expect(page.body).not.toContain('goblet'); expect(page.body).toContain('[[page:watch-book|And the list just goes on.]]');
+    expect(page.answers).toHaveLength(2); expect(page.book.entries).toHaveLength(5);
+    expect(page.book.entries[0]!.heading).toContain('Day 1, 6:00'); expect(page.book.entries[1]!.heading).not.toContain('Day');
+    const gone = guardModel(law, { ...list, knownOwed: [840, 0, 0, 0, 0] }, view(), 'Guard');
+    expect(gone.page.body).toContain('gold goblet');
+    const later = guardModel(law, list, view({ tick: 1200 }), 'Guard');
+    expect(later.page.body).toBe(page.body); expect(later.time.hurry).toBe(true);
+  });
+  it('says what goes back and omits expired deeds', () => {
+    const { page } = guardModel(law, { ...held, knownKinds: ['took_hand', 'ran_away'], knownWhat: ['smith_goblet', ''], knownOwed: [0, 0], knownUntil: [MICROS + 1n, MICROS] }, view(), 'Guard');
+    expect(page.book.entries).toHaveLength(1); expect(page.book.entries[0]!.returned).toContain('To be returned');
+    expect(page.answers.map(a => a.id)).toEqual(['watch:pay', 'watch:sit']);
+    expect(page.body).toContain('What is under your coat goes back.');
+  });
+  it('has words for every deed that has a price', () => {
+    for (const [kind, crime] of Object.entries(law.crimes)) expect(guardModel(law, record(knows([kind, '', 0])), view(), 'Guard').page.book.entries[0]!.deed, kind).toBe(crime!.says.replace('{what}', law.name) + '.');
+    expect([0, 1, 20, 30, 60, 90, 130, 600].map(lasting)).toEqual(['no time', '1 second', '20 seconds', 'half a minute', '1 minute', '1 and a half minutes', '2 minutes and 10 seconds', '10 minutes']);
+  });
+  it('tells whoever got away that they are known, and whoever was only shown the door that the things went back', () => {
+    const lost = (more: Partial<TownRecord>) => { const it = screen(record({ soughtStage: 'sought', carriedGoods: ['smith_goblet'], ...more })); it.client.update(view(), [], null); it.set(record({ carriedGoods: more.knownKinds === undefined ? [] : ['smith_goblet'], ...more })); it.client.update(view(), [], null); return it.tell.mock.lastCall![0] as string; };
+    expect(lost(knows(['took_hand', 'smith_goblet', 0]))).toContain('know your face'); expect(lost({})).toContain('goes back');
   });
   it('says that a guard was called, unless the sign of the place says it already', () => {
     for (const signed of [false, true]) { const it = screen(record(), signed); it.client.update(view(), [], null); it.set(record({ soughtStage: 'sought' })); it.client.update(view(), [], null); expect(it.sound).toHaveBeenCalledWith('seen'); expect(it.tell).toHaveBeenCalledTimes(signed ? 0 : 1); }
@@ -139,7 +179,7 @@ describe('a lock', () => {
   });
 });
 
-it('knows which shop asks more now', () => {
-  const it = screen(record({ keeper: 'npc:willow_smith', settledUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
-  expect([of('npc:willow_smith'), of('npc:willow_storekeeper')]).toEqual([law.memory.dearerPermille, 0]);
+it('knows when the shops ask more', () => {
+  const it = screen(record({ dearerUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
+  expect(of('npc:willow_smith')).toBe(law.memory.dearerPermille); it.set(record({ dearerUntil: MICROS })); expect(of('npc:willow_smith')).toBe(0);
 });

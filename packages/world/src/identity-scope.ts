@@ -90,6 +90,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   town_hand: { identity: 'character' },
   town_name: { identity: 'character' },
   town_sought: { identity: 'character' },
+  known_crime: { identity: 'character' },
+  town_deed: { identity: 'character' },
   town_guard: { target: 'character' },
   town_lock: { identity: 'character' },
   lock_crack: { identity: 'character' },

@@ -73,6 +73,13 @@ function lightFacing(facing: string | undefined): 'up' | 'right' | 'down' | 'lef
   return undefined;
 }
 
+// Map fixtures carry their definition id. A switchable town lamp is a placeable row instead.
+const STREETLAMPS = new Set([
+  'hearth_streetlamp', 'object:hearth_streetlamp',
+  'object:willow_street_lamp', 'object:willow_quay_lamp', 'object:willow_crook_lamp',
+  'object:village_lamp_garden', 'object:village_lamp_yard', 'object:village_lamp_quay',
+]);
+
 export function placeablePointLight(
   placeable: {
     readonly id: bigint;
@@ -107,7 +114,7 @@ export function placeablePointLight(
     strengthPerMille: flicker.strengthPerMille,
     ...(emitter.profile === 'flame' ? { steady: { radiusTiles: Math.max(0.25, emitter.radiusTiles), strengthPerMille: 1000 } } : {}),
     ...(authored?.intensityPerMille === undefined ? {} : { intensityPerMille: authored.intensityPerMille }),
-    profile: emitter.profile,
+    profile: emitter.profile === 'steady' && STREETLAMPS.has(placeable.kind) ? 'streetlamp' : emitter.profile,
     ...(facing === undefined ? {} : { facing }),
   };
 }
