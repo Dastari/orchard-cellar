@@ -36,6 +36,7 @@ import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
 import { townLawIssues } from './town-law-definition.js';
 import { objectsWithInteriorArt } from './interior-art.js';
+import { TOWN_ALARM } from '../town-bell.js';
 
 /** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
 export const MAX_CONTENT_DEFINITION_BYTES = 128 * 1024;
@@ -647,6 +648,7 @@ function validateWorldDefinition(
     });
   } else if (definition.kind === 'space') {
     if (definition.spaceId > 0xffff) invalid('spaceId must fit unsigned 16-bit storage', 'spaceId');
+    if (definition.spaceId === TOWN_ALARM.spaceId) invalid('spaceId 65535 is kept for the alarm of the town bell', 'spaceId');
     if (typeof definition.ambient !== 'string'
       && [definition.ambient.r, definition.ambient.g, definition.ambient.b].some((channel) => channel > 255)) {
       invalid('ambient RGB channels must be between 0 and 255', 'ambient');
