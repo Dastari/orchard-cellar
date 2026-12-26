@@ -212,21 +212,29 @@ export function uiAlchemyBench(options: UiAlchemyOptions): UiAlchemyElement {
     const wide = room.width >= LEFT + RIGHT + GAP + FRAME_WIDTH, height = Math.max(wide ? 150 : 250, Math.min(wide ? BODY : 420, room.height - FRAME_HEIGHT)), width = wide ? LEFT + RIGHT + GAP : Math.min(LEFT, Math.max(120, room.width - FRAME_WIDTH)), low = wide && height < 210;
     const action = ({ id, label, icon, disabled }: UiAlchemyAction, primary: boolean): UiElement => uiButton({ id: `${model.id}.act.${primary ? 'first' : 'aside'}`, label, ...(icon === undefined ? {} : { icon }), size: 'sm', tone: primary ? 'success' : 'primary', disabled: disabled === true, activateOn: 'down',
       layout: { ...compact(), ...(primary ? { width: 'grow' as const, grow: 1 } : {}) }, onPress: () => options.onAct(id) });
-    const controls = uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, [uiButton({ id: `${model.id}.away`, label: working.away, size: 'sm', tone: 'primary', layout: compact(), onPress: options.onAway }), ...(working.aside === null ? [] : [action(working.aside, false)]), action(working.primary, true)]);
+    away = uiButton({ id: `${model.id}.away`, label: working.away, size: 'sm', tone: 'primary', layout: compact(), onPress: options.onAway });
+    const controls = uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, [away, ...(working.aside === null ? [] : [action(working.aside, false)]), action(working.primary, true)]);
     const lower = 31 * 2 + 24 + 18 + 22 + 4 * 5, upper = wide ? height : height - lower - GAP;
     const left = uiFlex({ direction: 'column', gap: 4, shrink: 0, width: uiFixed(wide ? LEFT : width), height: uiFixed(upper) }, [strip(), stage(Math.max(40, Math.min(STAGE, upper - 20 - 46 - 8))), bar()]);
     const right = uiFlex({ direction: 'column', gap: 4, justify: 'space_between', shrink: 0, width: uiFixed(wide ? RIGHT : width), height: uiFixed(wide ? height : lower) }, [...(wide && !low ? [header(working.name, working.line, working.output), uiHeading('In the work', { icon: 'list' })] : []), workRow(working, 0), workRow(working, 1), clean(), statusOf(() => options.motion().status, true), controls]);
     return uiFlex({ direction: wide ? 'row' : 'column', gap: GAP, shrink: 0 }, [left, right]);
   };
 
-  let listed: UiElement | null = null;
+  let listed: UiElement | null = null, away: UiElement | null = null;
   const body = uiFlex({ direction: 'column', gap: 0, shrink: 0 }, []);
   const window = uiWindow({ id: model.id, title: model.title, frame: 'workshop', onClose: options.onClose, children: [body] });
   const show = (): void => {
     const { choosing, working } = model;
     // What only counts up while the hands work does not build the window anew: a held button must stay under the finger.
-    const next = JSON.stringify([room, working === null ? choosing : { ...working, goods: working.goods.map(({ itemKind, count, property }) => [itemKind, count, property]) }]);
-    if (next === key) return;
+    const next = JSON.stringify([room, working === null ? choosing : { ...working, away: undefined, goods: working.goods.map(({ itemKind, count, property }) => [itemKind, count, property]) }]);
+    if (next === key) {
+      if (working && away && away.label !== working.away) {
+        away.label = working.away;
+        away.setProps({ label: working.away });
+      }
+      return;
+    }
+    away = null;
     const focused = key !== '' && choosing !== null ? listed?.scroll.y ?? 0 : 0; key = next;
     const old = [...body.children], view = working !== null ? workingView(working) : choosing !== null ? choosingView(choosing, focused) : quiet('');
     body.replaceChildren([view]); for (const child of old) child.dispose();

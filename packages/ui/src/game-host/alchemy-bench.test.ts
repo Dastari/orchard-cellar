@@ -111,8 +111,10 @@ describe('the window', () => {
     window.update(all(own({ work: work() })), screen); expect(node('begin')).toBeUndefined(); const first = node('act.first')!;
     expect(first.rect.x + first.rect.width).toBeLessThanOrEqual(window.root.viewport.width); expect(first.rect.y + first.rect.height).toBeLessThanOrEqual(window.root.viewport.height);
     window.root.key({ key: ' ' }); expect(alchemy.hand).toHaveBeenCalledWith('stroke', 0);
-    // A stroke only moves the needle: the button stays the same one under the finger.
+    // Starting work changes what can be put away. The stroke button stays under the finger.
+    expect(node('away')?.label).toBe('Put away');
     const goods = work().goods; window.update(all(own({ work: work({ goods: [{ ...goods[0], grain: 90 }, goods[1]] }) })), screen); expect(node('act.first')).toBe(first);
+    expect(node('away')?.label).toBe('Pour away');
     window.update(all(own({ work: work({ step: 'mix', poured: 480, steps: [{ step: 'grind', clean: true }] }) })), screen); press('act.aside'); expect(alchemy.fill).toHaveBeenCalledOnce();
     press('away'); expect(alchemy.putAway).toHaveBeenCalledOnce();
     // The next batch, and the one after it, stand on the bench just the same.
