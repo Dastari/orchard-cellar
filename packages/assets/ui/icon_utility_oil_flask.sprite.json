@@ -1,0 +1,66 @@
+{
+  "name": "icon_utility_oil_flask",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".............00.",
+        "...........0430.",
+        "..........0400..",
+        ".........040.55.",
+        ".....777760.5e5.",
+        ".....7dba60.5c5.",
+        ".000.06660...55.",
+        "01140111220.....",
+        "030682223360....",
+        "030041112230....",
+        "010441112230....",
+        ".06441112230....",
+        "..08822233990...",
+        "..00000000000...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#f7ab6a",
+    "2": "#dd7a42",
+    "3": "#b04a30",
+    "4": "#fff6e2",
+    "5": "#2a1218",
+    "6": "#3d1426",
+    "7": "#241016",
+    "8": "#ffdca6",
+    "9": "#75292c",
+    "a": "#965022",
+    "b": "#c57a2b",
+    "c": "#cb8430",
+    "d": "#e6a745",
+    "e": "#ffdc82"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_oil_flask.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_oil_flask.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

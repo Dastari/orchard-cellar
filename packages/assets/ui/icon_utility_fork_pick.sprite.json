@@ -1,0 +1,63 @@
+{
+  "name": "icon_utility_fork_pick",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............5...",
+        "..........0000..",
+        "..........00008.",
+        ".........05000..",
+        ".........03800..",
+        "........0300....",
+        "......6030......",
+        ".....15a0.......",
+        "....142b6.......",
+        "...12221........",
+        "..14971.........",
+        ".14221..........",
+        ".1971...........",
+        "..11............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#10163a",
+    "2": "#16204e",
+    "3": "#b1c6de",
+    "4": "#8fd2fa",
+    "5": "#ffffff",
+    "6": "#1c1b36",
+    "7": "#214488",
+    "8": "#7f98c0",
+    "9": "#4a9fe2",
+    "a": "#1d2140",
+    "b": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_fork_pick.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_fork_pick.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

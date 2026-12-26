@@ -59,7 +59,7 @@ export function giveEnemyStatus(ctx: Context, registry: ContentRegistry, npc: Np
 /** What somebody has now, in the place where it was given: whoever has gone elsewhere left it behind. */
 export function statusesOf(db: Context['db'], player: { readonly identity: Who; readonly spaceId: number }, tick: bigint): readonly StatusRow[] {
   const subject = playerSubject(player.identity);
-  return KINDS.flatMap(kind => { const row = spellState(db, subject, kind, tick); return row === null || row.spaceId !== player.spaceId ? [] : [row]; });
+  return [...KINDS, 'dragging' as const].flatMap(kind => { const row = spellState(db, subject, kind, tick); return row === null || row.spaceId !== player.spaceId ? [] : [row]; });
 }
 export const isRooted = (db: Context['db'], player: { readonly identity: Who; readonly spaceId: number }, tick: bigint): boolean => {
   const row = spellState(db, playerSubject(player.identity), 'rooted', tick);
@@ -67,7 +67,7 @@ export const isRooted = (db: Context['db'], player: { readonly identity: Who; re
 };
 /** Knocked out and awake elsewhere: nothing of the fight clings to them. */
 export function clearStatuses(db: Context['db'], identity: Who): void {
-  for (const kind of [...KINDS, 'steady']) db.spell_state.id.delete(`${playerSubject(identity)}|${kind}`);
+  for (const kind of [...KINDS, 'steady', 'dragging']) db.spell_state.id.delete(`${playerSubject(identity)}|${kind}`);
 }
 
 /** Awake again after a knockout: time to walk away, wherever that is. */
@@ -90,7 +90,11 @@ export function stepStatuses(ctx: Context, tick: bigint, services: StatusService
     if (row.kind !== 'burning' && row.kind !== 'poisoned' || row.until <= tick) continue;
     // Water puts a fire out.
     if (row.kind === 'burning' && ctx.db.spell_state.id.find(`${row.subject}|wet`) !== null) { ctx.db.spell_state.id.delete(row.id); continue; }
-    if (row.subject.startsWith('npc:')) services.hurtEnemy(BigInt(row.subject.slice(4)), row.owner, row.amount);
+    if (row.subject.startsWith('npc:')) {
+      const owner = row.kind === 'poisoned' && ctx.databaseIdentity?.isEqual(row.owner)
+        ? ctx.db.quiet_source.id.find(row.id)?.owner : row.owner;
+      if (owner !== undefined) services.hurtEnemy(BigInt(row.subject.slice(4)), owner, row.amount);
+    }
     else if (row.subject.startsWith('player:')) services.hurtPlayer(Identity.fromString(row.subject.slice(7)), row.spaceId, row.amount, STATUS_LEAST_HEALTH_CENTI, row.kind === 'poisoned');
   }
 }

@@ -1,8 +1,8 @@
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, openDeeds, reachesGood, realDay, settlement, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
-  type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownTrade, type Vec2Fixed } from '@orchard/sim';
+import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockPin, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+  type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
 import type { TownLawView, TownLockView } from '@orchard/world-bindings/types';
@@ -14,7 +14,7 @@ export type TownRecord = TownLawView;
 export type TownLockRecord = TownLockView;
 export interface TownView {
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
-  readonly purse: bigint; /** How many of a kind are in the bag. */ readonly carries: (kind: string) => number; readonly itemName: (kind: string) => string;
+  readonly purse: bigint; /** How many of a kind are in the bag and in the pouches in it. */ readonly carries: (kind: string) => number; /** What the own hand holds. */ readonly inHand: string; readonly itemName: (kind: string) => string;
 }
 export interface TownPerson { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly displayName: string; readonly wanderDirection?: string }
 interface Calls {
@@ -34,7 +34,7 @@ export const TOWN_FAILURES: FailureWording = [
   ['town_coat_full', 'Nothing more fits under your coat'], ['town_taken_today', 'You have had that today'], ['town_stand_low', 'Go low first'], ['town_stand_still', 'Stand still'],
   ['town_look_first', 'Look at it first'], ['town_too_quick', 'Take your time'], ['town_held', 'A guard is speaking with you'], ['town_buyer_only_at_night', 'Nobody buys here by day'],
   ['town_cleared_today', 'One thing a day, not more'], ['town_not_carried', 'You do not have that'], ['mounted_action_forbidden', 'Get down first'],
-  ['town_no_picks', 'You need a Tension Iron and a Hook Pick'], ['town_lock_open_today', 'It is empty. Tomorrow there may be something in it again'], ['town_no_keys', 'Keys are not for sale'], ['town_no_lock', 'You have let go of the lock'],
+  ['town_no_picks', 'You need a Tension Iron and a lock pick'], ['town_lock_open_today', 'It is empty. Tomorrow there may be something in it again'], ['town_no_keys', 'Keys are not for sale'], ['town_no_lock', 'You have let go of the lock'],
 ];
 
 const kindOf = (good: TownGood): string => good.item.slice('item:'.length);
@@ -157,13 +157,20 @@ function buyerTalk(model: ReturnType<typeof buyerModel>, page: BuyerPage): NpcQu
   return { nodeId: shop ? 'buyer:shop' : 'buyer:hello', menu: [], page: { speaker: title, body: words, answers, ...(shop ? { shop } : {}) } };
 }
 
+const pickOf = (law: TownLawDefinition, lock: TownLock, view: TownView): TownPick | null => pickFor(law, lock.lock, view.inHand, kind => view.carries(kind) > 0);
+/** Which pick it is, how many one has, and how long this one still lasts. */
+function pickWords(pick: TownPick, worn: number, view: TownView): string {
+  const kind = lockTool(pick.item), count = view.carries(kind), left = (wear: number): number => Math.ceil((PICK_WORN_OUT - worn) / wear);
+  const lasts = pick.slips > 0 ? left(slipWear(pick)) : pick.locks > 0 ? left(lockWear(pick)) : 0, of = pick.slips > 0 ? 'slip' : 'lock';
+  return `${view.itemName(kind)}, ${count} with you${lasts === 0 ? '' : `. This one lasts ${lasts} more ${lasts === 1 ? of : `${of}s`}`}`;
+}
 /** The lock one works at, as its window shows it. */
 export function lockModel(law: TownLawDefinition, record: TownRecord, work: TownLockRecord, view: TownView): GameLockModel | null {
   const lock = townLock(law, record.handGood); if (lock === null || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
-  const pins = law.picking.kinds[lock.lock].pins, now = lockPin(law, lock.lock, work.seed, work.pin, work.tries), span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), picks = view.carries(HOOK_PICK), easy = Math.round(easingTicks(law, lock.lock) / AUTHORITY_HZ);
+  const pins = law.picking.kinds[lock.lock].pins, now = lockPin(law, lock.lock, work.seed, work.pin, work.tries), span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), pick = pickOf(law, lock, view), easy = Math.round(easingTicks(law, lock.lock, pick ?? undefined) / AUTHORITY_HZ);
   const easing = record.handStage === 'easing' ? Math.max(0, Math.min(1, (view.tick - Number(record.handSinceTick)) / span)) : null;
   return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.pin, ...now, turn: `${work.pin}/${work.tries}`, easing, easySeconds: easy,
-    hint: easing === null ? 'Hold, and let go in the light band. A slip can be heard.' : 'Slowly now. Nothing slips.', picks: `${picks} ${picks === 1 ? 'pick' : 'picks'}, ${work.slips} of ${law.picking.slipsAPick} slips. Slowly takes ${easy} s` };
+    hint: easing === null ? `Hold, and let go in the light band. ${work.oiled === lock.id && Number(work.oiledTick) > view.tick ? 'The oil keeps a slip quieter.' : 'A slip can be heard.'}` : 'Slowly now. Nothing slips.', picks: pick === null ? '' : `${pickWords(pick, work.slips, view)}. Slowly takes ${easy} s` };
 }
 
 export interface TownScene {
@@ -246,10 +253,11 @@ export class TownLawClient {
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
     for (const lock of law.locked) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
-      const key = heldKey(law, lock.id, record?.carriedGoods ?? []), ready = view.carries(HOOK_PICK) > 0 && view.carries(TENSION_IRON) > 0;
+      const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
+      const work = calls.lock(), oils = law.picking.oil !== undefined && !ownKey && key === null && view.inHand === lockTool(law.picking.oil.item) && !(work?.oiled === lock.id && Number(work.oiledTick) > view.tick);
       // Whoever has nothing to open it with only learns that it is locked.
-      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${lock.name.toLowerCase()} with the keys` : ready ? lock.owner === undefined ? `Pick the lock of the ${lock.name.toLowerCase()}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${lock.name.toLowerCase()}`}`,
-        activate: () => { if (key !== null || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
+      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
+        activate: () => { if (key !== null || ownKey || oils || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
     if (!player.low) return found;
     for (const good of law.goods) {
@@ -301,7 +309,7 @@ export class TownLawClient {
   private showLock(law: TownLawDefinition, record: TownRecord | undefined, view: TownView): void {
     const { host } = this, work = host.calls.lock(), model = record === undefined || work === undefined ? null : lockModel(law, record, work, view), last = this.turn;
     this.turn = work === undefined ? undefined : { pin: work.pin, tries: work.tries, slips: work.slips, lock: work.lock };
-    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.pin > last.pin) host.sound('set'); else if (work.tries !== last.tries) { host.sound(work.slips === 0 ? 'broken' : 'slip'); if (work.slips === 0) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
+    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.pin > last.pin) host.sound('set'); else if (work.tries !== last.tries) { const broke = work.slips < last.slips; host.sound(broke ? 'broken' : 'slip'); if (broke) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
     if (model === null) { host.lockWindow.close(); this.leaving = ''; return; }
     if (host.lockWindow.isOpen) { host.lockWindow.refresh(model); return; }
     // Shut by hand: the hands let go of the lock as well.

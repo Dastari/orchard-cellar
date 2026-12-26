@@ -15,6 +15,7 @@ import { seaKnown, type SeaKnown } from '@orchard/sim/sea-chart';
 import { RegionWalk } from './region-walk.js';
 import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
+import { QUIET_FAILURES, QuietTools } from './quiet-tools.js';
 import { joinArrivals, zoneIsDangerous, ZoneWalk } from './zone-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -1325,7 +1326,7 @@ function nightDearer(snapshot: OverworldView, npcId: bigint): number {
 function townView(snapshot: OverworldView): TownView {
   return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: Number(snapshot.clock?.authorityTick ?? 0n), hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(snapshotTimingClocks(snapshot).calendarTick)) / 60),
     micros: BigInt(Date.now()) * 1_000n, purse: snapshot.wallet?.balanceBronze ?? 0n, itemName: kind => liveItemLabel(snapshot, kind),
-    carries: kind => { let count = 0; for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) count += cell.quantity; return count; } };
+    carries: kind => itemsWithMe(snapshot).get(kind) ?? 0, inHand: (snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex))?.equippedKind ?? 'empty' };
 }
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
@@ -5204,8 +5205,11 @@ function loadInArms(snapshot: OverworldView): string | null {
   return carried !== null && goesAboard(snapshot.content.registry, carried) ? liveItemLabel(snapshot, carried.kind).toLowerCase() : null;
 }
 
-function handsOccupied(snapshot: OverworldView): boolean {
+function carriedAnything(snapshot: OverworldView): boolean {
   return carriedChest(snapshot) !== null || carriedCombatTarget(snapshot) !== null || carriedPlaceable(snapshot) !== null;
+}
+function handsOccupied(snapshot: OverworldView): boolean {
+  return carriedAnything(snapshot) || ownStatuses(network.spellStates(), snapshot.identityHex, activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n).some(({ kind }) => kind === 'dragging');
 }
 
 function carriedCarriablePlaceable(snapshot: OverworldView): WorldPlaceable | null {
@@ -6010,6 +6014,14 @@ worldInteractions.register('climbing-rope', snapshot => predicted === null || lo
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, ownStanding()!, openLand, () => climbStrength(snapshot)));
 worldInteractions.register('town-law', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : townLaw.interactions(townView(snapshot), { position: ownStanding()!, low: network.ownPosition()?.low === true }, snapshot.npcs));
+const quietTools = new QuietTools({
+  use: (npcId, item, towards) => { if (predicted !== null) predicted = { ...predicted, facing: towards }; showResult(network.useQuietTool(npcId, item), null, undefined, QUIET_FAILURES); },
+  drag: npcId => showResult(network.dragSleeper(npcId), null, undefined, QUIET_FAILURES), letGo: () => showResult(network.letGoOfSleeper(), null, undefined, QUIET_FAILURES), tell: words => setToast(words, 'info', 200),
+});
+worldInteractions.register('quiet-tools', snapshot => predicted === null || localMount(snapshot) !== null || carriedAnything(snapshot) ? [] : quietTools.interactions({
+  registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, tick: snapshot.clock?.authorityTick ?? 0n, player: { ...predicted.position, low: network.ownPosition()?.low === true, facing: predicted.facing },
+  identityHex: snapshot.identityHex, inHand: selectedItem(snapshot), bag: [...snapshot.playerCells.carried().map(({ itemKind }) => itemKind), ...itemsWithMe(snapshot).keys()], enemies: snapshot.outdoorEnemyProfiles, states: network.spellStates(),
+}, snapshot.npcs));
 const worldSpellPages = new WorldSpellPages();
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(ownFollowers.placed(snapshot.ownShown), activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
@@ -7268,7 +7280,7 @@ function renderFrame(alpha = 1): void {
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, boatShakeRemaining, resourceGlanceRemaining, fruitPicks,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
-    projectileHitProgress, renderTickClock, localProjectiles,
+    darts: network.nearDarts(), projectileHitProgress, renderTickClock, localProjectiles,
     onLocalProjectileHit: (hit: import('./local-projectile-flight.js').LocalProjectileHitEvent) => {
       worldSounds.at({ action: 'strike', material: hit.hitKind, gain: 0.62 }, hit, hit.spaceId);
     },
@@ -10940,6 +10952,7 @@ Object.assign(window, {
         : topsideDecorations(latestSnapshot),
       topsideMapRecords(latestSnapshot)),
     }),
+    nearDarts: () => [...network.nearDarts()],
     snapshot: () => network.snapshot(),
     update,
     render,

@@ -154,7 +154,8 @@ function undressed(look: WardrobeLook): WardrobeLook {
 export function npcLook(definition: NpcContentDefinition | null, activity: string): ResidentLook | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
   const figure = definition.outfit && outfitLook(definition.outfit), action = activities.get(activity) ?? activity;
-  if (figure) return { figure: action === 'sleep' ? undressed(figure) : figure };
+  // Somebody put to sleep at work lies there in their own clothes.
+  if (figure) return action === 'asleep' ? { figure, task: 'lie' } : { figure: action === 'sleep' ? undressed(figure) : figure };
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== person.actorAsset) return;
   return person.doing.get(action) ?? person.work;
