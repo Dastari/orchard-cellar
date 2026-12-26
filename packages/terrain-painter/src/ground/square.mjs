@@ -9,6 +9,6 @@ export const BIOME_KIND = { water: 'sea', oasis_water: 'fresh', freshwater: 'fre
  * Reads NEAR tiles round the square, so the key of a picture is what these 26 x 26 tiles answer, plus VERSION. Open water stays clear.
  */
 export function groundSquare(kindAt, x0, y0, quietAt) {
-  const N = SIDE + NEAR * 2, X = x0 - NEAR, Y = y0 - NEAR, O = { width: N * T, height: N * T, data: new Uint8ClampedArray(N * N * T * T * 4) }; ground(O, { x0: X, y0: Y, w: N, h: N, kind: (x, y) => kindAt(x + X, y + Y), level: () => 0, ...(quietAt ? { quiet: (x, y) => quietAt(x + X, y + Y) } : {}) }, { game: true });
+  const N = SIDE + NEAR * 2, X = x0 - NEAR, Y = y0 - NEAR, O = { width: N * T, height: N * T, data: new Uint8ClampedArray(N * N * T * T * 4) }; ground(O, { x0: X, y0: Y, w: N, h: N, kind: (x, y) => kindAt(x + X, y + Y), level: () => 0, keep: [NEAR * T, NEAR * T, (NEAR + SIDE) * T, (NEAR + SIDE) * T], ...(quietAt ? { quiet: (x, y) => quietAt(x + X, y + Y) } : {}) }, { game: true });
   const R = new Uint8ClampedArray(SIDE * SIDE * T * T * 4); for (let y = 0; y < SIDE * T; y++) { const o = ((y + NEAR * T) * O.width + NEAR * T) * 4; R.set(O.data.subarray(o, o + SIDE * T * 4), y * SIDE * T * 4); } return R;
 }

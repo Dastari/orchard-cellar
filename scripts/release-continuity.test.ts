@@ -32,7 +32,8 @@ const staticValidation = readFileSync(new URL('../ops/orchard-runtime/bin/valida
 const packageJson = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
 const contentHeadRelease = readFileSync(new URL('./content-head-release.ts', import.meta.url), 'utf8');
 
-describe('production continuity tooling', { timeout: 60_000 }, () => {
+// The first dry run typechecks all release scripts from nothing, some 50 s in CI. The limit is only there for a script that hangs.
+describe('production continuity tooling', { timeout: 180_000 }, () => {
   it.each([
     ['the restored copy', rehearsal, 'Applying the reviewed content-head CAS to the isolated restore'],
     ['production', release, 'Applying the reviewed additive content-head CAS before migration'],
