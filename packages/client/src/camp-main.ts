@@ -65,7 +65,7 @@ export async function openCharacterCamp(): Promise<void> {
       else if (action === 'sign-out') signOut();
     },
     signOut: () => signOut(),
-    update: { ready: () => pwaClient.status === 'available' || pwaClient.status === 'updating', busy: () => pwaClient.status === 'updating', load: () => pwaClient.applyUpdate() },
+    update: { ready: () => pwaClient.status === 'available' || pwaClient.status === 'updating', busy: () => pwaClient.status === 'updating', load: () => pwaClient.applyUpdate(), later: () => pwaClient.postponeUpdate() },
   });
   const signOut = (): void => {
     stopWatching(); world.dispose();

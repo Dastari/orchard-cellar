@@ -29,9 +29,9 @@ function server(names: readonly string[]) {
 }
 async function camp(names: readonly string[], prepare: (world: World) => void = () => undefined) {
   const { stage } = await campTestStage({ width: 1280, height: 720 }), world = server(names); prepare(world);
-  const update = { ready: false }, host = { enterWorld: vi.fn(), act: vi.fn(), signOut: vi.fn() };
+  const update = { ready: false, later: vi.fn() }, host = { enterWorld: vi.fn(), act: vi.fn(), signOut: vi.fn() };
   const desk = new CampDesk({ world, changed: () => stage.refresh(), ...host, version: 'Version 1', account: 'wren_player', now: () => NOW, random: () => 0,
-    update: { ready: () => update.ready, busy: () => false, load: vi.fn() }, catalogue: runtimePlayerAppearanceCatalog(bootstrapContentRegistry())! });
+    update: { ready: () => update.ready, busy: () => false, load: vi.fn(), later: update.later }, catalogue: runtimePlayerAppearanceCatalog(bootstrapContentRegistry())! });
   stage.show(back => desk.screen(back));
   const press = (id: string) => { const part = stage.host.controls().find(each => each.id === id); if (!part || part.disabled) throw new Error(`${id} cannot be pressed`); stage.host.press(id); };
   const state = (next: World['state']) => { world.state = next; desk.worldChanged(); };
@@ -100,7 +100,7 @@ describe('the camp, from looking for characters to the gate', () => {
   });
   it('offers a new version once, and not in the middle of something', async () => {
     const at = await camp(['Wren']); at.open(); at.update.ready = true; at.stage.refresh();
-    expect(at.ids()).toEqual(expect.arrayContaining(['go', 'later'])); at.press('later'); expect(at.ids()).not.toContain('later');
+    expect(at.ids()).toEqual(expect.arrayContaining(['go', 'later'])); at.press('later'); expect(at.ids()).not.toContain('later'); expect(at.update.later).toHaveBeenCalledOnce();
     at.stage.dispose();
   });
 });
