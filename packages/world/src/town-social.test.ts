@@ -112,6 +112,7 @@ it('saves the reciprocal memory when a visited resident has already stepped', ()
         stance: 'acquaintance',
         topic: 'warm_chat',
         valence: 10,
+        recovery: 190,
       });
     }
     return {
@@ -134,6 +135,7 @@ it('saves the reciprocal memory when a visited resident has already stepped', ()
     expect(step).toHaveBeenCalledTimes(2);
     const peer = [...rows.values()].find((r) => r.npcId === visited)!;
     expect(peer.lastTick).toBe(1n);
+    expect(JSON.parse(peer.state).person.levels.belonging).toBe(990);
     expect(JSON.parse(peer.state).autonomy.memories).toMatchObject([{ topic: 'warm_chat' }]);
   } finally {
     step.mockRestore();

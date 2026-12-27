@@ -12,7 +12,7 @@ type Method = {
   knowledge?: boolean;
   skill?: { skillNode: string; minimumRank: number };
 };
-type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'pump' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell' | 'town'; id: string };
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'pump' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell' | 'town' | 'bench'; id: string };
 type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
 
 function disposition(tags: readonly string[], evidence: Evidence) {
@@ -103,6 +103,8 @@ export function supplyGraph(registry: ContentRegistry, { incomplete = false }: {
   if (evidence.has('item:quartz')) source('item:quartz', 'loot', 'cellar_wall');
   // Mark turns an empty memory stone into the stone of a land; its last journey wears it out (`memory-stones.ts` of the world).
   for (const item of registry.items.values()) if (!item.retired && item.tags.includes('magic.marked_stone')) source(item.id, 'spell', 'spell:mark');
+  // Mixed by hand at the Alchemy Bench; what goes in is known to the server alone (`alchemy.ts` of the world).
+  for (const item of registry.items.values()) if (!item.retired && (item.tags.includes('alchemy.mixture') || item.tags.includes('alchemy.waste'))) source(item.id, 'bench', 'object:alchemy_bench');
   // A key hangs in a house of the town and is only ever found there.
   for (const law of registry.townLaws.values()) if (!law.retired) for (const good of law.goods) if (good.opens !== undefined) source(good.item, 'town', law.id);
   for (const q of registry.quests.values()) {

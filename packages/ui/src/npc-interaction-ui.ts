@@ -1,3 +1,4 @@
+import { watchBook, type WatchBook } from './game-host/watch-book.js';
 import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
@@ -20,7 +21,7 @@ import type { UiRect } from './geometry.js';
 import { boundedStepperValue } from './bounded-stepper.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiDialogue, type UiDialogueChoice, type UiDialogueElement, type UiDialogueTime } from './kit/components/dialogue.js';
-import { uiMerchant, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
+import { uiMerchant, type UiMerchantModel, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
@@ -82,7 +83,9 @@ export interface NpcQuestTalk {
     readonly page?: {
         readonly speaker: string;
         readonly body: string;
-        readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
+        readonly book?: WatchBook;
+        readonly shop?: Required<Pick<UiMerchantModel, 'tab' | 'rows' | 'offers' | 'notice'>>;
+        readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly note?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
     } | undefined;
     /** What this person says to this player first, in place of their usual words. */
     readonly greeting?: string | undefined;
@@ -213,6 +216,7 @@ export class NpcInteractionUi {
     private inspectingItemKind: string | null = null;
     private readonly host: UiElement;
     private viewKey = '';
+    private book: ReturnType<typeof watchBook> | null = null;
     private dialogue: UiDialogueElement | null = null;
     private merchant: UiMerchantElement | null = null;
     private panel: UiMerchantPanelElement | null = null;
@@ -228,9 +232,9 @@ export class NpcInteractionUi {
         return node === null || definition === null || (greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk?.standIn ?? node.speaker, body: greeting !== undefined && node.id === definition.initialNodeId ? greeting : node.body }; }
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
-    get shopOpen(): boolean { return this.node?.mode === 'shop'; }
+    get shopOpen(): boolean { return !!this.questPage?.shop || this.node?.mode === 'shop'; }
     /** Where the open window begins: a short message goes above it, not behind it. Null while nothing is open. */
-    get windowTop(): number | null { const open = this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
+    get windowTop(): number | null { const open = this.book?.frame ?? this.panel ?? this.merchant ?? this.dialogue; return this.model === null || open === null ? null : open.rect.y; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
@@ -276,7 +280,7 @@ export class NpcInteractionUi {
         this.refresh();
     }
     private retireView(): void { for (const child of [...this.host.children])
-        child.dispose(); this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
+        child.dispose(); this.book = null; this.dialogue = null; this.merchant = null; this.panel = null; this.viewKey = ''; }
     private refresh(): void {
         // A held confirmation belongs to the displayed tab, quantities and prices.
         // Retain controls/focus for ordinary snapshots, but never reinterpret its
@@ -316,14 +320,16 @@ export class NpcInteractionUi {
                 this.host.append(this.panel);
             }
             else if (this.shopOpen) {
-                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => { this.tab = tab; this.inspectingItemKind = null; this.refresh(); }, onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
+                this.merchant = uiMerchant({ model: this.merchantModel(), style: frame?.style, artwork: this.itemArt, onTab: tab => this.selectTab(tab),
+                    onOffer: id => this.callbacks.chooseDialogueOption(id), onFilter: query => this.setFilterText(query), onQuantity: (id, value) => this.setQuantity(id, value), onSellCell: (cell, one) => this.sellCell(cell, one), ...(this.callbacks.sortBackpack ? { onSortBackpack: () => this.callbacks.sortBackpack!() } : {}), onCommit: () => this.commitCart(), onBack: () => this.callbacks.chooseDialogueOption('back'), onClose: () => this.callbacks.closeDialogue(), onSeals: () => { this.sealsOpen = true; this.refresh(); }, canInspect: id => !!furnitureShopDetails(this.model?.contentRegistry, id), onInspect: id => { if (this.tab === 'buy' && this.allShopRows().some(row => row.itemKind === id)) {
                         this.inspectingItemKind = id;
                         this.refresh();
                     } } });
                 this.host.append(this.merchant);
             }
             else {
-                this.dialogue = uiDialogue({ touch: model.touchControls, typewriter: true, model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
+                this.dialogue = uiDialogue({ touch: model.touchControls, typewriter: true, model: this.dialogueModel(),
+                    onLink: target => { if (target.kind === 'page' && target.anchor === 'watch-book') this.openBook(); }, choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
                 this.host.append(this.dialogue);
             }
         }
@@ -333,6 +339,11 @@ export class NpcInteractionUi {
             this.panel?.updatePanel(panelModel);
         // Keep the conversation low so the world remains visible above the speaker.
         (this.panel ?? this.merchant ?? this.dialogue)?.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)), visible: true });
+        if (this.book && this.questPage?.book) {
+            this.dialogue?.setStyle({ display: 'none' });
+            this.book.frame.setStyle({ maxWidth: uiFixed(model.width - 8), maxHeight: uiFixed(model.height - 12) });
+            this.book.update(this.questPage.book, model.height, model.questTalk?.time);
+        }
         this.root.arrange();
         if (this.dialogue && !this.root.focus.current)
             this.focus();
@@ -371,7 +382,17 @@ export class NpcInteractionUi {
         const lines = this.starredLines(registry, [{ itemKind: row.itemKind, quantity }]);
         return lines.length === 0 ? row.unitPrice : Math.floor(lines.reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0) / lines.reduce((sum, line) => sum + line.quantity, 0));
     }
-    private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
+    private selectTab(tab: 'buy' | 'sell'): void {
+        if (this.questPage?.shop) { this.callbacks.chooseDialogueOption(`shop:${tab}`); return; }
+        this.tab = tab;
+        this.inspectingItemKind = null;
+        this.refresh();
+    }
+    private merchantModel() {
+        const shop = this.questPage?.shop;
+        if (shop) return { ...shop, speaker: this.questPage!.speaker, title: this.questPage!.speaker,
+            balanceBronze: this.model!.balanceBronze, totalBronze: 0n, canCommit: false, pending: false, filter: '', touch: !!this.model?.touchControls };
+        const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
         ...(selling ? { sell: this.sellInventory(), ...(plan ? { wishes: shopWishRows(this.model!.contentRegistry!, this.saleState()!) } : {}) } : {}),
         rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0).map(row => ({ ...row, unitPrice: this.pickedPrice(row) })) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, width: this.model?.width, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
@@ -441,6 +462,21 @@ export class NpcInteractionUi {
         }
         this.refresh();
     }
+    private openBook(): void {
+        const page = this.questPage;
+        if (!page?.book || this.book || !this.dialogue) return;
+        this.book = watchBook(page.book, () => this.closeBook(), this.model?.touchControls === true);
+        this.host.append(this.book.frame);
+        this.focus();
+        this.refresh();
+    }
+    private closeBook(): void {
+        this.book?.frame.dispose();
+        this.book = null;
+        this.dialogue?.setStyle({ display: 'flex' });
+        this.focus();
+        this.refresh();
+    }
     private back(close = false): void { if (this.sealsOpen) {
         if (!close && this.sealFlow.review && !this.sealFlow.pending)
             this.sealFlow.cancel();
@@ -468,6 +504,10 @@ export class NpcInteractionUi {
     private key(event: UiElementKey): boolean {
         if (!this.active)
             return false;
+        if (this.book) {
+            if (event.key === 'Escape' || event.key === 'Backspace') { this.closeBook(); return true; }
+            return this.book.keyScroll(event.key);
+        }
         if (this.root.focus.current?.props['editor']) {
             if (event.key === 'Escape') {
                 if (this.filterText)
@@ -489,7 +529,7 @@ export class NpcInteractionUi {
             return true;
         }
         if (this.dialogue && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-            const replies = this.root.entries().filter(entry => entry.element.id.startsWith('dialogue:'));
+            const replies = this.root.entries().filter(({ element }) => element.id.startsWith('dialogue:') || (element.id === 'dialogue.speech' && element.focusable));
             if (replies.length) {
                 const index = replies.findIndex(entry => entry.element === this.root.focus.current);
                 const next = event.key === 'ArrowDown' ? index + 1 : (index < 0 ? replies.length : index) - 1;
@@ -545,8 +585,7 @@ export class NpcInteractionUi {
         }
         if (this.shopOpen) {
             if (event.key === '1' || event.key === '2') {
-                this.tab = event.key === '1' ? 'buy' : 'sell';
-                this.refresh();
+                this.selectTab(event.key === '1' ? 'buy' : 'sell');
                 return true;
             }
             if (event.key.toLowerCase() === 'l' && this.sealExchangeAvailable()) {
@@ -591,7 +630,7 @@ export class NpcInteractionUi {
         } });
     }
     private chooseChoice(id: string): void { if (!this.allDialogueChoices().some(choice => choice.id === id))
-        return; if (id === '__work') { this.callbacks.openWork?.(); return; } if (id === '__village_orders') {
+        return; if (id === 'watch:book' && this.questPage?.book) { this.openBook(); return; } if (id === '__work') { this.callbacks.openWork?.(); return; } if (id === '__village_orders') {
         this.ordersOpen = true;
         this.refresh();
     }
@@ -793,7 +832,8 @@ export class NpcInteractionUi {
         if (this.model === null)
             return [];
         if (this.questPage)
-            return this.questPage.answers.map(({ id, label, tone, lacks, final }) => ({ id, label, nextNodeId: null, tone: tone === 'accept' || tone === 'decline' ? tone : 'normal',
+            return this.questPage.answers.map(({ id, label, tone, note, lacks, final }) => ({ id, label, nextNodeId: null, tone: tone === 'accept' || tone === 'decline' ? tone : 'normal',
+                ...(note === undefined ? {} : { note }),
                 ...(lacks === undefined ? final ? { note: 'Cannot be changed later' } : {} : { note: lacks, disabled: true }) }));
         const definition = (this.model.contentRegistry === undefined ? dialogueDefinition(this.model.dialogueId)
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));

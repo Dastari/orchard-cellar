@@ -1,6 +1,7 @@
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import { runtimeRecipeBookSource, runtimeRecipeDefinition } from './content/runtime.js';
+import { leadsTo } from './discovery.js';
 import { delveCompletionRecipe } from './delve-keepsake.js';
 import { hearthLegendaryRecipeOffer } from './hearth-seal-exchange.js';
 import { VILLAGE_ORDER_RECIPES } from './village-order-milestones.js';
@@ -11,6 +12,8 @@ export type RecipeWay =
   /** The bench it is made at shows it to everybody. */ | 'bench'
   /** The workbench shows it to whoever has made something in its trade. */ | 'trade'
   /** A book or a plan one can get teaches it. */ | 'book'
+  /** A sheet found in a chest or in the sea teaches it. */ | 'drawing'
+  /** Whoever makes a similar thing by hand may see how it is made. */ | 'discovery'
   | 'quest' | 'orders' | 'seals' | 'delve';
 
 type Registry = ContentRegistry;
@@ -80,16 +83,28 @@ function teachingBooks(registry: Registry, gifts: ReadonlySet<string>): Readonly
     effects.flatMap((effect): readonly string[] => 'learnRecipes' in effect ? effect.learnRecipes : []))));
 }
 
+/** The recipes that drawings teach, each with the loot tables, camps and foes that hold one. */
+function drawnIn(registry: Registry): ReadonlyMap<string, readonly string[]> {
+  const found = new Map<string, string[]>(), add = (recipe: string, id: string): void => { found.set(recipe, [...found.get(recipe) ?? [], id]); };
+  for (const { id, groups } of live(registry.loots)) for (const { target } of groups.flatMap(({ entries }) => entries)) {
+    if ('item' in target && target.recipe !== undefined) add(target.recipe, id);
+  }
+  for (const { id, drops } of [...live(registry.encounters).map(({ id, reward }) => ({ id, drops: reward.drops })), ...live(registry.enemies)])
+    for (const { recipe } of drops ?? []) if (recipe !== undefined) add(recipe, id);
+  return found;
+}
+
 /** Every way to learn each recipe. An empty list is a recipe nobody can find. For tests and tables, not for play. */
 export function recipeWays(registry: Registry): ReadonlyMap<string, readonly RecipeWay[]> {
-  const gifts = questGifts(registry), books = teachingBooks(registry, gifts), delve = delveCompletionRecipe(registry)?.id;
+  const gifts = questGifts(registry), books = teachingBooks(registry, gifts), drawings = drawnIn(registry), delve = delveCompletionRecipe(registry)?.id;
   const start = new Set<string>(live(registry.loadouts).flatMap(({ role, recipes }) => role === 'new_player' ? recipes ?? [] : []));
+  const found = new Set(live(registry.recipes).flatMap(({ id }) => leadsTo(registry, id.slice('recipe:'.length))));
   const exchanges = live(registry.npcs).filter(({ commerce }) => commerce?.recipeExchange !== undefined);
   return new Map(live(registry.recipes).map((recipe) => {
     const id = recipe.id.slice('recipe:'.length), station = runtimeRecipeDefinition(registry, id)?.station;
     const ways: readonly (readonly [RecipeWay, boolean])[] = [
       ['start', start.has(recipe.id)], ['bench', !recipeAtGrid(station) && recipe.requiresKnowledge !== true], ['trade', plainTradeRecipe(registry, id)],
-      ['book', books.has(recipe.id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
+      ['book', books.has(recipe.id)], ['drawing', drawings.has(recipe.id)], ['discovery', found.has(id)], ['quest', gifts.has(recipe.id)], ['orders', VILLAGE_ORDER_RECIPES.includes(id)],
       ['seals', exchanges.some((npc) => hearthLegendaryRecipeOffer(registry, npc.id, id) !== null)], ['delve', recipe.id === delve],
     ];
     return [recipe.id, ways.flatMap(([way, open]) => open ? [way] : [])];
@@ -108,13 +123,21 @@ export function recipesToFind(registry: Registry, made: ReadonlySet<string>, kno
   });
 }
 const WHERE: Readonly<Partial<Record<RecipeWay, string>>> = {
+  discovery: 'Whoever makes similar things by hand may work it out.',
   quest: 'Somebody teaches it for a job done.', orders: 'Fill orders from the village board.',
   seals: 'It is traded for Hearth Seals.', delve: 'It waits at the end of a Delve.',
 };
+/** Which chest may hold the drawing, and who may carry it: of a camp that is its leader. The sea has no chest with a name. */
+function drawingHints(registry: Registry, recipeId: string): readonly string[] {
+  const tables = drawnIn(registry).get(`recipe:${recipeId}`) ?? [], chests = [...registry.townLaws.values()].flatMap(({ locked }) => locked.filter(({ loot }) => loot !== undefined && tables.includes(loot)).map(({ name }) => name));
+  const carriers = [...new Set(tables.flatMap((id) => registry.encounters.get(id)?.members.map(({ enemy }) => enemy).filter((enemy) => registry.enemies.get(enemy)?.rank === 'elite') ?? id).flatMap((id) => registry.enemies.get(id)?.displayName ?? []))];
+  return [...(chests.length > 0 ? [`A drawing of it may lie in the ${chests.join(' or the ')}.`] : []), ...(tables.some((id) => id.startsWith('loot:sea_')) ? ['A drawing of it may drift in the open sea.'] : []), ...(carriers.length > 0 ? [`${carriers.join(' or ')} may carry a drawing of it.`] : [])];
+}
 /** Where somebody can learn a recipe, one short line for each way. */
 export function recipeWayHints(registry: Registry, recipeId: string): readonly string[] {
   let ways = waysOf.get(registry); if (ways === undefined) waysOf.set(registry, ways = recipeWays(registry));
   return (ways.get(`recipe:${recipeId}`) ?? []).flatMap((way) => {
+    if (way === 'drawing') return drawingHints(registry, recipeId);
     if (way !== 'book') return WHERE[way] ?? [];
     const book = runtimeRecipeBookSource(registry, recipeId);
     return book === null ? [] : `Read ${book.bookName}${book.sellers.length > 0 ? `, sold by ${book.sellers.join(' and ')}` : ''}.`;

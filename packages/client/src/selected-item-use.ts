@@ -234,6 +234,16 @@ export function selectedItemUsePrompt(
   definition: ItemContentDefinition | null | undefined,
   key = 'F',
 ): string | null {
+  if (definition?.tags.includes('alchemy.use')) {
+    const button = key.toUpperCase();
+    switch (definition.id) {
+      case 'item:vial_antidote': return `[${button}] Drink antidote  [Shift+${button}] Give to a friend`;
+      case 'item:animal_tonic': return `[${button}] Give tonic to an animal`;
+      case 'item:plant_feed': return `[${button}] Feed a planting bed`;
+      case 'item:wine_yeast': return `[${button}] Add yeast to a working cask`;
+      default: return `[${button}] Coat the first blade on your quick bar`;
+    }
+  }
   return selectedItemUseAction(definition) === null ? null : selectedItemLifecyclePrompt(definition, 'secondary', key);
 }
 

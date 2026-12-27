@@ -20,7 +20,7 @@ const who = (letter: string): Identity => Identity.fromString(letter.repeat(64))
 /** The hall of a guardian, open ground without a wall, with players standing where they are put. */
 function hall({ theme = 'cave', roomKind = 'boss', players = [[ada, 17.5, 16.5]] as readonly (readonly [Identity, number, number])[], health = 400, rock = -1 } = {}) {
   const db = {
-    world_npc: table('id'), rogue_enemy_profile: table('npcId', ['by_run', 'runId']), enemy_attack: table('npcId', ['by_target', 'targetIdentity']), enemy_fight: table('npcId'), enemy_patch: table('id', ['by_encounter', 'encounterId']),
+    chance_key: table('id'), world_npc: table('id'), rogue_enemy_profile: table('npcId', ['by_run', 'runId']), enemy_attack: table('npcId', ['by_target', 'targetIdentity']), enemy_fight: table('npcId'), enemy_patch: table('id', ['by_encounter', 'encounterId']),
     player_position: table('identity'), player_stats: table('identity'), player_combat_state: table('identity'), spell_state: table('id', ['by_space', 'spaceId']), rogue_run: table('id'), rogue_run_member: table('identity', ['by_run', 'runId']),
     delve_run_state: table('runId'), delve_member: table('identity', ['by_run', 'runId']),
   };

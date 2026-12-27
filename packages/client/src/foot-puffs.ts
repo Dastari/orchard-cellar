@@ -16,7 +16,7 @@ export const FOOT_PUFF_FRAMES = 6;
 const FRAME_MS = 72;
 export const FOOT_PUFF_LIFE_MS = FOOT_PUFF_FRAMES * FRAME_MS;
 /** Between the fastest walk and the slowest run: 60 and 90 pixels a second, or 68 and 79 with the calmer base speeds and every perk for walking. */
-const RUN_PIXELS_PER_SECOND = 72;
+export const RUN_PIXELS_PER_SECOND = 72;
 /** Pixels between two puffs, about one step of a run; a horse sets its hooves down wider. */
 const STRIDE = 17, HOOF_STRIDE = 22, SWIM_STRIDE = 20;
 /** Farther than this in one picture is no step: a door, a road stone, a correction from the server. */

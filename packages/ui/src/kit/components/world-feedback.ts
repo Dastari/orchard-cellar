@@ -1,5 +1,6 @@
 import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
+import { NOISE_SIGN_HEIGHT, NOISE_SIGN_WIDTH, paintNoiseSign, type SignWaves } from './noise-sign.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { drawOutlinedPixelText, drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -8,7 +9,9 @@ import { resolveUiTextContrast, UI_TONE_FILLS } from '../skin/contrast.js';
 export type UiWorldFeedbackEntry = { readonly id: string; readonly x: number; readonly y: number } & (
   { readonly kind: 'quest'; readonly artwork: LoadedAsset | (() => LoadedAsset | undefined);
       /** What the mark says to whoever cannot see it; a quest when nothing is said. */
-      readonly label?: string }
+      readonly label?: string;
+      /** Puts the mark into the round glass of the sign for hidden and loud, with so many waves beside it. */
+      readonly waves?: SignWaves }
   | { readonly kind: 'damage'; readonly amount: number; readonly critical?: boolean; readonly progress: number;
       /** Production combat keeps its established color and bold critical amount. */
       readonly presentation?: 'combat' }
@@ -31,7 +34,8 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
                 const asset = typeof value.artwork === 'function' ? value.artwork() : value.artwork;
                 const frame = asset && selectAtlasFrame(asset.metadata, 'base', 0); if (!asset || !frame) return;
                 const bob = reducedMotion ? 0 : Math.round(Math.sin(now / 260));
-                drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, r.x, r.y + 1 + bob, 16, 16);
+                if (value.waves !== undefined) paintNoiseSign(context, r.x + r.width / 2, r.y + r.height / 2 + bob, value.waves);
+                drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, r.x + (r.width - 16) / 2, r.y + (r.height - 18) / 2 + 1 + bob, 16, 16);
               } else if (art) {
                 const tone = value.critical ? 'warning' : 'neutral';
                 const progress = Math.max(0, Math.min(1, value.progress));
@@ -50,10 +54,11 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
           }); element.append(node); nodes.set(entry.id, node);
         }
         const label = entry.kind === 'damage' ? damageLabel(entry) : entry.label ?? 'Quest';
-        const width = entry.kind === 'quest' ? 16 : measurePixelText(label) + 2, height = entry.kind === 'quest' ? 18 : 10;
+        const sign = entry.kind === 'quest' && entry.waves !== undefined;
+        const width = sign ? NOISE_SIGN_WIDTH : entry.kind === 'quest' ? 16 : measurePixelText(label) + 2, height = sign ? NOISE_SIGN_HEIGHT : entry.kind === 'quest' ? 18 : 10;
         node.label = label; node.setProps({ entry }, false);
         node.setStyle({ width: uiFixed(width), height: uiFixed(height),
-          inset: { left: uiOffset(entry.x - width / 2), top: uiOffset(entry.y - (entry.kind === 'quest' ? 9 : 0)) } });
+          inset: { left: uiOffset(entry.x - width / 2), top: uiOffset(entry.y - (entry.kind === 'quest' ? height / 2 : 0)) } });
       }
       for (const [id, node] of nodes) if (!visible.has(id)) { node.dispose(); nodes.delete(id); }
       return { min: { width: 0, height: 0 }, preferred: available };

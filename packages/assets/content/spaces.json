@@ -32757,132 +32757,190 @@
         92
       ],
       "arrival": [
-        7,
-        9
+        5,
+        10
       ],
       "exit": [
-        7,
-        10
+        5,
+        13
       ],
       "rooms": [
         {
           "id": "watch",
           "shapes": [
             [
-              56,
-              84,
-              200,
-              160
+              16,
+              48,
+              160,
+              208
             ]
           ],
           "height": 46,
-          "wall": "hut_boards",
-          "floor": "hut_planks",
+          "wall": "old_bare_stone",
+          "floor": "old_flagstones",
           "inlays": [
             {
               "look": "rope_mat",
               "shape": [
+                72,
+                184,
                 104,
-                138,
-                136,
-                156
+                204
               ]
             }
           ]
+        },
+        {
+          "id": "beds",
+          "shapes": [
+            [
+              172,
+              124,
+              240,
+              224
+            ]
+          ],
+          "height": 40,
+          "wall": "old_bare_stone",
+          "floor": "old_boards"
         }
       ],
       "doors": [
         {
           "bounds": [
-            108,
-            160,
-            132,
-            176
+            76,
+            208,
+            100,
+            224
           ],
           "floor": "hut_planks"
+        },
+        {
+          "bounds": [
+            160,
+            168,
+            172,
+            192
+          ],
+          "floor": "old_boards",
+          "posts": "side"
         }
       ],
       "things": [
         {
-          "object": "object:furniture_shore_bed",
+          "object": "object:furniture_shore_window",
           "at": [
-            72,
-            112
-          ]
+            88,
+            49
+          ],
+          "up": 20
         },
         {
           "object": "object:furniture_shore_bed",
           "at": [
-            184,
-            112
+            32,
+            83
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            146,
+            76
+          ]
+        },
+        {
+          "object": "object:castle_iron_bars",
+          "at": [
+            29,
+            116
+          ]
+        },
+        {
+          "object": "object:castle_iron_bars",
+          "at": [
+            56,
+            116
+          ]
+        },
+        {
+          "object": "object:castle_iron_bars",
+          "at": [
+            88,
+            116
+          ]
+        },
+        {
+          "object": "object:castle_iron_bars",
+          "at": [
+            120,
+            116
+          ]
+        },
+        {
+          "object": "object:castle_iron_bars",
+          "at": [
+            147,
+            116
           ]
         },
         {
           "object": "object:furniture_old_house_chest",
           "at": [
-            98,
-            95
+            32,
+            145
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_wood_lodge_trunk",
-          "at": [
-            161,
-            95
-          ]
-        },
-        {
-          "object": "object:furniture_shore_stove",
-          "at": [
-            130,
-            96
-          ]
-        },
-        {
-          "object": "object:furniture_shore_window",
-          "at": [
-            161,
-            85
-          ],
-          "up": 20
-        },
-        {
-          "object": "object:furniture_inn_lantern",
-          "at": [
-            98,
-            85
-          ],
-          "up": 20
-        },
-        {
           "object": "object:furniture_old_house_small_table",
           "at": [
-            168,
-            146
+            134,
+            160
           ],
           "style": "country"
         },
         {
           "object": "object:furniture_shore_stool",
           "at": [
-            138,
-            146
+            106,
+            162
           ]
         },
         {
-          "object": "object:furniture_shore_pots",
+          "object": "object:furniture_shore_bed",
           "at": [
-            68,
-            152
+            184,
+            160
+          ]
+        },
+        {
+          "object": "object:furniture_shore_bed",
+          "at": [
+            216,
+            160
+          ]
+        },
+        {
+          "object": "object:furniture_wood_lodge_trunk",
+          "at": [
+            188,
+            216
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stove",
+          "at": [
+            222,
+            216
           ]
         }
       ],
       "lamps": [
         {
           "at": [
-            161,
-            64
+            88,
+            30
           ],
           "radius": 72,
           "light": "day",
@@ -32891,8 +32949,8 @@
         },
         {
           "at": [
-            161,
-            120
+            88,
+            65
           ],
           "radius": 80,
           "light": "day",
@@ -32901,22 +32959,21 @@
         },
         {
           "at": [
-            130,
-            88
+            134,
+            136
           ],
-          "radius": 76,
-          "light": "fire",
-          "strength": 1000
+          "radius": 83,
+          "light": "warm",
+          "strength": 1150
         },
         {
           "at": [
-            98,
-            72
+            222,
+            209
           ],
           "radius": 70,
-          "light": "warm",
-          "strength": 900,
-          "when": "night"
+          "light": "fire",
+          "strength": 1000
         }
       ]
     }

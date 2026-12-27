@@ -151,6 +151,8 @@ export type Effect =
   | { readonly grantExperience: { readonly skillId?: string; readonly amount: number } }
   | { readonly applyEffect: { readonly effectId: string; readonly stacks?: number } }
   | { readonly learnRecipes: readonly string[] }
+  /** Teaches the recipe that stands on the selected drawing. */
+  | { readonly learnDrawing: true }
   | {
     readonly statistic:
       | string
@@ -231,6 +233,7 @@ export const EFFECT_OPCODES = [
   { kind: 'grantExperience', engineVersion: 1 },
   { kind: 'applyEffect', engineVersion: 1 },
   { kind: 'learnRecipes', engineVersion: 1 },
+  { kind: 'learnDrawing', engineVersion: 1 },
   { kind: 'statistic', engineVersion: 1 },
   { kind: 'questAction', engineVersion: 1 },
   { kind: 'say', engineVersion: 1 },

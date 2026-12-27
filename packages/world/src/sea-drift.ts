@@ -1,3 +1,4 @@
+import { chance, type ChanceDb } from './chance.js';
 import { table, t } from 'spacetimedb/server';
 import { rollLoot, runtimeMaxStack, type CollisionMap, type ContentRegistry } from '@orchard/sim';
 import { positionCollides } from '@orchard/sim/movement';
@@ -17,22 +18,22 @@ export const sea_drift = table({ name: 'sea_drift', public: true, indexes: [{ ac
   id: t.u64().primaryKey().autoInc(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(), x: t.i32(), y: t.i32(),
   kind: t.string(), /** Dives left in a wreck; 1 for goods. */ left: t.u8(), sinksAtTick: t.u64(), /** When the crew beside a wreck comes up next; 0 while nobody dives. */ diveTick: t.u64(),
 });
-type Db = Pick<WorldReducerContext['db'], 'sea_drift' | 'ship_outfit' | 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'>;
+type Db = Pick<WorldReducerContext['db'], 'sea_drift' | 'ship_outfit' | 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'> & ChanceDb;
 interface Boat { readonly id: bigint; readonly kind: string }
 interface Place { readonly spaceId: number; readonly x: number; readonly y: number }
 export interface SeaHour { readonly weather: WeatherMode; readonly calendarTick: bigint; readonly tick: bigint; /** Real minutes of a day. */ readonly dayMinutes?: number }
 
 /** Puts goods into the hold. What finds no room goes back into the sea. Returns how many pieces came aboard. */
-function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly { readonly itemKind: string; readonly quantity: number }[]): number {
+function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[]): number {
   const row = db.ship_hold.boatId.find(boatId);
   if (row === null) return 0;
   const hold = openHold(db, row), cells = hold.cells.map(cell => ({ ...cell }));
   let stowed = 0;
-  for (const { itemKind, quantity } of drops) {
+  for (const { itemKind, quantity, label } of drops) {
     const most = runtimeMaxStack(registry, itemKind) ?? 1;
     let left = quantity;
-    for (const cell of cells) if (cell.itemKind === itemKind && cell.contents === undefined && cell.durability === 0 && cell.quantity < most) { const more = Math.min(left, most - cell.quantity); cell.quantity += more; left -= more; if (left === 0) break; }
-    for (let index = 0; index < hold.capacity && left > 0; index += 1) if (!cells.some(cell => cell.index === index)) { const more = Math.min(left, most); cells.push({ index, itemKind, quantity: more, durability: 0, lit: false }); left -= more; }
+    for (const cell of cells) if (cell.itemKind === itemKind && cell.label === label && cell.contents === undefined && cell.durability === 0 && cell.quantity < most) { const more = Math.min(left, most - cell.quantity); cell.quantity += more; left -= more; if (left === 0) break; }
+    for (let index = 0; index < hold.capacity && left > 0; index += 1) if (!cells.some(cell => cell.index === index)) { const more = Math.min(left, most); cells.push({ index, itemKind, quantity: more, durability: 0, lit: false, ...(label === undefined ? {} : { label }) }); left -= more; }
     stowed += quantity - left;
   }
   if (stowed > 0) { writeHold(db, hold, cells.sort((a, b) => a.index - b.index)); showLoad(db, boatId); }
@@ -43,7 +44,7 @@ function stow(db: Db, registry: ContentRegistry, boatId: bigint, drops: readonly
 export function sailPastDrift(db: Db, registry: ContentRegistry, boat: Boat, beam: number, state: Pick<Sailing, 'x' | 'y' | 'heading' | 'speed'>, from: Place, water: CollisionMap, { weather, calendarTick, tick, dayMinutes }: SeaHour): void {
   const sea = seaOf(registry, from.spaceId);
   if (sea === null) return;
-  const seed = ['sea.drift', boat.id, tick] as const, room = db.ship_hold.boatId.find(boat.id);
+  const seed = chance(db, ['sea.drift', boat.id, tick]), room = db.ship_hold.boatId.find(boat.id);
   for (const row of [...db.sea_drift.by_space.filter(from.spaceId)]) {
     if (row.sinksAtTick <= tick) { db.sea_drift.id.delete(row.id); continue; }
     if (room === null || !driftInReach(row.kind, state, beam, row)) continue;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, objectBounds, roomWaterBoxes } from '@orchard/sim';
+import { bootstrapContentRegistry, objectBounds, roomWaterBoxes, townLawOf, FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim';
 import { SpritePixels } from './pixels.js';
 import { PLACE, roomCheck, standingPlaces, type RoomCheck } from './room.js';
 
@@ -47,6 +47,15 @@ describe.each(spaces)('walking in $id', space => {
 describe('doors and stairs of planned rooms', () => {
   const checks = new Map(spaces.map(space => [space.id as string, roomCheck(registry, space.spaceId, pictures)]));
   const portals = [...registry.spaces.values()].flatMap(space => space.portals ?? []);
+  it('can reach the cell floor only from the separate arrival behind the bars', () => {
+    const { room, cell } = townLawOf(registry)!.settle;
+    if (!cell || !room.space) throw new Error('missing watch room or cell arrival');
+    const space = registry.spaces.get(room.space)!;
+    const both = checks.get(room.space)!, doorOnly = roomCheck({ ...registry, townLaws: new Map() }, space.spaceId, pictures);
+    const feet = (cell.tileY * 16 + 8 + PLAYER_HITBOX_FOOT_OFFSET / FIXED_UNITS_PER_PIXEL) * both.size + cell.tileX * 16 + 8;
+    expect(doorOnly.place[feet]).toBe(PLACE.shut);
+    expect(both.place[feet]).toBe(PLACE.reached);
+  });
   it('can be used from open floor right in front of them, and lead to open floor', () => {
     for (const { portalKind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY } of portals) {
       const from = checks.get(fromSpace), to = checks.get(toSpace);

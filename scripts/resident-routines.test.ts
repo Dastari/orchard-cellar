@@ -113,7 +113,7 @@ it('takes every resident through two days of work, relief and exclusive overnigh
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       resident_routine: { role: { find: () => null } },
       town_routine: { key: { find: (k: string) => rows.get(k) ?? null, update: save }, insert: save },
-      area_pursuit: { npcId: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: { find: lookup } },
       inn_supply: { town: { find: () => inn, update: store }, insert: store },

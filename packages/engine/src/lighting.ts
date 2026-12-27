@@ -105,6 +105,11 @@ interface SteadyElevationCache {
   southFacePixels: Uint8Array | null;
 }
 
+function lightProfileKey(light: PointLight): number {
+  const profile = light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : light.profile === 'streetlamp' ? 3 : 0;
+  return profile + (light.open ? 4 : 0);
+}
+
 function quantizeLight(light: PointLight): QuantizedLight {
   const wx = Math.round(light.worldX * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
   const wy = Math.round(light.worldY * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
@@ -116,7 +121,7 @@ function quantizeLight(light: PointLight): QuantizedLight {
   const g = light.color.g;
   const b = light.color.b;
   const facing = light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0;
-  const profile = (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0);
+  const profile = lightProfileKey(light);
   const elevation = light.elevationLayer ?? 0;
   let hash = 2_166_136_261;
   hash = mixLightHash(hash, wx);
@@ -582,7 +587,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.color.g);
       hash = mixLightHash(hash, light.color.b);
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
-      hash = mixLightHash(hash, (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0));
+      hash = mixLightHash(hash, lightProfileKey(light));
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
       hash = mixLightHash(hash, light.field?.id ?? 0);
     }

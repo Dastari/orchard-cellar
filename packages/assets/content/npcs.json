@@ -3430,6 +3430,11 @@
         "object": "object:farmers_union_sacks_3",
         "tileX": 423,
         "tileY": 534
+      },
+      {
+        "object": "object:alchemy_bench",
+        "tileX": 420,
+        "tileY": 534
       }
     ],
     "rounds": [

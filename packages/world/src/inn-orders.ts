@@ -84,6 +84,8 @@ export interface InnState {
   farm: ProductionState;
   cooked: number;
   served: number;
+  /** Total served when fish was left at the last closing (a whole batch: at the last supper). */
+  servedAtClosing?: number;
   fireStart: number | null;
   last: DeliveryReceipt | null;
 }
@@ -175,6 +177,19 @@ function ferryGuests(s: InnState, tick: number) {
   }).state;
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
+  // Keep the next sitting's stock. At supper the house eats a partial batch that
+  // nobody bought from since the preceding closing. A whole batch waits a full day,
+  // from one supper to the next, so that a player has time to serve it.
+  const end = s.service?.window.serviceEndTick;
+  if (end !== undefined && s.fish.tick < end && tick >= end) {
+    const supper = (s.service?.mealSlot ?? 2) === 2, whole = s.cooked === 3;
+    if (supper && s.cooked > 0 && s.cooked <= 3 && s.servedAtClosing === s.served) {
+      s.served += s.cooked;
+      s.cooked = 0;
+    }
+    if (s.cooked === 0 || s.cooked > 3) delete s.servedAtClosing;
+    else if (supper || !whole) s.servedAtClosing = s.served;
+  }
   for (const ledger of [s.fish, s.farm.ledger]) {
     compact(ledger);
     Object.assign(ledger, applyDelivery(ledger, tick, { town, kind: 'advance', request: 'clock' }).state);

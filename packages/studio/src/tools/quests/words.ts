@@ -119,6 +119,7 @@ export class QuestWords {
       case 'setGuildRank': return { icon: 'up', text: `${this.guild(does.guild)}: ${this.guildRank(does.guild, does.rank)}` };
       case 'learnSpell': return { icon: 'plus', text: `Learns ${plain(does.spell)}` };
       case 'learnRecipe': return { icon: 'plus', text: `Learns to make ${plain(does.recipe)}` };
+      case 'learnMixture': return { icon: 'plus', text: `Learns to mix ${plain(does.mixture)}` };
       case 'say': return { icon: 'info', text: `Thinks: "${does.body}"` };
     }
   }

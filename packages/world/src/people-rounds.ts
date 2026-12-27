@@ -21,6 +21,8 @@ export interface RoundsMoment {
   readonly watched: (at: Site) => boolean;
   /** Bread day: the children are out from the morning on. */
   readonly breadDay?: boolean;
+  /** Something they heard or saw has made them look round: they keep looking there while they stand. */
+  readonly turned?: boolean;
   /** The way into a house from the island and out again. Without it nobody goes through a door. */
   readonly doors?: Doors;
 }
@@ -51,17 +53,18 @@ export function houseDoors(registry: ContentRegistry): Doors {
 const present = (person: Site, goal: Site) => person.spaceId === goal.spaceId && same(person, goal);
 /** Whoever is put somewhere, at a stop or through a door, is put on the ground there: a deck is reached on foot. */
 const putDown = (person: WalkingPerson, to: Site): Site => person.deck === true && !present(person, to) ? { ...to, deck: false } : to;
-const arrived = (person: WalkingPerson, stop: PersonStop, act: PersonAct, goal: Site): Move | null => {
-  const facing = stop.facing ?? person.facing;
+/** `turned`: something has made them look round, and until that is over they do not look the way of the stop. */
+const arrived = (person: WalkingPerson, stop: PersonStop, act: PersonAct, goal: Site, turned = false): Move | null => {
+  const facing = (turned ? undefined : stop.facing) ?? person.facing;
   return present(person, goal) && !person.moving && person.facing === facing && person.wanderDirection === act ? null : { ...putDown(person, goal), facing, moving: false, wanderDirection: act };
 };
 const towards = (from: Point, to: Point, facing: string) => to.x !== from.x ? to.x > from.x ? 'right' : 'left' : to.y !== from.y ? to.y > from.y ? 'down' : 'up' : facing;
 
 /** One tick of somebody whom players are near to. Null: nothing changes. */
-export function stepRounds(definition: NpcContentDefinition, person: WalkingPerson, { tick, hour, map, stride, watched, breadDay, doors }: RoundsMoment): Move | null {
+export function stepRounds(definition: NpcContentDefinition, person: WalkingPerson, { tick, hour, map, stride, watched, breadDay, doors, turned }: RoundsMoment): Move | null {
   const now = personStopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
   const goal = site(now.spaceId, now.stop.tileX, now.stop.tileY);
-  if (present(person, goal)) { ways.delete(person.id); return arrived(person, now.stop, now.act, goal); }
+  if (present(person, goal)) { ways.delete(person.id); return arrived(person, now.stop, now.act, goal, turned); }
   const waits = (): Move | null => person.moving || person.wanderDirection !== 'stand' ? { ...at(person), facing: person.facing, moving: false, wanderDirection: 'stand' } : null;
   // Whoever is under another roof first goes to the door: out of the one house, and then into the other.
   const door = person.spaceId === goal.spaceId ? null : person.spaceId === 0 ? doors?.(goal.spaceId)?.enter : doors?.(person.spaceId)?.exit;

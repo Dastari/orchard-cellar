@@ -31,6 +31,17 @@ function market() {
 }
 
 describe('the market in the world', () => {
+  it('keeps the recipe on a drawing sold at a stall and bought back at another', () => {
+    const m = market(), sheet = { itemKind: 'drawing_uncommon', quantity: 1, durability: 0, lit: true, label: 'recipe:travellers_pack' };
+    m.rent(ANN, 0); m.rent(BEN, 1);
+    m.lay(ANN, 0, 50n, sheet);
+    const { bought } = m.buy(BEN, 0, m.goods()[0]!.id, 1);
+    expect(bought).toEqual(sheet);
+    m.lay(BEN, 1, 50n, { ...bought, label: bought.label! });
+    expect(m.buy(ANN, 1, m.goods()[0]!.id, 1).bought).toEqual(sheet);
+    m.lay(ANN, 0, 50n, sheet);
+    expect(m.take(ANN, 0, m.goods()[0]!.id)).toMatchObject(sheet);
+  });
   it('lets a stall to a paid-up member for exactly the rent, and to nobody else', () => {
     const m = market(); expect(m.rent(ANN, 0, 3)).toBe(RENT * 3n); expect(m.purse(ANN)).toBe(10_000n - RENT * 3n); expect(m.stalls()).toMatchObject([{ id: rules.stalls[0]!.id, ownerName: 'Ann' }]); expect(m.till(ANN)).toBe(0n);
     expect(() => m.rent(CID, 1)).toThrow('market_members_only'); expect(() => m.rent(BEN, 0)).toThrow('market_stall_taken'); expect(() => m.rent(ANN, 1)).toThrow('market_one_stall');

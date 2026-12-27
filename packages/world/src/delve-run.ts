@@ -1,3 +1,4 @@
+import { chance, chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, ROGUE_DOOR_REACH_FIXED, ROGUE_ROOM_SIZE_TILES, TILE_SIZE_FIXED,
@@ -138,7 +139,8 @@ export function spawnDelveWave(ctx: Context, s: DelveServices, run: Run, wave: n
   const { enemySpawns } = generateDelveRoom(run.seed, run.roomNumber, run.roomKind, run.theme);
   // The guardian gets up, and its hall with it.
   if (run.roomKind === 'boss') lightSeals(ctx, run, wave, tick);
-  const enemies = generateDelveWave(run.seed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
+  const waveSeed = chanceNumber(ctx.db, ['delve.wave', run.id, run.roomNumber, wave]);
+  const enemies = generateDelveWave(waveSeed, run.roomNumber, run.roomKind, run.theme, wave, presentOf(ctx, run.id).length, s.contentRegistry(ctx));
   // An elite says before its name what it can do.
   const title = run.roomKind === 'elite' ? delveTrick(s.contentRegistry(ctx), run, wave)?.elite?.title : undefined;
   // A guardian gets up where it fell.
@@ -187,7 +189,7 @@ function findForAll(ctx: Context, s: DelveServices, run: Run, what: 'vein' | 'ch
   if (what === 'chest' && kind === 'vault' && delveIsDeep(registry, run.roomNumber)) tables.push(DELVE_DEEP_LOOT_ID);
   for (const { identity } of presentOf(ctx, run.id)) for (const [roll, lootId] of tables.entries()) {
     if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
-    for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick] }).drops) {
+    for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick]) }).drops) {
       const id = `${identity.toHexString()}:${itemKind}`, found = ctx.db.delve_find.id.find(id);
       if (found === null) ctx.db.delve_find.insert({ id, identity, itemKind, secured: 0, loose: quantity });
       else ctx.db.delve_find.id.update({ ...found, loose: found.loose + quantity });

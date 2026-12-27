@@ -61,6 +61,7 @@ export type QuestEffect =
   | { readonly kind: 'setGuildRank'; readonly guildId: string; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spellId: string }
   | { readonly kind: 'learnRecipe'; readonly recipeId: string }
+  | { readonly kind: 'learnMixture'; readonly mixture: string }
   | { readonly kind: 'say'; readonly body: string; readonly tone: string; readonly durationTicks: number };
 
 export interface QuestRewardOption {

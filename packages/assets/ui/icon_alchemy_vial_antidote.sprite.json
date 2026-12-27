@@ -1,0 +1,70 @@
+{
+  "name": "icon_alchemy_vial_antidote",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......444.......",
+        ".....4ihg4......",
+        ".....4ccc4......",
+        "....0f66a0......",
+        ".....07770000...",
+        "....217778f6600.",
+        "...2111bb38a060.",
+        "...21b111332.0a0",
+        "..2b15513338060.",
+        "..2151111398060.",
+        "..2555113998ea0.",
+        "...2533199de00..",
+        "....233dd820....",
+        ".....22222......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#ffffff",
+    "2": "#122a3e",
+    "3": "#d97d0a",
+    "4": "#2f1219",
+    "5": "#fbb01e",
+    "6": "#ffcb3a",
+    "7": "#1c4458",
+    "8": "#86ccc8",
+    "9": "#9a4a0c",
+    "a": "#d9690c",
+    "b": "#ffd84f",
+    "c": "#4a1e22",
+    "d": "#fff2a0",
+    "e": "#5a1a1c",
+    "f": "#fffbe0",
+    "g": "#d5874e",
+    "h": "#f2b273",
+    "i": "#ffd9a0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_alchemy_vial_antidote.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_alchemy_vial_antidote.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -52,6 +52,11 @@ describe('hanging and taking a rope', () => {
     const high = world(9); high.state.throws = 20; expect(() => hangRope(high.as(hazel, 20, 30, 'up'), high.services)).toThrow('rope_no_wall');
     expect([high.ropes, high.bags.get(hazel)]).toEqual([[], 3]);
   });
+  it('says whether the hook flew up or the rope was let down, for that is heard further', () => {
+    const w = world(3); w.state.throws = 3;
+    expect(hangRope(w.as(hazel, 20, 30, 'up'), w.services)).toMatchObject({ thrown: true, position: middle(20, 30) });
+    expect(hangRope(w.as(hazel, 24, 29, 'down'), w.services).thrown).toBe(false);
+  });
   it('hangs one for each player and two for whoever can climb; the oldest comes back', () => {
     const w = world(); for (const x of [15, 18]) hangRope(w.as(hazel, x, 29, 'down'), w.services);
     expect([w.ropes.map(({ tileX }) => tileX), w.bags.get(hazel)]).toEqual([[18], 2]);

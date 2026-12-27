@@ -254,6 +254,15 @@
       {
         "item": "item:union_sign",
         "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:clear_spirit_leaflet"
+      },
+      {
+        "item": "item:wine_yeast_leaflet"
+      },
+      {
+        "item": "item:animal_tonic_leaflet"
       }
     ],
     "currency": {
@@ -393,6 +402,18 @@
       },
       {
         "item": "item:orchard_tea"
+      },
+      {
+        "item": "item:health_potion_minor"
+      },
+      {
+        "item": "item:vigour_potion_minor"
+      },
+      {
+        "item": "item:mana_potion_minor"
+      },
+      {
+        "item": "item:herbalist_notes"
       }
     ],
     "currency": {
@@ -443,6 +464,9 @@
       },
       {
         "item": "item:cooked_mutton"
+      },
+      {
+        "item": "item:warm_hands_leaflet"
       }
     ],
     "currency": {
@@ -474,6 +498,12 @@
       },
       {
         "item": "item:backpack"
+      },
+      {
+        "item": "item:cool_head_leaflet"
+      },
+      {
+        "item": "item:poison_flask_leaflet"
       }
     ],
     "currency": {
@@ -549,6 +579,9 @@
       },
       {
         "item": "item:hearth_forester_pendant_plan"
+      },
+      {
+        "item": "item:darts_plans"
       }
     ],
     "currency": {
@@ -577,6 +610,12 @@
       },
       {
         "item": "item:spyglass_plan"
+      },
+      {
+        "item": "item:clear_waters_book"
+      },
+      {
+        "item": "item:herbal"
       }
     ],
     "currency": {
@@ -1286,6 +1325,9 @@
       },
       {
         "item": "item:tension_iron"
+      },
+      {
+        "item": "item:locks_plans"
       },
       {
         "item": "item:hearth_common_sword"

@@ -10,9 +10,12 @@ import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
 import { BLOW_TICKS, BRIGHT_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
 import { benchWorkTerms, LIQUOR_TAG, SOAKED_TAG, type BenchWorkTerms, type SoakPlace } from '@orchard/sim/bench-work';
 import { benchNeeds, benchPieces, benchRecipes, makePiece, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
+import type { OwnAlchemy } from '@orchard/sim/alchemy-desk';
 import type { LoadedAsset } from '../assets.js';
 import { labelStars, STARS_MAXIMUM, takesStars } from '@orchard/sim/stars';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
+import { uiAlchemyNotebook } from '../kit/components/alchemy-notebook.js';
+import { uiAlchemyBench, type UiAlchemyElement } from '../kit/components/alchemy-bench.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import {
   uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingTrail,
@@ -23,6 +26,7 @@ import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type Ui
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { sentenceCase } from '../wording.js';
+import { AlchemyBench, type AlchemyCommands, type AlchemyFacts } from './alchemy-bench.js';
 import { spanText, uiBenchWork, uiVat, workSecondsOf, type BenchViewParts, type BenchWorkFacts, type UiBenchWorkElement, type UiVatElement } from './bench-work.js';
 import type { UiPoint, UiRect } from '../geometry.js';
 import { containsPoint } from '../geometry.js';
@@ -45,6 +49,8 @@ export interface TradeBenchFacts {
   readonly hot?: { readonly piece: HotPiece; readonly fuelHeats: number } | null;
   /** The piece this character works on at this very bench. */ readonly work?: BenchWorkFacts | null;
   /** The places of a tanning vat. */ readonly soaking?: readonly SoakPlace[];
+  /** The Alchemy Bench: the player's own work and notes (null while the world has none), and the levels of the skills. */
+  readonly alchemy?: { readonly own: OwnAlchemy | null; readonly levels: Readonly<Record<string, number>> };
   /** Bookbinder's Bench mending/binding data when `balance:grimoire_spell_pages_enabled` is on. */
   readonly bookbinding?: {
     readonly placeableId: bigint;
@@ -122,6 +128,13 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
 const carriedTagged = ({ registry, carried }: TradeBenchFacts, tag: string): number => [carried.hotbar, carried.backpack, ...(carried.pouches ?? [])]
   .flatMap(({ slots }) => slots).reduce((total, stack) => total + (stack && registry.items.get(`item:${stack.itemKind}`)?.tags.includes(tag) === true ? stack.quantity : 0), 0);
 
+/** What the open Alchemy Bench needs to know. */
+function alchemyFacts(facts: TradeBenchFacts): AlchemyFacts {
+  const { registry, title, carried, alchemy } = facts, carriedKinds = new Map<string, number>();
+  for (const { slots } of [carried.hotbar, carried.backpack, ...(carried.pouches ?? [])]) for (const stack of slots) if (stack !== null) carriedKinds.set(stack.itemKind, (carriedKinds.get(stack.itemKind) ?? 0) + stack.quantity);
+  return { registry, title, alchemy: alchemy?.own ?? null, count: (itemKind) => carriedKinds.get(itemKind) ?? 0, carried: [...carriedKinds].map(([itemKind, quantity]) => ({ itemKind, quantity })), level: (track) => alchemy?.levels[track] ?? 1 };
+}
+
 export interface TradeBenchCommands {
   readonly make: (recipeId: string, pieces: number) => void; readonly close: () => void;
   readonly key: (code: string) => boolean;
@@ -130,6 +143,7 @@ export interface TradeBenchCommands {
   readonly layHide?: () => void; readonly takeHide?: (place: number) => void;
   readonly forge?: (recipeId: string) => void; readonly pump?: () => void; readonly strike?: (blow: Blow) => void;
   readonly quench?: () => void; readonly putDown?: () => void;
+  readonly alchemy?: AlchemyCommands;
   readonly mendPage?: (placeableId: bigint, trailSlug: string, pageNumber: number) => void;
   readonly bindChapter?: (placeableId: bigint, trailSlug: string) => void;
   readonly collectBinding?: (placeableId: bigint) => void;
@@ -152,6 +166,7 @@ class WorldTick {
 }
 /** A double click on "Put away" or "Quench" must not reach the buttons of the list that comes back under the pointer. */
 const SETTLE_MS = 500;
+const NO_ALCHEMY: AlchemyCommands = { begin: () => {}, hand: () => {}, fill: () => {}, take: () => {}, putAway: () => {} };
 const LETTERS = ['i', 'c', 'p', 'k', 'o', 'l'], BAG_KEYS = /^[q0-9]$/u;
 
 /** The window of every trade bench in the game. The client registers its root once and gives it the open bench. While a
@@ -163,6 +178,10 @@ export class TradeBenchWindow {
   private bookbinding: UiBookbindingElement | null = null;
   private working: UiBenchWorkElement | null = null;
   private vat: UiVatElement | null = null;
+  private notebook: 'notes' | 'study' | null = null;
+  private selectedStudy: string | undefined;
+  private notebookKey = '';
+  private alchemy: { readonly host: UiElement; readonly mind: AlchemyBench; readonly view: UiAlchemyElement } | null = null;
   private bindingMode = false;
   private selectedTrail: string | null = null;
   private forgeKey = '';
@@ -195,12 +214,12 @@ export class TradeBenchWindow {
     }
     return null;
   }
-  get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null || this.working !== null || this.vat !== null; }
+  get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null || this.working !== null || this.vat !== null || this.alchemy !== null; }
   update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
     if (screen.tick !== undefined) this.clock.sync(screen.tick, this.now());
     const before = this.facts, parts = facts === null ? [] : Object.keys(facts) as (keyof TradeBenchFacts)[];
     // The caller keeps each part of the facts until it changes, so an open bench costs nothing while nobody works.
-    if (facts !== null && (before === null || parts.some((key) => key !== 'hot' && facts[key] !== before[key]))) this.pieces = tradeBenchPieces(facts);
+    if (facts !== null && facts.station !== 'alchemy' && (before === null || parts.some((key) => key !== 'hot' && facts[key] !== before[key]))) this.pieces = tradeBenchPieces(facts);
     this.facts = facts;
     const forging = this.forgeModel();
     const bindingAvailable = facts !== null && facts.station === 'bookbinding' && grimoireSpellPagesEnabled(facts.registry) && facts.bookbinding != null;
@@ -220,7 +239,18 @@ export class TradeBenchWindow {
     if (facts === null) return;
     const iconAnimation = ({ itemKind }: { readonly itemKind: string }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle';
     const viewParts: BenchViewParts = { artwork: this.artwork, iconAnimation, tick: () => this.clock.at(this.now()), onClose: this.commands.close };
-    if (work !== null && facts.registry.compiled.recipes[work.recipeId] !== undefined) {
+    if (facts.station === 'alchemy') {
+      const known = alchemyFacts(facts);
+      if (this.alchemy === null) {
+        const mind = new AlchemyBench(this.commands.alchemy ?? NO_ALCHEMY, () => this.clock.at(this.now()), this.now, () => { this.alchemy?.view.updateAlchemy(mind.model()); this.root.arrange(); });
+        mind.update(known);
+        const view = uiAlchemyBench({ model: mind.model(), motion: () => mind.motion(), artwork: this.artwork, iconAnimation, onNotebook: () => this.showNotes('notes'), onChoose: (id) => mind.choose(id), onPick: (itemKind) => mind.pick(itemKind), onGoods: (at) => mind.goods(at), onWay: (at, way) => mind.way(at, way),
+          onBase: (id) => mind.setBase(id), onSize: (id) => mind.setSize(id), onBegin: () => mind.begin(false), onAgain: () => mind.begin(true), onJar: (at) => mind.jar(at), onAct: (id) => mind.act(id), onPut: (at) => mind.put(at), onAway: () => mind.away(), onClose: this.commands.close });
+        const host = uiFlex({ direction: 'column', shrink: 0 }, [view]);
+        this.alchemy = { mind, view, host }; this.mount(host);
+      } else if (facts !== before) this.alchemy.mind.update(known);
+      this.alchemy.view.updateAlchemy(this.alchemy.mind.model());
+    } else if (work !== null && facts.registry.compiled.recipes[work.recipeId] !== undefined) {
       if (this.working === null) {
         this.working = uiBenchWork(facts.registry, facts.title, work, { ...viewParts, onStop: () => this.commands.stopWork?.() });
         this.mount(this.working, 'end');
@@ -265,6 +295,8 @@ export class TradeBenchWindow {
     const { width, height } = this.root.viewport;
     this.bench?.arrangeBench(width, height, screen.touch);
     this.forge?.arrangeForge(width, height, screen.touch);
+    this.alchemy?.view.arrangeAlchemy(width, height, screen.touch);
+    if (this.notebook !== null) this.showNotes(this.notebook);
     this.bookbinding?.arrangeBookbinding(width, height, screen.touch);
     this.controller?.refresh();
     this.root.arrange();
@@ -286,12 +318,33 @@ export class TradeBenchWindow {
     if (this.facts?.registry.compiled.recipes[id]?.workSeconds !== undefined) this.commands.work?.(id, pieces);
     else this.commands.make(id, pieces);
   }
+  private showNotes(chapter: 'notes' | 'study' | null): void {
+    if (!this.alchemy) return;
+    const { host, view, mind } = this.alchemy, model = chapter && mind.notebook();
+    const { width, height } = this.root.viewport;
+    const key = JSON.stringify([model, chapter, this.selectedStudy, width, height, this.touch]);
+    if (key === this.notebookKey) return;
+    this.notebookKey = key;
+    this.notebook = model ? chapter : null;
+    const old = host.children[0];
+    const next = !model ? view : uiAlchemyNotebook({
+      model, width, height, study: chapter === 'study', selected: this.selectedStudy, artwork: this.artwork,
+      onPick: (item) => { this.selectedStudy = item; this.showNotes('study'); },
+      onClose: () => this.showNotes(null), onChapter: (study) => this.showNotes(study ? 'study' : 'notes'),
+      onStudy: (kind) => this.commands.alchemy?.study?.(kind),
+    });
+    host.replaceChildren([next]);
+    if (old !== view) old?.dispose();
+    this.root.arrange();
+  }
   private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
   private clear(): void {
     if (!this.active) return;
     this.root.input.cancelPointers(); this.root.focus.set(null); this.controller?.cancel(); this.controller?.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
-    this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.forgeKey = ''; this.struck = null; this.next = null;
+    if (this.notebook !== null) this.alchemy?.view.dispose();
+    this.notebook = null; this.notebookKey = ''; this.selectedStudy = undefined;
+    this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
   /** The window of work in hand stands low, so the bench and the hands stay in sight. */
   private mount(view: UiElement, justify: 'center' | 'end' = 'center'): void {
@@ -299,11 +352,16 @@ export class TradeBenchWindow {
       pointerMode: 'capture', onPointerObserved: (event) => this.bag?.slots.hover(this.scaled(event.point, this.root.zoom)),
       onPointer: (event) => { if (this.bench !== null) this.controller?.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))); return true; }, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
       onKeyCapture: (event) => {
+        if (this.notebook !== null) {
+          if (event.key === 'Escape') { this.showNotes(null); return true; }
+          return false;
+        }
         // Whoever types in a search types letters, and no window opens.
         const typed = editorKey(this.root, event); if (typed !== null) return typed;
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
         const key = event.key.toLowerCase();
         if (LETTERS.includes(key)) { if (!event.repeat) this.commands.key(`Key${key.toUpperCase()}`); return true; }
+        if (this.alchemy !== null) { if (event.repeat) return event.key === ' '; return this.alchemy.mind.key(event.key); }
         if (this.bench !== null && this.bag !== undefined && BAG_KEYS.test(key)) return event.repeat === true || this.commands.key(key === 'q' ? 'KeyQ' : `Digit${key}`);
         return this.forge !== null && this.forgeKeys(event.key, event.repeat === true);
       },
@@ -445,7 +503,7 @@ export class TradeBenchWindow {
   }
   /** Shows what changed since the last picture, and lets a kept blow fall when the hammer is free. */
   private step(): void {
-    this.vat?.stepVat();
+    this.vat?.stepVat(); this.alchemy?.mind.step();
     if (this.forge === null) return;
     if (this.next !== null && this.hammerFree(this.now())) { const blow = this.next; this.next = null; this.strike(blow); }
     const model = this.forgeModel(); if (model === null) return;
@@ -463,5 +521,5 @@ export class TradeBenchWindow {
     return true;
   }
   draw(context: CanvasRenderingContext2D): void { if (!this.active) return; this.step(); this.root.drawInContext(context); }
-  dispose(): void { this.controller?.dispose(); this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; }
+  dispose(): void { this.controller?.dispose(); this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; this.working = null; this.vat = null; this.alchemy = null; }
 }

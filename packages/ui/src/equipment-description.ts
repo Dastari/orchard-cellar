@@ -7,7 +7,9 @@ import { activeEquipmentSlotAccepts, EQUIPMENT_SLOTS } from '@orchard/sim/invent
 import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { weaponKindOf } from '@orchard/sim/weapon-kinds';
+import { POTION_PAUSE_TICKS } from '@orchard/sim/potions';
 import { STARS_MAXIMUM, goodsStars, readLabel, starredEffect } from '@orchard/sim/stars';
+import { drawnRecipe } from '@orchard/sim/drawings';
 import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
@@ -48,6 +50,28 @@ export function courseNote(registry:ContentRegistry, itemKind:string, label?:str
   return [...(stars===0?[]:[starsText(stars)]), ...effect.modifiers.map(equipmentModifierLabel),
     `Lasts ${minutes} minutes`, `One ${effect.course} at a time`].join('\n');
 }
+const restoreLabels={healthCenti:'health',manaCenti:'mana',vigourCenti:'vigour'} as const;
+const lasts=(ticks:number):string=>{ const seconds=Math.round(ticks/20); return seconds<60?`${seconds} seconds`:seconds===60?'a minute':`${Number((seconds/60).toFixed(1))} minutes`; };
+/** What a potion does for the one who drinks it: at once, little by little, or for a while. */
+export function potionNote(registry:ContentRegistry, itemKind:string):string|null {
+  const uses: Readonly<Record<string, string>> = {
+    herbal: 'Read in the notebook at an Alchemy Bench. Learn three ingredients.',
+    wine_yeast: 'F on a working cask. One bottle matures a quarter sooner.',
+    animal_tonic: 'F on an animal. One extra at each of three gatherings, once a day.',
+    plant_feed: 'F on a bed. Feed up to nine crops, vines or fruit trees.',
+    vial_antidote: 'F to drink. Shift + F on a friend. Clears poison, burning, sleep and slowing. Keeps poison off for 10 seconds.',
+    vial_poison: 'F to coat a blade for 20 hits. Poison lasts four seconds.',
+    vial_sleep: 'F to coat a blade for 20 hits. An unwary enemy sleeps until struck.',
+    vial_numbing: 'F to coat a blade for 20 hits. Slows an enemy for four seconds.',
+  };
+  if (uses[itemKind]) return uses[itemKind];
+  const effect=(registry.items.get(`item:${itemKind}`)?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step ? [registry.effects.get(`effect:${step.applyEffect.effectId}`)] : []).find(one=>one?.potion!==undefined);
+  if (effect?.potion===undefined) return null;
+  const {group,restores}=effect.potion, minute=effect.modifiers.map(mod=>mod.value*effect.durationTicks/2000);
+  return [...Object.entries(restores??{}).map(([vital,amount])=>`${centi(amount)} ${restoreLabels[vital as keyof typeof restoreLabels]} at once`),
+    ...(group==='mend'?minute.map(points=>`${Math.round(points)} health over ${lasts(effect.durationTicks)}`):effect.modifiers.map(equipmentModifierLabel)),
+    ...(group==='guard'?[`Lasts ${lasts(effect.durationTicks)}`]:[]), `One potion every ${Number(POTION_PAUSE_TICKS)/20} seconds`].join('\n');
+}
 const inTiles=(reach:number)=>`${Number((reach/TILE_SIZE_FIXED).toFixed(1))} tiles`;
 /** What the kind of a weapon or shield means for the one who carries it (wiki: Systems/Weapon Kinds). */
 export function weaponKindLines(registry:ContentRegistry, itemKind:string):readonly string[] {
@@ -66,9 +90,11 @@ export function weaponKindLines(registry:ContentRegistry, itemKind:string):reado
 const starsText=(stars:number):string=>`${stars} of ${STARS_MAXIMUM} stars`;
 /** What stands on farm goods: the stars, and on a bottle the year and who filled it. Null for plain ones. */
 export function goodsNote(registry:ContentRegistry, itemKind:string, label?:string):string|null {
+  const drawn=drawnRecipe(registry,itemKind,label);
+  if (drawn!==null) return `Teaches: ${registry.items.get(`item:${drawn.output.itemKind}`)?.displayName ?? drawn.id}`;
   const {year,maker}=readLabel(label), course=courseNote(registry,itemKind,label), stars=goodsStars(registry,itemKind,label);
   const from=[maker===undefined?'':`Made by ${maker}`,year===undefined?'':`year ${year}`].filter(Boolean).join(', ');
-  const lines=[course===null&&stars>0?starsText(stars):null,course,from===''?null:from[0]!.toUpperCase()+from.slice(1)].filter(line=>line!==null);
+  const lines=[course===null&&stars>0?starsText(stars):null,course,potionNote(registry,itemKind),from===''?null:from[0]!.toUpperCase()+from.slice(1)].filter(line=>line!==null);
   return lines.length===0?null:lines.join('\n');
 }
 /** The same preview serves inventory and purchase/crafting cards. It never

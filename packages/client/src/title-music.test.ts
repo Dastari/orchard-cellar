@@ -45,12 +45,17 @@ it('starts directly in camp when sign-in transitions before first audio unlock',
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('only supplies the alternate player on explicit opt-in, including a direct world start', () => {
+it('supplies phrase playback for sign-in, camp and direct world starts by default', () => {
   vi.stubGlobal('location', { search: '' });
-  expect(titleMusic.claim()).toMatchObject({ options: false });
-  vi.stubGlobal('location', { search: '?soundplan=1' });
+  const pilot = { options: { ambienceEnabled: false, startPerformance: expect.any(Function) } };
+  titleMusic.wake('title');
+  expect(titleMusic.claim()).toMatchObject(pilot);
   titleMusic.wake('camp');
-  const optedIn = { options: { ambienceEnabled: false, startPerformance: expect.any(Function) } };
-  expect(titleMusic.claim()).toMatchObject(optedIn);
-  expect(titleMusic.claim()).toMatchObject(optedIn);
+  expect(titleMusic.claim()).toMatchObject(pilot);
+  expect(titleMusic.claim()).toMatchObject(pilot);
+});
+
+it('allows a direct comparison with the original file player', () => {
+  vi.stubGlobal('location', { search: '?soundplan=0' });
+  expect(titleMusic.claim()).toMatchObject({ options: false });
 });

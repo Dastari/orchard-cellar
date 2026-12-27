@@ -2,7 +2,7 @@ import { Identity } from 'spacetimedb';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, statusBalance } from '@orchard/sim';
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
-import { clearStatuses, giveEnemyStatus, givePlayerStatus, isRooted, statusesOf, stepStatuses } from './combat-status.js';
+import { giveAntidote, clearStatuses, giveEnemyStatus, givePlayerStatus, isRooted, statusesOf, stepStatuses } from './combat-status.js';
 import { enemyPace } from './spell-state.js';
 
 type Row = Record<string, unknown>;
@@ -17,6 +17,16 @@ function world() {
 const npc = { id: 5n, spaceId: 0, x: 0, y: 0 } as never, plain = { strong: false, behavior: { engine: 'pursue' } } as const;
 
 describe('a status', () => {
+  it('ends harmful statuses and turns away poison for ten seconds without stacking', () => {
+    const f = world();
+    f.give('poisoned', 500, 10n); f.give('burning', 500, 10n); f.give('slowed', 500, 10n); f.give('chilled', 500, 10n);
+    const treat = (tick: bigint) => giveAntidote({ db: f.db } as never, who, 0, tick);
+    expect(treat(20n)).toBe(true);
+    expect(f.has(21n)).toEqual([['chilled', balance.chilled]]);
+    expect(treat(30n)).toBe(false);
+    expect(f.give('poisoned', 100, 219n)).toBe(false);
+    expect(f.give('poisoned', 100, 220n)).toBe(true);
+  });
   it('lasts its time, in the place where it was given', () => {
     const f = world(); f.give('burning', 60, 100n);
     expect(f.has(159n)).toEqual([['burning', balance.burning]]); expect(f.has(160n)).toEqual([]); expect(f.has(120n, 3)).toEqual([]);

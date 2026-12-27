@@ -7,7 +7,9 @@ import {
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_FISH_REJOIN_EXCLUSIONS,
+  PRE_THROWING_REJOIN_EXCLUSIONS,
   PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
@@ -295,7 +297,9 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmhands',
       'ownRest', 'ownDelveState',
       'ownTownLock',
-      'ownPrivateAreas', 'ownNightShop',
+      'ownPrivateAreas', 'ownNightShop', 'nearDarts',
+      'nearLures', 'ownLockCrack',
+      'ownUntoldRecipes',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -435,6 +439,10 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_TOWN_LAW_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
+  it('still takes a snapshot of a world where nothing was thrown yet', () => {
+    const before = snapshot(); expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_THROWING_REJOIN_EXCLUSIONS }), before)).toEqual([]);
+  });
+
   it('keeps the cross on a treasure map where it is over an update, also from a world without maps', () => {
     const before = snapshot(), spot = { identity: 'identity-a', spaceId: 0, tileX: 7, tileY: 9, beside: 'tree_oak', readMicros: 5n };
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTreasureSpot: rows }, 'identity-a') }] });
@@ -460,6 +468,12 @@ describe('world rejoin snapshot normalization', () => {
     expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall' && name !== 'ownMarketTill'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before recipes that are told to nobody', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS)).digest('hex')).toBe('75c926f8de1fdaf24104488c6a180e2181905bdc69a62b262444818454ebd02a');
+    const current = snapshot(), previous = { ...current, exclusions: PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before the orders on a notice board', () => {

@@ -1,0 +1,71 @@
+{
+  "name": "icon_alchemy_vial_numbing",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......22.......",
+        "......2d82......",
+        ".....2fd882.....",
+        ".....23333e.....",
+        "....000333i0....",
+        "....0944bb90....",
+        "....0944b750....",
+        ".....0aaa40.....",
+        "......0550......",
+        "......cgjc......",
+        "......0560......",
+        ".....067110.....",
+        "....077111h0....",
+        "....06611110....",
+        "....00000000....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#4a1f8c",
+    "2": "#100610",
+    "3": "#1a0a16",
+    "4": "#f0d6ff",
+    "5": "#2a1150",
+    "6": "#7436c4",
+    "7": "#ffffff",
+    "8": "#5e2038",
+    "9": "#1c4458",
+    "a": "#a35bec",
+    "b": "#cf96ff",
+    "c": "#1c1b36",
+    "d": "#8c3448",
+    "e": "#392a38",
+    "f": "#eca4a0",
+    "g": "#7c8bb4",
+    "h": "#86ccc8",
+    "i": "#f8ebd0",
+    "j": "#d3e0ec"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_alchemy_vial_numbing.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_alchemy_vial_numbing.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

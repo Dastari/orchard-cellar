@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { chance, chanceNumber } from './chance.js';
 import { resourceHarvestResult, toolSpendResult } from './world-rules.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
 
@@ -46,7 +47,7 @@ function fixture(itemKind = 'pickaxe') {
     player_position: { identity: { find: () => position, update: () => writes.push('position') } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     player_stats: { identity: { update: (row: typeof stats) => { stats = row; writes.push('vigour'); } } },
-    world_clock: { id: { find: () => clock } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
+    world_clock: { id: { find: () => clock } }, chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 42 }) } },
     player_container_cell: { id: { find: () => selected } },
     cellar_dig_progress: { id: {
       find: () => progress,
@@ -63,7 +64,7 @@ function fixture(itemKind = 'pickaxe') {
       insert: (row: NonNullable<typeof claim>) => { claim = row; writes.push('claim'); } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => activeRegistry,
+  const deps = { ...sim, chance, chanceNumber, ...playerCellDependencies, SenderError: Error, openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => activeRegistry,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     instanceForSpace: () => null, activeSpaceDefinition: () => ({ generator: 'cellar' }),
     requireWorldModificationAuthorized: () => { if (!allowed) throw new Error('not_authorized'); },

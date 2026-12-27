@@ -19,7 +19,7 @@ function workshop(kind: string, carried: CarriedContainers) {
   const world = { tick: 1_000n, carried, riding: false, ranks: {} as Readonly<Record<string, number>>, wakes: [] as bigint[] };
   let bench = { id: 7n, kind, definitionId: `object:${kind}`, spaceId: 'home', tileX: 5, tileY: 5, stateJson: '{}' } as unknown as BenchPlaceable;
   const spots = new Map<unknown, Record<string, unknown>>([me, other].map((who) => [who, { identity: who, spaceId: 'home', x: 5 * TILE_SIZE_FIXED, y: 6 * TILE_SIZE_FIXED, facing: 'down', moving: true, actionKind: 'none', actionStartedTick: 0n }]));
-  const ctx = { sender: me, db: {
+  const ctx = { sender: me, db: { chance_key: { id: { find: () => null } },
     bench_work: { insert: (row: BenchWorkRow) => rows.set(row.identity, row), by_bench: { filter: (id: bigint) => [...rows.values()].filter(({ placeableId }) => placeableId === id) },
       identity: { find: (id: unknown) => rows.get(id) ?? null, update: (row: BenchWorkRow) => rows.set(row.identity, row), delete: (id: unknown) => rows.delete(id) } },
     world_placeable: { id: { find: (id: bigint) => id === bench.id ? bench : null, update: (row: BenchPlaceable) => { bench = row; } } },

@@ -314,19 +314,19 @@ describe('what is new on the server', () => {
     const effects: Record<string, unknown> = {
       giveItems: { items: [{ item: 'item:bread', count: 1 }] }, takeItems: { items: [{ item: 'item:bread', count: 1 }] }, removeQuestItems: { items: [{ item: 'item:bread', count: 1 }] },
       placeSurfaceItem: { goal: 'ring', surfaceId: '1', slot: 0, item: 'item:bread' }, reward: { reward: { bronze: 1, experience: [], items: [] } }, say: { body: 'Oh.', tone: 'thought', durationTicks: 20 },
-      learnSpell: { spell: 'spell:spark' }, learnRecipe: { recipe: 'recipe:bread' },
+      learnSpell: { spell: 'spell:spark' }, learnRecipe: { recipe: 'recipe:bread' }, learnMixture: { mixture: 'mana' },
       joinGuild: { guild: guild.id }, changeStanding: { with: guild.id, amount: 10 }, setGuildRank: { guild: guild.id, rank: 'r2' },
       finishGuild: { guild: guild.id }, leaveGuild: { guild: guild.id },
     };
     const today = Object.entries(QUEST_EFFECTS_TODAY).filter(([, can]) => can).map(([kind]) => kind);
     expect(Object.keys(effects).sort()).toEqual([...today].sort());
-    const order = ['giveItems', 'takeItems', 'removeQuestItems', 'placeSurfaceItem', 'reward', 'say', 'learnSpell', 'learnRecipe', 'joinGuild', 'changeStanding', 'setGuildRank', 'leaveGuild'];
+    const order = ['giveItems', 'takeItems', 'removeQuestItems', 'placeSurfaceItem', 'reward', 'say', 'learnSpell', 'learnRecipe', 'learnMixture', 'joinGuild', 'changeStanding', 'setGuildRank', 'leaveGuild'];
     const quest = { ...LAMP, id: 'quest:test_all', onStart: order.map((kind) => ({ kind, ...effects[kind] as object })) } as unknown as QuestContentDefinition;
     const all = new QuestWorld({ ...registry, guilds: new Map([[guild.id, guild]]), quests: new Map([[quest.id, quest]]) } as typeof registry);
     all.db['player_quest']!.insert({ id: JSON.stringify(['me', 'test_all_t2']), identity: all.me, questId: 'test_all_t2', state: 'turned_in', acceptedTick: 1n, pinned: false });
     new QuestsNow(all).accept('test_all');
     expect(warned).not.toHaveBeenCalled();
-    expect([all.bronze, all.learned, all.db['quest_world_item']!.rows.size, all.db['player_thought']!.rows.size]).toEqual([1n, ['spell:spark', 'recipe:bread'], 1, 1]);
+    expect([all.bronze, all.learned, all.db['quest_world_item']!.rows.size, all.db['player_thought']!.rows.size]).toEqual([1n, ['spell:spark', 'recipe:bread', 'mana'], 1, 1]);
     expect(all.db['player_guild']!.id.find(JSON.stringify(['me', guild.id]))).toMatchObject({ state: 'left', rank: 2, standing: 10 });
     warned.mockRestore();
   });

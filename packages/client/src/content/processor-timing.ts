@@ -2,6 +2,7 @@ import type { ContentRegistry, ObjectContentReference, ItemStack } from '@orchar
 import { processTopologyForObject, processDurationTicks, stationFireRules } from '@orchard/sim/behaviour/handlers/processors';
 import { runtimeObjectProcessor } from '@orchard/sim/content/processor-authority';
 import { runtimeItemEconomy, runtimeItemDefinition } from '@orchard/sim/content/runtime';
+import { wineYeastActive, wineYeastCredit } from '@orchard/sim/cellar-production';
 import { farmingBarrelTicks } from '@orchard/sim/farming-skills';
 import { cooperedBatch, pressTicks } from '@orchard/sim/industry-skills';
 import { barrelCellarCureTicks, barrelCellarBatchCapacity, estateVintageTier } from '@orchard/sim/homestead-upgrades';
@@ -81,6 +82,7 @@ function computeProcessorTiming(placeable: WorldPlaceable, authorityTick: bigint
     durationTicks = estateVintageTier(context.vintageRank, durationTicks, price).agingTicks;
   }
   if (adapter === 'barrel' || adapter === 'fermentation') durationTicks = farmingBarrelTicks(durationTicks, context.barrelingRank);
+  if (adapter === 'fermentation' && wineYeastActive(placeable)) durationTicks -= wineYeastCredit(durationTicks);
   if (adapter === 'press') durationTicks = pressTicks(durationTicks, context.crankRank ?? 0);
   const startTick = adapter === 'smelting' ? placeable.smeltStartTick
     : adapter === 'campfire_cooking' ? placeable.cookStartTick

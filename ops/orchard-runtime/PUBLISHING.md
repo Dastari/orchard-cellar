@@ -138,6 +138,12 @@ set `QUEST_LETTERS_DIR` to that folder for `apply` and `assert-current`; both st
 `quest_words_missing` when the words do not fit. `scripts/quest-letters.ts seal|check
 <folder>` puts them into the pack or compares. Never copy that folder into this repository.
 
+Recipes that no player is told about stand in the folder `untold-recipes/` beside `quests/`, never in
+this repository. `apply` finds that folder through `QUEST_LETTERS_DIR` and hands them to the world after
+the content; its last line says how many (`untoldRecipes`), or `null` when there was no folder, and then
+the world keeps what it has. `npx tsx scripts/untold-recipes.ts check <folder>` looks at them before a
+release, and never prints one.
+
 A quest written in Studio is only in the world at first. `assert-current` and `apply` stop
 with `quest_words_not_kept` when the world, or the candidate, has words that were never
 pushed from that folder. Pull the wiki clone, copy the quests, look at the difference there,

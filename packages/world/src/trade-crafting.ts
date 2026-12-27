@@ -40,10 +40,11 @@ export function makePieces(
   return { containers: carried, pieces, quantity };
 }
 
-/** Journeyman experience for pieces made by hand. The first piece of a kind is remembered with the first machines, so
+/** Experience for pieces made by hand, Journeyman's where nothing else is said. The first piece of a kind is remembered with the first machines, so
  * each character gets that bonus once, however often the thing is taken apart and made again. */
 export function creditCrafted(
   deps: TradeDependencies, ctx: WorldReducerContext, identity: Actor, recipe: RecipeDefinition, pieces: number,
+  /** What the work counts for. */ track: SkillTrack = 'explorer',
 ): void {
   if (recipe.experience === undefined || recipe.experience <= 0 || pieces < 1) return;
   const row = ctx.db.player_industry.identity.find(identity), record = row?.machineKinds ?? [];
@@ -54,5 +55,5 @@ export function creditCrafted(
     if (row === null) ctx.db.player_industry.insert({ identity, machineKinds, boostTick: undefined });
     else ctx.db.player_industry.identity.update({ ...row, machineKinds });
   }
-  if (experience > 0) deps.grantSkillExperience(ctx, identity, 'explorer', BigInt(experience));
+  if (experience > 0) deps.grantSkillExperience(ctx, identity, track, BigInt(experience));
 }

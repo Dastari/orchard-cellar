@@ -4,17 +4,22 @@ import {activeHearthEncounterDefinitions,HEARTH_ENCOUNTERS,
 import {loadBootstrapPackDefinitions} from './content/bootstrap-pack-loader.js';
 import {bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
+import {DRAWING_TAG, drawnRecipe} from './drawings.js';
 import {spellBook} from './spell-book.js';
 
 describe('reviewed Cinderwake encounter sites',()=>{
-  it('resolves every completion drop to a stackable authored material, or to a book that teaches a spell',()=>{
-    const definitions=loadBootstrapPackDefinitions(),primers=spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers;
+  it('resolves completion drops to authored goods, spell books or labelled recipe drawings',()=>{
+    const definitions=loadBootstrapPackDefinitions(),registry=buildContentRegistry(bootstrapContentRows()).registry,primers=spellBook(registry).primers;
     for(const camp of HEARTH_ENCOUNTERS)for(const drop of camp.reward.drops){
       const item=definitions.find(row=>row.id===`item:${drop.itemKind}`);
       expect(item,`${camp.id}: missing ${drop.itemKind}`).toBeDefined();
       if(item?.kind!=='item')throw new Error(`Reward is not an item: ${drop.itemKind}`);
       if(primers.has(drop.itemKind))continue;
       expect(item.icon.asset).toBeTruthy();
+      if(item.tags.includes(DRAWING_TAG)){
+        expect(drawnRecipe(registry,drop.itemKind,drop.label),camp.id).not.toBeNull();
+        continue;
+      }
       // The camps of people on the main island leave what they took from travellers, not the ores of Cinderwake.
       if(!camp.id.startsWith('cinder')){expect(item.tags.some(tag=>['item.resource','item.valuable','equipment.plan','item.weapon'].includes(tag)),`${camp.id}: ${drop.itemKind} ${item.tags}`).toBe(true);continue;}
       expect(item.maxStack).toBeGreaterThan(1);
@@ -147,4 +152,14 @@ it('ranks an enemy by its row, or by what its older fields mean',()=>{
   expect(rankOf({strong:true,behavior:pursue})).toBe('strong');
   expect(rankOf({strong:true,behavior:warden})).toBe('boss');
   expect(rankOf({rank:'elite',strong:false,behavior:pursue})).toBe('elite');
+});
+
+it('keeps the camps so far apart that no fight is heard by two of them',()=>{
+  // A camp takes notice of whoever is inside its square and two tiles round it (`outdoorInsideCamp` in the world), and of nobody else.
+  const camps=[...HEARTH_ENCOUNTERS],notices=2;
+  for(const [index,camp] of camps.entries())for(const other of camps.slice(index+1))if(camp.spaceId===other.spaceId){
+    const gap=Math.max(Math.abs(camp.tileX-other.tileX),Math.abs(camp.tileY-other.tileY))-camp.radiusTiles-other.radiusTiles-2*notices;
+    expect(gap,`${camp.id} and ${other.id}`).toBeGreaterThan(0);
+  }
+  expect(camps.length).toBeGreaterThan(5);
 });

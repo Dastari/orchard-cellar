@@ -8685,6 +8685,72 @@
             }
           }
         ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.sea",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.sea.found",
+              "comparison": "lt",
+              "threshold": 3,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "broad_rudder",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:broad_rudder",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "farm_cart_frame",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:farm_cart_frame",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "orchard_sloop",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:orchard_sloop",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pry_bar",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:pry_bar",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -8831,6 +8897,72 @@
             }
           }
         ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.sea",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.sea.found",
+              "comparison": "lt",
+              "threshold": 3,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "broad_rudder",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:broad_rudder",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "farm_cart_frame",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:farm_cart_frame",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "orchard_sloop",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:orchard_sloop",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wader_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:wader_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pry_bar",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:pry_bar",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -8917,6 +9049,180 @@
             "weight": 1,
             "target": {
               "item": "item:snuff_box",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cool_head_leaflet",
+            "weight": 1,
+            "target": {
+              "item": "item:cool_head_leaflet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "warm_hands_leaflet",
+            "weight": 1,
+            "target": {
+              "item": "item:warm_hands_leaflet",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_camp",
+            "weight": 2,
+            "target": {
+              "item": "item:key_camp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ruin",
+            "weight": 2,
+            "target": {
+              "item": "item:key_ruin",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_moor",
+            "weight": 2,
+            "target": {
+              "item": "item:key_moor",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_wreck",
+            "weight": 1,
+            "target": {
+              "item": "item:key_wreck",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fork_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:fork_pick",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "lock_rake",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "lock_rake_plan",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake_plan",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ring",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ring",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "dart_sleep",
+            "weight": 3,
+            "target": {
+              "item": "item:dart_sleep",
+              "min": 3,
+              "max": 6
+            }
+          },
+          {
+            "id": "sleeping_cloth",
+            "weight": 2,
+            "target": {
+              "item": "item:sleeping_cloth",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "vial_sleep",
+            "weight": 1,
+            "target": {
+              "item": "item:vial_sleep",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "vial_poison",
+            "weight": 1,
+            "target": {
+              "item": "item:vial_poison",
               "min": 1,
               "max": 1
             }
@@ -9013,6 +9319,135 @@
             }
           }
         ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 6
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_giants",
+            "weight": 1,
+            "target": {
+              "item": "item:key_giants",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_hill",
+            "weight": 1,
+            "target": {
+              "item": "item:key_hill",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_lagoon",
+            "weight": 1,
+            "target": {
+              "item": "item:key_lagoon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "fork_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:fork_pick",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "lock_rake",
+            "weight": 2,
+            "target": {
+              "item": "item:lock_rake",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "lock_rake_plan",
+            "weight": 1,
+            "target": {
+              "item": "item:lock_rake_plan",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "dart_plain",
+            "weight": 3,
+            "target": {
+              "item": "item:dart_plain",
+              "min": 4,
+              "max": 8
+            }
+          },
+          {
+            "id": "dart_sleep",
+            "weight": 2,
+            "target": {
+              "item": "item:dart_sleep",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "dart_poison",
+            "weight": 2,
+            "target": {
+              "item": "item:dart_poison",
+              "min": 2,
+              "max": 4
+            }
+          }
+        ]
       }
     ]
   },
@@ -9090,6 +9525,1245 @@
             "weight": 1,
             "target": {
               "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cool_head_leaflet",
+            "weight": 1,
+            "target": {
+              "item": "item:cool_head_leaflet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "warm_hands_leaflet",
+            "weight": 1,
+            "target": {
+              "item": "item:warm_hands_leaflet",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "key",
+        "rollTag": "wild_chest.key",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.key",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "key_camp",
+            "weight": 1,
+            "target": {
+              "item": "item:key_camp",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ruin",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ruin",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_moor",
+            "weight": 1,
+            "target": {
+              "item": "item:key_moor",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_giants",
+            "weight": 1,
+            "target": {
+              "item": "item:key_giants",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_hill",
+            "weight": 1,
+            "target": {
+              "item": "item:key_hill",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_lagoon",
+            "weight": 1,
+            "target": {
+              "item": "item:key_lagoon",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "tools",
+        "rollTag": "wild_chest.tools",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.tools",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 3
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "whisper_pick",
+            "weight": 2,
+            "target": {
+              "item": "item:whisper_pick",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "whisper_pick_plan",
+            "weight": 2,
+            "target": {
+              "item": "item:whisper_pick_plan",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "key_ring",
+            "weight": 1,
+            "target": {
+              "item": "item:key_ring",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "quiet",
+        "rollTag": "wild_chest.quiet",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wild_chest.quiet",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "vial_sleep",
+            "weight": 2,
+            "target": {
+              "item": "item:vial_sleep",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "vial_poison",
+            "weight": 2,
+            "target": {
+              "item": "item:vial_poison",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "sleeping_cloth",
+            "weight": 1,
+            "target": {
+              "item": "item:sleeping_cloth",
+              "min": 2,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_giants",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_brass"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_giants",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_giants.found",
+              "comparison": "lt",
+              "threshold": 12,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bow",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crossbow_heavy",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:crossbow_heavy",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_camp_tool_rack",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_camp_tool_rack",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_wood_lodge_hearth",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_wood_lodge_hearth",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_wood_lodge_washstand",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_wood_lodge_washstand",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_grey_moor",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_iron"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_grey_moor",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_grey_moor.found",
+              "comparison": "lt",
+              "threshold": 8,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "feast_dress",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:feast_dress",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "feast_shawl",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:feast_shawl",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hooded_cloak",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:hooded_cloak",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "lace_gloves",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:lace_gloves",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "memory_stone",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:memory_stone",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "plumed_beret",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:plumed_beret",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sirwal",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:sirwal",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "war_cape",
+            "weight": 1,
+            "target": {
+              "item": "item:drawing_epic",
+              "recipe": "recipe:war_cape",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wisp_scroll",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:wisp_scroll",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wizard_hat",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:wizard_hat",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_headwater",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_brass"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_headwater",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_headwater.found",
+              "comparison": "lt",
+              "threshold": 12,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "hearth_common_bow",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:hearth_common_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_common_head",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:hearth_common_head",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_forester_pendant",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_forester_pendant",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_uncommon_bow",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:hearth_uncommon_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_wayfarer_pendant",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_wayfarer_pendant",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sword",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:sword",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_lagoon",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_brass"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_lagoon",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_lagoon.found",
+              "comparison": "lt",
+              "threshold": 12,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "barn",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:barn",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "beehive",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:beehive",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "coop",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:coop",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fence",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:fence",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_bakery_bread_wall",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_bakery_bread_wall",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_bakery_work_table",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_bakery_work_table",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_cottage_little_boat",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_cottage_little_boat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_farm_cupboard",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_farm_cupboard",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_home_double_right_bed",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_home_double_right_bed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_home_waves_double_right_bed",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_home_waves_double_right_bed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_inn_hearth",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_inn_hearth",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_joiner_timber_rack",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_joiner_timber_rack",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_river_linen_shelf",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_river_linen_shelf",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_ropewalk_corded_bed",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_ropewalk_corded_bed",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_apple_barrel",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_apple_barrel",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_cider_keg",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_cider_keg",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_hay_stack",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_hay_stack",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_oven_cloths",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_oven_cloths",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_rose_tub",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_rose_tub",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_rustic_table_lily",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_rustic_table_lily",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_school_finds_cabinet",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_school_finds_cabinet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_school_slate_wall",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_school_slate_wall",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_shore_stool",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_shore_stool",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_smithy_tool_wall",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_smithy_tool_wall",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_square_tart_counter",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_square_tart_counter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_store_shelf_dry",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_store_shelf_dry",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_cabinet",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_cabinet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_green_loveseat",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_green_loveseat",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_patterned_rug",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_patterned_rug",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_red_counter",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_red_counter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_table_candle",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_table_candle",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_townhouse_washstand",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_townhouse_washstand",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "furniture_yard_potting_bench",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:furniture_yard_potting_bench",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "garden_bench_side",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:garden_bench_side",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "garden_pavilion",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:garden_pavilion",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "garden_urn",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:garden_urn",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silo",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:silo",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_quarry",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_iron"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_quarry",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_quarry.found",
+              "comparison": "lt",
+              "threshold": 8,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "anvil",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:anvil",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "bread_oven",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:bread_oven",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "cauldron",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:cauldron",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crusher",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:crusher",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fermentation_cask",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:fermentation_cask",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "forge_hearth",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:forge_hearth",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "jewellers_bench",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:jewellers_bench",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ore_mortar",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:ore_mortar",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pruning_shears",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:pruning_shears",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "saddlers_bench",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:saddlers_bench",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sieve",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:sieve",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "tailors_table",
+            "weight": 6,
+            "target": {
+              "item": "item:drawing_common",
+              "recipe": "recipe:tailors_table",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_west_wood",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_iron"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_west_wood",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_west_wood.found",
+              "comparison": "lt",
+              "threshold": 8,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "curled_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:curled_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fur_mitts",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:fur_mitts",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ranger_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:ranger_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "reed_pack",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:reed_pack",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "riding_boots",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:riding_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "travellers_pack",
+            "weight": 4,
+            "target": {
+              "item": "item:drawing_uncommon",
+              "recipe": "recipe:travellers_pack",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "wolf_pelt",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:wolf_pelt",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_wreck",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "chest",
+            "weight": 1,
+            "target": {
+              "loot": "loot:wild_chest_steel"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drawing",
+        "rollTag": "drawing.wild_wreck",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "drawing.wild_wreck.found",
+              "comparison": "lt",
+              "threshold": 20,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "hearth_rare_bow",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_rare_head",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_head",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "hearth_rare_sword",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:hearth_rare_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_boots",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:raven_boots",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_wraps",
+            "weight": 2,
+            "target": {
+              "item": "item:drawing_rare",
+              "recipe": "recipe:raven_wraps",
               "min": 1,
               "max": 1
             }

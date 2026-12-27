@@ -14,6 +14,7 @@ import { UiRoot } from '../runtime/root.js';
 import type { UiElement } from '../runtime/element.js';
 import { UI_LAB_SPECIMENS, uiLabVariants, type UiLabMocks } from './registry.js';
 import { UI_LAB_ITEM_KINDS } from './inventory-mock.js';
+import { UI_LAB_ALCHEMY_ITEMS } from './alchemy-samples.js';
 import { UI_LAB_BENCH_ITEMS } from './trade-bench-samples.js';
 import { uiLabWorkbenchItems } from './workbench-samples.js';
 import { UI_LAB_MACHINE_ITEMS, UI_LAB_MACHINE_LOOKS } from './machine-samples.js';
@@ -80,7 +81,7 @@ describe.skipIf(!enabled)('design renders', () => {
     for (const name of ['prop_basket_press', 'prop_oak_barrel', 'prop_cf_barrel', 'prop_cf_furnace', 'prop_cf_cooking_fire', 'prop_cf_workbench', 'prop_cf_chest']) assets.set(name, uiTestAsset(name, 'props'));
     for (const kind of ['fruit_press', 'fermentation_cask', 'apple', 'must', 'pomace', 'coal', 'iron_ore', 'iron_bar', 'raw_beef', 'cooked_beef', 'beetroot', 'bottles', 'wood']) { const icon = itemDefinition(kind)?.iconKey; if (icon && !assets.has(icon)) try { assets.set(icon, uiTestAsset(icon, icon.startsWith('item_') || icon.startsWith('prop_') ? 'props' : 'ui')); } catch { /* optional art */ } }
     for (const name of UI_LAB_MACHINE_LOOKS) assets.set(name, uiTestAsset(name, 'props'));
-    for (const kind of [...UI_LAB_ITEM_KINDS, ...UI_LAB_MACHINE_ITEMS, ...UI_LAB_BENCH_ITEMS, ...uiLabWorkbenchItems()]) { const icon = itemDefinition(kind)?.iconKey; if (icon) assets.set(icon, uiTestAsset(icon, icon.startsWith('item_') || icon.startsWith('prop_') ? 'props' : 'ui')); }
+    for (const kind of [...UI_LAB_ITEM_KINDS, ...UI_LAB_MACHINE_ITEMS, ...UI_LAB_BENCH_ITEMS, ...UI_LAB_ALCHEMY_ITEMS, ...uiLabWorkbenchItems()]) { const icon = itemDefinition(kind)?.iconKey; if (icon) try { assets.set(icon, uiTestAsset(icon, icon.startsWith('item_') || icon.startsWith('prop_') ? 'props' : 'ui')); } catch { /* the picture of a thing for one place lies in the folder of that place */ } }
   });
   it('renders lab specimens and design sheets', async () => {
     useUiTestDetailArt();

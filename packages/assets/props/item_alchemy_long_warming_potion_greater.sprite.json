@@ -1,0 +1,77 @@
+{
+  "name": "item_alchemy_long_warming_potion_greater",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........g5.....",
+        "........5ga5....",
+        ".......05aa5....",
+        ".......98ck5....",
+        "......9me220....",
+        ".....0e2ldd9....",
+        "....0833320.....",
+        "...08833330.....",
+        ".1111222220.....",
+        "1i44i1jffjc0....",
+        "1433b1776620....",
+        "1433b1778h0.....",
+        "1444b176620.....",
+        ".111116hc0......",
+        "....00000......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "alchemy"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#1c0d18",
+    "2": "#1c4458",
+    "3": "#2f6f80",
+    "4": "#d8c08c",
+    "5": "#260a18",
+    "6": "#d65a10",
+    "7": "#f98516",
+    "8": "#ffffff",
+    "9": "#3a1018",
+    "a": "#bf5238",
+    "b": "#a3875a",
+    "c": "#86ccc8",
+    "d": "#d9690c",
+    "e": "#7a5628",
+    "f": "#ffb53c",
+    "g": "#f7b077",
+    "h": "#ffe08a",
+    "i": "#f2e4bc",
+    "j": "#fff6d8",
+    "k": "#360f1e",
+    "l": "#ffcb3a",
+    "m": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_alchemy_long_warming_potion_greater.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_alchemy_long_warming_potion_greater.hd2.png"
+}

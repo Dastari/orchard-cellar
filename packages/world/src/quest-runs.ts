@@ -73,6 +73,7 @@ export interface QuestServices {
   readonly growHomestead: (ctx: Context, identity: Identity, tier: number) => boolean;
   readonly learnSpell: (ctx: Context, identity: Identity, spell: string) => void;
   readonly learnRecipe: (ctx: Context, identity: Identity, recipe: string, tick: bigint) => void;
+  readonly learnMixture: (ctx: Context, identity: Identity, mixture: string) => void;
   /** A quest has moved to another stage, or is gone: other scenes wait for this character now. */
   readonly staged: (ctx: Context, identity: Identity, tick: bigint) => void;
   readonly think: (ctx: Context, identity: Identity, thought: { readonly body: string; readonly tone: string; readonly durationTicks: number }, tick: bigint) => void;
@@ -202,6 +203,7 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
     case 'say': s.think(ctx, identity, { ...effect, body: questText(ctx, s, effect.body) }, tick); return;
     case 'learnSpell': s.learnSpell(ctx, identity, effect.spellId); return;
     case 'learnRecipe': s.learnRecipe(ctx, identity, effect.recipeId, tick); return;
+    case 'learnMixture': s.learnMixture(ctx, identity, effect.mixture); return;
     case 'joinGuild': s.joinGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
     case 'leaveGuild': s.leaveGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
     case 'setGuildRank': s.setGuildRank(ctx, identity, effect.guildId, effect.rank, tick, asked !== undefined); return;

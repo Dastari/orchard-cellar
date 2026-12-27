@@ -1,6 +1,6 @@
 {
   "name": "@orchard/tools",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -60,6 +60,8 @@
     "import:people": "tsx src/import-people.ts",
     "import:clothes": "tsx src/import-clothes.ts",
     "import:weapons": "tsx src/import-weapons.ts",
+    "import:pry-moves": "tsx src/import-pry-moves.ts",
+    "import:quiet-moves": "tsx src/import-quiet-moves.ts",
     "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
     "import:spell-tools": "tsx src/import-spell-tools.ts",
     "import:spell-icons": "tsx src/import-spell-icons.ts",

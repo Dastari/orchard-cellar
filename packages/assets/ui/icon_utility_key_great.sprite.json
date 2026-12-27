@@ -1,0 +1,64 @@
+{
+  "name": "icon_utility_key_great",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........0.....",
+        ".........00.....",
+        ".........30.00..",
+        "........037070..",
+        ".......037770...",
+        "......0331199440",
+        "......001819400.",
+        "......0111440...",
+        ".....031aa10....",
+        "....031158822...",
+        "...03116bb582...",
+        "..0316601c2a52..",
+        "..0166001c2252..",
+        "..000004052.2...",
+        ".....04022......",
+        "......0........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#26071f",
+    "3": "#fffbe0",
+    "4": "#d9690c",
+    "5": "#a81c38",
+    "6": "#ffcb3a",
+    "7": "#ffec86",
+    "8": "#ffb39a",
+    "9": "#f99c1c",
+    "a": "#fff0e4",
+    "b": "#3a0b2e",
+    "c": "#ff6a58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_key_great.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_key_great.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

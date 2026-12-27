@@ -51,6 +51,7 @@
     "automation_tailors_table": { "line": -1, "height": 32, "feet": [[-6, -13, 22, -1]], "use": [["south", -4, 20]] },
     "automation_sieve": { "line": -1, "height": 23, "feet": [[-6, -13, 22, -1]], "use": [["south", -4, 20]] },
     "automation_jewellers_bench": { "line": -1, "height": 23, "feet": [[-6, -13, 22, -1]], "use": [["south", -4, 20]] },
+    "prop_alchemy_bench": { "line": -2, "height": 10, "feet": [[-5, -12, 21, -2]], "use": [["south", -2, 19]] },
     "automation_treadle_lathe": { "line": -1, "height": 33, "feet": [[-5, -13, 22, -1]], "use": [["south", -4, 20]] },
     "automation_steam_box": { "line": -1, "height": 25, "feet": [[-7, -13, 22, -1]], "use": [["south", -4, 20]] },
     "automation_joiners_bench": { "line": -1, "height": 24, "feet": [[-6, -13, 22, -1]], "use": [["south", -4, 20]] },

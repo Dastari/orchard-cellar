@@ -1,4 +1,5 @@
 import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
+import { drawnRecipe } from '@orchard/sim/drawings';
 import { DIVE_TICKS, GOODS_LAST, WRECK_DIVES } from '@orchard/sim/sea-drift';
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
@@ -13,7 +14,7 @@ const water: CollisionMap = { width: 832, height: 832, blocked: new Uint8Array(8
 const at = (x: number, y: number) => ({ x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED });
 function sail() {
   const drift = memoryTable('id', { by_space: row => row['spaceId'] });
-  const db = { ...holdTables(), ship_outfit: memoryTable('boatId'), sea_drift: Object.assign(drift, { count: () => BigInt(drift.all().length) }), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
+  const db = { ...holdTables(), chance_key: { id: { find: () => null } }, ship_outfit: memoryTable('boatId'), sea_drift: Object.assign(drift, { count: () => BigInt(drift.all().length) }), inventory_overflow: { insert: vi.fn() }, inventory_overflow_retry: { identity: { find: () => ({}), delete: vi.fn() } } } as unknown as Db;
   ensureShipHold(db, boat.id, boat.kind, owner);
   const step = (place: ReturnType<typeof at>, tick: bigint, speed = 100, from = place, map = water) => sailPastDrift(db, registry, boat, 24, { ...place, heading: 0, speed }, { spaceId: 0, ...from }, map, { weather: 'clear', calendarTick: 0n, tick });
   const put = (kind: string, place = at(400, 600), left = 1) => db.sea_drift.insert({ id: 0n, spaceId: 0, chunkX: 0, chunkY: 0, ...place, kind, left, sinksAtTick: 10_000n, diveTick: 0n });
@@ -31,6 +32,17 @@ it('leaves goods in the water when nothing fits', () => {
   const { db, step, put, rows } = sail(); put('crate');
   db.ship_hold.id.update({ ...db.ship_hold.boatId.find(100n)!, cells: Array.from({ length: 16 }, (_, index) => ({ index, itemKind: 'daybreak_book', quantity: 1, durability: 0, lit: false })) });
   step(at(400, 600), 1n); expect(rows()).toHaveLength(1);
+});
+it('keeps on a drawing what it teaches, and never lays two different ones together', () => {
+  const { db, step, put, cells } = sail(), sheets = () => cells().filter(({ itemKind }) => itemKind.startsWith('drawing_'));
+  for (let tick = 1n; tick < 1_500n; tick += 1n) {
+    put('chest'); step(at(400, 600), tick);
+    // Only the drawings stay aboard, so that there is always room.
+    db.ship_hold.id.update({ ...db.ship_hold.boatId.find(100n)!, cells: sheets() });
+  }
+  expect(sheets().length).toBeGreaterThan(2);
+  for (const { itemKind, label } of sheets()) expect(drawnRecipe(registry, itemKind, label), label).not.toBeNull();
+  expect(new Set(sheets().map(({ label }) => label)).size).toBe(sheets().length);
 });
 it('works a wreck only from a ship that lies still, dive by dive, until it is empty', () => {
   const { step, put, cells, rows } = sail(); put('wreck', at(400, 600), WRECK_DIVES);

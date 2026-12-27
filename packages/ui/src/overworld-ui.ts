@@ -9,6 +9,7 @@ import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { UiDayLook, UiDeveloperModel } from './kit/components/developer.js';
 import type { Blow } from '@orchard/sim/smithing';
+import type { AlchemyCommands } from './game-host/alchemy-bench.js';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { WorkbenchMemo } from './game-host/workbench.js';
 import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from '@orchard/sim/grimoire';
@@ -547,8 +548,12 @@ export interface OverworldUiCallbacks {
   readonly returnInventoryCursor: () => void;
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
+  /** Sees whether something comes of goods on the nine places that fit nothing one knows. */
+  readonly tryGoods?: () => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
   readonly benchWork?: { readonly start: (recipeId: string, pieces: number) => void; readonly stop: () => void; readonly lay: () => void; readonly take: (place: number) => void };
+  /** The Alchemy Bench (wiki: Roadmap/Chemistry). */
+  readonly alchemy?: AlchemyCommands;
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
   /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
   readonly bookbinding?: {
@@ -1400,11 +1405,14 @@ export class OverworldUi {
     }
     const free = this.openWindowValue === null && !tooltip, prompt = free ? this.model.prompt : null, note = free ? this.model.promptNote ?? null : null;
     const toast = this.notificationText();
+    // Keep messages above the open bag or work surface, clear of goods and results.
+    const inventoryTop = toast && this.isInventoryWindow(this.openWindowValue) ? this.activeWindowRect().y : Infinity;
+    const toastBottom = Math.max(0, Math.min(this.coveredFrom ?? Infinity, inventoryTop) - TITLE_ROOM);
     // Both stand over the middle of the screen, above the frames.
     const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
       prompt: prompt || note ? { text: prompt ?? '', ...(note ? { note } : {}), anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, (this.coveredFrom ?? Infinity) - TITLE_ROOM) },
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, toastBottom) },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
@@ -1428,7 +1436,8 @@ export class OverworldUi {
       openOnlinePlayers: () => this.callbacks.toggleOnlinePlayers(),
       clearTarget: id => { if (this.model.targetVitals?.targetId === id) this.callbacks.clearTarget?.(id); },
     }, {
-      itemLabel: stack => this.stackLabel(stack.itemKind) ?? stack.itemKind,
+      itemLabel: stack => [this.stackLabel(stack.itemKind) ?? stack.itemKind, ...(this.model.contentRegistry === undefined ? [] : [goodsNote(this.model.contentRegistry, stack.itemKind, stack.label)])].filter(line => line !== null).join('\n'),
+      artwork: this.ensureRetainedArtwork(),
       slotStatus: (index, bar) => this.slotStatus(bar === 0 ? { container: 'hotbar', index } : { container: SPELL_BAR_CONTAINER, index: barSlot(bar, index) }),
       drawItem: (context, rect, stack) => this.drawItemIcon(context, rect, stack.itemKind, stack.lit),
       contentRegistry: () => this.model.contentRegistry,
@@ -1564,6 +1573,7 @@ export class OverworldUi {
     this.tradeBench ??= new TradeBenchWindow(art, {
       make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+      ...(this.callbacks.alchemy === undefined ? {} : { alchemy: this.callbacks.alchemy }),
       work: (recipeId, pieces) => this.callbacks.benchWork?.start(recipeId, pieces), stopWork: () => this.callbacks.benchWork?.stop(),
       layHide: () => this.callbacks.benchWork?.lay(), takeHide: place => this.callbacks.benchWork?.take(place),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
@@ -1689,6 +1699,7 @@ export class OverworldUi {
       // Looking lays nothing out, so nothing can be refused and there is no older pattern to go back to.
       look: (id) => { this.dismissCraftingRecipe(); this.selectedCraftingRecipeId = id; this.confirmedCraftingRecipeId = id; this.syncRetainedInventory(); },
       ...(this.callbacks.makeAtStation ? { make: (id: string, pieces: number) => { this.callbacks.makeAtStation!(id, pieces); } } : {}),
+      ...(this.callbacks.tryGoods ? { attempt: () => { this.callbacks.tryGoods!(); } } : {}),
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
       craft: (all) => { const id = this.currentRecipeId(); if (id !== null && !this.currentRecipeLocked()) this.callbacks.craftInventoryRecipe(id, all); },
       label: item => this.stackLabel(item.itemKind) ?? item.itemKind,

@@ -23,6 +23,7 @@ export * from './layers.js';
 export * from './look.js';
 export * from './png.js';
 export * from './pose.js';
+export * from './quiet-moves.js';
 
 const wardrobeFile = <T>(url: string, read: (response: Response) => Promise<T>): Promise<T> => loadArtFile(url, async response => {
   if (!response.ok) throw new Error(`Unable to load ${url}: ${response.status}`); return await read(response);

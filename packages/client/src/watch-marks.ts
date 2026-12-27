@@ -1,3 +1,5 @@
+import { noiseWaves, TILE_SIZE_FIXED, type NoiseWaves } from '@orchard/sim';
+
 /** The marks over the heads of enemies: a question while they wonder, a cry when they are sure.
  * Animals get none. They lift their heads and turn to you, and a golden question mark over a frog reads as a quest.
  * One would see it in their faces. The world says what they do; this only remembers when it changed. */
@@ -8,7 +10,7 @@ export const ALARM_MARK_MS = 1_200;
 export const CALM_ACTIVITIES: ReadonlySet<string> = new Set(['watching', 'turning', 'strolling', 'suspicious']);
 const WONDERS: ReadonlySet<string> = new Set(['suspicious', 'searching']);
 /** Moments that say nothing about whether it has noticed somebody. */
-const SILENT: ReadonlySet<string> = new Set(['idle', 'dormant', 'defeated', 'returning']);
+const SILENT: ReadonlySet<string> = new Set(['idle', 'dormant', 'defeated', 'returning', 'asleep']);
 
 export interface Watcher { readonly id: bigint; readonly health: number; readonly wanderDirection: string }
 
@@ -69,9 +71,9 @@ export class WatchCalls {
 }
 
 const EYES = ['Plain to see', 'Harder to see', 'Well hidden', 'Hardly to be seen'] as const;
-/** The eye over one's own head, while walking low and with the dark lens in the bag. It says what the shroud says, more plainly. */
-export function hiddenEye(own: { readonly low: boolean; readonly shroud: number }, hasGlass: () => boolean): { readonly icon: string; readonly label: string } | null {
-  if (!own.low || !hasGlass()) return null;
-  const step = Math.max(0, Math.min(3, Math.trunc(own.shroud)));
-  return { icon: `watch_eye_${step}`, label: EYES[step]! };
+/** The sign over one's own head for whoever carries the dark lens: an eye for how hidden, waves for how loud. It shows while walking low, and by itself for a moment after a loud deed. */
+export function ownSign(own: { readonly low: boolean; readonly shroud: number }, noise: { readonly reach: number; readonly loud: boolean }, hasGlass: () => boolean): { readonly icon: string; readonly label: string; readonly waves: NoiseWaves } | null {
+  if (!own.low && !noise.loud || !hasGlass()) return null;
+  const step = Math.max(0, Math.min(3, Math.trunc(own.shroud))), tiles = Math.max(1, Math.round(noise.reach / TILE_SIZE_FIXED));
+  return { icon: `watch_eye_${step}`, waves: noiseWaves(noise.reach), label: `${EYES[step]!}, ${noise.reach <= 0 ? 'not to be heard' : `heard ${tiles} ${tiles === 1 ? 'tile' : 'tiles'} away`}` };
 }

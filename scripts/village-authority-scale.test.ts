@@ -73,7 +73,7 @@ function connect(rows: Rows, registry: typeof content) {
         insert: save,
       },
       resident_routine: { role: { find: () => null } },
-      area_pursuit: { npcId: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       active_dialogue: { by_npc: { filter: () => [] } },
       space_portal: { id: { find: (id: number) => portals.get(id) ?? null } },
       inn_supply: {

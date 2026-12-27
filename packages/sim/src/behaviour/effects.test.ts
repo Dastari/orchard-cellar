@@ -71,6 +71,7 @@ describe('behaviour condition and effect contracts', () => {
       { grantExperience: { skillId: 'farming', amount: 10 } },
       { applyEffect: { effectId: 'fruitful_energy', stacks: 1 } },
       { learnRecipes: ['recipe:wooden_pickaxe'] },
+      { learnDrawing: true },
       { statistic: 'lights_toggled' },
       { questAction: { questId: 'quest:first', action: 'progress', amount: 1 } },
       { say: 'Welcome.' },

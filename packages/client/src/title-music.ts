@@ -1,19 +1,16 @@
 import { worldHandoffPending } from './camp-session.js';
 import { AudioBus, type AudioSettings } from '@orchard/engine/audio/audio-bus';
+import { SoundplanPlayback } from './soundplan-playback.js';
 
 export type TitleMusicScreen = 'title' | 'camp';
 
 function createMusicBus(): AudioBus {
-  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('soundplan') !== '1') {
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('soundplan') === '0') {
     return new AudioBus(false);
   }
   return new AudioBus({
     ambienceEnabled: false,
-    startPerformance: async options => {
-      const { SoundplanPlayback } = await import('./soundplan-playback.js');
-      options.signal.throwIfAborted();
-      return SoundplanPlayback.start(options);
-    },
+    startPerformance: SoundplanPlayback.start,
   });
 }
 

@@ -8,6 +8,7 @@ import { mapRowsError } from '../map-regions.js';
 import { isDelveTheme } from '../delve-themes.js';
 import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_HOUSE_KINDS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, ROOM_WATERS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
+import { POTION_GROUPS, type PotionNature } from '../potions.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
 import { writtenLength } from './name-references.js';
@@ -561,6 +562,8 @@ export interface EffectContentDefinition extends WorldDefinitionBase<'effect', E
   readonly scaleModifiersWithStacks?: boolean;
   /** One meal and one drink at a time (wiki Decisions/Farm-D5): a new one ends the old one. In the Delve they help half as much. */
   readonly course?: 'meal' | 'drink';
+  /** A mixture from the Alchemy Bench: short and strong. One of each group at a time (`potions.ts`). */
+  readonly potion?: PotionNature;
 }
 
 export interface StatisticContentDefinition extends WorldDefinitionBase<'statistic', StatisticDefinitionId> {
@@ -1486,9 +1489,19 @@ function effectCourse(value: unknown): 'meal' | 'drink' {
   return value;
 }
 
+function potionNature(value: unknown): PotionNature {
+  const source = object(value, '$.potion'), at = '$.potion';
+  const group = POTION_GROUPS.find((one) => one === source.group), strength = ([0, 1, 2] as const).find((one) => one === source.strength);
+  if (group === undefined) throw new ContentParseError('invalid_type', `${at}.group`, `expected one of ${POTION_GROUPS.join(', ')}`);
+  if (strength === undefined) throw new ContentParseError('invalid_type', `${at}.strength`, 'expected 0, 1 or 2');
+  if (source.restores === undefined) return { group, strength };
+  const given = object(source.restores, `${at}.restores`), centi = (vital: string) => given[vital] === undefined ? {} : { [vital]: integer(given[vital], `${at}.restores.${vital}`, 1) };
+  return { group, strength, restores: { ...centi('healthCenti'), ...centi('manaCenti'), ...centi('vigourCenti') } };
+}
+
 export function parseEffectContentDefinition(value: string | unknown): EffectContentDefinition {
   const source = sourceFor(value, 'effect');
-  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }), ...(source.course === undefined ? {} : { course: effectCourse(source.course) }) });
+  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }), ...(source.course === undefined ? {} : { course: effectCourse(source.course) }), ...(source.potion === undefined ? {} : { potion: potionNature(source.potion) }) });
 }
 
 export function parseStatisticDefinition(value: string | unknown): StatisticContentDefinition {

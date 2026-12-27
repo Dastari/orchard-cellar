@@ -97,7 +97,7 @@ function world(initial?: Checkpoint) {
 
   const ctx = {
     db: {
-      area_pursuit: { npcId: { find: () => null } },
+      area_pursuit: { npcId: { find: () => null } }, town_heard: { npcId: { find: () => null } },
       world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
       town_routine: { key: { find: (id: string) => saves.get(id) ?? null, update: save }, insert: save },
       resident_routine: { role: { find: () => null } },

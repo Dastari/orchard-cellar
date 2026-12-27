@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioBus } from './audio-bus.js';
+import { AudioBus, type PerformanceOptions } from './audio-bus.js';
 import {
   RECORDED_MUSIC_FORMAT,
   RecordedPlayback,
@@ -334,7 +334,7 @@ describe('recorded music playback', () => {
     bus.stop();
   });
 
-  it('tries the opt-in phrase score before the MP3 and keeps the MP3 when the score is unavailable', async () => {
+  it('tries the phrase score before the MP3 and keeps the MP3 when the score is unavailable', async () => {
     const rig = installFakeBrowserAudio();
     const startPerformance = vi.fn().mockRejectedValue(new Error('Score unavailable'));
     const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost, startPerformance });
@@ -344,6 +344,53 @@ describe('recorded music playback', () => {
     expect(startPerformance).toHaveBeenCalledWith(expect.objectContaining({ song: 'title' }));
     expect(rig.createdAudio.map(el => el.src)).toEqual(['/generated/music/recordings/title.mp3']);
     expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording' });
+    bus.stop();
+  });
+
+  it('restarts the short MP3 when a saved camp position exceeds its duration and phrases fail', async () => {
+    const rig = installFakeBrowserAudio();
+    localStorage.setItem('orchard-cellar.music-playback', JSON.stringify({
+      version: 2, song: 'audition_camp', rule: 'camp', phase: 'playing',
+      positionSeconds: 312, positionSteps: 0, gapRemainingSeconds: 0,
+    }));
+    const startPerformance = vi.fn().mockRejectedValue(new Error('Missing phrase'));
+    const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost, startPerformance });
+    bus.setMusicContext({ scene: 'title', tags: ['camp'] });
+    const unlocked = bus.unlock();
+    await vi.advanceTimersByTimeAsync(20);
+    await unlocked;
+    expect(startPerformance).toHaveBeenCalledWith(expect.objectContaining({ position: 312 }));
+    expect(rig.createdAudio).toHaveLength(1);
+    expect(rig.createdAudio[0]).toMatchObject({ src: '/generated/music/recordings/camp.mp3', currentTime: 0, playCount: 1 });
+    bus.stop();
+  });
+
+  it('keeps the phrase deck until the replacement file plays and ignores late misses', async () => {
+    const rig = installFakeBrowserAudio({ autoReady: false });
+    const deck = {
+      source: 'recording' as const, song: 'title', rule: 'title', tonic: 7, loop: true, compiledScore: null,
+      live: vi.fn(), fadeOut: vi.fn(), dispose: vi.fn(), positionSeconds: () => 12, positionSteps: () => 0,
+    };
+    const startPerformance = vi.fn<(options: PerformanceOptions) => Promise<typeof deck>>().mockResolvedValue(deck);
+    const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost, startPerformance });
+    bus.setMusicContext({ scene: 'title', tags: [] });
+    await bus.unlock();
+    await vi.advanceTimersByTimeAsync(20);
+    const { failed } = startPerformance.mock.calls[0]![0];
+    failed(12);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(deck.fadeOut).not.toHaveBeenCalled();
+    expect(rig.createdAudio).toHaveLength(1);
+    const mp3 = rig.createdAudio[0]!;
+    mp3.emit('canplay');
+    await vi.advanceTimersByTimeAsync(20);
+    expect(mp3).toMatchObject({ currentTime: 12, playCount: 1 });
+    expect(deck.fadeOut).toHaveBeenCalledWith(0.25, expect.any(Number));
+    failed(13);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(deck.dispose).toHaveBeenCalledOnce();
+    expect(startPerformance).toHaveBeenCalledOnce();
+    expect(rig.createdAudio).toHaveLength(1);
     bus.stop();
   });
 

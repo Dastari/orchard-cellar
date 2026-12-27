@@ -1,0 +1,62 @@
+{
+  "name": "icon_utility_quiet_line",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....114111.....",
+        "...141111111....",
+        "...41......41...",
+        "..11.......111..",
+        "..11........41..",
+        "...100.....11...",
+        "...0530...011...",
+        "...6220..0320...",
+        "..02286..02980..",
+        "..0230...6a220..",
+        "..0220....0220..",
+        ".0530......0220.",
+        ".0370......0530.",
+        ".0370......05370",
+        ".000........030."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#15152b",
+    "2": "#2f1220",
+    "3": "#a95838",
+    "4": "#ffffff",
+    "5": "#d17f49",
+    "6": "#2a120e",
+    "7": "#54222a",
+    "8": "#a8691c",
+    "9": "#f6d064",
+    "a": "#fffbe4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_quiet_line.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_quiet_line.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

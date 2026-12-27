@@ -205,7 +205,7 @@ describe('inventory preservation on reconnect', () => {
     if (!plan.ok || !plan.apply) throw new Error('bootstrap starter kit was not planned');
     const { rows, survival, knownRecipes, secondConnectWrites } = runInventoryConnection(true, false, undefined, plan);
     expect(knownRecipes.map(row => row['recipeId'])).toEqual(plan.knownRecipeIds);
-    expect(knownRecipes).toHaveLength(7);
+    expect(knownRecipes).toHaveLength(8);
     expect(secondConnectWrites).toEqual([]);
     expect(survival).toMatchObject({ selectedSlot: 0 });
     // The output before container addressing: legacy slots 0-5, each the hotbar cell of the same number.

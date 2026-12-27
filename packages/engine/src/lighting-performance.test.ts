@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
 import { DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
 import { createLightOcclusionMap, type LightTrunkOccluder } from './light-occlusion.js';
+import { placeablePointLight } from './light-sources.js';
 import { TileLightmap, type PointLight } from './lighting.js';
 import { blitReceiverCoverage, contactCoverage, createReceiverCoverage } from './receiver-coverage.js';
 import { CelestialReceiverScene } from './receiver-lighting.js';
@@ -18,6 +19,38 @@ function canvasGlobals() {
   vi.stubGlobal('ImageData', ImageData);
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('BUG-277: a stall in streetlamp light keeps a little light on the paving behind it', () => {
+  canvasGlobals();
+  const map = new TileLightmap();
+  const night = { r: 20, g: 20, b: 32 };
+  const lamp = placeablePointLight({ id: 1n, kind: 'object:willow_street_lamp', tileX: 4, tileY: 4 }, 0n, {
+    enabled: true, profile: 'steady', radiusTiles: 7, color: [255, 206, 131], intensityPerMille: 3500,
+  })!;
+  const stall = { left: 96, top: 64, width: 16, height: 32, opaque: new Uint8Array(16 * 32).fill(1) };
+  const occlusion = {
+    width: 128, height: 128, hardBlocked: new Uint8Array(128 * 128), frontFaces: new Uint8Array(128 * 128),
+    softObstacles: [], spriteOccluders: [stall], trunkOccluders: [],
+  };
+  const prepare = (lights: PointLight[]) =>
+    map.prepare(terrain, 0, 0, 1, 224, 160, night, lights, occlusion, 'unified', true);
+  const red = (x: number) => map.sampleReceiverLight(x, 82, 0).r;
+  prepare([lamp]);
+  const shadow = red(130);
+  expect(shadow).toBeGreaterThan(night.r);
+  expect(shadow).toBeLessThan(lamp.color.r / 2);
+  expect(red(82)).toBe(lamp.color.r);
+  expect(red(206)).toBe(0);
+  prepare([lamp, lamp]);
+  expect(red(130)).toBe(shadow);
+  prepare([lamp]);
+  prepare([{ ...lamp, profile: 'steady' }]);
+  expect(red(130)).toBe(0);
+  const wall = new Uint8Array(128 * 128);
+  wall[5 * 128 + 6] = 1;
+  map.prepare(terrain, 0, 0, 1, 224, 160, night, [lamp], { ...occlusion, hardBlocked: wall }, 'unified', true);
+  expect(red(130)).toBe(0);
+});
 
 it('reuses all occlusion buffers when the camera crosses tiles with multiple lit elevations', () => {
   canvasGlobals();

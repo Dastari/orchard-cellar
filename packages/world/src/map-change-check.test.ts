@@ -94,6 +94,7 @@ describe('the tables of the world', () => {
     'farm_entry', // where somebody went in; the way out looks for free ground by itself
     'treasure_spot', // a map that is read again after a while gives a new cross, and only its owner digs there
     'climbing_rope', // harms nobody without its wall, and comes back to the bag when its owner hangs the next one
+    'thrown_lure', // a pebble that lies for a minute; nobody stands on it and nothing hangs on it
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();

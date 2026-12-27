@@ -8,7 +8,7 @@ import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type Com
 import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
-import { parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
+import { lockForces, parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parsePrivateAreaDefinition, type PrivateAreaDefinition } from './private-area-definition.js';
@@ -211,6 +211,8 @@ export interface ItemHolds extends GoodsRule {
   readonly words?: string;
   /** Instead of `places` and `takes`: a pouch with several parts, each with places and goods of its own. */
   readonly parts?: readonly ItemHoldsPart[];
+  /** What it takes goes into it by itself when it is picked up, as long as there is room. */
+  readonly gathers?: true;
 }
 
 export interface ItemHoldsPart extends GoodsPart {
@@ -293,6 +295,10 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     readonly profile: 'steady' | 'flicker';
     readonly offsetY?: number;
   };
+  /** Can be thrown to make a noise somewhere else. It hurts nobody. */
+  readonly lure?: ItemLure;
+  /** A tool that levers locks open, and what it takes for each sort. One pull takes the `swingTicks` of the tool and its `vigour`. */
+  readonly force?: NonNullable<WeaponKindContentDefinition['force']>;
   readonly equip?: {
     readonly slot: string;
     /** How good a fixed piece is, 1 to 60 (Gear-D1). Sets its base strength; shown in the description. */
@@ -312,6 +318,17 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
    * @authoringOptional The parser supplies a non-enumerable empty array when omitted from authored JSON.
    */
   readonly onUse: readonly InteractionDefinition[];
+}
+
+/** Something small one throws so that others look there. */
+export interface ItemLure {
+  /** How near and how far it can be thrown, in tiles. */
+  readonly nearestTiles: number;
+  readonly farthestTiles: number;
+  /** How far it is heard from where it lands, in tiles. */
+  readonly noiseTiles: number;
+  /** The least time between two throws, in ticks of a twentieth of a second. */
+  readonly waitTicks: number;
 }
 
 export interface ItemQuantity {
@@ -338,6 +355,10 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly tradeRanks?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
+  /** What kind of thing it is. Whoever makes one of a family by hand may discover another of it. */
+  readonly family?: string;
+  /** Whether it can be discovered while making something of its family. */
+  readonly discoverable?: boolean;
   readonly output: ItemQuantity;
   readonly skillRequirement?: { readonly skillNode: string; readonly minimumRank: number };
   readonly stationRequirement?: {
@@ -674,6 +695,7 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
   const takes = source.takes === undefined ? undefined : strings(source.takes, '$.holds.takes');
   const refuses = source.refuses === undefined ? undefined : strings(source.refuses, '$.holds.refuses');
   if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
+  if (source.gathers !== undefined && source.gathers !== true) fail('invalid_type', '$.holds.gathers', 'expected true or nothing');
   const parts = source.parts === undefined ? undefined : parseHoldsParts(source.parts);
   if (parts !== undefined) for (const field of ['places', 'columns', 'takes'] as const) {
     if (source[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'a container with parts says this for each part');
@@ -686,6 +708,7 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
     ...(takes === undefined ? {} : { takes }),
     ...(refuses === undefined ? {} : { refuses }),
     ...(parts === undefined ? {} : { parts }),
+    ...(source.gathers === true ? { gathers: true as const } : {}),
   };
 }
 
@@ -722,6 +745,8 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const swing = tool?.swing === undefined ? undefined : record(tool.swing, '$.tool.swing');
   const ranged = source.ranged === undefined ? undefined : record(source.ranged, '$.ranged');
   const light = source.light === undefined ? undefined : record(source.light, '$.light');
+  const lure = source.lure === undefined ? undefined : itemLure(record(source.lure, '$.lure'));
+  if (source.force !== undefined && (tool?.swingTicks === undefined || vigour === undefined || durability === undefined)) fail('invalid_type', '$.force', 'needs tool.swingTicks, vigour and durability');
   const equip = source.equip === undefined ? undefined : record(source.equip, '$.equip');
   const combat = source.combat === undefined ? undefined : record(source.combat, '$.combat');
   if (combat !== undefined) {
@@ -863,6 +888,8 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       profile: profile as 'steady' | 'flicker',
       ...(light.offsetY === undefined ? {} : { offsetY: integer(light.offsetY, '$.light.offsetY', Number.MIN_SAFE_INTEGER) }),
     } }),
+    ...(lure === undefined ? {} : { lure }),
+    ...(source.force === undefined ? {} : { force: lockForces(source.force) }),
     ...(equip === undefined ? {} : { equip: {
       slot: stringValue(equip.slot, '$.equip.slot'),
       ...(equip.itemLevel === undefined ? {} : { itemLevel: integer(equip.itemLevel, '$.equip.itemLevel', 1, MAX_ITEM_LEVEL) }),
@@ -880,6 +907,11 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     });
   }
   return Object.freeze(definition) as ItemContentDefinition;
+}
+
+function itemLure(source: Record<string, unknown>): ItemLure {
+  const nearestTiles = integer(source['nearestTiles'], '$.lure.nearestTiles', 1, 32), farthestTiles = integer(source['farthestTiles'], '$.lure.farthestTiles', nearestTiles, 32);
+  return { nearestTiles, farthestTiles, noiseTiles: integer(source['noiseTiles'], '$.lure.noiseTiles', 1, 32), waitTicks: integer(source['waitTicks'], '$.lure.waitTicks', 1, 1_200) };
 }
 
 function blowCounts(value: unknown): BlowCounts {
@@ -903,6 +935,7 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
   if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
   if ((source.workSeconds !== undefined || source.waitSeconds !== undefined) && station === undefined) fail('invalid_type', '$.workSeconds', 'a recipe that takes time needs a station');
   if (source.tradeRanks !== undefined && trade === undefined) fail('invalid_type', '$.tradeRanks', 'fine work needs a trade');
+  if (source.discoverable !== undefined && source.family === undefined) fail('invalid_type', '$.discoverable', 'only a recipe with a family can be discovered');
   const shared = {
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
@@ -912,6 +945,8 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
     ...(source.waitSeconds === undefined ? {} : { waitSeconds: integer(source.waitSeconds, '$.waitSeconds', 1) }),
     ...(source.tradeRanks === undefined ? {} : { tradeRanks: integer(source.tradeRanks, '$.tradeRanks', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
+    ...(source.family === undefined ? {} : { family: stringValue(source.family, '$.family') }),
+    ...(source.discoverable === undefined ? {} : { discoverable: booleanValue(source.discoverable, '$.discoverable') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {
       skillNode: stringValue(skillRequirement.skillNode, '$.skillRequirement.skillNode'),
@@ -1584,6 +1619,7 @@ function parseLootEntry(value: unknown, path: string): LootEntryDefinition {
     ...(source.flags === undefined ? {} : { flags: strings(source.flags, `${path}.flags`) }),
     target: hasItem ? {
       item: itemId(target.item, `${path}.target.item`),
+      ...(target.recipe === undefined ? {} : { recipe: definitionId(target.recipe, 'recipe', `${path}.target.recipe`) as `recipe:${string}` }),
       min: integer(target.min, `${path}.target.min`, 1),
       max: integer(target.max, `${path}.target.max`, 1),
     } : {

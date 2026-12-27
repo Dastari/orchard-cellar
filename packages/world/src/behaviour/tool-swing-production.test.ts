@@ -7,6 +7,7 @@ import { decodeDirection } from '../world-rules.js';
 import { reachesHull } from '../decks.js';
 import { executeToolSwing } from './tool-swing.js';
 import { playerCellDependencies } from '../player-cells.fixture.js';
+import { chance } from '../chance.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('../index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function production(name: string, dependencies: Record<string, unknown>) {
@@ -44,6 +45,7 @@ function fixture(kind = 'axe') {
     ...sim, parseDirection: decodeDirection, executeToolSwing, SenderError: Error,
     selectedInventorySlot: production('selectedInventorySlot', { ...sim, ...playerCellDependencies }),
     TOOL_SWING_RESISTANCE: new Set(['target_not_ready']),
+    quietServices: {}, coatedBlow: () => null,
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
     mountedNpcFor: () => null, greatFoeBody: () => undefined, contentRegistry: () => registry,
     collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, publishedRuntime: () => null, combatElevationAt: () => 0,
@@ -68,6 +70,20 @@ describe('production server swing discovery', () => {
     expect(f.wear).toHaveBeenCalledExactlyOnceWith(f.ctx, f.slot, 2);
     expect(f.slot.durability).toBe(0);
     expect(f.position()).toMatchObject({ facing: 'right', actionKind: 'swing_axe', actionStartedTick: 20n });
+  });
+  it('spends a coating only on a contact that deals damage, never during preflight', () => {
+    const f = fixture(), spent = vi.fn();
+    const coatedBlow = vi.fn((_ctx: unknown, _services: unknown, _registry: unknown, _position: unknown, weapon: string, id: bigint) =>
+      () => spent(weapon, id));
+    const swing = production('applyToolSwingLifecycle', {
+      ...f.dependencies, coatedBlow,
+      applySwordMeleeLifecycle: (_ctx: unknown, target: { id: bigint }, write: boolean) => write && target.id === 2n,
+    });
+    swing(f.ctx, false);
+    expect(coatedBlow).not.toHaveBeenCalled();
+    swing(f.ctx);
+    expect(coatedBlow).toHaveBeenCalledTimes(2);
+    expect(spent).toHaveBeenCalledExactlyOnceWith('axe', 2n);
   });
   it('touches a great foe at the edge of its feet, once, though its middle is out of reach', () => {
     const f = fixture();
@@ -174,10 +190,10 @@ describe('production server swing discovery', () => {
       world_npc: { id: { find: () => sheep } },
       world_wildlife_profile: { npcId: { find: () => ({ species: 'sheep' }) } },
       rogue_enemy_profile: { npcId: { find: () => null } },
-      world_seed: { id: { find: () => ({ seed: 1 }) } },
+      chance_key: { id: { find: () => null } }, world_seed: { id: { find: () => ({ seed: 1 }) } },
     } };
     const damage = vi.fn();
-    const apply = production('applySwordMeleeLifecycle', { ...f.dependencies,
+    const apply = production('applySwordMeleeLifecycle', { ...f.dependencies, chance,
       decodeDirection,
       outdoorEnemyDamageAllowed: () => false,
       advancePlayerStats: () => ({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }),

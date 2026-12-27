@@ -1,5 +1,5 @@
 /** Where somebody can stand in a room of a plan, where a piece hides them, and where they would be shut in. */
-import { positionCollides, FIXED_UNITS_PER_PIXEL as U, type ContentRegistry } from '@orchard/sim';
+import { positionCollides, townLawOf, FIXED_UNITS_PER_PIXEL as U, PLAYER_HITBOX_FOOT_OFFSET, type ContentRegistry } from '@orchard/sim';
 import { ROOM_FITTING_HEIGHT, roomCircle } from '@orchard/sim/room-plan';
 import { roomPlanCollisionForSpace, roomPlanForSpace, roomThingBoxes } from '@orchard/sim/room-plan-space';
 import { FITTING_SHADOW, fittingPaint } from '@orchard/engine/room-fitting-paint';
@@ -38,6 +38,13 @@ export function roomCheck(registry: ContentRegistry, spaceId: number, pictures: 
   const start = (plan.arrival[1] * 16 + 12) * size + plan.arrival[0] * 16 + 8, seen = new Uint8Array(size * size);
   if (free[start] !== 1) throw new Error(`the door mat of space ${spaceId} is blocked`);
   seen[start] = 1; queue.push(start);
+  // The watch brings a prisoner directly into the cell. Check the floor reached from that arrival as well as the door mat.
+  const settle = townLawOf(registry)?.settle, cell = settle?.cell;
+  if (settle?.room.space !== undefined && cell && registry.spaces.get(settle.room.space)?.spaceId === spaceId) {
+    const feet = (cell.tileY * 16 + 8 + PLAYER_HITBOX_FOOT_OFFSET / U) * size + cell.tileX * 16 + 8;
+    if (free[feet] !== 1) throw new Error(`the cell arrival of space ${spaceId} is blocked`);
+    seen[feet] = 1; queue.push(feet);
+  }
   while (queue.length > 0) { const at = queue.pop()!; for (const next of [at + 1, at - 1, at + size, at - size]) if (free[next] === 1 && seen[next] === 0) { seen[next] = 1; queue.push(next); } }
   for (let at = 0; at < place.length; at++) place[at] = free[at] === 1 ? seen[at] === 1 ? PLACE.reached : PLACE.shut : PLACE.blocked;
 

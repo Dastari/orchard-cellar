@@ -47,11 +47,11 @@ function payer(e: Economy, id: string) {
     undefined,
   );
 }
-export function canBuyStaple(e: Economy | undefined, id: string, kind: Kind) {
-  return !!e?.provisions && e.provisions[kind] > 0 && !!payer(e, id);
+export function canBuyStaple(e: Economy | undefined, id: string, kind: Kind, urgent = false) {
+  return !!e?.provisions && e.provisions[kind] > 0 && (urgent || !!payer(e, id));
 }
 
-export function buyStaple(s: InnState, id: string, kind: Kind, tick: number, price = 1) {
+export function buyStaple(s: InnState, id: string, kind: Kind, tick: number, price = 1, urgent = false) {
   const e = s.economy;
   const stock = e?.provisions;
   if (
@@ -68,14 +68,18 @@ export function buyStaple(s: InnState, id: string, kind: Kind, tick: number, pri
   // 1-bronze staples may fall back to a neighbour's mutual-aid savings.
   const own = e.households.find((h) => h.id === id);
   const from = price === 1 ? payer(e, id) : own && own.bronze >= price ? own : undefined;
-  if (!from) return;
+  if (!from && !(urgent && price === 1)) return;
   const h = household(e, id);
   if ((h.lastConsumption ?? -1) >= tick) return;
-  transfer(from, s.fish.accounts[0]!, price);
-  from.spent += price;
-  if (from !== h) h.sponsored = (h.sponsored ?? 0) + 1;
+  // Only actual sales fund the supplier share. The last resort uses
+  // real stock and the same consumption lock, without moving any money.
+  if (from) {
+    transfer(from, s.fish.accounts[0]!, price);
+    from.spent += price;
+    if (from !== h) h.sponsored = (h.sponsored ?? 0) + 1;
+    stock.sold++;
+  }
   stock[kind]--;
-  stock.sold++;
   if (kind === 'meal') h.meals++;
   else h.drinks = (h.drinks ?? 0) + 1;
   h.lastConsumption = tick;
@@ -84,9 +88,9 @@ export function buyStaple(s: InnState, id: string, kind: Kind, tick: number, pri
     consumed: true as const,
     receipt: JSON.stringify({
       household: id,
-      payer: from.id,
+      payer: from?.id ?? null,
       item: kind === 'meal' ? 'turnip' : 'water',
-      bronze: price,
+      bronze: from ? price : 0,
       tick,
       revision: s.revision,
     }),

@@ -1,0 +1,64 @@
+{
+  "name": "icon_utility_lock_rake",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............0...",
+        "...........060..",
+        ".........00020..",
+        "........006280..",
+        ".......060200...",
+        "........0280....",
+        "......71200.....",
+        ".....1cb0.......",
+        "....15a97.......",
+        "...15431........",
+        "..15431.........",
+        ".15431..........",
+        ".1431...........",
+        "..11............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#240e1c",
+    "2": "#b1c6de",
+    "3": "#54222a",
+    "4": "#a95838",
+    "5": "#d17f49",
+    "6": "#ffffff",
+    "7": "#2a120e",
+    "8": "#7f98c0",
+    "9": "#a8691c",
+    "a": "#2f1220",
+    "b": "#1d2140",
+    "c": "#fffbe4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_lock_rake.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_lock_rake.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

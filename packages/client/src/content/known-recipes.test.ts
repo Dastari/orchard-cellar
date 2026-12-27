@@ -30,3 +30,10 @@ it('tells once when a trade begins, and never what was so before one came in', (
   memo.read(source({ identity: 'b2', record: ['made:chest'] }));
   expect(tell).toHaveBeenCalledOnce();
 });
+
+it('says once what was worked out by hand or read from a drawing, and leaves the words for the rest to others', () => {
+  const tell = vi.fn(), memo = new KnownRecipesMemo(tell), more = [...learned, { recipeId: 'chest', sourceKind: 'discovery' }];
+  memo.read(source({ knownRecipes: [...learned, { recipeId: 'barrel', sourceKind: 'discovery' }] })); expect(tell).not.toHaveBeenCalled();
+  memo.read(source({ knownRecipes: more })); memo.read(source({ knownRecipes: [...more, { recipeId: 'curled_boots', sourceKind: 'drawing_common' }, { recipeId: 'door', sourceKind: 'quest' }] }));
+  expect(tell.mock.calls).toEqual([['You worked out how to make: Chest'], ['You can now make: Curled Boots']]);
+});

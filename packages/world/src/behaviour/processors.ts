@@ -1,5 +1,6 @@
+import { chance, type ChanceDb } from '../chance.js';
 import {
-  barrelCellarBatchCapacity,
+  barrelCellarBatchCapacity, wineYeastActive, wineYeastCredit,
   contentsOf,
   stationLabel,
   cleanPourPercent,
@@ -241,7 +242,7 @@ function processorOptions(
       ...shared,
       ...(rates === undefined ? {} : { rates }),
       ...(pour === 0 ? {} : { freeUnits: (definition: ProcessContentDefinition, completed: number) =>
-        cleanBars(dependencies.contentRegistry(ctx), placeable.id, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, definition, completed, pour) }),
+        cleanBars(ctx.db, dependencies.contentRegistry(ctx), placeable.id, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, definition, completed, pour) }),
     };
   }
   return shared;
@@ -254,13 +255,13 @@ function fireOwner(placeable: WorldPlaceableRow, adapter: ProcessAdapter): World
 
 /** Clean Pour: every finished bar has its own small chance to cost no ore. */
 function cleanBars(
-  registry: ContentRegistry, placeableId: bigint, tick: bigint, definition: ProcessContentDefinition, completed: number, rank: number,
+  db: ChanceDb, registry: ContentRegistry, placeableId: bigint, tick: bigint, definition: ProcessContentDefinition, completed: number, rank: number,
 ): number {
   const bar = definition.outputs[0]?.item;
   if (bar === undefined || registry.items.get(bar)?.tags.includes('material.bar') !== true) return 0;
   let free = 0;
   for (let unit = 0; unit < completed; unit += 1) {
-    if (statelessRoll([placeableId.toString(), tick.toString(), unit, 'clean_pour'], 100) < cleanPourPercent(rank)) free += 1;
+    if (statelessRoll(chance(db, [placeableId.toString(), tick.toString(), unit, 'clean_pour']), 100) < cleanPourPercent(rank)) free += 1;
   }
   return free;
 }
@@ -331,15 +332,20 @@ export function settleProcessorPlaceableBehaviour(
     : before[topology.inputSlots[0]!])?.itemKind;
   const fireRow = topology.fuelSlots.length === 0 ? null : ctx.db.station_fire.placeableId.find(placeable.id);
   const fireBefore = stationFireState(fireRow);
-  const settled = settleProcess(definitions, adapter, {
+  const options = processorOptions(ctx, placeable, adapter, inputKind, topology,
+    runtime.object.components.processor!, definitions, dependencies);
+  // Move the clock forward once, then put the next boundary back on the real clock. This also
+  // handles several bottles settling during an absence, and worlds younger than a quarter-cycle.
+  const credit = adapter === 'fermentation' && wineYeastActive(placeable) && 'ticksPerUnit' in options && options.ticksPerUnit !== undefined
+    ? wineYeastCredit(options.ticksPerUnit) : 0n;
+  const advanced = settleProcess(definitions, adapter, {
     slots: before,
     fire: fireBefore,
     startTick: startTickFor(placeable, adapter),
     lit: placeable.lit,
-  }, authorityTick, processorOptions(
-    ctx, placeable, adapter, inputKind, topology,
-    runtime.object.components.processor!, definitions, dependencies,
-  ));
+  }, authorityTick + credit, options);
+  const settled = credit > 0n && advanced.completed > 0 && advanced.startTick !== undefined
+    ? { ...advanced, startTick: advanced.startTick - credit } : advanced;
 
   // A matured invalid barrel was deliberately left sealed by the legacy world
   // adapter. It must not partially write slots or clear ownership metadata.

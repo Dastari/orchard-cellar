@@ -50,6 +50,8 @@ export function weaponSwing(look: WardrobeLook, wardrobe: Wardrobe | undefined):
   return { kind, frames: kind === 'swing_sword' ? 4 : 6 };
 }
 
+/** Somebody sleeps on their back, and breathes: a pixel up and down every two seconds. */
+export const ASLEEP_FRAME = (facing: Direction, clock: number): FightFrame => ({ ...NOTHING, disarmed: true, right: -3, lower: Math.floor(clock / 8) % 2 === 0 ? 12 : 11.5, motion: { facing, moving: false, frame: 0, task: 'lie' } });
 export function fightFrame(moment: FightMoment, swing: { readonly kind: string; readonly frames: number }): FightFrame | null {
   const { facing, moving, activity, health, clock, attack, downFor } = moment, still = { facing, moving: false, frame: clock } as const;
   if (health === 0 && activity === GIVES_UP) {
@@ -65,6 +67,7 @@ export function fightFrame(moment: FightMoment, swing: { readonly kind: string; 
     const lain = downFor - FALL_SECONDS - SEAT_SECONDS; if (lain >= LIE_SECONDS) return null;
     return { ...NOTHING, disarmed: true, right: -3, lower: 12, solid: Math.min(1, LIE_SECONDS - lain), motion: { ...still, frame: 0, task: 'lie' } };
   }
+  if (activity === 'asleep') return ASLEEP_FRAME(facing, clock);
   if (attack !== undefined) return attackFrame(moment, attack, swing);
   if (moment.hitAge < FLINCH_SECONDS) return { ...NOTHING, motion: { ...still, action: { kind: 'jump', frame: moment.hitAge < FLINCH_SECONDS / 2 ? 1 : 0 }, hold: 'ready' } };
   const awake = activity !== 'idle' && activity !== 'returning' && activity !== 'dormant' && !CALM_ACTIVITIES.has(activity);
@@ -158,7 +161,7 @@ export class FightVoices {
     const words = new Map<bigint, string>(), here = new Set<bigint>();
     for (const { id, health, wanderDirection: activity, voice } of people) {
       here.add(id); if (voice === undefined) continue;
-      const calm = health > 0 && (activity === 'idle' || activity === 'returning' || activity === 'dormant' || CALM_ACTIVITIES.has(activity));
+      const calm = health > 0 && (activity === 'idle' || activity === 'returning' || activity === 'dormant' || activity === 'asleep' || CALM_ACTIVITIES.has(activity));
       const line = calm ? undefined : health > 0 ? voice.entrance : activity === GIVES_UP ? voice.givesUp : undefined;
       if (line === undefined) { if (calm) this.#said.delete(id); continue; }
       let said = this.#said.get(id); if (said?.line !== line) this.#said.set(id, said = { line, since: now });

@@ -14,7 +14,18 @@ import { SOLES, type TravelDoor, type TravelShift } from './travel-stage.js';
  * The world sends the step that runs and the tick in which it began. Everything that moves is worked out here from the
  * time that has passed: walks, light and doors. So a scene looks the same after a lost connection.
  */
+/** Four real seconds of darkness on the way to the watch house or out of a private place.
+ * The move itself has already happened. Resuming the same view never restarts it. */
+export function escortScreen(start: bigint, cell: boolean, now: bigint): QuestSceneScreen | null {
+  if (start === 0n || now < start || now >= start + 4_000_000n) return null;
+  const seconds = Number(now - start) / 1_000_000;
+  return { looks: {}, flash: 0, held: true,
+    cover: { way: 'fade', colour: 'black', level: Math.min(seconds, 1, 4 - seconds), leaves: seconds >= 3 },
+    ...(seconds < 1 || seconds >= 3 ? {} : { words: { body: cell ? 'You are led to the watch house.' : 'You are led outside.', level: 1 } }) };
+}
+
 export interface SceneInput {
+  readonly escort?: QuestSceneScreen | null;
   readonly tick: number; readonly spaceId: number;
   /** For players who want no flashes or little movement: light only ever changes slowly. */ readonly calm: boolean;
 }
@@ -60,6 +71,7 @@ const between = (from: number, to: number, part: number): number => from + (to -
 
 export class SceneStage {
   private step: Step | null = null;
+  private escort: QuestSceneScreen | null = null;
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
   private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS; private calm = false;
@@ -83,7 +95,8 @@ export class SceneStage {
   /** Whether the player already pressed Escape once on the current open question. */
   get questionClosed(): boolean { return this.step !== null && this.closed === this.step.row.step; }
 
-  update(told: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
+  update(told: OwnSceneRecord | null, { tick, spaceId, calm, escort }: SceneInput): void {
+    this.escort = escort ?? null;
     const row = told?.spaceId === spaceId ? told : null, passed = Math.max(0, tick - this.tick); this.tick = tick; this.calm = calm;
     // Only pictures of the game come here, none of a loading screen, so a scene never goes on behind one.
     if (passed > SETTLED_TICKS / 2) this.shows = tick;
@@ -178,7 +191,7 @@ export class SceneStage {
   /** Screen effects, camera and hold for the current step and tick. Always empty when no step runs. */
   screen(): QuestSceneScreen {
     const { step } = this;
-    return step === null ? { looks: {}, flash: 0, held: false } : questSceneStepScreen(step.shown.screen, step.shown, Math.max(0, this.tick - step.begins));
+    return step === null ? this.escort ?? { looks: {}, flash: 0, held: false } : questSceneStepScreen(step.shown.screen, step.shown, Math.max(0, this.tick - step.begins));
   }
   /** Where the scene camera looks in world pixels (with elevation subtracted), or null when following the player. */
   camera(playerX: number, playerY: number, elevationAt: (x: number, y: number) => number): ScenePoint | null {

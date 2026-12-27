@@ -1,0 +1,72 @@
+{
+  "name": "item_alchemy_long_mending_potion_minor",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "...........8....",
+        "..........8h8...",
+        ".....000009cc8..",
+        "....033344a98...",
+        "...0gg4433aa0...",
+        "..0f44222220....",
+        "..0447772f50....",
+        ".11117722550....",
+        "1e66e12225d0....",
+        "1633b1555d90....",
+        "1633b157790.....",
+        "1666b10000......",
+        ".1111...........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "alchemy"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#1c0d18",
+    "2": "#ef5fb4",
+    "3": "#2f6f80",
+    "4": "#7a5628",
+    "5": "#cc3096",
+    "6": "#d8c08c",
+    "7": "#ff9dd0",
+    "8": "#2f1219",
+    "9": "#86ccc8",
+    "a": "#1c4458",
+    "b": "#a3875a",
+    "c": "#4a1e22",
+    "d": "#93197a",
+    "e": "#f2e4bc",
+    "f": "#ffd8ea",
+    "g": "#ffffff",
+    "h": "#ffd9a0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_alchemy_long_mending_potion_minor.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_alchemy_long_mending_potion_minor.hd2.png"
+}

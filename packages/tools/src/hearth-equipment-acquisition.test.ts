@@ -16,15 +16,17 @@ it('authors exactly 45 recipe outputs, 37 plans and 8 gated seal unlocks with no
   expect(pack.plans).toHaveLength(37);
   expect(pack.legendaryRecipes).toHaveLength(8);
   for (const recipe of pack.recipes) {
-    // What a recipe teaches is authored in the content pack, not by this builder.
-    const { trade, experience, ...authored } = registry.recipes.get(recipe.id)!;
+    // The content pack supplies trade rewards and bench discovery for these plans.
+    const { trade, experience, discoverable, family, ...authored } = registry.recipes.get(recipe.id)!;
     expect(authored).toEqual(recipe);
     expect(experience === undefined).toBe(trade === undefined);
+    expect(discoverable === true).toBe(Boolean(family?.trim()));
     const item = registry.items.get(recipe.output.item)!;
     expect(recipe.requiresKnowledge === true).toBe(item.quality !== 'common');
     expect([...registry.recipes.values()].filter((row) => row.output.item === item.id).map((row) => row.id))
       .toEqual([recipe.id]);
     if (item.quality === 'legendary') {
+      expect(discoverable).not.toBe(true);
       expect(recipe.unlockHint).toBeUndefined();
       expect([...registry.items.values()].some((plan) => plan.onUse.some((use) => (
         use.effects.some((effect) => 'learnRecipes' in effect && effect.learnRecipes.includes(recipe.id))

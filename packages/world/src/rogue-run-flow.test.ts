@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { chanceNumber } from './chance.js';
 import * as sim from '@orchard/sim';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -18,12 +19,13 @@ function load(dependencies: Record<string, unknown>) {
 /** A run of the older kind has no row of its own in delve-run.ts. */
 const OLDER_RUN = { delveState: () => null, delveExitRows: () => null, requireDelveTurn: () => undefined, shareDelveHealing: () => undefined, delveServices: {}, delveRoomWon: () => { throw new Error('older run'); }, spawnDelveWave: () => { throw new Error('older run'); } };
 interface Offer { id: string; runId: bigint; slot: number; upgradeId: string; rarity: string; magnitudePermille: number; cost: number }
-function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: string; wave: number; maximumWaves: number; currency: number }> = {}) {
+function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: string; wave: number; maximumWaves: number; currency: number }> = {}, draw = 1) {
   let run = { id: 1n, seed: 9456, roomNumber: 6, roomKind: 'shop', phase: 'reward', wave: 0, maximumWaves: 0, currency: 60, updatedTick: 5n, theme: 'volcanic', ...patch };
   const offers = new Map<string, Offer>(), exits = new Map<string, unknown>(), upgrades = new Map<string, { id: string; magnitudePermille: number; stacks: number }>();
   let tally: { runId: bigint; foes: number } | null = null, alive = 0, tick = 100n;
   const finished: unknown[] = [], waves: number[] = [];
   const ctx = { sender: 'player', senderAuth: { jwt: {} }, db: {
+    chance_key: { id: { find: () => ({ a: draw, b: 2, c: 3, d: 4 }) } },
     membership: { identity: { find: () => null } }, world_clock: { id: { find: () => ({ authorityTick: tick }) } }, player_stats: { identity: { find: () => null } },
     rogue_run: { iter: () => [run], id: { update: (row: typeof run) => { run = row; } } },
     rogue_enemy_profile: { by_run: { filter: () => [{ npcId: 1n }] } }, world_npc: { id: { find: () => ({ health: alive }) } },
@@ -33,7 +35,7 @@ function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: s
     rogue_run_upgrade: { insert: (row: { id: string; magnitudePermille: number; stacks: number }) => { upgrades.set(row.id, row); },
       id: { find: (id: string) => upgrades.get(id) ?? null, update: (row: { id: string; magnitudePermille: number; stacks: number }) => { upgrades.set(row.id, row); } } },
   } };
-  const api = load({ ...sim, SenderError: Error, requireAuthorizedSender: () => undefined, ...OLDER_RUN, accountOf: (id: unknown) => id, rogueRunForIdentity: () => run,
+  const api = load({ ...sim, chanceNumber, SenderError: Error, requireAuthorizedSender: () => undefined, ...OLDER_RUN, accountOf: (id: unknown) => id, rogueRunForIdentity: () => run,
     contentRegistry: () => sim.bootstrapContentRegistry(), resolvedStatsForRow: () => null, ROGUE_ENDING_TICKS: 32n,
     spawnRogueWave: (_ctx: unknown, _run: unknown, wave: number) => { waves.push(wave); }, finishRogueRun: (_ctx: unknown, row: unknown) => { finished.push(row); } });
   if (run.phase === 'reward') api.insertRogueOffers(ctx, run);
@@ -43,6 +45,16 @@ function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: s
 }
 
 describe('the course of a Delve run', () => {
+  it('draws new stock independently of the room, keeping the prices and the displayed choices', () => {
+    const first = fixture(), second = fixture({}, 2);
+    expect(second.run).toEqual(first.run);
+    expect([...second.offers.values()]).not.toEqual([...first.offers.values()]);
+    expect([...second.offers.values()].map(offer => offer.cost)).toEqual([24, 27, 30]);
+    const chosen = [...second.offers.values()][0]!;
+    second.choose(chosen.slot);
+    expect([...second.upgrades.values()]).toMatchObject([{ upgradeId: chosen.upgradeId, magnitudePermille: chosen.magnitudePermille }]);
+  });
+
   it('lets a player buy at the Trader as long as the embers last, each thing once, and leave whenever they like', () => {
     const f = fixture();
     expect([...f.offers.values()].map(offer => offer.cost)).toEqual([24, 27, 30]);

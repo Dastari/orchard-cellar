@@ -1,4 +1,4 @@
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ItemStack, SlotRestriction } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
@@ -179,6 +179,28 @@ describe('approved slot states', () => {
     expect(await slotPixels({ artwork: art, placeholder: { item: 'wood' }, stack: { itemKind: 'iron_ore', quantity: 2 } })).toEqual(await slotPixels({ artwork: art, stack: { itemKind: 'iron_ore', quantity: 2 } }));
     // No art for the item: nothing to cut, so the slot stays plain.
     expect(await slotPixels({ placeholder: { item: 'iron_ore' } })).toEqual(await slotPixels({}));
+  });
+
+  it('shows on a drawing the piece it teaches, in brown ink on the sheet', async () => {
+    const sheets = { drawing_uncommon: asset('drawing_uncommon'), travellers_pack: asset('travellers_pack'), apple: asset('apple') }, contentRegistry = () => registry;
+    const sheet = (label?: string, artwork: Readonly<Record<string, LoadedAsset>> = sheets, itemKind = 'drawing_uncommon') => slotPixels({ artwork, contentRegistry, stack: { itemKind, quantity: 1, ...(label === undefined ? {} : { label }) } });
+    const plain = await sheet(), drawn = await sheet('recipe:travellers_pack');
+    expect(drawn).not.toEqual(plain);
+    const pixels = async (png: typeof plain) => { const context = createCanvas(28, 31).getContext('2d'); context.drawImage(await loadImage(png), 0, 0); return context.getImageData(0, 0, 28, 31).data; };
+    const paper = await pixels(plain), inked = await pixels(drawn), well = uiSlotIconRect(r), tones = new Set<number>(); let ink = 0;
+    for (let y = 0; y < 31; y += 1) for (let x = 0; x < 28; x += 1) {
+      const at = (y * 28 + x) * 4, [red, green, blue] = inked.subarray(at, at + 3) as unknown as [number, number, number];
+      if (red === paper[at] && green === paper[at + 1] && blue === paper[at + 2]) continue;
+      ink += 1; tones.add(red);
+      // Only in its place above the measuring line, only darker than the paper, and always brown, whatever the colours of the piece are.
+      expect(x >= well.x + 3 && x < well.x + 13 && y >= well.y + 2 && y < well.y + 12, `${x},${y}`).toBe(true);
+      expect(red <= paper[at]! && green <= paper[at + 1]! && blue <= paper[at + 2]!, `${x},${y}`).toBe(true); expect(red >= green && green >= blue, `${x},${y}`).toBe(true);
+    }
+    // The light and dark of the piece are kept: it is a drawing, not a blot.
+    expect(ink).toBeGreaterThan(40); expect(tones.size).toBeGreaterThan(4);
+    // Nothing is drawn for a recipe that is gone, a picture that is not there yet, or anything that is no drawing.
+    expect(await sheet('recipe:no_such_thing')).toEqual(plain); expect(await sheet('recipe:travellers_pack', { drawing_uncommon: sheets.drawing_uncommon })).toEqual(plain);
+    expect(await sheet('recipe:travellers_pack', sheets, 'apple')).toEqual(await sheet(undefined, sheets, 'apple'));
   });
 
   it('paints a rest as a line that sinks through the glass with the time left, and nothing once it is over', async () => {

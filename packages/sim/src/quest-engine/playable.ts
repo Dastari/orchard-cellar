@@ -9,7 +9,7 @@ type EffectKind = QuestEffect['kind'];
 type ConditionWord = QuestCondition extends infer C ? C extends QuestCondition ? keyof C : never : never;
 
 export const QUEST_EFFECTS_TODAY: Readonly<Record<EffectKind, boolean>> = {
-  giveItems: true, takeItems: true, removeQuestItems: true, placeSurfaceItem: true, reward: true, say: true, learnSpell: true, learnRecipe: true,
+  giveItems: true, takeItems: true, removeQuestItems: true, placeSurfaceItem: true, reward: true, say: true, learnSpell: true, learnRecipe: true, learnMixture: true,
   changeStanding: true, joinGuild: true, leaveGuild: true, finishGuild: true, setGuildRank: true,
   offerReward: false, remember: false,
 };

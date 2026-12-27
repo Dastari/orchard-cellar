@@ -1,0 +1,65 @@
+{
+  "name": "icon_utility_dart_waxed",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............00..",
+        "..........00200.",
+        ".........022220.",
+        ".........08220..",
+        "........3ba820..",
+        ".......399300...",
+        ".....11ba33.....",
+        "....176d33......",
+        "...177641.......",
+        "...176441.......",
+        "...56441........",
+        "..5c511.........",
+        "..c5............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#1c0c34",
+    "2": "#7b8094",
+    "3": "#2c081c",
+    "4": "#4a2678",
+    "5": "#2a1626",
+    "6": "#7341a4",
+    "7": "#d0a0ec",
+    "8": "#0f0e1e",
+    "9": "#420c26",
+    "a": "#dc4a42",
+    "b": "#fb8662",
+    "c": "#c3a17c",
+    "d": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_utility_dart_waxed.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_utility_dart_waxed.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

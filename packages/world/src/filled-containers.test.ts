@@ -47,6 +47,18 @@ describe('a pouch', () => {
     expect(() => w.call(alice, 'quickMoveMenuItem', at(5))).toThrow('slot_rejects_item');
     expect(w.faults()).toEqual([]);
   });
+  it('that gathers takes its goods by itself, all of them or none, and any other pouch never does', () => {
+    const w = storageWorld(), give = (itemKind: string, quantity = 1) => w.call(alice, 'insertPlayerCarriedItem', itemKind, quantity);
+    w.give(alice, 'hotbar', 0, { itemKind: 'quiver_hunter' }); give('arrow', 5); give('key_camp'); expect(w.goods()).toEqual(['arrowx5', 'key_campx1', 'quiver_hunterx1']);
+    w.give(alice, 'backpack', 3, { itemKind: 'key_ring' }); give('key_moor'); give('key_moor', 2); give('key_wreck'); give('iron_bar');
+    const number = w.db.container.all()[0]!['number'] as bigint; expect(inside(w, number)).toEqual(['0:key_moorx3', '1:key_wreckx1']); expect(w.goods()).toContain('iron_barx1'); expect(w.faults()).toEqual([]);
+    const has = (kind: string) => (w.call(alice, 'itemsWithPlayer', alice) as Map<string, number>).get(kind); expect([has('key_camp'), has('key_moor')]).toEqual([1, 3]);
+    w.call(alice, 'removePlayerCarriedItem', 'key_moor', 3); w.call(alice, 'removePlayerCarriedItem', 'key_wreck', 1); expect([w.db.container.all(), w.faults()]).toEqual([[], []]);
+  });
+  it('that is full leaves its goods to the bag', () => {
+    const w = storageWorld(), keys = Array.from({ length: 24 }, () => ({ itemKind: 'key_moor', quantity: 9 })); w.give(alice, 'hotbar', 0, w.filled('key_ring', 940n, keys)); w.call(alice, 'insertPlayerCarriedItem', 'key_moor', 1);
+    expect(inside(w, 940n)).toHaveLength(24); expect(w.goods()).toContain('key_moorx1'); expect(w.faults()).toEqual([]);
+  });
   it('is no pouch when nothing says what it takes', () => {
     const w = storageWorld(); w.give(alice, 'hotbar', 0, { itemKind: 'backpack' }); w.give(alice, 'hotbar', 1, arrows(3)); w.give(alice, 'hotbar', 2, { itemKind: 'chest' });
     for (const [index, address] of [[0, 'pouch:hotbar:0'], [2, 'pouch:hotbar:2'], [7, 'pouch:hotbar:7'], [0, 'pouch:nowhere:0'], [0, 'pouch:pouch:hotbar:0:0']] as const) {
