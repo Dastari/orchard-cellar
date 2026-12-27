@@ -182,3 +182,29 @@ it('reuses both mask images across equal openings and resets the pixels when the
     expect(draw(13, false)).toBe(draw(13, false, new ForestOpening()));
   } finally { vi.unstubAllGlobals(); }
 });
+
+it('keeps fixed woodland rows between steps while moving figures still follow the sight rim', () => {
+  const paths = new ForestPaths(), project = new SightProjection(), view = scene();
+  const outside = paths.update(terrain, 'me', 5, 8, undefined, false);
+  const first = project.project(view, { x: 5, y: 8.5, radius: .4, forest: outside });
+  const moved = project.project(view, { x: 5.5, y: 8.5, radius: .4, forest: outside });
+  expect(first.npcs.size).toBe(0);
+  expect([...moved.npcs].map(row => row.id)).toEqual([5n]);
+  const fixed = ['placeables', 'chests', 'resources', 'surfaces'] as const;
+  for (const key of fixed) {
+    expect(moved[key]).toBe(first[key]);
+    expect([...moved[key]].map(row => row.id)).toEqual([5n]);
+  }
+  const glass = project.project(view, { x: 14, y: 8.5, radius: 33, forest: outside });
+  expect(glass.resources).toBe(first.resources);
+  const other = project.project(view, { x: 14, y: 8.5, spaceId: TOPSIDE_SPACE_ID + 1, forest: outside });
+  expect([...other.resources]).toEqual([...view.resources]);
+  const inside = paths.update(terrain, 'me', 6, 8, undefined, false);
+  const sight = { x: 6, y: 8.5, forest: inside };
+  const entered = project.project(view, sight);
+  for (const key of fixed) expect([...entered[key]].map(row => row.id)).toEqual([7n]);
+  // This fixture shares the same store across all four kinds of fixed things.
+  (view.resources as KeyedStore<bigint, unknown>).delete(7n);
+  const changed = project.project(view, { ...sight, x: 6.25 });
+  for (const key of fixed) expect(changed[key].size).toBe(0);
+});
