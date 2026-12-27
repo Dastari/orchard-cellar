@@ -130,11 +130,28 @@ export function blowSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly str
 export function quietSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
   return [...lookSheets(look, wardrobe).map(sheet => `${sheet}_quiet`), 'quiet_things', 'quiet_sparks'].filter(sheet => wardrobe.sheets.has(sheet));
 }
+// Players get fresh look objects each frame. Cache only sheet names. Callers still
+// check residency at each density, including after a load or eviction.
+const sheetLists = new WeakMap<Wardrobe, Map<string, readonly string[]>>();
+const SHEET_LIST_LIMIT = 128;
 /** Every sheet a look can ask for, whatever the pose. */
 export function lookSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
-  const names = new Set<string>(), has = (sheet: string): boolean => { if (wardrobe.sheets.has(sheet)) names.add(sheet); return wardrobe.sheets.has(sheet); };
+  let lists = sheetLists.get(wardrobe);
+  if (lists === undefined) sheetLists.set(wardrobe, lists = new Map());
+  const key = JSON.stringify(look), known = lists.get(key);
+  if (known !== undefined) return known;
+
+  const names = new Set<string>();
+  const has = (sheet: string): boolean => {
+    if (!wardrobe.sheets.has(sheet)) return false;
+    names.add(sheet);
+    return true;
+  };
   for (const group of ['idle_down', 'idle_right', 'mount', ...(look.task === undefined ? [] : ['work_down'])]) figureLayers(look, group, 0, wardrobe, has);
   const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; if (design) names.add(design.sheet);
   const size = look.held?.thing === undefined ? undefined : wardrobe.things[look.held.thing]; if (size) names.add(`thing_${size}`);
-  return [...names];
+  const sheets = [...names];
+  if (lists.size >= SHEET_LIST_LIMIT) lists.delete(lists.keys().next().value!);
+  lists.set(key, sheets);
+  return sheets;
 }

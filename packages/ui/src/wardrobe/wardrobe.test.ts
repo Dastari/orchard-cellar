@@ -21,6 +21,31 @@ const parts = (look: WardrobeLook, group: string, index = 0, has: (sheet: string
 const sheetOf = (look: WardrobeLook, group: string, part: FigurePart, has: (sheet: string) => boolean = all): string | undefined => figureLayers(look, group, 0, wardrobe, has)?.find(layer => layer.part === part)?.sheet;
 
 describe('layer order', () => {
+  it('reuses the ordered list of sheets across frames, but checks each new outfit and catalogue', () => {
+    const sheets = new Map(wardrobe.sheets);
+    const has = vi.spyOn(sheets, 'has');
+    const catalogue = { ...wardrobe, sheets };
+    const first = lookSheets(person, catalogue);
+    expect(first).toEqual(['base', 'start_pants_farmer_blue', 'start_shoes_brown', 'start_shirt_farmer_green', 'hands', 'beard_full', 'hair_long_wavy']);
+    has.mockClear();
+    expect(lookSheets(structuredClone(person), catalogue)).toEqual(first);
+    expect(has).not.toHaveBeenCalled();
+    expect(lookSheets({ ...person, task: 'hammer' }, catalogue)).toContain('held_task_hammer');
+    expect(lookSheets(armoured, catalogue)).toContain('worn_head_felt_cap');
+    const other = new Map(sheets);
+    other.delete('hair_long_wavy');
+    expect(lookSheets(person, { ...wardrobe, sheets: other })).toEqual(first.slice(0, -1));
+  });
+
+  it('rebuilds an evicted sheet list in the same order', () => {
+    const catalogue = { ...wardrobe };
+    const first = lookSheets(person, catalogue);
+    for (let i = 0; i < 128; i++) lookSheets({ ...person, held: { design: `test-${i}` } }, catalogue);
+    const again = lookSheets(person, catalogue);
+    expect(again).not.toBe(first);
+    expect(again).toEqual(first);
+  });
+
   const shielded = { ...armoured, worn: { ...armoured.worn, shield: { piece: 'shield_hearth_rare' } }, held: { design: 'sword_iron' } };
   it('puts the cloak behind and the sword in front of an actor who faces us or looks aside', () => {
     for (const group of ['idle_one_down', 'idle_one_right', 'swing_sword_down']) expect(parts(shielded, group), group)
