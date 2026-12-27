@@ -183,6 +183,36 @@ it('reuses both mask images across equal openings and resets the pixels when the
   } finally { vi.unstubAllGlobals(); }
 });
 
+it('reuses the masks of a translated opening but redraws the trail and responds to new light and branches', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  try {
+    const ground = { ...terrain, elevations: new Int16Array(32 * 32) };
+    const paths = new ForestPaths(), opening = new ForestOpening();
+    const memory = { steps: 3, squares: [0, 1].map(square => ({ square, bits: new Uint8Array(32).fill(255) })) };
+    const draw = (x: number, dark: boolean, covered: boolean, renderer = opening) => {
+      const sight = paths.update(ground, 'me', x, 8, memory, dark)!;
+      const frame = { ...sight, covered: () => covered };
+      const canvas = createCanvas(512, 256);
+      const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+      const paint = (now: number) => renderer.draw(ctx, ground, frame, (x - 8) * 16, 0, 1, 512, 256, now);
+      paint(0);
+      ctx.clearRect(0, 0, 512, 256);
+      paint(300);
+      return canvas.toDataURL();
+    };
+    // Both positions open eleven tiles. Only the speckles on the trail move.
+    const first = draw(11, false, false);
+    const fill = vi.spyOn(Uint8Array.prototype, 'fill');
+    const moved = draw(12, false, false);
+    expect(fill).not.toHaveBeenCalledWith(32);
+    fill.mockRestore();
+    expect(moved).not.toEqual(first);
+    expect(moved).toEqual(draw(12, false, false, new ForestOpening()));
+    expect(draw(12, true, false)).toEqual(draw(12, true, false, new ForestOpening()));
+    expect(draw(12, true, true)).toEqual(draw(12, true, true, new ForestOpening()));
+  } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});
+
 it('keeps fixed woodland rows between steps while moving figures still follow the sight rim', () => {
   const paths = new ForestPaths(), project = new SightProjection(), view = scene();
   const outside = paths.update(terrain, 'me', 5, 8, undefined, false);
