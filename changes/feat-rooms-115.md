@@ -1,1 +1,0 @@
-- Your character remembers the doors they find along a wall.

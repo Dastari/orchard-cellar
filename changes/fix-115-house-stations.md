@@ -1,1 +1,0 @@
-- The ropemaker’s wheel and the galley stove no longer vanish for a while after the world starts.

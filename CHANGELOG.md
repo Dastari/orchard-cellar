@@ -6,6 +6,75 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.115.0 / Game 0.87.0 / World 0.62.0 / Sim 0.65.0 / Engine 0.56.0 / Assets 0.54.0 / UI 0.79.0 / Studio 0.41.0 — Three guilds, a camp of your own, Yarrow Fold and caves under new farms
+
+### Guilds and standing
+
+- Garci has work for everyone at Ashguard Hall on Cinderwake. Take a white or yellow contract and check the pay on the board before you set out.
+- Swear the oath to earn a bed and learn Taunt. Bring a traveller home, restock Toribio’s shelf and take the shield trial to become a Guard. The Standing page of your book shows your progress.
+- The Rangers welcome visitors. Read a print in clay, take the Scout’s oath and earn your way to Tracker. Bring a traveller home, free a tangled bird or help at the bow bench. Rangers see farther in the woods and have a bunk at the lodge.
+- Ask at the tower gate for a wand and a lesson. Try Firebolt in the yard, take the Wizards’ oath if you like, and work your way from Apprentice to Adept. You can still learn and cast spells on your own.
+- A loose page turns up here and there. Follow its clues, mend the faded writing at a bookbinder’s press and bind your first chapter to cast Kindle from a Field Grimoire.
+- Willowharbour, the castle and the Farmers’ Union remember the work you do and the trouble they see. The jobs you already did at the inn still count.
+- Look for the house with a heart in your book. You can also see where you stand when you talk to someone.
+- Friends get better prices and can visit some places after hours. If you wear out your welcome, lend a hand or give it time.
+
+### A place to begin
+
+- Select your free Camp Pack and press F in a clearing. Face your bedroll to sleep or pack up. Your things come back to you. Use the village tools while the workshops are open. A workbench, bread oven, anvil and furnace are always available outside. On open worlds, put new stations on your farm. Existing stations stay where they are.
+
+### Recipes
+
+- The tradespeople sell nineteen recipe books. You can also learn patterns by helping villagers, learning a skill or finding a drawing at a landmark, in a chest or on a fallen foe. A loose sheet in a house or shop still belongs to somebody.
+- If you already worked at the anvil or the jeweller’s bench, you keep the patterns of that trade. Finished quests and skills you already know count too.
+
+### Yarrow Fold and the village
+
+- Six neighbours have moved into Yarrow Fold, beyond the Bell Lake ferry. Look on the work board for paid trips carrying apples and pears to Willowharbour or orchard tea back to the Fold. If you leave the job, the village porter will see it through.
+- Bring fruit wine to Lucia in Willowharbour, or ask Tabitha or Letitia when they visit the inn. Taste a bottle to learn what to try next, then blend two or three young wines by hand. Leave your best bottle for Saturday’s fair and come back to see who took the ribbon.
+- The ropemaker’s wheel and the galley stove no longer vanish for a while after the world starts.
+- The saw yard falls quiet when its sawyer leaves. Unattended village machines stand still.
+- Watchers hear the ground under your feet, including paths, rugs and bridges.
+- Camp enemies go around rocks and trees to reach you. Cover stops their attacks.
+
+### Caves, woods and rooms
+
+- New farms have a passage at the south end of the cellar. Bring a lamp to explore the cave, wade through shallow streams and mine the walls to make more room. Existing cellars keep their shape and light.
+- Your cellar and its cave load together when you go downstairs or return to the game underground.
+- Some woods are not as closed as they look.
+- On your first visit, a dark room opens gradually. Each character remembers the rooms they have seen.
+- Your character remembers the doors they find along a wall.
+- In the tower workroom, look closely at the carving on the bookshelf. There is a note inside for the morning watch.
+
+### Hiding and hearing
+
+- Enemies in camps remember where they last saw you. Get behind a tree or rock and slip away while they look. Your footsteps now tell you how far their sound carries. Away from town, mind the warnings at private doors.
+- Your smoked glass now shows how far a step carries on the ground you hear, from rugs to raised bridges. It also picks up the rustle when you slip into a bush. A warning in one home no longer counts against you in another.
+- When you pick a lock, the world supplies the light band for each turn. The timing, sounds and wear on your picks stay the same.
+
+### The Delve and the sea
+
+- New Delve runs draw each room as the party enters it. Charts still guide the first floor, and journeys already under way keep their layouts.
+- Ships can launch from a crowded jetty when there is room on the water beside it. At a quay, E boards your own ship when it lies nearer than the ferry.
+- The first roads, orchards and two piers of a landing town are laid out on Steinseng. The crossing is still closed.
+
+### Look and speed
+
+- Walking along a cliff is smoother. Only the shadows and light that change need drawing again, and the sun’s shadows move more gently.
+- Walking under thick trees reuses the last two forest pictures as one fades into the next.
+- Animated scenery takes less time to put in the right order for light and shadows.
+- Lamps take less time to light a busy street when something far away moves.
+- A missing fine detail on the ground can no longer interrupt the whole picture.
+- Warm Breeze and Fair Wind now show their spell pictures above your portrait.
+- The river meets the rocks at the top of a waterfall.
+- Trees at the edge of a forest overlap along their leaves.
+
+### Developer Mode and updates
+
+- Developer Mode tells you when a live change can no longer be undone.
+- In Developer Mode, you can take back a published map or a change to shared content and then do it again. If somebody published in between, the editor stops and keeps your draft. The Land brush lets you choose which parts of a landscape change together. Switch between the ground and an upper deck to work on one floor at a time.
+- “Load it” now loads a new version within a few seconds, and “Later” means later: the game no longer reloads by itself afterwards.
+
 ## Root 0.114.0 / Game 0.86.0 / World 0.61.0 / Sim 0.64.0 / Engine 0.55.0 / Assets 0.53.0 / UI 0.78.0 / Studio 0.40.0 — Alchemy, found recipes, keys and picks, and a town that hears
 
 ### Alchemy

@@ -1,1 +1,0 @@
-- Walking under thick trees reuses the last two forest pictures as one fades into the next.

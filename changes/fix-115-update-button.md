@@ -1,1 +1,0 @@
-- “Load it” now loads a new version within a few seconds, and “Later” means later: the game no longer reloads by itself afterwards.
