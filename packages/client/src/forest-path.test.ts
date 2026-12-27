@@ -149,3 +149,36 @@ it('keeps a stable texture revision and repaints only the canvas no longer fadin
     expect(reused.toDataURL()).toBe(draw(11, 700, new ForestOpening()).toDataURL());
   } finally { vi.unstubAllGlobals(); }
 });
+
+it('reuses both mask images across equal openings and resets the pixels when the light or size changes', () => {
+  const images = new Set<unknown>();
+  vi.stubGlobal('document', { createElement: () => {
+    const canvas = createCanvas(1, 1), painter = canvas.getContext('2d');
+    const put = painter.putImageData.bind(painter);
+    painter.putImageData = (image, x, y) => { images.add(image); put(image, x, y); };
+    return canvas;
+  } });
+  try {
+    const ground = { ...terrain, elevations: new Int16Array(32 * 32) };
+    const paths = new ForestPaths(), opening = new ForestOpening();
+    const draw = (x: number, dark: boolean, renderer = opening) => {
+      let current!: HTMLCanvasElement;
+      const ctx = {
+        save() {}, restore() {}, fillRect() {},
+        drawImage(canvas: HTMLCanvasElement) { current = canvas; },
+      } as unknown as CanvasRenderingContext2D;
+      // Keep the same bounds for three steps but move the lit centre and remove the trail.
+      const sight = paths.update(ground, 'me', x, 8, undefined, dark)!;
+      const frame = x === 9 ? { ...sight, known: () => true } : sight;
+      renderer.draw(ctx, ground, frame, 0, 0, 1, 512, 512, x * 50);
+      return current.toDataURL();
+    };
+    draw(9, false);
+    draw(10, false);
+    const reused = draw(11, false);
+    expect(images.size).toBe(2);
+    expect(reused).toBe(draw(11, false, new ForestOpening()));
+    expect(draw(12, true)).toBe(draw(12, true, new ForestOpening()));
+    expect(draw(13, false)).toBe(draw(13, false, new ForestOpening()));
+  } finally { vi.unstubAllGlobals(); }
+});
