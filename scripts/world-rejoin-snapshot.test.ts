@@ -9,6 +9,7 @@ import {
   PRE_FISH_REJOIN_EXCLUSIONS,
   PRE_THROWING_REJOIN_EXCLUSIONS,
   PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  PRE_SHOP_SHELF_REJOIN_EXCLUSIONS,
   PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_CROSSING_REJOIN_EXCLUSIONS,
@@ -304,7 +305,7 @@ describe('world rejoin snapshot normalization', () => {
       'roomWorldProjectile', 'roomWorldPlaceable', 'roomWorldChest',
       'roomWorldCombatTarget', 'roomWorldNpc', 'roomMagicCast',
       'roomSpellState', 'roomTravelCast', 'roomTravelPassage',
-      'roomSpyglassLook', 'roomClimbingRope', 'roomWorldCampfireState',
+      'roomSpyglassLook', 'roomClimbingRope', 'roomWorldCampfireState', 'ownShopShelf',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -473,6 +474,12 @@ describe('world rejoin snapshot normalization', () => {
     expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
     const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall' && name !== 'ownMarketTill'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before shops kept furniture', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_SHOP_SHELF_REJOIN_EXCLUSIONS)).digest('hex')).toBe('681cca46217977c63f442883bcdf29f02557e1739311a793beba61612df9eec3');
+    const current = snapshot(), previous = { ...current, exclusions: PRE_SHOP_SHELF_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before recipes that are told to nobody', () => {

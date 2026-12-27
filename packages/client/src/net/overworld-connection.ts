@@ -1867,6 +1867,8 @@ export class OverworldConnection {
   ownLocalStanding() { return this.gameplayReady ? [...this.connection?.db.ownLocalStanding.iter() ?? []] : []; }
   ownTownLaw() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTownLaw.iter() ?? []) return row; return undefined; }
   ownPrivateAreas() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownPrivateAreas.iter() ?? []) return row; return undefined; }
+  /** Furniture for sale at the shop one is talking to. */
+  shopShelf() { return this.gameplayReady ? [...this.connection?.db.ownShopShelf.iter() ?? []] : []; }
   ownNightShop() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownNightShop.iter() ?? []) return row; return undefined; }
   callForShopkeeper(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.callForShopkeeper({ npcId })); }
   nearDarts() { return this.gameplayReady ? this.connection?.db.nearDarts.iter() ?? [] : []; }
@@ -2281,6 +2283,7 @@ export class OverworldConnection {
       tables.ownLockCrack,
       tables.ownPrivateAreas,
       tables.ownNightShop,
+      tables.ownShopShelf,
       tables.ownSeaKnown,
       tables.shipOutfit,
       tables.seaDrift,

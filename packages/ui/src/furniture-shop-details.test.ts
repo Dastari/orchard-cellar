@@ -13,6 +13,15 @@ function fixture() {
     ui.focus();
     return { ui, callbacks, model };
 }
+describe('furniture that players sold to the shop', () => {
+    it('stands behind the own goods, with how many are left, and no more can be taken', () => {
+        const f = fixture();
+        f.ui.update({ ...f.model, shelf: [{ itemKind: 'banner', quantity: 2 }] });
+        const rows = (f.ui as unknown as { allShopRows(tab: 'buy'): { itemKind: string; name: string; unitPrice: number; maximumQuantity: number }[] }).allShopRows('buy');
+        expect(rows.at(-1)).toMatchObject({ itemKind: 'banner', name: 'Banner (2 left)', unitPrice: registry.items.get('item:banner')!.economy.sell * 4, maximumQuantity: 2 });
+        expect(rows.filter(row => row.itemKind === 'banner')).toHaveLength(1);
+    });
+});
 describe('furniture purchase inspection', () => {
     it('previews a plan through its recipe edge with actual footprint and all materials', () => {
         const details = furnitureShopDetails(registry, 'furniture_rustic_dining_table_plan');
