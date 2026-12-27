@@ -1,0 +1,1 @@
+- The interface takes about half as long to draw, and no longer gets slower the longer you play.

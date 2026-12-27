@@ -5,7 +5,8 @@ const source = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'ut
 
 describe('authored skill semantic presentation', () => {
   it('uses one active-registry capability projection for minimap and mining presentation', () => {
-    expect(source).toContain('const skillCapabilities = runtimeSkillCapabilities(');
+    expect(source).toContain('skillCapabilitiesOf = rememberLast(runtimeSkillCapabilities)');
+    expect(source).toContain('const skillCapabilities = skillCapabilitiesOf(snapshot.content.registry, trainedRanks)');
     expect(source).toContain('minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking');
     expect(source).toContain('const efficientRank = skillCapabilities.efficientStrikesRank');
     expect(source).toContain('const prospectorRank = skillCapabilities.miningYieldInspection ? 1 : 0');
