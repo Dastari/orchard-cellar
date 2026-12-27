@@ -107,36 +107,42 @@ const intentions = new Map([
 export function residentAside(definition: NpcContentDefinition | null, npc: ResidentSignal) {
   const activity = residentActivity(npc);
   if (!npcLook(definition, activity)) return;
-  const mood =
-    npc.residentMood === 'low'
-      ? "I'm worn out."
-      : npc.residentMood === 'bright'
-        ? "I'm feeling good."
-        : npc.residentMood === 'steady'
-          ? "I'm alright."
-          : '';
+  // Only what is wrong is worth a word: most of them are well most of the day, and would all say the same.
+  const mood = npc.residentMood === 'low' ? "I'm worn out." : '';
   const intent = intentions.get(activity.startsWith('fish') ? 'fish' : activity);
   if (activity === 'sleep') return intent;
   return [mood, intent].filter(Boolean).join(' ') || undefined;
 }
 
-export interface ResidentRemark {
-  /** Who says what. */
-  readonly key: string;
-  readonly since: number;
+/**
+ * What stands in the bubble of somebody: a line of their own, or else what they are doing. Whoever sleeps, is worn out
+ * or cannot get through says that first.
+ */
+export function residentWords(definition: NpcContentDefinition | null, npc: ResidentSignal, ownLine: () => string | undefined): string | undefined {
+  const pressing = npc.residentMood === 'low' || !!npc.residentAction && residentActivity(npc) === 'sleep' || npc.wanderDirection === 'blocked';
+  return (pressing ? residentAside(definition, npc) : undefined) ?? ownLine() ?? residentAside(definition, npc);
 }
+
+/** As long as any other speech bubble stands. */
 const REMARK_SHOWN_MS = 6_000;
-/** Somebody who steps out of reach and back does not hear the same words again at once. */
+/** Somebody who steps out of reach and back, or speaks to others in between, hears nothing new from them at once. */
 const REMARK_REST_MS = 60_000;
+/** And the same words not for a good while. */
+const SAME_WORDS_REST_MS = 600_000;
 
-/** A resident says a line once, for as long as any other speech bubble stands. */
-export function residentRemark(previous: ResidentRemark | null, key: string | undefined, now: number): ResidentRemark | null {
-  if (key === undefined) return previous;
-  return previous?.key === key && now - previous.since < REMARK_REST_MS ? previous : { key, since: now };
-}
-
-export function residentRemarkVisible(remark: ResidentRemark | null, key: string | undefined, now: number): boolean {
-  return remark !== null && remark.key === key && now - remark.since < REMARK_SHOWN_MS;
+/** What everybody near has said to this player, and when. */
+export class SpokenRemarks {
+  readonly #people = new Map<string, { words: string; since: number; readonly said: Map<string, number> }>();
+  /** The words in the bubble of the one person who speaks now, if any. */
+  shown(speaker: string, words: string, now: number): string | undefined {
+    const person = this.#people.get(speaker), age = person === undefined ? Infinity : now - person.since;
+    if (person !== undefined && age < REMARK_SHOWN_MS) return person.words;
+    if (age < REMARK_REST_MS || now - (person?.said.get(words) ?? -Infinity) < SAME_WORDS_REST_MS) return undefined;
+    const said = person?.said ?? new Map<string, number>();
+    for (const [old, at] of said) if (now - at >= SAME_WORDS_REST_MS) said.delete(old);
+    said.set(words, now); this.#people.set(speaker, { words, since: now, said });
+    return words;
+  }
 }
 
 const nightclothes = new WeakMap<WardrobeLook, WardrobeLook>();

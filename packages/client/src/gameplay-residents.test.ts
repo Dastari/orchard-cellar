@@ -12,8 +12,8 @@ import {
   npcLook,
   residentActivity,
   residentAside,
-  residentRemark,
-  residentRemarkVisible,
+  residentWords,
+  SpokenRemarks,
   villagers,
   warmResidentSheets,
 } from './gameplay-residents.js';
@@ -166,7 +166,7 @@ it('keeps all sixteen asides bounded and never displays private routine text', (
   for (const id of ids) {
     const definition = registry.npcs.get('npc:' + id)!;
     const aside = residentAside(definition, npcRow)!;
-    expect(aside).toBe("I'm feeling good. Just washing up.");
+    expect(aside).toBe('Just washing up.');
     expect(aside.length).toBeLessThanOrEqual(40);
     expect(
       residentAside(definition, {
@@ -191,20 +191,29 @@ it('keeps all sixteen asides bounded and never displays private routine text', (
   }
 });
 
-it('says a line once in a bubble, and keeps it out of the action hint', () => {
-  const line = '7:On my way.';
-  let remark = residentRemark(null, undefined, 0);
-  expect(residentRemarkVisible(remark, undefined, 0)).toBe(false);
-  remark = residentRemark(remark, line, 1_000);
-  expect(residentRemarkVisible(remark, line, 1_000)).toBe(true);
-  expect(residentRemarkVisible(remark, line, 7_000)).toBe(false);
-  // One step away and back: the same words are not said again at once.
-  remark = residentRemark(residentRemark(remark, undefined, 8_000), line, 9_000);
-  expect(residentRemarkVisible(remark, line, 9_000)).toBe(false);
-  // New words are said at once, old ones after a while.
-  const other = residentRemark(remark, '7:Zzz...', 9_000);
-  expect(residentRemarkVisible(other, '7:Zzz...', 9_000)).toBe(true);
-  expect(residentRemarkVisible(residentRemark(remark, line, 70_000), line, 70_000)).toBe(true);
+it('says a line once in a bubble, and does not repeat itself', () => {
+  const spoken = new SpokenRemarks(), work = 'Back to work.';
+  expect([spoken.shown('7', work, 1_000), spoken.shown('7', work, 6_999), spoken.shown('7', work, 7_000)]).toEqual([work, work, undefined]);
+  // Away and back, also by way of somebody else: nothing new at once, whatever they are doing now.
+  expect(spoken.shown('8', 'On my way.', 8_000)).toBe('On my way.');
+  expect([spoken.shown('7', work, 20_000), spoken.shown('7', 'Time for a bite.', 20_000)]).toEqual([undefined, undefined]);
+  // After a minute new words are said, the old ones only after ten.
+  expect([spoken.shown('7', work, 61_000), spoken.shown('7', 'Time for a bite.', 61_000)]).toEqual([undefined, 'Time for a bite.']);
+  expect([spoken.shown('7', work, 600_999), spoken.shown('7', work, 601_000)]).toEqual([undefined, work]);
+  // Words that change while the bubble stands wait until it is gone.
+  expect(spoken.shown('7', 'On my way.', 602_000)).toBe(work);
+});
+
+it('lets them say a line of their own, unless they sleep, are worn out or cannot get through', () => {
+  const smith = registry.npcs.get('npc:willow_smith')!, own = () => 'Mind the sparks.';
+  const words = (extra: object, line: () => string | undefined = own) => residentWords(smith, { wanderDirection: 'work', moving: false, residentAction: 'service', residentMood: 'bright', ...extra }, line);
+  expect([words({}), words({}, () => undefined)]).toEqual(['Mind the sparks.', 'Back to work.']);
+  expect(words({ residentAction: 'sleep' })).toBe('Zzz...');
+  expect(words({ residentMood: 'low' })).toBe("I'm worn out. Back to work.");
+  expect(words({ wanderDirection: 'blocked', residentAction: '' })).toBe("I can't get through.");
+});
+
+it('keeps the bubble out of the action hint', () => {
   const main = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
   expect(main).toContain("feedbackSpeech.push({ id: `aside:");
   expect(main).not.toMatch(/prompt:[^\n]*aside/);

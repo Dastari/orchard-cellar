@@ -33,7 +33,7 @@ import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { WorkDesk } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView, willowCartInteractions } from './willow-freight.js';
-import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type PlayerAnchor, type ResidentRemark } from './gameplay-residents.js';
+import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentWords, SpokenRemarks, type PlayerAnchor } from './gameplay-residents.js';
 import { seenAt } from './resident-seats.js';
 import { dressedAppearance, gearLook, ownDyes, type WardrobeRole } from './gameplay-wardrobe.js';
 import { Greetings, personRemark } from './gameplay-people-remarks.js';
@@ -1595,7 +1595,7 @@ let latestCameraY = 0;
 let latestRenderedZoom = worldZoom;
 let selectedEntityTarget: SelectedEntityTarget | null = null;
 /** What a resident near the player said last, and when. */
-let spokenRemark: ResidentRemark | null = null;
+const spokenRemarks = new SpokenRemarks();
 const greetings = new Greetings();
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
 const resourcePerceptionCache = new ResourcePerceptionCache();
@@ -8386,7 +8386,7 @@ function renderFrame(alpha = 1): void {
   const speaker = interaction?.payload?.kind === 'merchant' ? interaction.payload.npc
     : selectedEntityTarget?.kind === 'npc' ? snapshot.npcs.get(selectedEntityTarget.id) : undefined;
   const aside = speaker && !debugEntitiesHidden && !npcInteractionUi.active && !homesteadBuildMode && !privateAreas.noticed()
-    ? remarkOf(speaker) ?? residentAside(runtimeNpcDefinition(snapshot.content.registry, speaker), speaker) : undefined;
+    ? residentWords(runtimeNpcDefinition(snapshot.content.registry, speaker), speaker, () => remarkOf(speaker)) : undefined;
   const effectAuthorityTick = snapshot.clock?.authorityTick ?? 0n;
   const visibleEffects = [...snapshot.effects]
     .filter((effect) => effect.expiresTick > effectAuthorityTick
@@ -8788,7 +8788,7 @@ function renderFrame(alpha = 1): void {
     quests: [...snapshot.quests],
     questTalk: sceneQuestion?.talk ?? snapshot.questTalk,
     hasWork: workDesk.asks(speakerId(snapshot)),
-    greeting: greetings.line(`${dialogue.npcId}:${dialogue.dialogueId}`, () => remarkOf(snapshot.npcs.get(dialogue.npcId))),
+    greeting: greetings.line(`${dialogue.npcId}:${dialogue.dialogueId}`, () => talkingTo?.keepsOpening ? undefined : remarkOf(snapshot.npcs.get(dialogue.npcId))),
     touchControls: touchControls.available,
     contentRegistry: snapshot.content.registry,
   });
@@ -9113,15 +9113,13 @@ function renderFrame(alpha = 1): void {
       feedbackSpeech.push({ id: `public:${speech.id}`, text: speech.body, kind, ...anchor });
     }
     // What a resident says about their day stands over their own head. The action hint is for actions only.
-    const remarkKey = aside && speaker ? `${speaker.id}:${aside}` : undefined;
-    spokenRemark = residentRemark(spokenRemark, remarkKey, feedbackNow);
-    if (aside && speaker && !sceneStage.hushes(false) && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
-      && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
+    const spoken = aside && speaker && !sceneStage.hushes(false) ? spokenRemarks.shown(String(speaker.id), aside, feedbackNow) : undefined;
+    if (spoken && speaker && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
       const seen = seenAt(snapshot.content.registry, snapshot.npcs, speaker);
       const screenX = anchorOffsetX(seen.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
       const screenY = anchorOffsetY(seen.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
       if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) {
-        feedbackSpeech.push({ id: `aside:${remarkKey}`, text: aside, kind: 'say',
+        feedbackSpeech.push({ id: `aside:${speaker.id}:${spoken}`, text: spoken, kind: 'say',
           x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
       }
     }
