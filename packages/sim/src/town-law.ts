@@ -13,16 +13,24 @@ import { tilesPerSecond, travelPace } from './travel-pace.js';
 export const townLawOf = (registry: Pick<ContentRegistry, 'townLaws'>): TownLawDefinition | null => [...registry.townLaws.values()].find(({ retired }) => retired !== true) ?? null;
 export const townGood = (law: TownLawDefinition, id: string): TownGood | null => law.goods.find(good => good.id === id) ?? null;
 
+/** Food on a table. Anybody may step up to it, and it goes into the mouth or into the bag, never under the coat. */
+export const isTableFood = (registry: Pick<ContentRegistry, 'items'>, good: Pick<TownGood, 'item' | 'inside'>): boolean => good.inside === undefined && registry.items.get(good.item)?.food !== undefined;
+/** What counts as one helping with it: of a table that is laid for everybody, one piece a day. */
+export const oneHelping = (law: Pick<TownLawDefinition, 'goods'>, good: TownGood): readonly TownGood[] =>
+  good.owner !== undefined ? [good] : law.goods.filter(one => one.owner === undefined && one.space === good.space);
+
 /** What an honest maker gets for it. */
 export const honestWorth = (registry: Pick<ContentRegistry, 'items'>, item: string): number => registry.items.get(item as `item:${string}`)?.economy.sell ?? 0;
 
 /** How near one has to stand to the foot of the furniture. */
 export const TAKING_REACH_FIXED = Math.round(1.6 * TILE_SIZE_FIXED);
+/** For food on a table one reaches further: over the back of the chair that stands before it. */
+export const TABLE_REACH_FIXED = Math.round(2.25 * TILE_SIZE_FIXED);
 /** Where a thing stands, as somebody who reaches for it feels it. */
 export const goodPoint = (good: Pick<TownGood, 'x' | 'y'>): Vec2Fixed => ({ x: good.x * FIXED_UNITS_PER_PIXEL, y: good.y * FIXED_UNITS_PER_PIXEL });
-export const reachesGood = (from: Vec2Fixed, good: Pick<TownGood, 'x' | 'y'>): boolean => {
+export const reachesGood = (from: Vec2Fixed, good: Pick<TownGood, 'x' | 'y'>, reach = TAKING_REACH_FIXED): boolean => {
   const at = goodPoint(good);
-  return (from.x - at.x) ** 2 + (from.y - at.y) ** 2 <= TAKING_REACH_FIXED ** 2;
+  return (from.x - at.x) ** 2 + (from.y - at.y) ** 2 <= reach ** 2;
 };
 /** After the first press one has time to think and time to read; only then the second one counts, and not for ever. */
 export const ASKED_FROM_TICKS = Math.round(.4 * AUTHORITY_HZ), ASKED_UNTIL_TICKS = 12 * AUTHORITY_HZ;

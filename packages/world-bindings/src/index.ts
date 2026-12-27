@@ -329,6 +329,7 @@ import TakeMarketGoodReducer from "./take_market_good_reducer";
 import TakeParcelReducer from "./take_parcel_reducer";
 import TakePassageReducer from "./take_passage_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
+import TakeTableFoodReducer from "./take_table_food_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TakeTownGoodReducer from "./take_town_good_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -3052,6 +3053,7 @@ const reducersSchema = __reducers(
   __reducerSchema("take_parcel", TakeParcelReducer),
   __reducerSchema("take_passage", TakePassageReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
+  __reducerSchema("take_table_food", TakeTableFoodReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("take_town_good", TakeTownGoodReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),

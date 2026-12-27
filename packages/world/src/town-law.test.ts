@@ -5,6 +5,7 @@ vi.mock('spacetimedb/server', () => {
 import { describe, expect, it, vi } from 'vitest';
 import { paperPresent, realDay, authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, CELL_DOOR, deckLayer, guardRound, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, TOWN_ALARM, townGood, townLawOf, townLock, type CrimeKind, parsePrivateAreaDefinition, privateAreasAt, type NoiseKind, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { calendarAt, type CalendarLead } from '@orchard/sim/calendar-pace';
+import { takeTableFood } from './table-food.js';
 import { leaveShelf, askForGood, clearGood, guardLamps, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { LOOKS_ROUND, wake } from './sleep.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
@@ -52,7 +53,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, offlineMicros = 0n, night = false, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({ statistic: () => 0n, itemCount: () => 0 }) as never }, hour = calendarTick, lead: CalendarLead | null = null, away = false;
-  const start = 1_790_000_000_000_000n, bag: string[] = [], found: string[] = [], blows: number[] = [], struckFrom: bigint[] = []; let health = 1_000;
+  const start = 1_790_000_000_000_000n, bag: string[] = [], found: string[] = [], eaten: string[] = [], blows: number[] = [], struckFrom: bigint[] = []; let health = 1_000;
   const ctx = { db, sender: me, databaseIdentity: 'the world', get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n + offlineMicros }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
     equippedKind: 'none', equippedLit: false, ...db.player_position.held.get('me'), ...more }); };
@@ -64,7 +65,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const services: TownServices = {
     registry: () => registry, calendarTick: () => calendarTick, busyHands: () => false,
     requireReady: () => { if (mounted) throw new Error('mounted_action_forbidden'); }, mayBeLed: () => !mounted,
-    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
+    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, eat: (_ctx, item) => { eaten.push(item); }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
     areas: { guest: () => guest },
     strike: (_ctx, _one, from, permille, door) => { blows.push(permille); struckFrom.push((from as unknown as { readonly id: bigint }).id); health -= permille; if (health <= 0 && door !== null) { health = 350; stand({ spaceId: door.spaceId, x: door.x, y: door.y }); } },
   };
@@ -94,7 +95,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   /** A pebble that lands here, thrown from the other end of the room. */
   const pebble = (turn: 1 | 2 | 3, x = 13, y = 26) => makeLureNoise(db as never, { maker: me as never, spaceId: SMITHY, x: tiles(x + .5), y: tiles(y + .5), reach: tiles(6), fromX: tiles(x + .5), fromY: tiles(y - 9.5) }, turn, tick);
   const micros = () => start + tick * 50_000n + offlineMicros;
-  return { micros, darken: () => { night = true; }, noise, pebble, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean, seconds = 0) => { away = gone; offlineMicros += BigInt(seconds) * 1_000_000n; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { eaten, micros, darken: () => { night = true; }, noise, pebble, said, heard: (id = WEST) => db.town_heard.held.get(String(id)), doubt: (id = SMITH) => db.npc_doubt.held.get(String(id)), owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, blows, struckFrom, pursuit: (id = SMITH) => db.area_pursuit.held.get(String(id)), stand, person, step, hears, ask, take, reach, carry, knows, deeds, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, pace: (run: CalendarLead) => { lead = run; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean, seconds = 0) => { away = gone; offlineMicros += BigInt(seconds) * 1_000_000n; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 const until = (it: ReturnType<typeof town>, done: () => boolean, most = 1_600) => { for (let n = 0; n < most && !done(); n += 5) it.step(5); return done(); };
@@ -130,6 +131,32 @@ describe('taking a thing of the town', () => {
     it.ask();
   });
   it('never puts it into the bag', () => { const it = town(); it.carry(); expect(it.bag).toEqual([]); });
+});
+
+describe('food on a table', () => {
+  const INN = registry.spaces.get('space:willow_inn')!.spaceId, HALL = registry.spaces.get('space:farmers_union_hall')!.spaceId, INNKEEPER = BigInt(registry.npcs.get('npc:willow_innkeeper')!.runtimeId);
+  const at = (id: string, spaceId: number) => { const food = townGood(law, id)!, it = town(); it.stand({ spaceId, x: food.x * TILE_SIZE_FIXED / 16, y: (food.y + 12) * TILE_SIZE_FIXED / 16, low: false }); return { ...it, have: (eat: boolean, what = id) => takeTableFood(it.ctx, it.services, what, eat) }; };
+  it('gives one piece a day of a laid table, to eat there or to take along, and nobody minds', () => {
+    const it = at('hall_bread', HALL); it.person(INNKEEPER, HALL, 14, 17, 'up');
+    it.have(true); expect(it.eaten).toEqual(['bread']); expect(it.bag).toEqual([]);
+    expect(() => it.have(true)).toThrow('town_taken_today'); expect(() => it.have(false, 'hall_chicken')).toThrow('town_table_once');
+    it.step(40); expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+    it.leaveGame(false, 86_400); it.have(false, 'hall_chicken'); expect(it.bag).toEqual(['cooked_chicken']);
+  });
+  it('is a small theft at the inn when somebody sees it: it is known, it has to be paid, and no bell rings', () => {
+    const it = at('inn_bread', INN); it.person(INNKEEPER, INN, 19, 28, 'up'); it.have(false); it.step(5);
+    expect(it.bag).toEqual(['bread']); expect(it.hears('meal')).toBe(true);
+    expect(it.deeds()).toEqual([{ kind: 'took_food', what: 'inn_bread', owedBronze: 15, waived: false }]);
+    expect(it.sought()).toBeDefined(); expect(it.writes.mock.calls.some(([row]) => (row as { readonly kind?: unknown } | undefined)?.kind === TOWN_ALARM.speech)).toBe(false);
+  });
+  it('is nothing at all when nobody sees it, and every piece there is one of its own', () => {
+    const it = at('inn_bread', INN); it.person(INNKEEPER, INN, 19, 28, 'down'); it.have(true); it.have(true, 'inn_beef'); it.step(40);
+    expect(it.eaten).toEqual(['bread', 'cooked_beef']); expect(it.deeds()).toEqual([]); expect(it.sought()).toBeUndefined();
+  });
+  it('never goes under the coat, and has to be within reach', () => {
+    const it = at('inn_bread', INN); it.stand({ low: true });
+    expect(() => askForGood(it.ctx, it.services, 'inn_bread')).toThrow('town_no_such_thing'); expect(() => it.have(true, 'inn_mutton')).toThrow('out_of_range'); expect(() => it.have(true, GOBLET)).toThrow('town_no_such_thing');
+  });
 });
 
 describe('being seen', () => {

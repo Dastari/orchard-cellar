@@ -48,8 +48,7 @@ describe('authority hunger and Vigour coupling', () => {
       source.indexOf("if (kind === 'restoreHunger')"),
       source.indexOf("if (kind === 'repairSelected')"),
     );
-    expect(preflight).toContain("runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')");
-    expect(preflight).toContain('survival.hungerCenti >= HUNGER_MAX_CENTI');
+    expect(preflight).toContain('stomachRefuses(registry, survival.hungerCenti, selected.itemKind)');
     expect(preflight).toContain('effect.restoreHunger !== restored');
 
     const writer = source.slice(
