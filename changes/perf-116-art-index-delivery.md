@@ -1,0 +1,1 @@
+- The game server sends smaller art indexes to browsers that support Brotli, keeping the same pictures and cache checks.

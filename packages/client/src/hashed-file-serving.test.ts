@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { preview, type PreviewServer } from 'vite';
 import { CompressedFiles, hashedFileServing, isHashedFile } from '../hashed-file-serving.js';
 
+const INDEXES = ['atlas.packs', 'atlas.detail', 'wardrobe'];
 const HASH = 'a'.repeat(64);
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
@@ -22,7 +23,7 @@ describe('hashed file caching', () => {
     await writeFile(join(site, 'dist/assets/index-AbC_12-x.js'), 'export {};');
     await writeFile(join(site, `dist/generated/atlas-${HASH}.png`), 'png');
     await writeFile(join(site, `dist/generated/pack-${HASH}.json`), '{}');
-    await writeFile(join(site, 'dist/generated/atlas.packs.json'), '{}');
+    for (const name of INDEXES) await writeFile(join(site, 'dist/generated', name + '.json'), JSON.stringify(Array(500).fill(name)));
     server = await preview({
       configFile: false, root: site, logLevel: 'silent', plugins: [hashedFileServing()],
       preview: { host: '127.0.0.1', port: 0, strictPort: true, open: false },
@@ -47,6 +48,43 @@ describe('hashed file caching', () => {
   it('keeps asking about files whose name stays the same', async () => {
     for (const path of ['/', '/index.html', '/generated/atlas.packs.json']) {
       expect((await ask(path)).headers.get('cache-control')).toBe('no-cache');
+    }
+  });
+
+  it('compresses build-specific art indexes without making them immutable or stale', async () => {
+    const headers = { 'accept-encoding': 'gzip, deflate, br' };
+    for (const name of INDEXES) {
+      const path = `/generated/${name}.json`, url = path + '?build=new%2Fbuild';
+      const body = JSON.stringify(Array(500).fill(name));
+      const plain = await ask(path, { 'accept-encoding': 'identity' });
+      const etag = plain.headers.get('etag')!;
+      expect(etag).toBeTruthy();
+      await expect.poll(async () => {
+        const response = await ask(url, headers);
+        expect(await response.text()).toBe(body);
+        return response.headers.get('content-encoding');
+      }).toBe('br');
+      const response = await ask(url, headers);
+      expect(response.headers.get('cache-control')).toBe('no-cache');
+      expect(response.headers.get('content-type')).toBe('application/json');
+      expect(await response.text()).toBe(body);
+      expect(response.headers.get('vary')).toContain('Accept-Encoding');
+      expect(response.headers.get('etag')).toBe(etag);
+      expect(response.headers.get('last-modified')).toBe(plain.headers.get('last-modified'));
+      expect((await ask(url, { ...headers, 'if-none-match': etag })).status).toBe(304);
+      const head = await fetch(origin + url, { method: 'HEAD', headers });
+      expect(head.headers.get('content-length')).toBe(response.headers.get('content-length'));
+      expect(head.headers.get('content-encoding')).toBe('br');
+      expect(await head.text()).toBe('');
+      const part = await ask(url, { 'accept-encoding': 'br', range: 'bytes=0-9' });
+      expect([part.status, await part.text()]).toEqual([206, body.slice(0, 10)]);
+      expect((await ask(url, { 'accept-encoding': 'identity' })).headers.get('content-encoding')).toBeNull();
+      expect((await ask(url + '&extra=1', headers)).headers.get('content-encoding')).not.toBe('br');
+      const replacement = body.replace(name, 'x'.repeat(name.length));
+      const file = join(site, 'dist', path);
+      await writeFile(file + '.new', replacement);
+      await rename(file + '.new', file);
+      expect(await (await ask(path + '?build=next', headers)).text()).toBe(replacement);
     }
   });
 
