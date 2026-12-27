@@ -1,4 +1,5 @@
 import { SPARK_MS } from '@orchard/engine/blow-trail';
+import { personTargetable } from './entity-targeting.js';
 import { drawHitSparks } from './blow-trails.js';
 import { BEAST_BEHIND, DOG_BEHIND, drawBeast, peopleBeasts } from './gameplay-people-beast.js';
 import { drawLivingPerson, personLife } from './gameplay-people-life.js';
@@ -220,7 +221,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     if (person !== null) {
       const target = { kind: 'npc', id: npc.id } as const, now = Number(snapshot.clock?.authorityTick ?? npc.authorityTick) + Math.max(0, Math.min(1, alpha));
       if (fightOver(npc, (now - Number(npc.authorityTick)) / AUTHORITY_HZ)) continue;
-      if (npc.health > 0) targetableEntities.push(projectTargetable({ target, x, y, halfWidth: 9, height: 24 }, x, y));
+      if (npc.health > 0) targetableEntities.push(projectTargetable(personTargetable(target, x, y, 9), x, y));
       if (npc.health > 0 && named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
       const draw = () => drawFightingPerson(context, { definition: person, npc, facing, attack: snapshot.enemyAttacks?.get(npc.id), tick: now,
         clock: horseAnimationFrame + Number(npc.id % 19n), hitAge: hitAge / 1_000 }, snapshot.content.registry, x, baseY, cameraX, cameraY, scale, hitActive && !readReducedFlashes());
