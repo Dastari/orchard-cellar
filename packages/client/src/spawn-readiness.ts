@@ -50,7 +50,8 @@ export interface SpawnReadiness {
 /** What the chunk runtime serves: BoundedChunkTerrainStore, structurally. */
 export interface SpawnReadinessStore {
   readonly manifest: WorldChunkManifest;
-  readonly pinnedKeys: readonly string[];
+  /** Whether the piece `cx:cy` is held for the view. */
+  isPinned(key: string): boolean;
   peekChunk(cx: number, cy: number): unknown;
 }
 
@@ -96,7 +97,16 @@ export function groundSpaceOf<Space extends { readonly spaceId: number }>(own: n
   return own === shown.spaceId && published(shown) ? own : null;
 }
 
-/** Chunk-level readiness for one instant (no timeout). */
+/** The published pieces of a land by their `cx:cy`. A manifest never changes; a new publication is a new one. */
+const publishedPieces = new WeakMap<WorldChunkManifest, ReadonlySet<string>>();
+function piecesOf(manifest: WorldChunkManifest): ReadonlySet<string> {
+  let pieces = publishedPieces.get(manifest);
+  if (pieces === undefined) publishedPieces.set(manifest, pieces = new Set(manifest.chunks.map(head => `${head.cx}:${head.cy}`)));
+  return pieces;
+}
+
+/** Chunk-level readiness for one instant (no timeout). Asked on every frame and every move of the mouse, so it looks
+ * only at the player's piece and the eight round it, never through the whole land. */
 export function chunkSpawnReadiness(input: SpawnReadinessInput): SpawnReadiness {
   const ready = (reason: SpawnReadinessReason): SpawnReadiness => ({ ready: true, reason, missing: 0 });
   if (input.spaceId !== TOPSIDE_SPACE_ID && input.publishedGround !== true) {
@@ -112,19 +122,17 @@ export function chunkSpawnReadiness(input: SpawnReadinessInput): SpawnReadiness 
     return { ready: false, reason: LOADING_STATES.has(input.state ?? 'idle') ? 'awaiting_store' : 'world_updating', missing: 0 };
   }
   const cx = Math.floor(input.tileX / WORLD_CHUNK_SIZE), cy = Math.floor(input.tileY / WORLD_CHUNK_SIZE);
-  const pinned = new Set(store.pinnedKeys);
+  const published = piecesOf(store.manifest), own = `${cx}:${cy}`;
   // The pin follows the camera: until it covers the player (a teleport), nothing can load.
-  if (!pinned.has(`${cx}:${cy}`) && store.manifest.chunks.some(head => head.cx === cx && head.cy === cy)) {
-    return { ready: false, reason: 'awaiting_pin', missing: 0 };
-  }
+  if (published.has(own) && !store.isPinned(own)) return { ready: false, reason: 'awaiting_pin', missing: 0 };
   const missingKeys: string[] = [];
   let unserved = 0;
   const window = input.window, rect = window?.rect;
-  for (const head of store.manifest.chunks) {
-    const key = `${head.cx}:${head.cy}`;
-    if (Math.abs(head.cx - cx) > 1 || Math.abs(head.cy - cy) > 1 || !pinned.has(key) || input.resolved?.has(key) === true) continue;
-    if (store.peekChunk(head.cx, head.cy) === undefined) missingKeys.push(key);
-    else if (rect !== undefined && head.cx >= rect.cx && head.cy >= rect.cy && head.cx < rect.cx + rect.columns && head.cy < rect.cy + rect.rows
+  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+    const key = `${x}:${y}`;
+    if (!published.has(key) || !store.isPinned(key) || input.resolved?.has(key) === true) continue;
+    if (store.peekChunk(x, y) === undefined) missingKeys.push(key);
+    else if (rect !== undefined && x >= rect.cx && y >= rect.cy && x < rect.cx + rect.columns && y < rect.cy + rect.rows
       && !window!.present.has(key)) unserved++;
   }
   if (missingKeys.length > 0) return { ready: false, reason: 'awaiting_chunks', missing: missingKeys.length, missingKeys };

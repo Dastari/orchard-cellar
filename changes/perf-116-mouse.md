@@ -1,0 +1,2 @@
+- Moving the mouse no longer slows the game down. Every movement made the game look through the whole map many times over, on fast computers too.
+- The panel with the measurements (F3) hardly costs any frame rate itself any more.
