@@ -306,6 +306,7 @@ import {
   activeEquipmentSlotAccepts,
   CHEST_INTERACTION_REACH_FIXED,
   CAMPFIRE_INTERACTION_REACH_FIXED,
+  SITE_REACH_FIXED,
   CHEST_STORAGE_CAPACITY,
   DAYS_PER_SEASON,
   LEGACY_AUTHORITY_TICKS_PER_DAY,
@@ -23522,7 +23523,6 @@ function placeCarriedChest(
 }
 
 /** How far away the place may be that a player points at with a deed. A plot is five tiles wide, so this is a little further than for a chest. */
-const FARM_DEED_REACH = 8 * TILE_SIZE_FIXED;
 function publicWorkshopOpen(ctx: WorldReducerContext, row: WorldPlaceableRow): boolean {
   return shopToolOpen(contentRegistry(ctx), row, gameHour(cropCalendarTick(ctx)));
 }
@@ -23600,7 +23600,7 @@ export const changeIslandCamp = spacetimedb.reducer({ pack: t.bool(), tileX: t.i
   if (!pack) {
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     if (!survival || selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot)?.itemKind !== 'camp_pack') throw new SenderError('camp_pack_needed');
-    if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, FARM_DEED_REACH)) throw new SenderError('camp_out_of_reach');
+    if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, SITE_REACH_FIXED)) throw new SenderError('camp_out_of_reach');
   }
   changeCamp(ctx, campServices, pack, { tileX, tileY });
   if (!ctx.db.camp_history.identity.find(ctx.sender)) ctx.db.camp_history.insert({ identity: ctx.sender });
@@ -23609,7 +23609,7 @@ export const changeIslandCamp = spacetimedb.reducer({ pack: t.bool(), tileX: t.i
 
 /** The farm that would lie round this tile, worked out by the world itself from the published map. Whatever the player's own picture said does not count. */
 function planFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): FarmPlan & { readonly plot: FarmPlotPlace; readonly door: FarmDoor } {
-  if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, FARM_DEED_REACH)) throw new SenderError('homestead_site_out_of_range');
+  if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, SITE_REACH_FIXED)) throw new SenderError('homestead_site_out_of_range');
   const source = publishedFarmSource(ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID)), chunkAuthoritySource(ctx).readBlob);
   const plot = farmPlotOfMarker({ overworldTileX: tileX, overworldTileY: tileY }), ground = source === null || plot.tileX < 0 || plot.tileY < 0 ? null : farmGroundFromChunks(source, plot);
   if (ground === null) throw new SenderError('homestead_site_unavailable');
@@ -32986,7 +32986,7 @@ export const stepWorld = spacetimedb.reducer(
     if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
       const rescueExcluded = new Set<bigint>(residents);
       for (const id of additional.owned) rescueExcluded.add(id);
-      rescueTopsideLandAnimalsOnce(ctx, tickLiveMapRuntime, authorityTick, collisionBySpace.get(TOPSIDE_SPACE_ID), rescueExcluded, updateCounters);
+      rescueTopsideLandAnimalsOnce(ctx, tickLiveMapRuntime, authorityTick, rescueExcluded, updateCounters);
     }
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
@@ -33720,7 +33720,6 @@ function rescueTopsideLandAnimalsOnce(
   ctx: WorldReducerContext,
   runtime: LiveIslandCollisionRuntime,
   authorityTick: bigint,
-  cachedGround: CollisionMap | undefined,
   extraExcluded: ReadonlySet<bigint>,
   updateCounters?: TickUpdateCounters,
 ): void {
@@ -33729,7 +33728,9 @@ function rescueTopsideLandAnimalsOnce(
   const excluded = new Set<bigint>(extraExcluded);
   for (const enemy of ctx.db.outdoor_enemy_profile.iter()) excluded.add(enemy.npcId);
   for (const rogue of ctx.db.rogue_enemy_profile.iter()) excluded.add(rogue.npcId);
-  const ground = cachedGround ?? collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, undefined, runtime);
+  // The whole island, once. The ground of the tick knows only the walls near the players: with that one, an animal in a house
+  // far from everybody passed for standing in the open, and stayed in it (BUG-290).
+  const ground = collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, undefined, runtime);
   const buckets = buildObstacleBuckets(ground.obstacles ?? []);
   const biomeAt = (tileX: number, tileY: number) => runtime.staticView.biomeAt(tileX, tileY);
   for (const npc of ctx.db.world_npc.by_chunk.filter(TOPSIDE_SPACE_ID)) {

@@ -1,5 +1,6 @@
 import { floorHides } from '@orchard/engine/deck-view';
 import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
+import { personTargetable } from './entity-targeting.js';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { pryPose } from './lock-breaking.js';
 import { quietAction } from './quiet-tools.js';
@@ -174,10 +175,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if (!inView || input.passing?.(id) === true) continue;
     const mount = offline ? null : mountForRider(id);
     const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
-    if (!local && !offline) targetableEntities.push({
-      target: { kind: 'player', id }, x, y: y - playerProjection,
-      halfWidth: mount === null ? 8 : 16, height: mount === null ? 24 : 32,
-    });
+    if (!local && !offline) targetableEntities.push(mount === null
+      ? personTargetable({ kind: 'player', id }, x, y - playerProjection, 8)
+      : { target: { kind: 'player', id }, x, y: y - playerProjection, halfWidth: 16, height: 32 });
     const authoritativeFacing = (local ? predicted?.facing ?? player.facing : display?.facing ?? player.facing) as Direction;
     const localEquipped = local ? selectedItem(snapshot) : player.equippedKind;
     const defending = player.actionKind === 'dodge' || player.actionKind === 'block';

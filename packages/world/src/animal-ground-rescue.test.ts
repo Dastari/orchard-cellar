@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   bootstrapContentRegistry,
@@ -115,5 +116,16 @@ describe('BUG-224 land animal ground rescue', () => {
     // Must stay west of the ocean (<= 6) and avoid the solid obstacle at (6, 10)
     expect(Math.floor(rescue!.x / TILE_SIZE_FIXED)).toBeLessThanOrEqual(6);
     expect(positionCollides({ x: rescue!.x, y: rescue!.y }, local)).toBe(false);
+  });
+
+  it('needs every wall of the island: with the walls near the players only, a sheep in a far house passes for free (BUG-290)', () => {
+    const open = makeMap(24, 24, () => 'plains');
+    const house = { left: 8 * TILE_SIZE_FIXED, right: 13 * TILE_SIZE_FIXED - 1, top: 10 * TILE_SIZE_FIXED, bottom: 12 * TILE_SIZE_FIXED - 1 };
+    const home = center(8, 8), sheep = { x: 9.8 * TILE_SIZE_FIXED, y: 12.27 * TILE_SIZE_FIXED, homeX: home.x, homeY: home.y };
+    expect(planAnimalGroundRescue(sheep, open)).toBeNull();
+    const whole = localCollisionFor(open, buildObstacleBuckets([house]), [sheep], 8), rescue = planAnimalGroundRescue(sheep, whole);
+    expect(rescue?.movedPosition).toBe(true); expect(positionCollides({ x: rescue!.x, y: rescue!.y }, whole)).toBe(false);
+    const world = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), from = world.indexOf('function rescueTopsideLandAnimalsOnce('), body = world.slice(from, world.indexOf('\n}', from));
+    expect(body).toContain('collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, undefined, runtime)'); expect(body).not.toContain('cachedGround');
   });
 });

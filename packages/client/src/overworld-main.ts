@@ -39,7 +39,7 @@ import { dressedAppearance, gearLook, ownDyes, type WardrobeRole } from './gamep
 import { Greetings, personRemark } from './gameplay-people-remarks.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
-import { barKeyStep, BarWheel } from './bar-input.js';
+import { barKeyStep, BarWheel, nextItemSlot, SlotWheel } from './bar-input.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, slotRests, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import { developerDesk, type SpellBarEntry } from '@orchard/ui';
@@ -390,6 +390,8 @@ import { cropStars, farmStars, prunedNow, treeStars, type StarForecast } from '@
 import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { CampPreview, campPackAction, needsCampHint } from './island-camp.js';
+import { SITE_REACH_FIXED } from '@orchard/sim/tile-targeting';
+import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { PITCH_WORDS, type PitchRefusal } from '@orchard/sim';
 import { farmPlotRound, drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
@@ -410,6 +412,7 @@ import {
   OverworldUi,
   type OverworldUiTargetVitals,
 } from '@orchard/ui';
+import { HeldLightHint } from './held-light-hint.js';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
 import { ChatOverlay, type ChatOverlayModel } from '@orchard/ui';
 import { parseChatSubmission, sentenceCase, skillTrackName } from '@orchard/ui';
@@ -1598,6 +1601,7 @@ let selectedEntityTarget: SelectedEntityTarget | null = null;
 const spokenRemarks = new SpokenRemarks();
 const greetings = new Greetings();
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
+const heldLightHint = new HeldLightHint();
 const resourcePerceptionCache = new ResourcePerceptionCache();
 let minimapTerrainCache: {
   readonly terrain: TerrainArray;
@@ -5118,8 +5122,10 @@ function targetInteractionTile(): { readonly tileX: number; readonly tileY: numb
 // When facing a clearing, leave the camper just outside the five-tile square.
 // A pointer chooses the centre directly. Both the preview and F use this same target.
 function campTarget() {
+  // Further off the square stays in view, red, and says to come closer.
+  if (worldPointer !== null) return pointedTile(2 * SITE_REACH_FIXED);
   const aim = targetInteractionTile();
-  if (!aim || worldPointer !== null || predicted === null) return aim;
+  if (!aim || predicted === null) return aim;
   const x = Math.floor(predicted.position.x / TILE_SIZE_FIXED), y = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
   return { tileX: x + 3 * (aim.tileX - x), tileY: y + 3 * (aim.tileY - y) };
 }
@@ -5197,11 +5203,9 @@ function targetCrop(snapshot: OverworldView): WorldCrop | null {
   )) ?? null;
 }
 
-function refreshHoveredInteractionTile(): void {
-  if (predicted === null || worldPointer === null) {
-    hoveredInteractionTile = null;
-    return;
-  }
+/** The tile under the pointer, up to `reachFixed` from the player. */
+function pointedTile(reachFixed?: number): { readonly tileX: number; readonly tileY: number } | null {
+  if (predicted === null || worldPointer === null) return null;
   const terrain = ownGround(renderTerrainFor(latestSnapshot));
   const playerWorldX = predicted.position.x / FIXED_UNITS_PER_PIXEL;
   const playerWorldY = predicted.position.y / FIXED_UNITS_PER_PIXEL;
@@ -5210,15 +5214,23 @@ function refreshHoveredInteractionTile(): void {
     playerWorldX,
     terrainContactWorldYForPlayer(playerWorldY),
   );
-  hoveredInteractionTile = interactionTileAtProjectedWorldPoint(
+  const tile = interactionTileAtProjectedWorldPoint(
     predicted.position.x,
     predicted.position.y,
     latestCameraX + worldPointer.x / latestRenderedZoom,
     latestCameraY + worldPointer.y / latestRenderedZoom,
     terrainProjectionPixels,
     activeSpaceDefinition.sizeTiles,
+    reachFixed,
   );
-  if (hoveredInteractionTile && !forestAllows(nearSight?.forest, hoveredInteractionTile.tileX, hoveredInteractionTile.tileY)) hoveredInteractionTile = null;
+  return tile && forestAllows(nearSight?.forest, tile.tileX, tile.tileY) ? tile : null;
+}
+
+function refreshHoveredInteractionTile(): void { hoveredInteractionTile = pointedTile(); }
+
+/** Where the item in hand would be set down: a farm covers more ground than anything else, and may lie further off. */
+function placementTarget(tags: readonly string[] | undefined): { readonly tileX: number; readonly tileY: number } | null {
+  return worldPointer !== null && tags?.includes('item.homestead_deed') ? pointedTile(SITE_REACH_FIXED) : targetInteractionTile();
 }
 
 function placementTileBlocked(
@@ -7959,7 +7971,7 @@ function renderFrame(alpha = 1): void {
     || carriedCarriablePlaceable(snapshot) !== null
     || (!farmTileSelected
       && selectedItemLifecycleAction(placementContentDefinition, 'place') !== null);
-  const interactionTarget = campSelected ? campTarget() : tileToolSelected || placeableSelected ? targetInteractionTile() : null;
+  const interactionTarget = campSelected ? campTarget() : tileToolSelected || placeableSelected ? placementTarget(placementItemDefinition?.tags) : null;
   farmDeedAim = null;
   campRefusal = 'camp_needs_ground';
   const farmTarget = farmTileSelected ? interactionTarget : null;
@@ -8262,10 +8274,11 @@ function renderFrame(alpha = 1): void {
     'worldItemUse',
   );
   const hotbarLightEquip = selectedLightEquipRequest(selectedContentDefinition, selectedItemRow(snapshot));
+  const namesLightKey = heldLightHint.shown(selectedLight?.itemKind ?? null, renderStarted);
   const lightPrompt = groundLightItem !== null && groundItemUseAction !== null
     ? `[F] Turn ${groundLightItem.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, groundLightItem.itemKind)}`
     : hotbarLightEquip !== null ? `[F] Equip ${liveItemLabel(snapshot, selectedItem(snapshot))}`
-    : selectedLight !== null && equippedLightUseAction !== null
+    : namesLightKey && selectedLight !== null && equippedLightUseAction !== null
       ? `[F] Turn ${selectedLight.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, selectedLight.itemKind)}`
       : null;
   const selectedWorldTool = selectedItemSpeaksOfItsTarget(selectedContentDefinition);
@@ -9128,7 +9141,7 @@ function renderFrame(alpha = 1): void {
     for (const [id, text] of fightVoices.observe(fighters.map(({ npc, voice }) => ({ id: npc.id, health: npc.health, wanderDirection: npc.wanderDirection, voice })), feedbackNow)) {
       const npc = snapshot.npcs.get(id); if (npc === undefined) continue;
       const screenX = anchorOffsetX(npc.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale, screenY = anchorOffsetY(npc.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
-      ownLineFirst(feedbackSpeech, id);
+      ownLineFirst(feedbackSpeech, fighters.map((fighter) => fighter.npc.id));
       if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) feedbackSpeech.push({ id: `fight:${id}`, text, kind: 'say', x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
     }
     // Whispers never enter public world-speech storage. Render the latest
@@ -10166,7 +10179,7 @@ window.addEventListener('keydown', (event) => {
       && carriedCombatTarget(snapshot) === null
       && carriedChest(snapshot) === null
       && carriedPlaceable(snapshot) === null) {
-      const tile = targetInteractionTile();
+      const tile = placementTarget(selectedDefinition?.tags);
       const homestead = selectedDefinition?.tags.includes('item.homestead_deed') === true;
       const boat = selectedDefinition?.tags.includes('vehicle.boat') === true;
       if (tile === null) setToast(
@@ -11121,6 +11134,7 @@ canvas.addEventListener('pointercancel', () => {
 });
 /** Ctrl + wheel turns the bars. It watches the key itself, because browsers report a pinch as Ctrl + wheel. */
 const barWheel = new BarWheel();
+const slotWheel = new SlotWheel();
 for (const name of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) {
   window.addEventListener(name, (event) => barWheel.modifier(event), { capture: true, passive: true });
 }
@@ -11134,6 +11148,17 @@ canvas.addEventListener('wheel', (event) => {
       if (turn !== 'hold' && retainedUiAvailable()) overworldUi.turnBar(turn, true);
       return;
     }
+  }
+  const slotStep = interfaceHidden || overworldUi.openWindow !== null || retainedUi.panelAt({ x, y }, 'hud-hotbarVitals') ? null : slotWheel.wheel(event);
+  if (slotStep !== null) {
+    event.preventDefault();
+    if (slotStep !== 0 && retainedUiAvailable()) {
+      overworldUi.spellBars.show(0);
+      const held = optimisticSelectedSlot ?? latestSnapshot.survival?.selectedSlot ?? 0;
+      const slot = nextItemSlot(held, slotStep, HOTBAR_SLOT_COUNT, (index) => overworldUi.barSpell(index) !== null);
+      if (slot !== held) selectSlotOptimistically(slot);
+    }
+    return;
   }
   if (!interfaceHidden) {
     const overlayWheel = { point: { x, y },

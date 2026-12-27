@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barKeyStep, BarWheel } from './bar-input.js';
+import { barKeyStep, BarWheel, nextItemSlot, SlotWheel } from './bar-input.js';
 
 const key = (code: string, more: Partial<KeyboardEvent> = {}) => ({ code, repeat: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more });
 const spin = (timeStamp: number, deltaY: number, more: Partial<WheelEvent> = {}) => ({ timeStamp, deltaY, deltaMode: 0, ctrlKey: true, metaKey: false, ...more });
@@ -39,5 +39,25 @@ describe('Ctrl and the wheel', () => {
   });
   it('takes Cmd on a Mac, which no pinch sets', () => {
     expect(new BarWheel().wheel(spin(0, 100, { ctrlKey: false, metaKey: true }), false)).toBe(1);
+  });
+});
+
+describe('Shift and the wheel', () => {
+  const turn = (timeStamp: number, deltaY: number, more: Partial<WheelEvent> = {}) => ({ timeStamp, deltaY, deltaX: 0, deltaMode: 0, ctrlKey: false, metaKey: false, shiftKey: true, ...more });
+  it('goes one place for each notch, also when the browser turns the wheel sideways', () => {
+    const wheel = new SlotWheel();
+    expect([wheel.wheel(turn(0, 100)), wheel.wheel(turn(60, 100)), wheel.wheel(turn(120, -100)), wheel.wheel(turn(180, 0, { deltaX: 100 })), wheel.wheel(turn(240, 0, { deltaX: -3, deltaMode: 1 }))]).toEqual([1, 1, -1, 1, -1]);
+  });
+  it('adds up the small steps of a trackpad', () => {
+    const wheel = new SlotWheel(), steps = Array.from({ length: 20 }, (_, index) => wheel.wheel(turn(index * 16, 10)));
+    expect(steps.filter(step => step === 1).length).toBeGreaterThan(2); expect(steps.filter(step => step === 1).length).toBeLessThan(6);
+  });
+  it('leaves the wheel without Shift to the map and with Ctrl to the bars', () => {
+    expect([new SlotWheel().wheel(turn(0, 100, { shiftKey: false })), new SlotWheel().wheel(turn(0, 100, { ctrlKey: true }))]).toEqual([null, null]);
+  });
+  it('goes round the bar, passes spells by, and starts at an end from the hand', () => {
+    const none = () => false, spells = (slot: number) => slot === 1 || slot === 9;
+    expect([nextItemSlot(0, 1, 10, none), nextItemSlot(9, 1, 10, none), nextItemSlot(0, -1, 10, none)]).toEqual([1, 0, 9]);
+    expect([nextItemSlot(0, 1, 10, spells), nextItemSlot(0, -1, 10, spells), nextItemSlot(33, 1, 10, none), nextItemSlot(33, -1, 10, none), nextItemSlot(4, 1, 10, () => true)]).toEqual([2, 8, 0, 9, 4]);
   });
 });

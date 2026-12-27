@@ -42,6 +42,13 @@ describe('the words over a head', () => {
       .toEqual(['', 'What was that?', 'What was that?', '', 'Nothing.', 'What was that?']);
     expect(heard([['suspicious', 0], ['approach', 10], ['tell', 10 + ALARM_MARK_MS + 1]])).toEqual(['', 'I see you!', 'I see you!']);
   });
+  it('come from one of them when several notice at once', () => {
+    const said = new WatchCalls(), camp = (wanderDirection: string) => [1n, 2n, 3n].map(id => ({ id, health: 9, wanderDirection, x: 0, y: 0 }));
+    const all = new Map([1n, 2n, 3n].map(id => [id, 'ask'] as const));
+    said.observe(camp('watching'), new Map(), () => words, 0);
+    expect(said.observe(camp('suspicious'), all, () => words, 10).map(({ id }) => id)).toEqual([1n]);
+    expect(said.observe(camp('suspicious'), all, () => words, 10 + CALL_MS)).toEqual([]);
+  });
   it('are never said by what has none, by the dead, or for a fight that was on before', () => {
     expect(heard([['watching', 0], ['suspicious', 100]], null)).toEqual(['', '']);
     expect(heard([['approach', 0], ['tell', 100]])).toEqual(['', '']);

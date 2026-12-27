@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { bootstrapContentRegistry, SITE_REACH_FIXED, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { CampPreview, campBedrollFrame, campPackAction, needsCampHint } from './island-camp.js';
 import { KeyedStore } from './net/keyed-store.js';
+import { interactionTileAtProjectedWorldPoint } from './survival-ui.js';
 
 describe('holding the camp pack', () => {
   it('uses the pack on F at a burning fire, leaving E for the bedroll and no second F', () => {
@@ -81,5 +82,9 @@ describe('holding the camp pack', () => {
     worldItems.delete('stone');
     expect(aim()).toBeNull();
     expect(aim(468)).toBe('camp_out_of_reach');
+    // Seven tiles off is near enough, for the pointer as for the camp itself. A tool reaches only three.
+    expect(aim(473)).toBeNull();
+    const at = (x: number, reach?: number) => interactionTileAtProjectedWorldPoint(x * TILE_SIZE_FIXED, 363 * TILE_SIZE_FIXED, 480.5 * 16, 360.5 * 16, 0, 832, reach);
+    expect([at(473), at(473, SITE_REACH_FIXED), at(468, SITE_REACH_FIXED)]).toEqual([null, { tileX: 480, tileY: 360 }, null]);
   });
 });

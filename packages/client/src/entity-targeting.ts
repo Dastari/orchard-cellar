@@ -12,6 +12,14 @@ export interface TargetableWorldEntity {
   readonly height: number;
 }
 
+/** A person's shoes end this far above the point they stand on, and this much of them stands above that. */
+const SHOES_ABOVE = 7, PERSON_HEIGHT = 20;
+/** Where a person of the wardrobe is seen: from the hair to the shoes. The point they stand on lies below the shoes, so that
+ * brackets drawn from it hung a third of a body too low. */
+export function personTargetable(target: SelectedEntityTarget, x: number, y: number, halfWidth: number): TargetableWorldEntity {
+  return { target, x, y: y - SHOES_ABOVE, halfWidth, height: PERSON_HEIGHT };
+}
+
 /** Chooses the closest visible sprite under the pointer. Distance is measured
  * from the sprite's visual centre, then the front-most foot anchor breaks ties. */
 export function entityTargetAtWorldPoint(

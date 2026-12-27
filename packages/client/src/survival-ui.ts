@@ -72,6 +72,7 @@ export function interactionTileAtWorldPoint(
   worldX: number,
   worldY: number,
   worldSize: number,
+  reachFixed?: number,
 ): TargetableTile | null {
   return tileTargetAtFixedPoint(
     playerX,
@@ -79,6 +80,7 @@ export function interactionTileAtWorldPoint(
     worldX * FIXED_UNITS_PER_PIXEL,
     worldY * FIXED_UNITS_PER_PIXEL,
     worldSize,
+    reachFixed,
   );
 }
 
@@ -93,6 +95,7 @@ export function interactionTileAtProjectedWorldPoint(
   projectedWorldY: number,
   terrainProjectionPixels: number,
   worldSize: number,
+  reachFixed?: number,
 ): TargetableTile | null {
   return interactionTileAtWorldPoint(
     playerX,
@@ -100,6 +103,7 @@ export function interactionTileAtProjectedWorldPoint(
     projectedWorldX,
     projectedWorldY + terrainProjectionPixels,
     worldSize,
+    reachFixed,
   );
 }
 

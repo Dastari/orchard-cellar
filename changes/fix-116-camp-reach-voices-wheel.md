@@ -1,0 +1,6 @@
+- A camp or a farm deed can be placed from eight tiles away. The square under the pointer reached only as far as an axe does, so nobody could stand clear of the camp and still place it. (BUG-287)
+- When a whole camp comes for you, one of them speaks for all. (BUG-288)
+- Shift and the mouse wheel go through the item bar.
+- The key of a lantern is named for a moment when you take it in hand, not for as long as you carry it. (BUG-289)
+- Animals caught in the walls of a house are led out again, wherever on the island they stand. (BUG-290)
+- The brackets around a chosen person fit the person, from the hair to the shoes. (BUG-291)

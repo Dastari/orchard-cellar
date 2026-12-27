@@ -44,9 +44,11 @@ export class WatchMarks {
 /** How long a call can be read. */
 export const CALL_MS = 2_000;
 interface Calls { readonly wonders: readonly string[]; readonly sure: readonly string[]; readonly calms: readonly string[] }
-/** The words over a head: one call each time a mood changes, so that nobody who plays without sound misses it. */
+/** The words over a head: a call when a mood changes, so that nobody who plays without sound misses it. When several change
+ * at once, one of them calls; the marks stand over all of them. */
 export class WatchCalls {
   readonly #moods = new Map<bigint, { readonly mood: 'calm' | WatchMark; readonly said?: { readonly text: string; readonly until: number }; readonly count: number }>();
+  #quietUntil = -Infinity;
 
   observe(watchers: Iterable<Watcher & { readonly x: number; readonly y: number }>, marks: ReadonlyMap<bigint, WatchMark>, callsOf: (id: bigint) => Calls | undefined, now: number): readonly { readonly id: bigint; readonly text: string; readonly x: number; readonly y: number }[] {
     const said: { id: bigint; text: string; x: number; y: number }[] = [], about = new Set<bigint>();
@@ -60,7 +62,9 @@ export class WatchCalls {
       let entry = before ?? { mood, count: Number(id % 7n) };
       if (before !== undefined && before.mood !== mood) {
         const calls = callsOf(id), words = calls === undefined ? undefined : mood === 'ask' ? calls.wonders : mood === 'alarm' ? calls.sure : before.mood === 'ask' ? calls.calms : undefined;
-        entry = { mood, count: before.count + 1, ...(words === undefined ? {} : { said: { text: words[before.count % words.length]!, until: now + CALL_MS } }) };
+        const heard = words !== undefined && (now >= this.#quietUntil || before.said !== undefined && now < before.said.until);
+        if (heard) this.#quietUntil = now + CALL_MS;
+        entry = { mood, count: before.count + 1, ...(!heard ? {} : { said: { text: words[before.count % words.length]!, until: now + CALL_MS } }) };
       }
       this.#moods.set(id, entry);
       if (entry.said !== undefined && now < entry.said.until) said.push({ id, text: entry.said.text, x: watcher.x, y: watcher.y });

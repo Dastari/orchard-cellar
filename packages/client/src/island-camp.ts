@@ -1,5 +1,5 @@
 import {
-  campAccess, pitchOnPlayer, PITCH_WORDS, runtimeNpcDefinition, villageBoards, activeSurvivalLandmarks, inPitch, isCampPiece, isProtectedPlace, pitchRefusal, privateAreasAt,
+  campAccess, pitchOnPlayer, PITCH_WORDS, runtimeNpcDefinition, villageBoards, activeSurvivalLandmarks, inPitch, isCampPiece, isProtectedPlace, pitchRefusal, privateAreasAt, SITE_REACH_FIXED,
   runtimeObjectFootprintTiles, runtimeResourceDefinition, survivalLandmarkRoleReservedAt, tileTargetWithinFixedReach,
   TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, treeOverPitch, type MapRegion, type PitchRefusal,
 } from '@orchard/sim';
@@ -36,7 +36,7 @@ export class CampPreview {
   #reason: PitchRefusal | null = null;
   at(tile: IslandTile, position: { x: number; y: number }, source: FarmChunkSource,
     view: OverworldView, regions: readonly MapRegion[], visible: (id: string) => boolean): PitchRefusal | null {
-    if (!tileTargetWithinFixedReach(position.x, position.y, tile, 8 * TILE_SIZE_FIXED)) return 'camp_out_of_reach';
+    if (!tileTargetWithinFixedReach(position.x, position.y, tile, SITE_REACH_FIXED)) return 'camp_out_of_reach';
     const { registry } = view.content, { tileX, tileY } = tile;
     if (pitchOnPlayer(registry, tile, position)) return 'camp_step_back';
     for (const other of view.players) {
