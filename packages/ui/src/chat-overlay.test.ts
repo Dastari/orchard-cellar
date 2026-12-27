@@ -346,6 +346,20 @@ describe('production retained chat adapter', () => {
     f.overlay.update({ ...chatModel(), interactionBlocked: true }, 1100); runtime.reconcile(); runtime.pointer({ type: 'up', point: moved, pointerId: 2, button: 0 }); expect(f.overlay.isCollapsed).toBe(false);
     expect(f.overlay.handleGlobalKeyDown({ key: 'Enter', repeat: false })).toBe(false); expect(f.overlay.isHovered).toBe(false); runtime.dispose();
   });
+  it('goes down to the edge of the screen where the player moves it, and is there again the next time', () => {
+    const f = retainedFixture(), height = chatModel().height, bottom = () => { f.node('chat.toggle'); const { rect } = f.overlay.root.entries().find(row => row.element.id === 'chat.history')!.element.parent!; return rect.y + rect.height; };
+    const from = f.point(f.node('chat.toggle')), usual = bottom();
+    f.overlay.root.pointer({ type: 'down', point: from, pointerId: 1, button: 0 });
+    for (const type of ['move', 'up'] as const) f.overlay.root.pointer({ type, point: { x: from.x, y: from.y + 900 }, pointerId: 1, button: 0 });
+    expect(bottom()).toBeGreaterThan(usual); expect(bottom()).toBeLessThanOrEqual(height - 4); expect(bottom()).toBeGreaterThan(height - 40);
+    const saved = JSON.parse(f.prefs.get('orchard:chat-anchor')!) as { y: number }; expect(saved.y).toBeLessThan(height);
+    expect(retainedFixture(undefined, chatModel(), f.prefs).node('chat.toggle').rect).toEqual(f.node('chat.toggle').rect);
+  });
+  it('stands the newest of a few lines at the bottom of the history', () => {
+    const f = retainedFixture(), history = f.node('chat.history'), rows = f.overlay.root.entries().filter(row => row.element.id.startsWith('chat.message.') && !row.element.id.includes('blank'));
+    const last = Math.max(...rows.map(row => row.element.rect.y + row.element.rect.height));
+    expect(rows.length).toBeGreaterThan(0); expect(history.contentRect.y + history.contentRect.height - last).toBeLessThan(10);
+  });
   it.each([1,2,3])('keeps editor/toggle and command suggestions usable in compact/wide and keyboard-inset geometry at scale%i DPR1.25', scale => {
     for (const [width,height,inset,touch] of [[320,180,0,false],[800,500,0,false],[390,844,330,true],[320,180,0,true],[320,180,80,true],[320,180,100,true],[320,180,101,true],[640,180,80,true]] as const) {
       const f = retainedFixture(undefined, { ...chatModel(), width, height, keyboardInset: inset, touchControls: touch }); f.overlay.open('/');

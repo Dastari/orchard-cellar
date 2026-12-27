@@ -5,6 +5,7 @@ import type { UiSkin } from './skin.js';
 import type { PixelUi } from './pixel-ui.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { GameFeedback } from './game-host/feedback.js';
+import { GameHud } from './game-host/hud.js';
 function callbacks(): OverworldUiCallbacks {
   return {
     selectHotbar: vi.fn(),
@@ -76,6 +77,16 @@ describe('production feedback parent',()=>{
   // Over an open talk window the message moves up, above its name plate; when the window closes, it goes back.
   const at=ui.feedbackHud(0).toast!.anchor.y;ui.coverFrom(40);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(28);ui.coverFrom(null);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(at);
   ui.openWindow='inventory';expect(ui.feedbackHud(0).prompt).toBeNull();ui.disposeRetainedHud();
+ });
+ it('stands a message at the side while nothing is open, and over the middle when it may be about an open window',()=>{
+  const side=vi.spyOn(GameHud.prototype,'noticeCorner').mockReturnValue({x:636,y:300});
+  const {ui,model}=fixture();ui.update({...model,width:640,height:360});ui.enableRetainedHud({} as UiKitArt);
+  const toast=()=>ui.feedbackHud(0).toast!;
+  expect(toast()).toMatchObject({side:'right',anchor:{x:636,y:300}});
+  ui.openWindow='inventory';expect(toast().side).toBeUndefined();expect(toast().anchor.x).toBe(320);
+  ui.openWindow=null;ui.coverFrom(40);expect(toast().side).toBeUndefined();ui.coverFrom(null);
+  // On touch the thumbs are there.
+  side.mockReturnValue(null);expect(toast().side).toBeUndefined();ui.disposeRetainedHud();side.mockRestore();
  });
  it.each(['crafting','inventory','chest'] as const)('keeps messages above goods in %s and restores the usual position on close',window=>{
   const {ui,model}=fixture();

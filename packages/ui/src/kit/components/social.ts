@@ -4,6 +4,9 @@ import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
+import type { LoadedAsset } from '../../assets.js';
+import type { UiKitArt } from './art.js';
+import { atlasFrames } from '../../sprite.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiSkin, uiElementGround, uiSkinFrame } from './art.js';
@@ -49,12 +52,21 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
 }
 
 /** Whether a choice of one line has room for all its words; if not, they end in dots. */
-export const uiChoiceFits = (label: string, width: number, trailingSpace = 8): boolean => measurePixelText(label, 1, UI_TEXT_METRICS.body.font) <= width - 24 - trailingSpace;
+export const uiChoiceFits = (label: string, width: number, marked = false): boolean => measurePixelText(label, 1, UI_TEXT_METRICS.body.font) <= width - 24 - (marked ? CHOICE_MARK.room : 0) - 8;
+
+/** A small sign before the words of a choice: a quest mark, or a tick for what is done. It is as high as the words and keeps their distance. */
+export type UiChoiceMark = 'check' | LoadedAsset;
+const CHOICE_MARK = { size: 10, room: 13 } as const;
+function paintChoiceMark(context: CanvasRenderingContext2D, art: UiKitArt, mark: UiChoiceMark, x: number, y: number, ink: string): void {
+  if (mark === 'check') { paintUiKitIcon(context, art, 'check', x, y, ink); return; }
+  const frame = atlasFrames(mark.metadata, Object.keys(mark.metadata.animations)[0] ?? 'base')[0];
+  if (frame) drawArt(context, mark.image, frame.x, frame.y, frame.width, frame.height, x, y, CHOICE_MARK.size, CHOICE_MARK.size);
+}
 
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. A note stands at its right end, or below the words where there is no room; it needs `wrap`. */
-export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
-  const leading = options.index !== undefined ? 24 : options.icon ? 21 : 8;
-  const trailing = options.trailingSpace ?? 8;
+export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly mark?: UiChoiceMark; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+  const leading = (options.index !== undefined ? 24 : options.icon ? 21 : 8) + (options.mark ? CHOICE_MARK.room : 0);
+  const trailing = 8;
   const { lineHeight } = UI_TEXT_METRICS.body;
   const wrappedLines = (label: string, width: number) => uiTextLines(label, width - leading - trailing, 'body');
   const { note } = options, wide = (text: string): number => measurePixelText(text, 1, UI_TEXT_METRICS.body.font);
@@ -84,6 +96,7 @@ export function uiChoiceButton(options: { readonly id?: string; readonly icon?: 
       let x = r.x + 8;
       if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, labelY, { font: 'bold', color: tone === 'primary' && !element.disabled ? '#7a2c1c' : ink }); x += 16; }
       else if (options.icon) { paintUiKitIcon(context, art, options.icon, x, labelY - 1, tone === 'primary' && !element.disabled ? '#7a2c1c' : ink); x += 13; }
+      if (options.mark) { paintChoiceMark(context, art, options.mark, x, labelY - 1, tone === 'primary' && !element.disabled ? '#7a2c1c' : ink); x += CHOICE_MARK.room; }
       const soft = tone === 'primary' && !element.disabled ? '#7a2c1c' : ink;
       for (const [i, line] of lines.entries()) drawPixelText(context, art.pixel, line, x, labelY + i * lineHeight, { color: i < lines.length - below.length ? ink : soft });
       if (note !== undefined && inside) drawPixelText(context, art.pixel, note, r.x + r.width - trailing - wide(note), labelY, { color: soft });

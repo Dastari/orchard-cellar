@@ -204,9 +204,9 @@ export class CampScene {
         return { place: { x: place.x + (front?.dx ?? 0), y: place.y + (front?.dy ?? 0), r: front?.r ?? place.r, face: state.facing ?? place.face }, person, seat: null };
       }
       const person = others[n - 1] ?? null;
-      // with all six there the last one steps out from behind the list
+      // with all six there the last one stands behind the fire: the place before the tent lies behind the list
       const aside = state.shape === 'desk' && n === 5 && person !== null;
-      return { place: aside ? { ...place, x: place.x + 27, y: place.y - 22 } : place, person, seat: `seat${n}` };
+      return { place: aside ? { ...place, x: place.x + 52, y: place.y - 16 } : place, person, seat: `seat${n}` };
     });
   }
 

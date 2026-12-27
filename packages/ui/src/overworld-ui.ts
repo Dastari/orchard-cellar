@@ -1,7 +1,7 @@
 import { GAME_NAME } from '@orchard/sim/game-name';
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
-import type { GameFeedbackModel } from './game-host/feedback.js';
+import { GAME_SIDE_TOAST_WIDTH, type GameFeedbackModel } from './game-host/feedback.js';
 import type { UiArrivalModel } from './kit/components/hud-chrome.js';
 import type { UiPrivateNoteModel, UiPrivateSignModel } from './kit/components/private-sign.js';
 import { GameHud, type GameHudMenu, type GameHudModel, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
@@ -1408,15 +1408,18 @@ export class OverworldUi {
     // Keep messages above the open bag or work surface, clear of goods and results.
     const inventoryTop = toast && this.isInventoryWindow(this.openWindowValue) ? this.activeWindowRect().y : Infinity;
     const toastBottom = Math.max(0, Math.min(this.coveredFrom ?? Infinity, inventoryTop) - TITLE_ROOM);
-    // Both stand over the middle of the screen, above the frames.
+    const corner = this.noticeCorner, toastTone = this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary';
+    // What a key does here stands over the middle of the screen, above the frames; so does a message about an open window.
     const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
       prompt: prompt || note ? { text: prompt ?? '', ...(note ? { note } : {}), anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, toastBottom) },
-        tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
+      toast: toast && corner ? { text: toast, side: 'right', anchor: corner, tone: toastTone } : toast ? { text: toast, anchor: { x: this.model.width / 2, y: Math.min(this.layout.notification.y + this.layout.notification.height - lift, toastBottom) },
+        tone: toastTone } : null,
       tooltip,
     };
   }
+  /** Where messages stand that ask for nothing: at the side, out of the way of the game. Null while a window is open that they may be about. */
+  get noticeCorner(): UiPoint | null { return this.openWindowValue === null && this.coveredFrom === null ? this.gameHud?.noticeCorner(GAME_SIDE_TOAST_WIDTH) ?? null : null; }
   private coveredFrom: number | null = null;
   /** Where a window over the lower part of the screen begins, or null. A refusal has to be read there and then, so it stands above that window. */
   coverFrom(top: number | null): void { this.coveredFrom = top; }

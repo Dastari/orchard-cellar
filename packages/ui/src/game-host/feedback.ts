@@ -29,6 +29,9 @@ export interface GameFeedbackLabel {
   readonly note?: UiPrivateNoteModel;
   /** Bottom-center in the safe-area logical viewport. */
   readonly anchor: UiPoint;
+  /** Only for the toast: it stands at the side of the screen, out of the way of the game. The anchor is then its
+   * bottom right corner, and it is narrower and takes more lines. */
+  readonly side?: 'right';
   readonly tone?: UiTone;
   /** Optional projected clearance above equipment slots. */
   readonly maxHeight?: number;
@@ -40,6 +43,8 @@ export interface GameSkillNotice {
   readonly id: string; readonly track: string; readonly points: number;
   /** Top edge in the safe-area viewport; host clamps the composed frame. */
   readonly y: number;
+  /** Its bottom right corner where it stands at the side of the screen; without one it stands in the middle. */
+  readonly corner?: UiPoint;
 }
 export interface GameFeedbackModel {
   /** Player identity, connection generation/status and current space/run. */
@@ -130,7 +135,7 @@ export class GameFeedback {
     this.fishing.setProps({ value: fishing?.progress ?? 0 }, false);
     for (const kind of ['prompt', 'toast', 'tooltip'] as const) this.labels[kind].update(model.hud[kind]);
     // A prompt of two lines reaches up to the toast, which then stands on the prompt.
-    this.labels.toast.standOn(model.hud.prompt && model.hud.toast ? this.labels.prompt : null);
+    this.labels.toast.standOn(model.hud.prompt && model.hud.toast && model.hud.toast.side === undefined ? this.labels.prompt : null);
     const notice = model.hud.notice;
     const rewards = !notice && this.callbacks.onOpenRewards ? model.hud.touchRewards ?? 0 : 0;
     const { width, height } = this.roots.notice.viewport;
@@ -155,7 +160,7 @@ export class GameFeedback {
           style: { display: 'stack', width: 'grow', height: 'grow' }, props: { singlePointer: true }, children: [panel],
           onKeyCapture: event => !!event.repeat && ['Enter', ' ', 'ContextMenu'].includes(event.key),
           measure: (element, available) => {
-            const width = Math.max(0, Math.min(260, available.width - 12));
+            const corner = this.model?.hud.notice?.corner, width = Math.max(0, Math.min(corner ? GAME_SIDE_TOAST_WIDTH : 260, available.width - 12));
             panel.setStyle({ visible: true, width: uiFixed(width), height: 'fit' });
             if (!dense) normalHeight = measureUiElement(panel, { width, height: Math.max(100, available.height) }).preferred.height;
             // HUD is arranged first. Rejection text has priority over the optional notice.
@@ -175,8 +180,8 @@ export class GameFeedback {
             open?.setProps({ label: dense || width < 120 ? 'Open skills' : width < 200 ? `Skills +${notice.points}` : message });
             panel.setStyle({ visible: fits, width: uiFixed(width), height: 'fit' });
             const height = Math.min(budget, measureUiElement(panel, { width, height: available.height }).preferred.height);
-            const y = this.model?.hud.notice?.y ?? 0;
-            panel.setStyle({ height: uiFixed(height), inset: { left: uiFixed((available.width - width) / 2),
+            const y = corner ? corner.y - height : this.model?.hud.notice?.y ?? 0;
+            panel.setStyle({ height: uiFixed(height), inset: { left: uiFixed(corner ? Math.max(0, corner.x - width) : (available.width - width) / 2),
               top: uiFixed(Math.max(0, Math.min(available.height - height, toast ? toast.y - height - 4 : Infinity, Number.isFinite(y) ? y : 0))) } });
             return { min: { width: 0, height: 0 }, preferred: available };
           },
@@ -224,13 +229,15 @@ const NOTICE_STYLE: Partial<Record<UiTone, { readonly frame: string; readonly in
 /** BUG-043: a toast shows its whole message, wrapping by words onto a second line. Only text too long even for
  * two lines ends in '...'; the client no longer cuts it to a fixed character count. */
 export const GAME_TOAST_MAX_LINES = 2;
+/** At the side of the screen a toast is narrower, so it may take more lines. */
+export const GAME_SIDE_TOAST_MAX_LINES = 4, GAME_SIDE_TOAST_WIDTH = 200;
 /** A wrapped toast narrows to the least width that keeps its line count, so the words share the lines evenly
  * instead of leaving one word alone underneath. One-line toasts and toasts past the line cap keep their width.
  * It never narrows below its longest word, so balancing can't split a word the full width kept whole. */
-export function balancedToastWidth(text: string, width: number, chrome: number, minimum: number): number {
+export function balancedToastWidth(text: string, width: number, chrome: number, minimum: number, maxLines = GAME_TOAST_MAX_LINES): number {
   const count = (textWidth: number) => uiTextLines(text, textWidth, 'body').length;
   const lines = count(width - chrome);
-  if (lines < 2 || lines > GAME_TOAST_MAX_LINES) return width;
+  if (lines < 2 || lines > maxLines) return width;
   const longestWord = Math.max(1, ...text.split(/\s+/u).map(word => measurePixelText(word)));
   // The least room between the longest word and the full width that keeps the line count.
   let least = Math.max(longestWord, minimum - chrome), most = width - chrome;
@@ -239,10 +246,11 @@ export function balancedToastWidth(text: string, width: number, chrome: number, 
 }
 /** Shared frame/text composition; no legacy pixel painter or pointer handlers. */
 function feedbackLabel(kind: string) {
-  let model: GameFeedbackLabel | null = null, top: number | null = null, support: { top(): number | null } | null = null;
+  let model: GameFeedbackLabel | null = null, side: GameFeedbackLabel['side'], top: number | null = null, support: { top(): number | null } | null = null;
   const style = () => NOTICE_STYLE[tone] ?? { frame: 'tooltip_dark.neutral', ink: UI_ITEM_INKS.body, glyph: kind === 'toast' ? 'notice.info' : undefined };
-  const textNode = () => uiText('', { id: `game.feedback.${kind}.text`, wrap: true, align: kind === 'tooltip' ? 'left' : 'center', layout: { width: 'grow' },
-    ...(kind === 'toast' ? { maxLines: GAME_TOAST_MAX_LINES, lastLineEllipsis: true } : {}) }).setProps({ ink: style().ink });
+  const toastLines = () => side === undefined ? GAME_TOAST_MAX_LINES : GAME_SIDE_TOAST_MAX_LINES;
+  const textNode = () => uiText('', { id: `game.feedback.${kind}.text`, wrap: true, align: kind === 'tooltip' || side !== undefined ? 'left' : 'center', layout: { width: 'grow' },
+    ...(kind === 'toast' ? { maxLines: toastLines(), lastLineEllipsis: true } : {}) }).setProps({ ink: style().ink });
   let text: UiElement, tone: UiTone = 'primary';
   text = textNode();
   // Tooltips title their first line in gold like the item tooltip; the rest reads in the body ink.
@@ -264,10 +272,10 @@ function feedbackLabel(kind: string) {
   // The HUD updates every frame; size a toast once per (text, width bounds, chrome) rather than re-wrapping it.
   let toastSize: { readonly key: string; readonly width: number; readonly height: number } | null = null;
   const sizeToast = (title: string, widest: number, chrome: number, minimum: number) => {
-    const key = `${widest}|${chrome}|${minimum}|${title}`;
+    const key = `${side}|${widest}|${chrome}|${minimum}|${title}`;
     if (toastSize?.key !== key) {
-      const width = balancedToastWidth(title, widest, chrome, minimum);
-      toastSize = { key, width, height: UI_TEXT_METRICS.body.lineHeight * uiTextLines(title, width - chrome, 'body', true, GAME_TOAST_MAX_LINES, true).length };
+      const width = balancedToastWidth(title, widest, chrome, minimum, toastLines());
+      toastSize = { key, width, height: UI_TEXT_METRICS.body.lineHeight * uiTextLines(title, width - chrome, 'body', true, toastLines(), true).length };
     }
     return toastSize;
   };
@@ -280,7 +288,7 @@ function feedbackLabel(kind: string) {
         const [title = '', ...rest] = kind === 'tooltip' ? value.text.split('\n') : [value.text];
         text.setProps({ text: title }); note?.setStyle({ visible: value.note !== undefined }); if (note !== null) text.setStyle({ visible: title.length > 0 });
         if (kind === 'tooltip') { text.setProps({ ink: rest.length ? UI_ITEM_INKS.flavour : UI_ITEM_INKS.body }); detail.setProps({ text: rest.join('\n') }).setStyle({ visible: rest.length > 0 }); }
-        const maximum = Math.max(0, Math.min(kind === 'tooltip' ? 390 : 320, available.width - 12));
+        const maximum = Math.max(0, Math.min(kind === 'tooltip' ? 390 : side === undefined ? 320 : GAME_SIDE_TOAST_WIDTH, available.width - 12));
         text.setStyle({ width: 'fit' }); detail.setStyle({ width: 'fit' });
         const shown = glyphShown(available.width), inset = shown ? 36 : 16, room = { width: Math.max(0, maximum - inset), height: available.height };
         const natural = { width: Math.max(measureUiElement(text, room).preferred.width, rest.length ? measureUiElement(detail, room).preferred.width : 0, note !== null && value.note !== undefined ? measureUiElement(note, room).preferred.width : 0) };
@@ -301,7 +309,7 @@ function feedbackLabel(kind: string) {
         const under = support?.top() ?? null, above = under === null ? value.anchor.y : Math.min(value.anchor.y, under - 4);
         top = hang ? value.below! : Math.max(0, Math.min(available.height - height, above - height));
         frame.setStyle({ height: uiFixed(height), inset: {
-          left: uiFixed(Math.max(0, Math.min(available.width - width, value.anchor.x - width / 2))),
+          left: uiFixed(Math.max(0, Math.min(available.width - width, value.side === undefined ? value.anchor.x - width / 2 : value.anchor.x - width))),
           top: uiFixed(top),
         } });
       }
@@ -311,7 +319,7 @@ function feedbackLabel(kind: string) {
   return Object.assign(element, { bounds: () => frame.visible ? frame.rect : null, top: () => top,
     standOn(next: { top(): number | null } | null) { support = next; }, update(next: GameFeedbackLabel | null) {
     const nextTone = next?.tone ?? 'primary';
-    if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); if (note !== null) note = uiPrivateNote(() => model?.note, 'game.feedback.prompt.note'); frame = makeFrame(); element.append(frame); }
+    if (nextTone !== tone || next !== null && next.side !== side) { frame.dispose(); tone = nextTone; side = next?.side; text = textNode(); detail = detailNode(); if (note !== null) note = uiPrivateNote(() => model?.note, 'game.feedback.prompt.note'); frame = makeFrame(); element.append(frame); }
     model = next; element.invalidate();
   } });
 }

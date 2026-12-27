@@ -1803,15 +1803,16 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   applyClientUpdate: () => pwaClient.applyUpdate(),
   openFieldMap: readChart,
   toggleOnlinePlayers: () => setOnlinePlayersVisible(!onlinePlayersVisible),
-  moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), 'Item moved'),
+  // Goods that change places are seen to do so; only a refusal needs words.
+  moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), null),
   quickMoveInventoryItem: (fromContainer, fromIndex, toContainers) => showResult(
-    network.quickMoveInventoryItem(inventoryAddress(fromContainer), fromIndex, toContainers.map(inventoryAddress)), 'Items moved',
+    network.quickMoveInventoryItem(inventoryAddress(fromContainer), fromIndex, toContainers.map(inventoryAddress)), null,
   ),
   quickMoveAllInventoryItems: (itemKind, fromContainers, toContainers) => showPredictedInventoryResult(
-    network.quickMoveAllInventoryItems(itemKind, fromContainers.map(inventoryAddress), toContainers.map(inventoryAddress)), 'All matching items moved',
+    network.quickMoveAllInventoryItems(itemKind, fromContainers.map(inventoryAddress), toContainers.map(inventoryAddress)), null,
   ),
   distributeInventoryItem: (fromContainer, fromIndex, targets, quantity) => showResult(
-    network.distributeInventoryItem(inventoryAddress(fromContainer), fromIndex, targets.map(inventoryTarget), quantity), 'Stack distributed',
+    network.distributeInventoryItem(inventoryAddress(fromContainer), fromIndex, targets.map(inventoryTarget), quantity), null,
   ),
   inventoryCursorClick: (container, index, button) => showPredictedInventoryResult(
     network.inventoryCursorClick(inventoryAddress(container), index, button).catch((error: unknown) => {
@@ -1824,13 +1825,13 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     network.sortMenuContainer(inventoryAddress(container)), 'Storage sorted',
   ),
   inventoryCursorQuickCraft: (targets, mode) => showPredictedInventoryResult(
-    network.inventoryCursorQuickCraft(targets.map(inventoryTarget), mode), 'Stack distributed',
+    network.inventoryCursorQuickCraft(targets.map(inventoryTarget), mode), null,
   ),
   inventoryCursorPickupAll: (containerOrder) => showPredictedInventoryResult(
-    network.inventoryCursorPickupAll(containerOrder.map(inventoryAddress)), 'Matching stacks collected',
+    network.inventoryCursorPickupAll(containerOrder.map(inventoryAddress)), null,
   ),
   inventoryCursorSwapHotbar: (container, index, hotbarIndex) => showResult(
-    network.inventoryCursorSwapHotbar(inventoryAddress(container), index, hotbarIndex), 'Hotbar swapped',
+    network.inventoryCursorSwapHotbar(inventoryAddress(container), index, hotbarIndex), null,
   ),
   dropInventoryCursor: (button) => showPredictedInventoryResult(network.dropInventoryCursor(button), 'Item dropped'),
   throwMenuItem: (container, index, wholeStack) => showResult(
@@ -9195,7 +9196,7 @@ function renderFrame(alpha = 1): void {
         touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: controlPreferences(),
         notice: skillPointNotice === null ? null : {
           id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
-          y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
+          y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4, ...(overworldUi.noticeCorner ? { corner: overworldUi.noticeCorner } : {}),
         } },
     });
     retainedUi.reconcile();
