@@ -1,1 +1,2 @@
 - Marlow has a small job for somebody who is hungry. (Yellow mark, right where you arrive.)
+- The hearth in Bob's kitchen is there for everybody to cook at, like the ones in the Farmers' Union and the inn.

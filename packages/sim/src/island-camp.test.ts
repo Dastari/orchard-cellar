@@ -15,7 +15,7 @@ describe('working before the first deed', () => {
     const doors = runtimeSpacePortalPlans(registry);
     for (const [, name] of PUBLIC_TOOLS) expect(doors.some(d => d.portalKind === name + '_enter'), name).toBe(true);
     expect(PUBLIC_TOOLS.filter(tool => tool[5] === 'outside').map(tool => tool[2])).toEqual(['workbench', 'bread_oven', 'anvil', 'furnace']);
-    expect(stands).toHaveLength(29);
+    expect(stands).toHaveLength(30);
     const loans = [...pitches, ...stands];
     expect(new Set(loans.map(row => row.id)).size).toBe(loans.length);
     for (const row of loans) {

@@ -330,7 +330,7 @@ it.each(evening ? [500] : bench ? [30, 36, 50, 100, 250, 500] : [30, 36, 50])(
   evening ? 360000 : bench ? 120000 : undefined,
 );
 
-// The 29 actual loan sites on the island fixture, keyed by permanent slot.
+// The 30 actual loan sites on the island fixture, keyed by permanent slot.
 // Include them in the same obstacle pass that stepWorld uses, even at the doors.
 it('leaves all thirty daily rounds open with every workshop lending tools', () => {
   const rooms = new Map<number, CollisionMap>();
@@ -368,7 +368,7 @@ it('leaves all thirty daily rounds open with every workshop lending tools', () =
   }
   expect([...differences]).toEqual([]);
   expect(moved.size).toBe(30);
-  // The two outlying posts have separate routines. Nobody may lose a trip, even there.
-  expect(plans.filter(p => !returned.has(p.id)).map(p => p.role).sort()).toEqual(['farmer_bob', 'fisherman_fin']);
+  // Fin's outlying post has a routine of its own. Nobody may lose a trip, even there.
+  expect(plans.filter(p => !returned.has(p.id)).map(p => p.role).sort()).toEqual(['fisherman_fin']);
   expect(rows).toEqual(control);
 }, 360000);
