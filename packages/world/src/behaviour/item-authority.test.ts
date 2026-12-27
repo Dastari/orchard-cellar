@@ -110,7 +110,7 @@ describe('item authority integration', () => {
   it('uses the explicit placeable namespace for anvil repair', () => {
     const log: string[] = [];
     const axe = item('axe', ['item.tool'], { durability: 100, state: {
-      repairMaximum: 200, repairMaterial: 'wood', repairCostBronze: 5,
+      repairMaximum: 200,
     } });
     const anvil: BehaviourObjectSnapshot = {
       entityType: 'object', id: '9', definitionId: 'object:anvil', tags: ['station.anvil'],
@@ -125,16 +125,14 @@ describe('item authority integration', () => {
     }));
     expect(log).toEqual([
       'authorize', 'target-reach',
-      'validate:consumeItem', 'validate:chargeBronze', 'validate:repairSelected',
-      'validate:statistic', 'write:consumeItem', 'write:chargeBronze',
-      'write:repairSelected', 'write:statistic',
+      'validate:repairSelected', 'validate:statistic', 'write:repairSelected', 'write:statistic',
     ]);
   });
 
   it('dispatches authored sword swings through server contact discovery, including older targeted clients', () => {
     const sword = item('sword', ['item.weapon', 'item.melee_weapon'], {
       durability: 250,
-      state: { repairMaximum: 250, repairMaterial: 'stone', repairCostBronze: 5 },
+      state: { repairMaximum: 250 },
     });
     const whiffLog: string[] = [];
     useSelectedBehaviour(ctx, {

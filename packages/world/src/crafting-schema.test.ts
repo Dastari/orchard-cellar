@@ -219,7 +219,7 @@ describe('Systems/Crafting: phase 3 authority contracts', () => {
     expect(reach).toContain('tileTargetWithinFixedReach(');
   });
 
-  it('keeps placed anvils and tagged furnaces out of inventory and repairs anvils atomically for copper', () => {
+  it('keeps placed anvils and tagged furnaces out of inventory and repairs anvils atomically for materials', () => {
     const hands = handsAuthoritySource();
     expect(hands).toContain("target?.kind !== 'placeable'");
     expect(hands).toContain('carriedPlaceableFor(ctx, ctx.sender)');
@@ -227,8 +227,8 @@ describe('Systems/Crafting: phase 3 authority contracts', () => {
     expect(source).toContain('const placed = {\n    ...carriedPlaceable,');
     expect(source).toContain('carriedBy: undefined');
     expect(source).toContain('world_placeable.by_carrier.filter(row.identity)');
-    expect(hands).toContain('plannedRepairMaterial !== plannedRepairExpectedMaterial');
-    expect(hands).toContain('plannedRepairCharge !== plannedRepairExpectedCharge');
+    expect(hands).toContain('repairMaterials(contentRegistry(ctx), selected.itemKind, selected.durability)');
+    expect(hands).toContain('repairMaterials(contentRegistry(ctx), current.itemKind, current.durability)');
     expect(hands).toContain('durability: definition.maximum');
     expect(hands).toContain("authoredReferenceSlug(payload.kind, 'statistic')");
     expect(hands).toContain('ctx, ctx.sender, statisticKind, delta');

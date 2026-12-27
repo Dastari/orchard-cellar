@@ -174,6 +174,7 @@ export * from './content/definitions.js';
 export * from './content/name-references.js';
 export * from './content/registry.js';
 export * from './content/bootstrap-registry.js';
+export * from './content/repair-materials.js';
 export * from './content/runtime.js';
 export * from './content/farming-runtime.js';
 export * from './content/validate.js';

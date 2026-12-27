@@ -134,13 +134,15 @@ describe('selected item use lifecycle', () => {
     expect(selectedItemLifecyclePrompt(registry.items.get('item:workbench'), 'place'))
       .toBe('[F] Place Workbench');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:axe'), 'useWith'))
-      .toBe('[F] Repair Wooden Axe (5 copper)');
+      .toBe('[F] Repair Wooden Axe');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:copper_axe'), 'useWith'))
-      .toBe('[F] Repair Copper Axe (5 copper)');
+      .toBe('[F] Repair Copper Axe');
+    expect(selectedItemLifecyclePrompt(registry.items.get('item:copper_axe'), 'useWith', 'F', '2 Copper Bar, 1 Stick'))
+      .toBe('[F] Repair Copper Axe (2 Copper Bar, 1 Stick)');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:sword'), 'secondary'))
       .toBe('[F] Use sword');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:sword'), 'useWith'))
-      .toBe('[F] Repair Iron Sword (5 copper)');
+      .toBe('[F] Repair Iron Sword');
     expect(selectedItemLifecycleAction(registry.items.get('item:lantern'), 'equipmentUse'))
       .toMatchObject({
         id: 'item:lantern.equipment_use', verb: 'equipment_use', prompt: 'TOGGLE LANTERN',

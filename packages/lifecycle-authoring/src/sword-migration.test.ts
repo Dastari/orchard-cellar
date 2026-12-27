@@ -22,14 +22,10 @@ const EXPECTED_SOURCE = `if (context.event.type === 'secondary') {
     || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
   else {
     const maximum = context.item.snapshot.state?.repairMaximum;
-    const material = context.item.snapshot.state?.repairMaterial;
-    const cost = context.item.snapshot.state?.repairCostBronze;
     const durability = context.item.snapshot.durability;
-    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+    if (typeof maximum !== 'number') context.block('wrong_tool');
     else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
     else {
-      context.player.consumeItem(material);
-      context.emit({ chargeBronze: cost });
       context.item.repair();
       context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
     }

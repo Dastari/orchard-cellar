@@ -392,6 +392,7 @@ import {
   runtimeSpacePortalPlans,
   survivalLandmarkRolePoints,
   authoredCampfireShouldBeLit,
+  repairMaterials,
   runtimeDurabilityDefinition,
   runtimeFoodRestoreCenti,
   runtimeEffectDefinition,
@@ -443,7 +444,6 @@ import {
   runtimeToolReachFixed,
   runtimeToolSpecialization,
   runtimeToolCanMineResource,
-  ANVIL_REPAIR_COST_BRONZE,
   UNIQUE_QUEST_ITEM_TAG,
   inventoryContainerSlotCount,
   accessibleBackpackCapacity,
@@ -12957,8 +12957,6 @@ function behaviourItemSnapshot(ctx: WorldReducerContext, row: PlayerCellRow): Be
       ...(definition?.tags.includes('crop.fruit') !== true ? {} : { fruit: true }),
       ...(durability === null ? {} : {
         repairMaximum: durability.maximum,
-        repairMaterial: durability.repairItemKind,
-        repairCostBronze: durability.repairCostBronze,
       }),
     },
   };
@@ -12995,8 +12993,6 @@ function behaviourWorldItemSnapshot(ctx: WorldReducerContext, row: WorldItemRow)
       lit: row.lit,
       ...(durability === null ? {} : {
         repairMaximum: durability.maximum,
-        repairMaterial: durability.repairItemKind,
-        repairCostBronze: durability.repairCostBronze,
       }),
     },
   };
@@ -13753,11 +13749,6 @@ function worldBehaviourEffectWriter(
   let effectSelected: PlayerCellRow | undefined;
   let plannedHungerRestore: number | undefined;
   let plannedRepairEffect = false;
-  let plannedRepairMaterial: string | undefined;
-  let plannedRepairMaterialCount = 0;
-  let plannedRepairExpectedMaterial: string | undefined;
-  let plannedRepairExpectedCharge = ANVIL_REPAIR_COST_BRONZE;
-  let plannedRepairCharge = 0;
   let plannedTargetIdentityMutation = false;
   let plannedCompost: ReturnType<typeof compostCropPlan> | undefined;
   let plannedCompostStatistics = 0;
@@ -13798,6 +13789,21 @@ function worldBehaviourEffectWriter(
   let containerSealCount = 0;
   let effectCount = 0;
   const plannedInventoryConsumption = new Map<string, number>();
+  let plannedItemConsumption = false;
+  const planConsumption = (itemKind: string, count: number): void => {
+    let remaining = count;
+    const rows = hotbarAndBackpackCells(ctx, ctx.sender)
+      .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
+    for (const row of rows) {
+      const reserved = plannedInventoryConsumption.get(row.id) ?? 0;
+      const consumed = Math.min(remaining, Math.max(0, row.quantity - reserved));
+      if (consumed <= 0) continue;
+      plannedInventoryConsumption.set(row.id, reserved + consumed);
+      remaining -= consumed;
+      if (remaining === 0) break;
+    }
+    if (remaining !== 0) throw new SenderError('anvil_material_missing');
+  };
   const validate = (kind: Parameters<BehaviourEffectWriter['validate']>[0], effect: Effect) => {
     effectCount += 1;
     if (kind === 'claimProcessJob') {
@@ -13868,7 +13874,6 @@ function worldBehaviourEffectWriter(
       const next = kind === 'grantBronze' ? balance + amount : balance - amount;
       if (next > (1n << 64n) - 1n) throw new SenderError('wallet_overflow');
       plannedWalletBalance = next;
-      if (kind === 'chargeBronze') plannedRepairCharge += Number(amount);
       return;
     }
     if (kind === 'spawnObject') {
@@ -14190,20 +14195,8 @@ function worldBehaviourEffectWriter(
       if (!('consumeItem' in effect) || !Number.isSafeInteger(effect.consumeItem.count)
         || effect.consumeItem.count <= 0 || effect.consumeItem.kind === undefined
         || effect.consumeItem.tag !== undefined) throw new SenderError('invalid_item_quantity');
-      let remaining = effect.consumeItem.count;
-      const rows = hotbarAndBackpackCells(ctx, ctx.sender)
-        .filter((row) => row.itemKind === effect.consumeItem.kind && row.quantity > 0);
-      for (const row of rows) {
-        const reserved = plannedInventoryConsumption.get(row.id) ?? 0;
-        const consumed = Math.min(remaining, Math.max(0, row.quantity - reserved));
-        if (consumed <= 0) continue;
-        plannedInventoryConsumption.set(row.id, reserved + consumed);
-        remaining -= consumed;
-        if (remaining === 0) break;
-      }
-      if (remaining !== 0) throw new SenderError('anvil_material_missing');
-      plannedRepairMaterial = effect.consumeItem.kind;
-      plannedRepairMaterialCount += effect.consumeItem.count;
+      plannedItemConsumption = true;
+      planConsumption(effect.consumeItem.kind, effect.consumeItem.count);
       return;
     }
     if (kind === 'restoreHunger') {
@@ -14245,8 +14238,9 @@ function worldBehaviourEffectWriter(
       }
       if (selected.durability >= definition.maximum) throw new SenderError('tool_not_damaged');
       plannedRepairEffect = true;
-      plannedRepairExpectedMaterial = definition.repairItemKind;
-      plannedRepairExpectedCharge = definition.repairCostBronze;
+      for (const { itemKind, count } of repairMaterials(contentRegistry(ctx), selected.itemKind, selected.durability) ?? []) {
+        planConsumption(itemKind, count);
+      }
       return;
     }
     if (kind === 'applyEffect') {
@@ -14576,6 +14570,26 @@ function worldBehaviourEffectWriter(
     // NPC/quest/speech B5.
     throw new SenderError(`behaviour_effect_unavailable:${kind}`);
   };
+  const consumeCarried = (itemKind: string, count: number): void => {
+    let remaining = count;
+    const rows = hotbarAndBackpackCells(ctx, ctx.sender)
+      .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
+    for (const row of rows) {
+      if (remaining === 0) break;
+      const consumed = Math.min(remaining, row.quantity);
+      const quantity = row.quantity - consumed;
+      putInventoryCell(ctx, {
+        ...row,
+        itemKind: quantity === 0 ? 'empty' : row.itemKind,
+        quantity,
+        durability: quantity === 0 ? 0 : row.durability,
+        lit: quantity === 0 ? true : row.lit,
+      });
+      remaining -= consumed;
+    }
+    if (remaining !== 0) throw new SenderError('anvil_material_missing');
+    updateEquippedForIdentity(ctx, ctx.sender);
+  };
   return createBehaviourEffectWriter({
     ...rejectingBehaviourEffectAdapters((kind) => {
       throw new SenderError(`behaviour_effect_unavailable:${kind}`);
@@ -14851,27 +14865,7 @@ function worldBehaviourEffectWriter(
       });
       updateEquippedForIdentity(ctx, ctx.sender);
     },
-    consumeItem: (amount) => {
-      const itemKind = amount.kind!;
-      let remaining = amount.count;
-      const rows = hotbarAndBackpackCells(ctx, ctx.sender)
-        .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
-      for (const row of rows) {
-        if (remaining === 0) break;
-        const consumed = Math.min(remaining, row.quantity);
-        const quantity = row.quantity - consumed;
-        putInventoryCell(ctx, {
-          ...row,
-          itemKind: quantity === 0 ? 'empty' : row.itemKind,
-          quantity,
-          durability: quantity === 0 ? 0 : row.durability,
-          lit: quantity === 0 ? true : row.lit,
-        });
-        remaining -= consumed;
-      }
-      if (remaining !== 0) throw new SenderError('anvil_material_missing');
-      updateEquippedForIdentity(ctx, ctx.sender);
-    },
+    consumeItem: (amount) => consumeCarried(amount.kind!, amount.count),
     restoreHunger: (plain) => {
       const selected = effectSelected;
       if (selected === undefined) throw new SenderError('behaviour_selected_item_required');
@@ -14890,13 +14884,13 @@ function worldBehaviourEffectWriter(
       const current = ctx.db.player_container_cell.id.find(selected.id);
       const definition = runtimeDurabilityDefinition(contentRegistry(ctx), selected.itemKind);
       if (current === null || definition === null) throw new SenderError('wrong_tool');
+      for (const { itemKind, count } of repairMaterials(contentRegistry(ctx), current.itemKind, current.durability) ?? []) {
+        consumeCarried(itemKind, count);
+      }
       writeInventorySlot(ctx, {
         ...current,
         durability: definition.maximum,
       });
-      recordPlayerStatistic(
-        ctx, ctx.sender, 'bronze_spent', BigInt(definition.repairCostBronze), authorityTick,
-      );
       recordPlayerStatistic(
         ctx,
         ctx.sender,
@@ -15232,10 +15226,7 @@ function worldBehaviourEffectWriter(
     if (plannedSelectedConsumption < plannedPlaceableSpawns + plannedItemSpawns) {
       throw new SenderError('behaviour_spawn_requires_selected_item');
     }
-    if (plannedRepairEffect && (plannedRepairMaterial !== plannedRepairExpectedMaterial
-      || plannedRepairMaterialCount !== 1
-      || plannedRepairCharge !== plannedRepairExpectedCharge
-      || plannedSelectedConsumption !== 0)) {
+    if (plannedRepairEffect && (plannedSelectedConsumption !== 0 || plannedItemConsumption || plannedWalletBalance !== undefined)) {
       throw new SenderError('behaviour_repair_batch_incomplete');
     }
     if (plannedHungerRestore !== undefined
@@ -15253,7 +15244,7 @@ function worldBehaviourEffectWriter(
       throw new SenderError('behaviour_seed_batch_incomplete');
     }
     if (plannedWalletInsufficient) {
-      throw new SenderError(plannedRepairEffect ? 'anvil_copper_missing' : 'insufficient_funds');
+      throw new SenderError('insufficient_funds');
     }
   });
 }

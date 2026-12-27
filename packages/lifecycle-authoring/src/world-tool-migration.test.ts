@@ -36,11 +36,10 @@ describe('authored axe and pickaxe lifecycle migration', () => {
           calendar: { minuteOfDay: 0, season: 'spring' }, nearbyObjects: [], target,
           actor: { ...actor, tags: [], tile, bronze: 100n, vitals: { hunger: 5_000, vigour: 10_000 }, inventory: [], worldRoles: [], homesteadRoles: {}, questStates: {}, statistics: {}, skillRanks: {} },
           selectedItem: { kind, definitionId: item.id, tags: item.tags, count: 1, durability: 1,
-            state: { repairMaximum: durability.max, repairMaterial: durability.repairMaterial.slice(5), repairCostBronze: durability.repairCost } },
+            state: { repairMaximum: durability.max } },
         };
         expect(handler!({ type: 'useWith', actor, selectedItem: { kind }, target }, snapshot)).toEqual({ effects: [
-          { consumeItem: { kind: durability.repairMaterial.slice(5), count: 1 } },
-          { chargeBronze: durability.repairCost }, { repairSelected: true },
+          { repairSelected: true },
           { statistic: { kind: 'tools_repaired', subject: kind } },
         ] });
       }

@@ -110,8 +110,6 @@ export function runtimePlaceableBlocksMovement(
 
 /** Temporary simple anvil economy: one raw copper repairs the selected durable
  * item completely. Keeping this shared prevents prompts and authority drifting. */
-/** Canonical purse units; the UI presents the smallest bronze unit as copper. */
-export const ANVIL_REPAIR_COST_BRONZE = 5;
 
 /** Processor capacity follows the interface tag. The fallback supports plain
  * storage/decor placeables, while a newly tagged prop needs no UI branching. */
