@@ -19,6 +19,8 @@ export interface FixedBounds {
 /** Shared reach for mouse-targeted tools and placeable world objects. */
 export const TILE_INTERACTION_REACH_TILES = 3;
 export const TILE_INTERACTION_REACH_FIXED = TILE_INTERACTION_REACH_TILES * TILE_SIZE_FIXED;
+/** A camp and a farm cover five by five tiles, so their middle may lie further away than anything a hand does. */
+export const SITE_REACH_FIXED = 8 * TILE_SIZE_FIXED;
 /** Chests open and accept axe strikes radially within two tiles. Physical
  * hands-pickup remains a separate faced-tile action. */
 export const CHEST_INTERACTION_REACH_TILES = 2;
@@ -199,6 +201,7 @@ export function tileTargetAtFixedPoint(
   worldX: number,
   worldY: number,
   worldSize: number,
+  reachFixed = TILE_INTERACTION_REACH_FIXED,
 ): TileTarget | null {
   if (!Number.isFinite(worldX) || !Number.isFinite(worldY)) return null;
   const tile = {
@@ -206,7 +209,7 @@ export function tileTargetAtFixedPoint(
     tileY: Math.floor(worldY / TILE_SIZE_FIXED),
   };
   if (tile.tileX < 0 || tile.tileY < 0 || tile.tileX >= worldSize || tile.tileY >= worldSize) return null;
-  return tileTargetInReach(playerX, playerY, tile) ? tile : null;
+  return tileTargetWithinFixedReach(playerX, playerY, tile, reachFixed) ? tile : null;
 }
 
 export function tileTargetBounds(tile: TileTarget): FixedBounds {

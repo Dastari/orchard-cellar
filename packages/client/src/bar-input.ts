@@ -61,3 +61,39 @@ export class BarWheel {
     return step;
   }
 }
+
+/** Two wheel events of one notch come closer together than this. */
+const NOTCH_MS = 40;
+/**
+ * Shift + wheel goes along the places of the item bar, one for each notch. Most browsers turn the wheel sideways while
+ * Shift is down, so it reads whichever way the wheel moved.
+ */
+export class SlotWheel {
+  private travel = 0;
+  private lastAt = -Infinity;
+  private steppedAt = -Infinity;
+  /** `null`: not for the bar. 0: for the bar, and not far enough yet. */
+  wheel(event: WheelLike & Pick<WheelEvent, 'deltaX' | 'shiftKey'>): BarStep | 0 | null {
+    if (!event.shiftKey || event.ctrlKey || event.metaKey) return null;
+    const moved = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    const delta = moved * (event.deltaMode === 1 ? LINE : event.deltaMode === 2 ? PAGE : 1), now = event.timeStamp;
+    if (now - this.lastAt > QUIET_MS || this.travel * delta < 0) this.travel = 0;
+    this.lastAt = now;
+    if (now - this.steppedAt < NOTCH_MS) return 0;
+    this.travel += delta;
+    if (Math.abs(this.travel) < TRAVEL) return 0;
+    const step = this.travel > 0 ? 1 : -1;
+    this.travel = 0; this.steppedAt = now;
+    return step;
+  }
+}
+
+/** The next place of the item bar, round and round. A spell is cast and not held, so its place is passed by. */
+export function nextItemSlot(selected: number, step: BarStep, places: number, isSpell: (slot: number) => boolean): number {
+  const from = selected >= 0 && selected < places ? selected : step > 0 ? -1 : places;
+  for (let count = 1; count <= places; count += 1) {
+    const slot = (from + step * count + places * (count + 1)) % places;
+    if (!isSpell(slot)) return slot;
+  }
+  return selected;
+}
