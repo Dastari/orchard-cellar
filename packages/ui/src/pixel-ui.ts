@@ -1,6 +1,7 @@
 import { loadGeneratedAsset, type LoadedAsset } from './assets.js';
 import { selectAtlasFrame, type AtlasFrame } from './sprite.js';
 import { drawNineSlice } from './nine-slice.js';
+import { artDetailVersion, artSurfaceDensity } from './art-density.js';
 import { drawHearthLine, hearthMetrics, hearthPens, hearthWidth, type HearthFace } from './hearth-font.js';
 
 /** `body` for reading, `bold` for buttons and headings, `title` for ribbons. `header` is the same large face in the
@@ -269,6 +270,25 @@ export function drawOutlinedPixelText(
   paintLine(context, text, x, y, options, options.outlineColor ?? '#f8ead0');
 }
 
+/** Finished panels by size. A large one is laid from hundreds of small tiles, and the panel with the measurements (F3)
+ * is there in every frame of what it measures. */
+const panels = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+const MOST_PANELS = 8;
+function finishedPanel(image: CanvasImageSource, density: number, width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement | null {
+  if (typeof document === 'undefined' || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) return null;
+  let known = panels.get(image as object);
+  if (known === undefined) panels.set(image as object, known = new Map());
+  const key = `${width}:${height}:${density}:${artDetailVersion()}`, before = known.get(key);
+  if (before !== undefined) return before;
+  const canvas = document.createElement('canvas'); canvas.width = width * density; canvas.height = height * density;
+  const context = canvas.getContext('2d');
+  if (context === null) return null;
+  context.imageSmoothingEnabled = false; context.scale(density, density); paint(context);
+  if (known.size >= MOST_PANELS) known.clear();
+  known.set(key, canvas);
+  return canvas;
+}
+
 export function drawPixelPanel(
   context: CanvasRenderingContext2D,
   ui: PixelUi,
@@ -277,7 +297,11 @@ export function drawPixelPanel(
   width: number,
   height: number,
 ): void {
-  const frame = baseFrame(ui.panel);
+  const { image } = ui.panel, frame = baseFrame(ui.panel);
   if (frame === null) return;
-  drawNineSlice(context, ui.panel.image, frame, { x, y, width, height }, panelSlice(ui.panel));
+  const paint = (into: CanvasRenderingContext2D, left: number, top: number): void => drawNineSlice(into, image, frame, { x: left, y: top, width, height }, panelSlice(ui.panel));
+  const panel = finishedPanel(image, artSurfaceDensity(context, image), width, height, into => paint(into, 0, 0));
+  if (panel === null) { paint(context, x, y); return; }
+  const smoothing = context.imageSmoothingEnabled;
+  context.imageSmoothingEnabled = false; context.drawImage(panel, x, y, width, height); context.imageSmoothingEnabled = smoothing;
 }
