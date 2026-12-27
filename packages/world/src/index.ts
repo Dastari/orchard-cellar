@@ -122,6 +122,7 @@ import { area_pursuit } from './private-answers.js';
 import { town_heard } from './town-hearing.js';
 import { door_thread } from './door-threads.js';
 import { known_crime, town_deed } from './known-crimes.js';
+import { takeTableFood as takeFromTable } from './table-food.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
 import { putOnShelf, shelfOf, shop_shelf, takeFromShelf } from './shop-shelf.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
@@ -397,6 +398,8 @@ import {
   repairMaterials,
   runtimeDurabilityDefinition,
   runtimeFoodRestoreCenti,
+  stomachRefuses,
+  activeItemContentDefinition,
   runtimeEffectDefinition,
   runtimeItemEconomy,
   runtimeItemDefinition,
@@ -14226,12 +14229,7 @@ function worldBehaviourEffectWriter(
       if (survival === null || restored === null || effect.restoreHunger !== restored) {
         throw new SenderError('food_not_edible');
       }
-      // A good dish is eaten for what it does, so a full stomach does not stop it.
-      if (survival.hungerCenti >= HUNGER_MAX_CENTI
-        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')
-        && !runtimeItemHasTag(registry, selected.itemKind, 'food.dish')) {
-        throw new SenderError('hunger_full');
-      }
+      if (stomachRefuses(registry, survival.hungerCenti, selected.itemKind)) throw new SenderError('hunger_full');
       plannedHungerRestore = restored;
       return;
     }
@@ -34075,6 +34073,21 @@ export const throwLure = spacetimedb.reducer({ x: t.i32(), y: t.i32() }, (ctx, a
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   throwLureAt(ctx, lureServices, aim);
 });
+/** Eats something that was never in the bag, such as a piece from a table. It does all that it does out of the hand. */
+function eatAtOnce(ctx: WorldReducerContext, itemKind: string): void {
+  const registry = contentRegistry(ctx), restored = runtimeFoodRestoreCenti(registry, itemKind), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const survival = ctx.db.player_survival.identity.find(ctx.sender);
+  if (survival === null) throw new SenderError('player_not_ready');
+  if (restored === null) throw new SenderError('food_not_edible');
+  if (stomachRefuses(registry, survival.hungerCenti, itemKind)) throw new SenderError('hunger_full');
+  ctx.db.player_survival.identity.update({ ...survival, ...restoreHunger(survival, restored) });
+  for (const effect of activeItemContentDefinition(registry, itemKind)?.onUse?.find(({ id }) => id === 'eat')?.effects ?? []) {
+    if (!('applyEffect' in effect)) continue;
+    advancePlayerStats(ctx, ctx.sender, tick);
+    applyOrRefreshPlayerEffect(ctx, ctx.sender, effect.applyEffect.effectId.replace(/^effect:/u, ''), tick, effect.applyEffect.stacks ?? 1);
+  }
+  recordPlayerStatistic(ctx, ctx.sender, 'food_eaten', 1n, tick, itemKind);
+}
 const townServices: TownServices = {
   registry: contentRegistry,
   calendarTick: ctx => cropCalendarTick(ctx),
@@ -34091,6 +34104,7 @@ const townServices: TownServices = {
   busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
   teleport: teleportPlayer,
   give: (ctx, itemKind, label) => insertPlayerCarriedItem(ctx, itemKind, 1, label ? { label } : {}),
+  eat: eatAtOnce,
   has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0) || goodsInPouches(ctx, ctx.sender, itemKind).length > 0,
   spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
   find: (ctx, identity, lootId) => {
@@ -34176,6 +34190,7 @@ export const dragSleeper = spacetimedb.reducer({ npcId: t.u64() }, (ctx, { npcId
 export const letGoOfSleeper = spacetimedb.reducer({}, ctx => { inTown(ctx); endQuiet(ctx, ctx.sender); });
 export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
 export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
+export const takeTableFood = spacetimedb.reducer({ good: t.string(), eat: t.bool() }, (ctx, { good, eat }) => { inTown(ctx); takeFromTable(ctx, townServices, good, eat); refreshSenderQuestsFromInventory(ctx); });
 export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });
 export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
 export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });

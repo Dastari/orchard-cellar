@@ -66,6 +66,12 @@ const itemArt = (art: OverworldArt, kind: string) => art.oreItems[kind] ?? art.g
 export function drawOwnThing(context: CanvasRenderingContext2D, row: OwnRow, content: LiveContentState, art: OverworldArt, objects: Pick<LiveObjectPresentationCache, 'resolve'>, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
   const look = lookOf<QuestShownLook>(row);
   const { asset, animation } = 'item' in look ? { asset: itemArt(art, look.item.slice('item:'.length)), animation: 'base' } : objects.resolve(content, objectOf(content, look, row.npcId)).sprite ?? { asset: null, animation: '' };
+  drawThingPortrait(context, asset, animation, rect);
+}
+/** An item where a face would be. */
+export function drawItemPortrait(context: CanvasRenderingContext2D, art: OverworldArt, kind: string, rect: Parameters<typeof drawThingPortrait>[3]): void { drawThingPortrait(context, itemArt(art, kind), 'base', rect); }
+/** A thing where a face would be, as large as fits. */
+function drawThingPortrait(context: CanvasRenderingContext2D, asset: ReturnType<typeof itemArt> | null, animation: string, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): void {
   const whole = asset === null || isLoadingArt(asset) ? null : selectAtlasFrame(asset.metadata, animation, 0);
   if (asset === null || whole === null) return;
   const cut = opaquePortraitFrame(asset, whole), fit = Math.min((rect.width - 4) / cut.width, (rect.height - 4) / cut.height), scale = fit < 1 ? fit : Math.floor(fit);

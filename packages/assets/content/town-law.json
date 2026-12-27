@@ -895,6 +895,12 @@
       }
     ],
     "crimes": {
+      "took_food": {
+        "bronze": 25,
+        "seconds": 30,
+        "remembersMinutes": 60,
+        "says": "Helped themselves to the {what}"
+      },
       "would_not_leave": {
         "bronze": 50,
         "seconds": 30,
@@ -1206,6 +1212,11 @@
         "Guard! Somebody took something!",
         "Stop! Guard, over here!",
         "Hold them! Guard!"
+      ],
+      "meal": [
+        "That was somebody's supper! Guard!",
+        "Hey! You pay for what you eat here!",
+        "That was not laid for you!"
       ],
       "hold": [
         "Stand still, please. We need to talk.",
@@ -1787,6 +1798,92 @@
         "size": "small",
         "owner": "npc:willow_councillor",
         "trade": "learning"
+      },
+      {
+        "id": "inn_bread",
+        "item": "item:bread",
+        "space": "space:willow_inn",
+        "x": 316,
+        "y": 412,
+        "up": 14,
+        "size": "small",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_beef",
+        "item": "item:cooked_beef",
+        "space": "space:willow_inn",
+        "x": 334,
+        "y": 412,
+        "up": 11,
+        "size": "small",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_pear",
+        "item": "item:pear",
+        "space": "space:willow_inn",
+        "x": 350,
+        "y": 412,
+        "up": 14,
+        "size": "small",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_apple",
+        "item": "item:apple",
+        "space": "space:willow_inn",
+        "x": 196,
+        "y": 422,
+        "up": 13,
+        "size": "small",
+        "owner": "npc:willow_innkeeper"
+      },
+      {
+        "id": "inn_mutton",
+        "item": "item:cooked_mutton",
+        "space": "space:willow_inn",
+        "x": 225,
+        "y": 224,
+        "up": 10,
+        "size": "small",
+        "owner": "npc:willow_cook"
+      },
+      {
+        "id": "hall_bread",
+        "item": "item:bread",
+        "space": "space:farmers_union_hall",
+        "x": 226,
+        "y": 229,
+        "up": 15,
+        "size": "small"
+      },
+      {
+        "id": "hall_chicken",
+        "item": "item:cooked_chicken",
+        "space": "space:farmers_union_hall",
+        "x": 244,
+        "y": 229,
+        "up": 12,
+        "size": "small"
+      },
+      {
+        "id": "hall_fish",
+        "item": "item:cooked_fish",
+        "space": "space:farmers_union_hall",
+        "x": 264,
+        "y": 229,
+        "up": 15,
+        "size": "small"
+      },
+      {
+        "id": "hall_pear",
+        "item": "item:pear",
+        "space": "space:farmers_union_hall",
+        "x": 282,
+        "y": 229,
+        "up": 12,
+        "size": "small"
       }
     ],
     "picking": {

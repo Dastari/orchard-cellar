@@ -8,8 +8,10 @@ import {
   modifiersForHunger,
   restoreHunger,
   spendHunger,
+  stomachRefuses,
   wildlifeIsHuntable,
 } from './food.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { advanceVitals, createFullVitalState, resolveStats } from './stats.js';
 
@@ -53,6 +55,12 @@ describe('repeatable food and hunger loop', () => {
       .toBe(BigInt(45 * 3 * AUTHORITY_HZ));
     expect(cookingDurationTicks(CAMPFIRE_COOKING_RECIPES.roast_chicken!, 99))
       .toBe(BigInt(45 * 8 * AUTHORITY_HZ));
+  });
+
+  it('lets a full stomach refuse plain food, but neither fruit nor a good dish', () => {
+    const registry = bootstrapContentRegistry(), refused = (kind: string, hunger = HUNGER_MAX_CENTI) => stomachRefuses(registry, hunger, kind);
+    expect(['bread', 'cooked_beef', 'apple', 'hearty_stew'].map(kind => refused(kind))).toEqual([true, true, false, false]);
+    expect(refused('bread', HUNGER_MAX_CENTI - 1)).toBe(false);
   });
 
   it('protects decorative wildlife while assigning food drops to farm animals', () => {

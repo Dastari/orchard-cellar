@@ -2,7 +2,7 @@ import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { HOUSE_VISITS, SHELF_VISIT, paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { HOUSE_VISITS, SHELF_VISIT, paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, isTableFood, lockedGoods, lockTool, lockWear, nameToday, oneHelping, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, TABLE_REACH_FIXED, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -23,6 +23,7 @@ interface Calls {
   readonly standing?: () => readonly { holder: string; word: string }[];
   readonly own: () => TownRecord | undefined;
   readonly ask: (good: string) => void; readonly take: (good: string) => void; readonly letGo: () => void; readonly putBack: (good: string) => void;
+  /** A piece from a table: eaten there, or taken along. */ readonly food: (good: string, eat: boolean) => void;
   readonly lock: () => TownLockRecord | undefined; readonly begin: (lock: string) => void; readonly pin: (heldMs: number) => void; readonly ease: () => void;
   readonly settle: (way: string) => void; readonly sell: (good: string) => void; readonly clear: (good: string) => void;
 }
@@ -34,7 +35,7 @@ export interface TownHost {
 
 /** What the world answers when it will not. */
 export const TOWN_FAILURES: FailureWording = [
-  ['town_coat_full', 'Nothing more fits under your coat'], ['town_taken_today', 'You have had that today'], ['town_stand_low', 'Go low first'], ['town_stand_still', 'Stand still'],
+  ['town_coat_full', 'Nothing more fits under your coat'], ['town_taken_today', 'You have had that today'], ['town_table_once', 'You have had your piece for today'], ['hunger_full', 'You are not hungry. Take it along for later'], ['town_stand_low', 'Go low first'], ['town_stand_still', 'Stand still'],
   ['town_look_first', 'Look at it first'], ['town_too_quick', 'Take your time'], ['town_held', 'A guard is speaking with you'], ['town_buyer_only_at_night', 'Nobody buys here by day'],
   ['town_cleared_today', 'One thing a day, not more'], ['town_not_carried', 'You do not have that'], ['mounted_action_forbidden', 'Get down first'],
   ['town_no_picks', 'You need a Tension Iron and a lock pick'], ['town_lock_open_today', 'It is empty. Tomorrow there may be something in it again'], ['town_no_keys', 'Keys are not for sale'], ['town_no_lock', 'You have let go of the lock'],
@@ -97,7 +98,8 @@ export function guardModel(law: TownLawDefinition, record: TownRecord, view: Tow
     const label = lock ? whose ? `${whose}’s ${what}` : `the ${what}` : what;
     const words = crime?.says ?? 'Broke the law';
     const action = (lock ? words.replace('the {what}', '{what}') : words).replace('{what}', label);
-    const phrases = good ? [`helped yourself to the ${what} in ${place}`, `took the ${what} from ${whose || place}`, `walked off with the ${what} from ${place}`]
+    const phrases = deed.kind === 'took_food' ? [`ate somebody’s ${what} in ${place}`, `helped yourself to the ${what} in ${place}`, `took the ${what} off a table in ${place}`]
+      : good ? [`helped yourself to the ${what} in ${place}`, `took the ${what} from ${whose || place}`, `walked off with the ${what} from ${place}`]
       : lock ? deed.kind.startsWith('broke_') ? [`forced the lock at ${place}`, `broke into ${label}`, `broke the lock at ${place}`]
         : [`picked the lock at ${place}`, `opened ${label} without a key`, `had the lock of ${label} open`]
       : deed.kind === 'would_not_leave' ? [`would not leave ${place}`, `stayed in ${place} after being asked to go`, `refused to leave ${place}`]
@@ -139,6 +141,17 @@ export function buyerModel(law: TownLawDefinition, record: TownRecord | undefine
       return { id: good.id, itemKind: kindOf(good), name: thing, gives, cost, blocked: cleared ? 'You kept something today already.' : view.purse < BigInt(cost) ? 'Not enough bronze.' : '' };
     }),
     notice: things.length === 0 ? '' : cleared ? 'You kept something today already. One thing a day.' : 'What you keep goes into your bag and is honestly yours. One thing a day.' };
+}
+
+/** What a piece of food on a table says, and what one may do with it. */
+export function foodTalk(law: TownLawDefinition, record: TownRecord | undefined, view: TownView, good: TownGood): NpcQuestTalk {
+  const name = view.itemName(kindOf(good)), had = oneHelping(law, good).some(one => today(record, one.id, realDay(view.micros))), price = (law.crimes['took_food']?.bronze ?? 0) + honestWorth(view.registry, good.item);
+  const body = good.owner !== undefined ? `This belongs to ${ownerOf(view, good.owner)}. If somebody sees you take it, it costs you ${money(price)}.`
+    : had ? 'The table is laid for whoever is hungry, one piece a day for everybody. You have had yours. Tomorrow there is more.' : 'The table is laid for whoever is hungry. Help yourself, one piece a day for everybody.';
+  return { nodeId: `food:${good.id}`, menu: [], page: { speaker: name, body, answers: [
+    ...had ? [] : [{ id: 'food:eat', label: 'Eat it here.', final: false }, { id: 'food:take', label: 'Take it along.', final: false }],
+    { id: 'food:leave', label: 'Leave it.', final: false },
+  ] } };
 }
 
 type BuyerPage = 'hello' | 'sell' | 'clear';
@@ -211,10 +224,16 @@ function drawCellGate({ context, scale, cameraX, cameraY }: TownScene, door: Tow
   box(latch + 2, y + 3, 2, 2, '#2a1420'); box(latch + 3, y + 5, 1, 2, '#2a1420');
 }
 
+/** The picture of food is made for the bag. On a table it is as large as a plate. */
+const FOOD_ON_TABLE = .6;
+
 export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
   private arrival = 0n;
-  private open: 'guard' | 'buyer' | 'notice' | 'shelf' | null = null;
+  private open: 'guard' | 'buyer' | 'notice' | 'shelf' | 'food' | null = null;
+  /** The piece of food the window is about. It has no face, so its picture stands there. */
+  private meal: TownGood | null = null;
+  get thing(): string | null { return this.open === 'food' && this.meal !== null ? kindOf(this.meal) : null; }
   talk: { readonly npcId: bigint; readonly talk: NpcQuestTalk } | null = null;
   private buyerPage: BuyerPage = 'hello';
   private afterHours = false;
@@ -235,6 +254,11 @@ export class TownLawClient {
     if (this.talk === null) return false;
     if (this.open === 'shelf') return this.dismiss();
     if (this.open === 'notice') { this.closeWindow(); return true; }
+    if (this.open === 'food') {
+      const { meal } = this; this.closeWindow();
+      if (meal !== null && (id === 'food:eat' || id === 'food:take')) this.host.calls.food(meal.id, id === 'food:eat');
+      return true;
+    }
     if (this.open === 'buyer') {
       if (id === 'buyer:bye') this.closeWindow();
       else if (id === 'back') this.buyerPage = 'hello';
@@ -261,7 +285,7 @@ export class TownLawClient {
   constructor(private readonly host: TownHost) {}
   get modal(): boolean { return this.host.lockWindow.isOpen; }
   clear(): void { this.before = undefined; this.arrival = 0n; this.shut = false; this.closeWindow(); }
-  closeWindow(): void { this.talk = null; this.open = null; this.goods = null; this.host.lockWindow.close(); }
+  closeWindow(): void { this.talk = null; this.open = null; this.meal = null; this.goods = null; this.host.lockWindow.close(); }
   /** What this shop asks more of the player now, in thousandths. */
   dearer(view: Pick<TownView, 'registry' | 'micros'>, npcId: bigint): number {
     const record = this.host.calls.own();
@@ -300,8 +324,15 @@ export class TownLawClient {
         : `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
         activate: () => { if (key !== null || ownKey || oils || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
+    for (const good of law.goods) {
+      if (!isTableFood(view.registry, good) || spaceIdOf(view.registry, good) !== view.spaceId || !reachesGood(player.position, good, TABLE_REACH_FIXED) || today(record, good.id, day)) continue;
+      found.push({ kind: 'town_food', stableId: `town_food:${good.id}`, ...goodPoint(good), prompt: `[E] ${view.itemName(kindOf(good))}`, activate: () => {
+        this.closeWindow(); this.host.suspend(); this.open = 'food'; this.meal = good; this.talk = { npcId: 0n, talk: foodTalk(law, calls.own(), view, good) };
+      } });
+    }
     if (!player.low) return found;
     for (const good of law.goods) {
+      if (isTableFood(view.registry, good) || good.owner === undefined) continue;
       if (spaceIdOf(view.registry, good) !== view.spaceId || !reachesGood(player.position, good) || (good.inside !== undefined && record?.carriedGoods.includes(good.id) !== true)) continue;
       const name = view.itemName(kindOf(good)), at = { kind: 'town_good', stableId: `town_good:${good.id}`, ...goodPoint(good) }, does = (prompt: string, activate: () => void): void => { found.push({ ...at, prompt: `[E] ${prompt}`, activate }); };
       if (record?.carriedGoods.includes(good.id) === true) does(`Put the ${name} back`, () => calls.putBack(good.id));
@@ -375,6 +406,8 @@ export class TownLawClient {
       const left = Math.max(0, Math.min(1, (Number(now.due) - view.tick) / Number(now.due - record.handSinceTick)));
       this.talk = { ...this.talk, talk: { ...this.talk.talk, time: { left, hurry: left < .2 } } };
     }
+    // Whoever steps away from the table has left it alone.
+    if (this.open === 'food' && this.meal !== null && (player === null || spaceIdOf(view.registry, this.meal) !== view.spaceId || !reachesGood(player, this.meal, TABLE_REACH_FIXED))) this.closeWindow();
     if (now.sought !== 'held') { this.shut = false; if (this.open === 'guard') this.closeWindow(); }
     else if (this.open !== 'guard' && !this.shut) { this.closeWindow(); this.showGuard(view, people); }
     // Shut by hand: from now on the player opens it again by speaking with the guard.
@@ -426,7 +459,12 @@ export class TownLawClient {
       const art = scene.picture(kindOf(good)); if (art === undefined) continue;
       // Right after the furniture it stands on.
       const { x, y, up } = good, foot = y + .5;
-      scene.enqueue(x, foot, { footY: foot, tie: `town_good:${good.id}`, draw: () => drawAuthoredOverworldObject(scene.context, art, 'base', 0, x, y - up, scene.cameraX, scene.cameraY, scene.scale) });
+      scene.enqueue(x, foot, { footY: foot, tie: `town_good:${good.id}`, draw: () => {
+        const size = isTableFood(view.registry, good) ? FOOD_ON_TABLE : 1, { context, scale } = scene;
+        const left = Math.round((x - scene.cameraX) * scale), down = Math.round((y - up - scene.cameraY) * scale);
+        context.save(); context.translate(left, down); context.scale(size, size);
+        drawAuthoredOverworldObject(context, art, 'base', 0, 0, 0, 0, 0, scale); context.restore();
+      } });
     }
     // A chest in the wild is shut again for each player on the next day.
     for (const lock of law.locked) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CELL_DOOR, townLock, ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
+  isTableFood, oneHelping, CELL_DOOR, townLock, ANYBODYS_BUYER, askedAnswer, askedPrice, authorityTickAtDayProgress, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, guardLanterns, guardRound, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
+  parseTownLawDefinition, PLAYER_HITBOX_FOOT_OFFSET, playerWalkMilliTiles, positionCollides, privateAreasAt, reachesGood, TABLE_REACH_FIXED, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settledName, streetlampState, takingTicks, TILE_SIZE_FIXED, townGood, townLawIssues, townLawOf, townPrices, TOWN_TRADES, visitEnd,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -24,6 +24,17 @@ describe('the things of the town', () => {
       const near = Array.from({ length: 49 }, (_, at) => ({ x: (good.x / 16 - 3 + at % 7) * TILE_SIZE_FIXED, y: (good.y / 16 - 3 + Math.floor(at / 7)) * TILE_SIZE_FIXED }));
       expect(near.some(at => reachesGood(at, good) && !positionCollides(at, ground)), `${good.id} cannot be reached`).toBe(true);
     }
+  });
+  it('can be had from the chair at the inn when they are food, but a hand under the coat has to be nearer', () => {
+    const beef = townGood(law, 'inn_beef')!, chair = { x: 328 * 16, y: 440 * 16 };
+    expect(reachesGood(chair, beef, TABLE_REACH_FIXED)).toBe(true); expect(reachesGood(chair, beef)).toBe(false);
+  });
+  it('belong to somebody, unless they are food on a table that is laid for everybody', () => {
+    const laid = law.goods.filter(({ owner }) => owner === undefined);
+    expect(laid.length).toBeGreaterThan(1); expect(oneHelping(law, laid[0]!)).toEqual(laid);
+    for (const good of laid) expect(isTableFood(registry, good), good.id).toBe(true);
+    const { trade, owner, ...nobodys } = townGood(law, 'inn_goblet')!; expect([trade, owner]).not.toContain(undefined);
+    expect(townLawIssues([...registry.definitions.values()].map(one => one.id === law.id ? { ...law, goods: [...law.goods, { ...nobodys, id: 'lost_goblet' }] } : one) as never)).toEqual([expect.objectContaining({ message: 'only food may belong to nobody' })]);
   });
   it('are worth something to an honest seller, so that nobody takes a thing without a price', () => {
     for (const { item, id, opens } of law.goods) if (opens === undefined) expect(honestWorth(registry, item), id).toBeGreaterThan(0);
@@ -68,7 +79,7 @@ describe('those who pay well for one kind', () => {
   const met = { ...law, fences: law.fences.map(one => ({ ...one, npc: law.buyer.npc })) };
   it('are one for each kind, and everything that can be taken is of a kind somebody knows about', () => {
     expect(law.fences.map(({ trade }) => trade).sort()).toEqual([...TOWN_TRADES].sort());
-    for (const { id, opens, trade } of law.goods) if (opens === undefined) expect(trade, id).toBeDefined();
+    for (const good of law.goods) if (good.opens === undefined && !isTableFood(registry, good)) expect(good.trade, good.id).toBeDefined();
     expect(new Set(law.goods.flatMap(({ trade }) => trade ?? []))).toEqual(new Set(TOWN_TRADES));
   });
   it('are not there for a stranger, and nobody meets one who has no place yet', () => {
@@ -166,7 +177,7 @@ describe('guards', () => {
   });
   it('get from everywhere on a round to every door of a house with a thing of the town', () => {
     const rounds = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)), stops = rounds.flat();
-    const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space }) => space === toSpace));
+    const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space, owner }) => owner !== undefined && space === toSpace));
     expect(doors.length).toBeGreaterThan(4);
     // Also from the farthest stop they are there while it still helps.
     const pace = playerWalkMilliTiles(registry) * law.chase.runPermille / 1_000_000; let street = 0, wall = 0;
