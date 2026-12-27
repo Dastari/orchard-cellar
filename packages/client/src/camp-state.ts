@@ -19,7 +19,7 @@ export interface CampDeskHost {
   readonly enterWorld: (hero: CampHero, number: number) => void;
   readonly act: (action: ConnectionRecoveryAction) => void;
   readonly signOut: () => void;
-  readonly update: { readonly ready: () => boolean; readonly busy: () => boolean; readonly load: () => void };
+  readonly update: { readonly ready: () => boolean; readonly busy: () => boolean; readonly load: () => void; readonly later: () => void };
   readonly catalogue: PlayerAppearanceChoices;
   readonly account?: string; readonly version: string;
   readonly now?: () => number; readonly random?: () => number;
@@ -78,7 +78,7 @@ export class CampDesk {
       return cardScreen(back, {
         name: 'update', title: 'Update ready', version, ...(who && { hero: heroOf(who) }),
         notice: { says: 'working', icon: 'load', title: 'A new version is here', text: 'Loading it takes a moment. You come back to this place.' },
-        main: { id: 'go', label: 'Load it', run: update.load, disabled: update.busy() }, other: { id: 'later', label: 'Later', run: this.does(() => { this.later = true; }) },
+        main: { id: 'go', label: 'Load it', run: update.load, disabled: update.busy() }, other: { id: 'later', label: 'Later', run: this.does(() => { this.later = true; update.later(); }) },
       });
     }
     if (this.view === 'create' || this.view === 'looks') return createScreen(back, this.looksModel(), {
