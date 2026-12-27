@@ -108,6 +108,7 @@ export function within(sight: Sight, x: number, y: number) {
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
   let revision: number | undefined, x: number, y: number, radius: number | undefined;
+  let spaceId: number | undefined;
   let projection: Sight['projection'], rooms: Sight['rooms'], forest: Sight['forest'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
@@ -125,6 +126,7 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
+      spaceId === sight.spaceId &&
       forest === sight.forest && rooms === sight.rooms &&
       radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
@@ -142,6 +144,7 @@ function selector<K, V>(key: (v: V) => K) {
     y = sight.y;
     radius = sight.radius;
     projection = sight.projection;
+    spaceId = sight.spaceId;
     rooms = sight.rooms; forest = sight.forest;
     previousActor = actor;
     previousPlayers = players;
@@ -171,6 +174,9 @@ export class SightProjection {
     const spaceId = sight.rooms?.spaceId ?? sight.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
       row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+    // Outside rooms, fixed things depend only on the space and the forest opening.
+    // Walking between steps or moving the spyglass changes the actor rim, not these tiles.
+    const tiles = sight.forest && !still.rooms ? { x: 0, y: 0, spaceId, forest: still.forest } : still;
     const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
       row.spaceId !== spaceId || (still.rooms ? within(still, row.tileX + 0.5, row.tileY + 0.5) : forestAllows(still.forest, row.tileX, row.tileY));
     const actor = view.identityHex;
@@ -192,10 +198,10 @@ export class SightProjection {
       players,
       npcs,
       ...((sight.rooms || sight.forest) && {
-        placeables: this.placeables(view.placeables, still, actor, tileVisible),
-        chests: this.chests(view.chests, still, actor, tileVisible),
-        resources: this.resources(view.resources, still, actor, tileVisible),
-        surfaces: this.surfaces(view.surfaces, still, actor, tileVisible),
+        placeables: this.placeables(view.placeables, tiles, actor, tileVisible),
+        chests: this.chests(view.chests, tiles, actor, tileVisible),
+        resources: this.resources(view.resources, tiles, actor, tileVisible),
+        surfaces: this.surfaces(view.surfaces, tiles, actor, tileVisible),
         ownShown: view.ownShown.filter((row) => row.kind === 'follower' || tileVisible(row)),
       }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),
