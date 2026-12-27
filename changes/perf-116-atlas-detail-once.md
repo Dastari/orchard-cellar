@@ -1,0 +1,1 @@
+- The game prepares sharper pictures once per shared sheet as the interface loads.
