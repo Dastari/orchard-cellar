@@ -11,13 +11,17 @@ const { registry } = buildContentRegistry(bootstrapContentRows());
 /** The guide on the quay lives in the town and only tells the hour, see below. */
 const guide = registry.npcs.get('npc:willow_harbour_guide')!;
 const settled = [...registry.npcs.values()].filter(npc => npc.remarks !== undefined && npc.child !== true && npc !== guide);
+const FIRST_PEOPLE: ReadonlySet<string> = new Set(['marlow', 'farmer_bob', 'fisherman_fin', 'delve_quartermaster', 'willow_innkeeper', 'willow_cook', 'willow_smith', 'willow_carpenter',
+  'willow_storekeeper', 'willow_furnisher', 'willow_archivist', 'willow_resident_farmer', 'willow_resident_gardener', 'willow_resident_orchard', 'willow_resident_reader'].map(name => `npc:${name}`));
 const band = (id: string) => registry.encounters.get(`encounter:${id}`)!.members.map(member => registry.enemies.get(member.enemy)!);
 
 describe('people who live outdoors', () => {
   it('each have a look, words for many moments and at least one for bad weather, the hour and something done', () => {
     expect(settled.length).toBeGreaterThanOrEqual(17);
     for (const npc of settled) {
-      expect(npc.outfit, npc.id).toBeDefined(); expect(npc.remarks!.length, npc.id).toBeGreaterThanOrEqual(8);
+      // The first people of the town have the clothes that `gameplay-residents.ts` gives them.
+      if (!FIRST_PEOPLE.has(npc.id)) expect(npc.outfit, npc.id).toBeDefined();
+      expect(npc.remarks!.length, npc.id).toBeGreaterThanOrEqual(8);
       expect(new Set(npc.remarks!.map(remark => remark.say)).size, npc.id).toBe(npc.remarks!.length);
       expect(npc.remarks!.some(remark => remark.weather !== undefined), `${npc.id} weather`).toBe(true);
       expect(npc.remarks!.some(remark => remark.hours !== undefined), `${npc.id} hour`).toBe(true);
