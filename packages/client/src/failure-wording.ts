@@ -51,6 +51,7 @@ export const KNOWN_FAILURES = [
   ['combat_recovery', 'Still busy with the last blow'],
   ['anvil_material_missing', 'You do not carry what this repair needs'],
   ['anvil_not_in_reach', 'Face a nearby anvil'],
+  ['shelf_piece_sold', 'Somebody has just bought that piece'],
   // Every slot rule (allow and deny lists, item types, take-only outputs) refuses with this one code.
   ['slot_rejects_item', "That item doesn't go in that slot"],
   ['not_resting', 'Only while you rest. Wait ten seconds after a fight or a spell'],

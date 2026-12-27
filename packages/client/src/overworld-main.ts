@@ -8691,7 +8691,7 @@ function renderFrame(alpha = 1): void {
       vintageRank: homesteadUpgradeRank(snapshot, 'vintage'), nowMicros: BigInt(Date.now()) * 1_000n,
     },
     dearerPermille: townLaw.dearer(townView(snapshot), dialogue.npcId), nightDearerPermille: nightDearer(snapshot, dialogue.npcId),
-    guilds: ownGuilds(snapshot), realMicros: BigInt(Date.now()) * 1_000n,
+    guilds: ownGuilds(snapshot), realMicros: BigInt(Date.now()) * 1_000n, shelf: network.shopShelf(),
     sellPriceOverrides: Object.fromEntries([...snapshot.content.registry.items.values()]
       .filter((definition) => runtimeItemSalePremium(
         snapshot.content.registry,

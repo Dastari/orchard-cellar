@@ -54,6 +54,7 @@ export * from './smelting.js';
 export * from './commerce.js';
 export * from './merchant-cart.js';
 export * from './shop-appetite.js';
+export * from './shop-shelf.js';
 export * from './stars.js';
 export * from './vines.js';
 export * from './trade-stars.js';

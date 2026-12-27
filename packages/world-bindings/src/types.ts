@@ -2114,6 +2114,9 @@ export type OwnShipment = __Infer<typeof OwnShipment>;
 export const OwnShopHunger = __t.object("OwnShopHunger", {});
 export type OwnShopHunger = __Infer<typeof OwnShopHunger>;
 
+export const OwnShopShelf = __t.object("OwnShopShelf", {});
+export type OwnShopShelf = __Infer<typeof OwnShopShelf>;
+
 export const OwnShopSpared = __t.object("OwnShopSpared", {});
 export type OwnShopSpared = __Infer<typeof OwnShopSpared>;
 
@@ -3382,6 +3385,14 @@ export const ShopHunger = __t.object("ShopHunger", {
   sinceMicros: __t.i64(),
 });
 export type ShopHunger = __Infer<typeof ShopHunger>;
+
+export const ShopShelf = __t.object("ShopShelf", {
+  id: __t.string(),
+  shopId: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+});
+export type ShopShelf = __Infer<typeof ShopShelf>;
 
 export const ShopSpared = __t.object("ShopSpared", {
   id: __t.string(),
