@@ -2,7 +2,7 @@ import { watchBook, type WatchBook } from './game-host/watch-book.js';
 import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
-import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
+import type { DialogueChoice, DialogueDefinition, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
 import { askedPrice, paidPrice } from '@orchard/sim/town-law';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
 import { shelfOffers, type ShelfPiece } from '@orchard/sim/shop-shelf';
@@ -157,6 +157,28 @@ export function dialogueChoiceIsAvailable(choice: DialogueChoice, quests: readon
     if (row !== undefined)
         return false;
     return definition.prerequisiteQuestIds?.every((questId) => (quests.some((quest) => quest.questId === questId && quest.state === 'turned_in'))) !== false;
+}
+/** The sign of an answer: written with it, or found where it leads. "What if I need tools?" on the way to a quest shows the mark
+ * like the answer that takes it. The way back to the first words does not count, or every answer would lead everywhere. */
+export function dialogueChoiceSign(definition: DialogueDefinition, choice: DialogueChoice, quests?: Parameters<typeof dialogueChoiceIsAvailable>[1], registry?: ContentRegistry): DialogueChoice['questMarker'] {
+    if (choice.questMarker !== undefined)
+        return choice.questMarker;
+    const seen = new Set<string>([definition.initialNodeId]), signs = new Set<string>(), ways = [choice];
+    for (const way of ways) {
+        if (!dialogueChoiceIsAvailable(way, quests, registry))
+            continue;
+        if (way.quest?.action === 'turn_in')
+            signs.add('complete');
+        else if (way.quest?.action === 'accept')
+            signs.add('offer');
+        if (way.nextNodeId === null || seen.has(way.nextNodeId))
+            continue;
+        seen.add(way.nextNodeId);
+        const node = dialogueNode(definition, way.nextNodeId);
+        if (node?.mode === 'dialogue')
+            ways.push(...node.choices);
+    }
+    return signs.has('complete') ? 'complete' : signs.has('offer') ? 'offer' : undefined;
 }
 export function dialogueChoiceRewardTooltip(choice: DialogueChoice | null | undefined, registry?: ContentRegistry): string | null {
     if (choice?.quest?.action !== 'turn_in')
@@ -886,8 +908,8 @@ export class NpcInteractionUi {
             return choices.map(choice => choice.id === 'membership' ? { ...choice, note } : choice);
         }
         if (!first) return choices;
-        return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []),
-            ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null }] : []),
+        return [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null, questMarker: 'offer' as const }] : []),
+            ...(this.model?.hasWork && this.callbacks.openWork ? [{ id: '__work', label: 'Is there work for me?', nextNodeId: null, questMarker: 'offer' as const }] : []),
             ...choices.slice(0, -1), ...this.unionChoices(), ...choices.slice(-1)];
     }
     private allDialogueChoices(): readonly NpcChoice[] {
@@ -907,7 +929,8 @@ export class NpcInteractionUi {
                 id, label, nextNodeId: null, ...(note && { note: contractNote(note, resetMicros, this.model?.realMicros)! }),
                 ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : sign === 'done' ? { disabled: true, completed: true } : sign === 'locked' ? { disabled: true } : {}),
             })),
-                ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry)))])
+                ...this.withDeskChoices(definition!.initialNodeId === this.model.nodeId, node.choices.filter((choice) => (this.model?.questTalk?.standIn === undefined || dialogueWorkChoice(definition!, choice)) && dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))
+                    .map((choice) => { const sign = dialogueChoiceSign(definition!, choice, this.model?.quests, this.model?.contentRegistry); return sign === undefined ? choice : { ...choice, questMarker: sign }; }))])
             : [];
     }
 }

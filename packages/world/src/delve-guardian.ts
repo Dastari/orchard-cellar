@@ -1,5 +1,5 @@
 import {
-  combatSegmentObstructed, delveTrick, dodgeInvulnerable, positionCollides, runtimeHearthEnemyDefinition, shotObstructed, TILE_SIZE_FIXED as T,
+  bodySegmentObstructed, delveTrick, dodgeInvulnerable, positionCollides, runtimeHearthEnemyDefinition, shotObstructed, TILE_SIZE_FIXED as T,
   type CollisionMap, type CombatPoint, type ContentRegistry, type HearthEnemyProfile,
 } from '@orchard/sim';
 import { givePlayerStatus } from './combat-status.js';
@@ -67,7 +67,7 @@ function roomGround(ctx: Context, s: DelveServices, { run, npc, tick, collision 
   });
   const ground: FightGround = {
     ctx: lent, registry, tick, encounterId: fightId(run.id), elevation, players,
-    mayWalk: (from, to) => level(to) && !combatSegmentObstructed(from, to, collision),
+    mayWalk: (from, to) => level(to) && !bodySegmentObstructed(from, to, collision),
     mayStand: level,
     reaches: (from, to) => heightAt(collision, to) === elevation && !shotObstructed(from, to, collision),
     moveNpc: next => { s.updateWorldNpc(ctx, next); },
@@ -91,7 +91,7 @@ function roomGround(ctx: Context, s: DelveServices, { run, npc, tick, collision 
       const reach = tiles < 0 ? -Math.min(-tiles * T, Math.max(0, away - T)) : tiles * T;
       for (let part = 4; part > 0; part--) {
         const to = { x: Math.round(victim.x + dx / away * reach * part / 4), y: Math.round(victim.y + dy / away * reach * part / 4) };
-        if (!level(to) || combatSegmentObstructed(victim, to, collision)) continue;
+        if (!level(to) || bodySegmentObstructed(victim, to, collision)) continue;
         s.teleportPlayer(ctx, victim, victim.spaceId, to.x, to.y);
         return;
       }

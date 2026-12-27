@@ -285,7 +285,7 @@ import {
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
   REEL_TICKS, quietApplied, quietDamage, CombatRegionPolicy, policyWithCamps, campRecoveryAt, finishingBlow, GIVES_UP, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
   isHelper, commitEnemyAttack, enemyAttackPhaseAt, enemyAttackSegmentAt, combatPointWithinSegment,
-  MAX_COMMITTED_ATTACKERS, closestCombatPointOnSegment, combatSegmentObstructed, type EnemyAttackPattern,
+  MAX_COMMITTED_ATTACKERS, closestCombatPointOnSegment, bodySegmentObstructed, combatSegmentObstructed, type EnemyAttackPattern,
   AUTHORITY_TICK_MICROS,
   CROP_WATERING_TICKS,
   rainWateringDue,
@@ -585,6 +585,7 @@ import {
   BOW_MAX_CHARGE_MS,
   BOW_MAX_TARGET_RANGE_PIXELS,
   RECOVERABLE_ARROW_LIFETIME_TICKS,
+  affordableBowCharge,
   bowChargedRangePixels,
   bowChargeScaledDamageCenti,
   bowChargeVigourCostCenti,
@@ -22240,7 +22241,7 @@ function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow
   const fraction = Number(tick - state.startedTick + 1n) / moveTicks;
   const next = arrived(position, { x: Math.round(state.originX + (state.targetX - state.originX) * fraction),
     y: Math.round(state.originY + (state.targetY - state.originY) * fraction) }, collision);
-  const blocked = positionCollides(next, collision) || combatSegmentObstructed(position, next, collision)
+  const blocked = positionCollides(next, collision) || bodySegmentObstructed(position, next, collision)
     || combatElevationAt(collision, next.x, next.y, next.deck) !== state.elevation;
   if (blocked) combatRecovery(ctx, position.identity, tick, state.readyTick);
   else ctx.db.player_combat_state.identity.update({ ...state, lastProcessedTick: tick });
@@ -28228,7 +28229,7 @@ function outdoorInsideCamp(definition:HearthEncounterDefinition,point:{x:number;
 function outdoorMovementAllowed(policy:CombatRegionPolicy,definition:HearthEncounterDefinition,
   from:Standing,to:Standing,collision:CollisionMap):boolean {
   if(!outdoorInsideCamp(definition,to,2)||combatElevationAt(collision,to.x,to.y,to.deck)!==definition.elevation)return false;
-  if(positionCollides(to,collision)||combatSegmentObstructed(from,to,collision)) {
+  if(positionCollides(to,collision)||bodySegmentObstructed(from,to,collision)) {
     // A footprint may have appeared under a saved position. Only a short step
     // reducing overlap is legal. This exception is never used for a blow.
     if((to.x-from.x)**2+(to.y-from.y)**2>TILE_SIZE_FIXED**2||!positionCollides(from,collision)
@@ -28622,7 +28623,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(npc!.health<=0)return false;
       const miss=MISSED_OUTDOOR_PATHS.get(npc!.id);
       return !miss||miss.goal.x!==Math.floor(target.x/TILE_SIZE_FIXED)||miss.goal.y!==Math.floor(target.y/TILE_SIZE_FIXED)
-        ||!combatSegmentObstructed(npc!,metAt(ctx,collision,target),collision);
+        ||!bodySegmentObstructed(npc!,metAt(ctx,collision,target),collision);
     }));
     if(camp.phase==='active'&&engaged&&reachable) {
       if(!camp.activated)for(const [slot,{profile}] of members.entries())
@@ -28685,7 +28686,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(authored===null){disableOutdoorEncounter(ctx,definition.id,'enemy_content_missing',tick);break;}
       const away=flight(ctx,npc,profile,authored,members.flatMap(({npc})=>npc===null?[]:[npc]),tick);
       if(away!==null){moveOutdoorNpc(ctx,npc,away,definition,policy,actorCollision,tick,'retreat',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));continue;}
-      if(combatSegmentObstructed(npc,metAt(ctx,actorCollision,target),actorCollision)){
+      if(bodySegmentObstructed(npc,metAt(ctx,actorCollision,target),actorCollision)){
         const around=outdoorReturnWaypoint(npc,definition,policy,actorCollision,target,searches);
         if(around)moveOutdoorNpc(ctx,npc,around,definition,policy,actorCollision,tick,'pursuing',Math.floor(authored.speedPermille*enemyPace(ctx.db,npc.id,tick)/100));
         else if(MISSED_OUTDOOR_PATHS.has(npc.id)){
@@ -28788,7 +28789,7 @@ function fightGround(ctx:WorldReducerContext,definition:HearthEncounterDefinitio
       const reach=tiles<0?-Math.min(-tiles*TILE_SIZE_FIXED,Math.max(0,away-TILE_SIZE_FIXED)):tiles*TILE_SIZE_FIXED;
       for(let part=4;part>0;part--) {
         const to=arrived(victim,{x:Math.round(victim.x+dx/away*reach*part/4),y:Math.round(victim.y+dy/away*reach*part/4)},collision);
-        if(positionCollides(to,collision)||!level(to)||combatSegmentObstructed(victim,to,collision)||!outdoorHostileSegment(policy,victim,to))continue;
+        if(positionCollides(to,collision)||!level(to)||bodySegmentObstructed(victim,to,collision)||!outdoorHostileSegment(policy,victim,to))continue;
         teleportPlayer(ctx,victim,victim.spaceId,to.x,to.y,to.deck);return;
       }
     },
@@ -28870,7 +28871,7 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
     {spaceId:npc.spaceId,tileX:npc.x/TILE_SIZE_FIXED,tileY:npc.y/TILE_SIZE_FIXED}))return false;
   return combatElevationAt(collision,npc.x,npc.y,npc.deck)===definition.elevation
     &&combatElevationAt(collision,origin.x,origin.y,origin.deck)===definition.elevation
-    && !(attackOrigin===undefined?combatSegmentObstructed:shotObstructed)(origin,npc,collision);
+    && !(attackOrigin===undefined?bodySegmentObstructed:shotObstructed)(origin,npc,collision);
 }
 
 function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
@@ -29251,7 +29252,7 @@ function stepCommittedRogueAttack(
     const progress=Math.min(1,elapsed/moveTicks);
     const candidate=arrived(npc,{x:Math.round(attack.originX+(attack.targetX-attack.originX)*progress),
       y:Math.round(attack.originY+(attack.targetY-attack.originY)*progress)},collision);
-    if(positionCollides(candidate,collision) || combatSegmentObstructed(npc,candidate,collision)
+    if(positionCollides(candidate,collision) || bodySegmentObstructed(npc,candidate,collision)
       ||combatElevationAt(collision,candidate.x,candidate.y,candidate.deck)!==attack.elevation
       ||(outdoor!==undefined&&!outdoorMovementAllowed(outdoor.policy,outdoor.definition,npc,candidate,collision))){
       // A blocked lunge still exposes its authored recovery. Retain quota and
@@ -29376,7 +29377,7 @@ function stepRogueEnemy(
   if (moves === null && distanceSquared <= attackRange * attackRange && authorityTick >= profile.nextAttackTick
     && [...ctx.db.enemy_attack.by_target.filter(target.identity)].length < MAX_COMMITTED_ATTACKERS
     && combatElevationAt(collision,npc.x,npc.y,npc.deck)===combatElevationAt(collision,target.x,target.y,target.deck)
-    && !combatSegmentObstructed(npc,target,collision)) {
+    && !bodySegmentObstructed(npc,target,collision)) {
     const pattern=runtimeRogueEnemyAttackPattern(contentRegistry(ctx),npc.kind,profile.archetype);
     if(pattern!==null){
       const plain=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
@@ -29479,7 +29480,7 @@ function shiftEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; 
   for (let part = 4; part > 0; part -= 1) {
     const reach = tiles * TILE_SIZE_FIXED * part / 4;
     const to = arrived(npc, { x: npc.x + Math.round(dx / length * reach), y: npc.y + Math.round((dy || Number(dx === 0)) / length * reach) }, collision);
-    if (camp === null ? positionCollides(to, collision) || combatSegmentObstructed(npc, to, collision)
+    if (camp === null ? positionCollides(to, collision) || bodySegmentObstructed(npc, to, collision)
       : !outdoorMovementAllowed(policy!, camp, npc, to, collision)) continue;
     updateWorldNpc(ctx, { ...npc, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
     return;
@@ -29675,7 +29676,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true, stroke
   ) => {
     if (!reaches(reachPoint, kind === 'npc' ? ENEMY_BODY_FIXED : 0)
       || combatElevationAt(collision, from.x, from.y, from.deck) !== combatElevationAt(collision, point.x, point.y, point.deck)
-      || combatSegmentObstructed(from, point, terrainCollision)) return false;
+      || bodySegmentObstructed(from, point, terrainCollision, kind === 'npc' || kind === 'combat_target' ? undefined : point)) return false;
     contacts.push({ kind, id });
     return true;
   };
@@ -29885,7 +29886,7 @@ function leapLanding(ctx: WorldReducerContext, position: PlayerPositionRow, tent
   const [x, y] = directionUnitVector(facing), length = Math.hypot(x, y) || 1, collision = collisionForSpace(ctx, position.spaceId), level = combatElevationAt(collision, position.x, position.y, position.deck);
   for (let part = 4; part > 0; part -= 1) {
     const reach = tenths / 10 * TILE_SIZE_FIXED * part / 4, to = arrived(position, { x: position.x + Math.round(x / length * reach), y: position.y + Math.round(y / length * reach) }, collision);
-    if (!positionCollides(to, collision) && !combatSegmentObstructed(position, to, collision) && combatElevationAt(collision, to.x, to.y, to.deck) === level) return to;
+    if (!positionCollides(to, collision) && !bodySegmentObstructed(position, to, collision) && combatElevationAt(collision, to.x, to.y, to.deck) === level) return to;
   }
   return position;
 }
@@ -30670,9 +30671,8 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
   );
   if (!readiness.ok) throw new SenderError(readiness.code);
   const existingCharge = ctx.db.bow_charge.identity.find(ctx.sender);
-  if (existingCharge !== null) throw new SenderError('bow_already_charging');
   if (!mutate) return;
-  ctx.db.bow_charge.insert({
+  const draw = {
     identity: ctx.sender,
     startedTick: clock.authorityTick,
     itemKind: selected.itemKind,
@@ -30681,7 +30681,10 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
     ),
     minimumSwingTicks: minimumInterval,
     drawTimeMs: Math.round(bowDrawTimeMs(modifiers, characterBalance) * (weaponDraw(registry, selected.itemKind)?.drawMs ?? BOW_MAX_CHARGE_MS) / BOW_MAX_CHARGE_MS),
-  });
+  };
+  // A draw whose end never got here would hold the bow, and the Vigour with it, for good. Drawing anew takes its place.
+  if (existingCharge === null) ctx.db.bow_charge.insert(draw);
+  else ctx.db.bow_charge.identity.update(draw);
   advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
   ctx.db.player_position.identity.update({
     ...position,
@@ -30762,7 +30765,13 @@ function applyBowFireLifecycle(
     if (charge === null || charge.itemKind !== selected.itemKind) throw new SenderError('bow_not_charged');
     const vigour = runtimeVigourDefinition(registry, selected.itemKind);
     if (vigour === null) throw new SenderError('tool_vigour_not_authored');
-    const authoritativeChargeMs = authorityBowChargeMs(charge.startedTick, clock.authorityTick, chargeMs, charge.drawTimeMs);
+    // Whoever ran out of Vigour with the bow drawn looses a weaker shot; a refusal would leave the bow drawn and the Vigour standing still.
+    const vigourLeft = previewPlayerStats(ctx, ctx.sender, clock.authorityTick, true).vigourCenti;
+    const shotModifiers = activePlayerModifiers(ctx, ctx.sender, clock.authorityTick, selected.itemKind), shotBalance = activeCharacterCombatBalance(ctx);
+    const affords = (ms: number, percent = 100) => vigourLeft >= resolveModifierTarget('toolVigourCost',
+      Math.ceil(bowChargeVigourCostCenti(ms, vigour.costCenti) * percent / 100), shotModifiers, shotBalance);
+    const authoritativeChargeMs = affordableBowCharge(
+      authorityBowChargeMs(charge.startedTick, clock.authorityTick, chargeMs, charge.drawTimeMs), (ms) => affords(ms));
     const draw = weaponDraw(registry, selected.itemKind);
     const chargedRangePixels = bowChargedRangePixels(
       authoritativeChargeMs, draw?.rangePixels ?? BOW_MAX_TARGET_RANGE_PIXELS,
@@ -30776,16 +30785,13 @@ function applyBowFireLifecycle(
     if (aim === null || shot === null || facing === null) throw new SenderError('invalid_aim');
     const skills = combatSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
     const drawCostCenti = bowChargeVigourCostCenti(authoritativeChargeMs, vigour.costCenti);
-    const special = SPECIAL_SHOTS.has(ctx) && skills.weaponArts && draw !== null && bowChargeFraction(authoritativeChargeMs) * BOW_MAX_CHARGE_MS >= FULL_DRAW_MS ? draw.special : null;
+    const special = SPECIAL_SHOTS.has(ctx) && skills.weaponArts && draw !== null && bowChargeFraction(authoritativeChargeMs) * BOW_MAX_CHARGE_MS >= FULL_DRAW_MS
+      && affords(authoritativeChargeMs, draw.special?.cost) ? draw.special : null;
     const carried = rogueRun === null ? [...arrows, ...quivers.map(({ cell }) => cell)].reduce((total, row) => total + row.quantity, 0) : 3;
     const volley = special !== null ? specialVolley(special, carried) : resolveBowVolley({
       chargeMs: authoritativeChargeMs, skills,
       ammunition: carried,
-      affordsMultishot: skills.multishot
-        && previewPlayerStats(ctx, ctx.sender, clock.authorityTick, true).vigourCenti >= resolveModifierTarget(
-          'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
-          activePlayerModifiers(ctx, ctx.sender, clock.authorityTick, selected.itemKind), activeCharacterCombatBalance(ctx),
-        ),
+      affordsMultishot: skills.multishot && affords(authoritativeChargeMs, MULTISHOT_VIGOUR_PERCENT),
       seedParts: chance(ctx.db, [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, ctx.sender.toHexString(), clock.authorityTick]),
     });
     const volleyCostCenti = Math.ceil(drawCostCenti * volley.vigourPercent / 100);
