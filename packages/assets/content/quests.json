@@ -9951,6 +9951,208 @@
     ]
   },
   {
+    "id": "quest:supper_for_two",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Supper for Two",
+    "summary": "{first:npc:marlow} has a fire and an appetite, and no supper. Hunt a pig, cook two pieces of pork, and give one to {first:npc:marlow}. The other is yours.",
+    "giver": "npc:marlow",
+    "offer": {
+      "id": "t0",
+      "npc": "npc:marlow",
+      "label": "✉afc2097685f1aa42.0",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉afc2097685f1aa42.1",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉afc2097685f1aa42.2",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉afc2097685f1aa42.3",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉afc2097685f1aa42.4",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉afc2097685f1aa42.5",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉afc2097685f1aa42.6",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉afc2097685f1aa42.7",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉afc2097685f1aa42.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "onStart": [
+      {
+        "kind": "giveItems",
+        "items": [
+          {
+            "item": "item:wood",
+            "count": 2
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "id": "s1",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Hunt a pig, west of {first:npc:marlow}'s camp",
+            "kind": "statistic",
+            "statisticKind": "animals_hunted",
+            "subjectKind": "pig",
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Cook two pieces of pork on a fire",
+            "kind": "statistic",
+            "statisticKind": "food_cooked",
+            "subjectKind": "cooked_pork",
+            "count": 2
+          },
+          {
+            "id": "g3",
+            "label": "Keep one piece for {first:npc:marlow}",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:cooked_pork",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:marlow",
+            "label": "✉afc2097685f1aa42.9",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉afc2097685f1aa42.10",
+                "variants": [
+                  {
+                    "conditions": [
+                      {
+                        "hasItem": {
+                          "item": "item:raw_pork",
+                          "count": 1
+                        }
+                      }
+                    ],
+                    "body": "✉afc2097685f1aa42.11"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:marlow",
+            "label": "✉afc2097685f1aa42.12",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉afc2097685f1aa42.13",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉afc2097685f1aa42.14",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉afc2097685f1aa42.15"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "e1",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:cooked_pork",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "e1",
+        "text": "✉afc2097685f1aa42.16",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 40
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:the_best_pot",
     "kind": "quest",
     "schemaVersion": 1,

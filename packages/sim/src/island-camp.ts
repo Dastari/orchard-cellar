@@ -125,6 +125,7 @@ export const PUBLIC_TOOLS = [
   [27, 'marlow_tent', 'fermentation_cask', 3, 11, 'object:furniture_camp_barrel'],
   [28, 'farmers_union', 'cooking_fire', 21, 12, 'object:farmers_union_hearth'],
   [29, 'willow_inn', 'cooking_fire', 19, 19, 'object:furniture_inn_hearth'],
+  [30, 'bob_farmhouse', 'cooking_fire', 9, 5, 'object:furniture_farm_hearth'],
 ] as const;
 
 /** The room a tool stands in. It is named after its door, and the hall of the union is the one room that is called something else. */
