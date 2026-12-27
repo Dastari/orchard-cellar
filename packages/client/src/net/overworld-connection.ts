@@ -1883,6 +1883,7 @@ export class OverworldConnection {
   letGoOfSleeper(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfSleeper({})); }
   easeTownLock(): Promise<void> { return this.reducer((c) => c.reducers.easeTownLock({})); }
   askForTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.askForTownGood({ good })); }
+  takeTableFood(good: string, eat: boolean): Promise<void> { return this.reducer((c) => c.reducers.takeTableFood({ good, eat })); }
   takeTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.takeTownGood({ good })); }
   letGoOfTownGood(): Promise<void> { return this.reducer((c) => c.reducers.letGoOfTownGood({})); }
   putTownGoodBack(good: string): Promise<void> { return this.reducer((c) => c.reducers.putTownGoodBack({ good })); }

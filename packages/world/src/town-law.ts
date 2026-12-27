@@ -2,8 +2,8 @@ import { chanceNumber } from './chance.js';
 import { ownStandingRows, rememberLocal } from './place-standing.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  HOUSE_VISITS, SHELF_VISIT, localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, shelfLock, roomHolds, FIXED_UNITS_PER_PIXEL, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown,
-  isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
+  HOUSE_VISITS, SHELF_VISIT, localDiscount, TOWN_PATTERNS, paperPresent, aboveStreets, alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, carriedLamp, CELL_DOOR, TOWER_SHELF, shelfLock, roomHolds, FIXED_UNITS_PER_PIXEL, clearingCosts, clockMinutesAtDayProgress, COVER, dearerPermille, fullPrice, GOOD_NAME, guardLanterns, honestWorth, insideTown, isTableFood,
+  isChild, isFirstStay, isSettleWay, LOOK_AGAIN_SECONDS, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, positionCollides, reachesGood, TABLE_REACH_FIXED, TAKING_REACH_FIXED, realDay, guardRound, roundLeg, visitEnd, settledName, settlement, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CarriedLamp, type CollisionMap, type ContentRegistry, type CrimeKind, type MapRegion, type SettleWay, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import type { CalendarLead } from '@orchard/sim/calendar-pace';
@@ -82,6 +82,7 @@ export interface TownServices {
   readonly busyHands: (ctx: Context, identity: Identity) => boolean;
   readonly teleport: (ctx: Context, position: Position, spaceId: number, x: number, y: number) => void;
   readonly give: (ctx: Context, itemKind: string, label?: string) => boolean;
+  /** Eats it there and then, with all that it does. */ readonly eat: (ctx: Context, itemKind: string) => void;
   readonly has: (ctx: Context, itemKind: string) => boolean;
   readonly spend: (ctx: Context, itemKind: string) => void;
   /** Lays what a chest holds at the feet of the one who opened it, for them alone. */ readonly find: (ctx: Context, identity: Identity, lootId: `loot:${string}`) => void;
@@ -152,16 +153,16 @@ export function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWo
 
 type InRoom = Pick<TownGood, 'id' | 'space' | 'x' | 'y'> & Pick<TownLock, 'loot'>;
 /** Somebody low, with free hands, in reach of a thing or a lock. */
-export function handsBefore<T extends InRoom>(ctx: Context, services: TownServices, find: (law: TownLawDefinition) => T | null) {
+export function handsBefore<T extends InRoom>(ctx: Context, services: TownServices, find: (law: TownLawDefinition) => T | null, /** For what one may simply step up to. */ upright = false) {
   const { registry, law } = lawOf(ctx, services), good = find(law), position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
   services.requireReady(ctx, position);
   if (good === null) throw new SenderError('town_no_such_thing');
   if (answeringShelf(ctx.db.town_hand.identity.find(ctx.sender)?.stage)) throw new SenderError('hands_occupied');
   if (services.busyHands(ctx, ctx.sender)) throw new SenderError('hands_occupied');
-  if (spaceOf(registry, good.space) !== position.spaceId || !reachesGood(position, good)) throw new SenderError('out_of_range');
+  if (spaceOf(registry, good.space) !== position.spaceId || !reachesGood(position, good, upright ? TABLE_REACH_FIXED : TAKING_REACH_FIXED)) throw new SenderError('out_of_range');
   // Only what belongs to somebody needs the low walk.
-  if (!position.low && !wildChest(good)) throw new SenderError('town_stand_low');
+  if (!position.low && !upright && !wildChest(good)) throw new SenderError('town_stand_low');
   const sought = ctx.db.town_sought.identity.find(ctx.sender);
   if (good.id === CELL_DOOR) {
     if (sought?.stage !== 'sitting' || sought.leaveTick > 0n || sentenceOver(ctx, sought)) throw new SenderError('town_no_lock');
@@ -169,7 +170,7 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   return { registry, law, good, position };
 }
 /** What lies behind a lock cannot be reached for. */
-const goodBefore = (ctx: Context, services: TownServices, id: string) => handsBefore(ctx, services, law => { const good = townGood(law, id); return good?.inside === undefined && paperPresent(id, realDay(nowOf(ctx))) ? good : null; });
+const goodBefore = (ctx: Context, services: TownServices, id: string) => handsBefore(ctx, services, law => { const good = townGood(law, id); return good !== null && good.inside === undefined && !isTableFood(services.registry(ctx), good) && paperPresent(id, realDay(nowOf(ctx))) ? good : null; });
 export function keepHand(ctx: Context, row: Hand): void { if (ctx.db.town_hand.identity.find(row.identity) === null) ctx.db.town_hand.insert(row); else ctx.db.town_hand.identity.update(row); }
 
 /** The first press only looks. It says whose the thing is, and nothing has happened yet. */
@@ -549,8 +550,11 @@ function askWitnesses(ctx: Context, services: TownServices, law: TownLawDefiniti
     if (saw === undefined) continue;
     ctx.db.town_deed.id.delete(deed.id);
     knowCrime(ctx, services, deed.identity, deed.kind as CrimeKind, saw.id, deed.what);
-    say(ctx, law, saw, 'call', tick);
-    if (ctx.db.town_sought.identity.find(deed.identity) === null || isLedOut(ctx, deed.identity)) ringTownAlarm(ctx, tick);
+    const meal = deed.kind === 'took_food' ? townGood(law, deed.what) : null;
+    if (meal !== null) isGone(ctx, deed.identity, meal, honestWorth(registry, meal.item));
+    say(ctx, law, saw, meal === null ? 'call' : 'meal', tick);
+    // Nobody rings the bell of the town for a piece of bread.
+    if (meal === null && (ctx.db.town_sought.identity.find(deed.identity) === null || isLedOut(ctx, deed.identity))) ringTownAlarm(ctx, tick);
     seek(ctx, one, tick, tick + second(guards.has(saw.id) ? 0 : law.chase.callSeconds));
   }
 }

@@ -1,5 +1,7 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
+import type { ContentRegistry } from './content/registry.js';
+import { runtimeItemHasTag } from './content/runtime.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { resolveModifierTarget, type Modifier } from './modifiers.js';
 import type { WildlifeSpecies } from './wildlife.js';
@@ -20,6 +22,10 @@ export function spendHunger(state: HungerState, amountCenti: number): HungerStat
   const amount = Number.isSafeInteger(amountCenti) ? Math.max(0, amountCenti) : 0;
   return { ...state, hungerCenti: Math.max(0, state.hungerCenti - amount) };
 }
+
+/** A full stomach refuses plain food. Fruit and a good dish are eaten for what they do, so it does not stop them. */
+export const stomachRefuses = (registry: ContentRegistry, hungerCenti: number, itemKind: string): boolean =>
+  hungerCenti >= HUNGER_MAX_CENTI && !runtimeItemHasTag(registry, itemKind, 'crop.fruit') && !runtimeItemHasTag(registry, itemKind, 'food.dish');
 
 export function restoreHunger(state: HungerState, amountCenti: number): HungerState {
   const amount = Number.isSafeInteger(amountCenti) ? Math.max(0, amountCenti) : 0;
