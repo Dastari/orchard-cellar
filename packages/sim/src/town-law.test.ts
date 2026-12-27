@@ -191,7 +191,7 @@ describe('the row of the law', () => {
     expect(() => parseTownLawDefinition({ ...law, goods: [law.goods[0], law.goods[0]] })).toThrow('name of its own');
     expect(() => parseTownLawDefinition({ ...law, visits: [[{ tileX: 1, tileY: 1 }]] })).toThrow('expected a room');
     expect(() => parseTownLawDefinition({ ...law, visits: [law.visits![0]] })).toThrow('first'); expect(() => parseTownLawDefinition(Object.fromEntries(Object.entries(law).filter(([name]) => name !== 'visits')))).toThrow('the law has no visits');
-    const there = [law, ...registry.items.values(), ...registry.spaces.values(), ...registry.npcs.values(), ...registry.loots.values()];
+    const there = [law, ...registry.privateAreas.values(), ...registry.guilds.values(), ...registry.quests.values(), ...registry.balances.values(), ...registry.items.values(), ...registry.spaces.values(), ...registry.npcs.values(), ...registry.loots.values()];
     expect(townLawIssues(there)).toEqual([]);
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);

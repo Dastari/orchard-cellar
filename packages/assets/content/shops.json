@@ -1,5 +1,35 @@
 [
   {
+    "id": "shop:ashguard_toribio",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:torch"
+      },
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:hearth_common_shield"
+      },
+      {
+        "item": "item:sword"
+      },
+      {
+        "item": "item:hearth_common_head",
+        "membersOf": "guild:fighters"
+      },
+      {
+        "item": "item:hearth_common_body",
+        "membersOf": "guild:fighters"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:bakery_seller",
     "kind": "shop",
     "schemaVersion": 1,
@@ -62,6 +92,9 @@
       },
       {
         "item": "item:hearth_prospector_pendant_plan"
+      },
+      {
+        "item": "item:trade_book_first_things_in_metal"
       }
     ],
     "currency": {
@@ -84,6 +117,9 @@
       },
       {
         "item": "item:lantern"
+      },
+      {
+        "item": "item:trade_book_fine_jewellery"
       }
     ],
     "currency": {
@@ -259,6 +295,9 @@
         "item": "item:clear_spirit_leaflet"
       },
       {
+        "item": "item:trade_book_sheds_barns_and_glasshouses"
+      },
+      {
         "item": "item:wine_yeast_leaflet"
       },
       {
@@ -288,6 +327,9 @@
       },
       {
         "item": "item:torch"
+      },
+      {
+        "item": "item:trade_book_boats_and_sails"
       }
     ],
     "currency": {
@@ -377,6 +419,40 @@
       },
       {
         "item": "item:hearth_common_shield_plan"
+      },
+      {
+        "item": "item:trade_book_fine_smithing"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:lodge_anka",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:arrow"
+      },
+      {
+        "item": "item:bow"
+      },
+      {
+        "item": "item:feather"
+      },
+      {
+        "item": "item:hearth_common_bow",
+        "membersOf": "guild:rangers"
+      },
+      {
+        "item": "item:hearth_common_hands",
+        "membersOf": "guild:rangers"
+      },
+      {
+        "item": "item:hearth_common_feet",
+        "membersOf": "guild:rangers"
       }
     ],
     "currency": {
@@ -503,6 +579,18 @@
         "item": "item:cool_head_leaflet"
       },
       {
+        "item": "item:trade_book_first_things_in_leather"
+      },
+      {
+        "item": "item:trade_book_first_things_in_cloth"
+      },
+      {
+        "item": "item:trade_book_first_things_in_wood"
+      },
+      {
+        "item": "item:trade_book_first_things_in_silver_and_stone"
+      },
+      {
         "item": "item:poison_flask_leaflet"
       }
     ],
@@ -551,6 +639,48 @@
       },
       {
         "item": "item:hearth_harvest_pendant_plan"
+      },
+      {
+        "item": "item:trade_book_good_leatherwork"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:tower_gate",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:paper"
+      },
+      {
+        "item": "item:ink"
+      },
+      {
+        "item": "item:ash_staff"
+      },
+      {
+        "item": "item:ash_wand"
+      },
+      {
+        "item": "item:aether_primer"
+      },
+      {
+        "item": "item:wisp_scroll"
+      },
+      {
+        "item": "item:mend_scroll"
+      },
+      {
+        "item": "item:staff_crook",
+        "membersOf": "guild:mages"
+      },
+      {
+        "item": "item:wand_spiral",
+        "membersOf": "guild:mages"
       }
     ],
     "currency": {
@@ -582,6 +712,9 @@
       },
       {
         "item": "item:darts_plans"
+      },
+      {
+        "item": "item:trade_book_fine_leatherwork"
       }
     ],
     "currency": {
@@ -613,6 +746,12 @@
       },
       {
         "item": "item:clear_waters_book"
+      },
+      {
+        "item": "item:trade_book_first_things_in_silver_and_stone"
+      },
+      {
+        "item": "item:trade_book_good_jewellery"
       },
       {
         "item": "item:herbal"
@@ -668,6 +807,18 @@
       },
       {
         "item": "item:stern_lantern"
+      },
+      {
+        "item": "item:trade_book_first_things_in_wood"
+      },
+      {
+        "item": "item:trade_book_good_woodwork"
+      },
+      {
+        "item": "item:trade_book_fine_woodwork"
+      },
+      {
+        "item": "item:trade_book_mills_presses_and_machines"
       }
     ],
     "currency": {
@@ -696,6 +847,9 @@
       },
       {
         "item": "item:salt"
+      },
+      {
+        "item": "item:trade_book_the_long_table"
       }
     ],
     "currency": {
@@ -1262,6 +1416,12 @@
       },
       {
         "item": "item:yard_plans"
+      },
+      {
+        "item": "item:trade_book_good_clothes"
+      },
+      {
+        "item": "item:trade_book_fine_clothes"
       }
     ],
     "currency": {
@@ -1454,6 +1614,9 @@
       },
       {
         "item": "item:tin_ore"
+      },
+      {
+        "item": "item:trade_book_first_things_in_metal"
       }
     ],
     "currency": {
@@ -1680,6 +1843,15 @@
       {
         "item": "item:union_sign",
         "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:trade_book_first_things_in_leather"
+      },
+      {
+        "item": "item:trade_book_first_things_in_cloth"
+      },
+      {
+        "item": "item:trade_book_things_for_house_and_yard"
       }
     ],
     "currency": {

@@ -1,3 +1,4 @@
+import { paperPresent } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -17,7 +18,7 @@ const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER 
 function screen(first?: TownRecord, signed = false) {
   let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
   let own = first;
-  const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
+  const calls = { standing: vi.fn<() => { holder: string; word: string }[]>(() => []), own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
   const client = new TownLawClient({ calls, tell, sound, lockWindow, suspend: vi.fn(), signed: () => signed });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
   return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, offers, set: (next: TownRecord | undefined) => { own = next; } };
@@ -40,7 +41,7 @@ describe('taking', () => {
   });
   it('is drawn on its table until this player has it, and never in another room', () => {
     const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
-    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
+    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined && paperPresent(one.id, DAY)).length); expect(ties()).toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties().filter(tie => tie.startsWith('town_good:'))).toEqual([]);
   });
@@ -186,17 +187,22 @@ describe('the one who buys at night', () => {
 
 describe('a lock', () => {
   const chest = law.locked.find(({ id }) => id === 'smith_chest')!, before = { position: { x: chest.x * TILE / 16, y: chest.y * TILE / 16 }, low: true }, offers = (it: ReturnType<typeof screen>, at: TownView, who = before) => it.client.interactions(at, who, []).filter(({ kind }) => kind === 'town_lock');
-  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, oiled: '', oiledTick: 0n, ...more }), withTools = (kind: string) => ['tension_iron', 'hook_pick', 'fork_pick'].includes(kind) ? 2 : 0, tools = view({ carries: withTools });
+  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, completed: 0, slips: 0, tries: 0, riseMs: 1400, bandFrom: 480, bandTo: 645, oiled: '', oiledTick: 0n, ...more }), withTools = (kind: string) => ['tension_iron', 'hook_pick', 'fork_pick'].includes(kind) ? 2 : 0, tools = view({ carries: withTools });
   it('is only tried without tools, and worked at with them, and only from the low walk', () => {
     const it = screen(record()); expect(offers(it, tools, { ...before, low: false })).toEqual([]); offers(it, view())[0]!.activate(); expect(it.calls.begin).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
     offers(it, tools)[0]!.activate(); expect(it.calls.begin).toHaveBeenCalledWith(chest.id); it.set(record({ takenGoods: [chest.id], takenDays: [DAY] })); expect(offers(it, tools)).toEqual([]);
   });
   it('shows its window while one works at it, sounds for each pin, and lets go when the window is shut', () => {
-    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0 });
-    it.work(row({ pin: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ pin: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
-    it.work(row({ pin: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
+    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0, riseMs: 1400, from: 480, to: 645 });
+    it.work(row({ completed: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ completed: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
+    it.work(row({ completed: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
     it.lockWindow.close(); it.client.update(tools, [], null); it.client.update(tools, [], null); expect(it.calls.letGo).toHaveBeenCalledOnce(); expect(it.lockWindow.isOpen).toBe(false);
-    it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
+    it.set(record()); it.client.update(tools, [], null);
+    it.set(working({ handSinceTick: 80n })); it.work(row({ lock: 'another' })); it.client.update(tools, [], null);
+    expect(it.lockWindow.isOpen).toBe(false);
+    it.work(row({ bandFrom: 510, bandTo: 675 })); it.client.update(tools, [], null);
+    expect(it.lockWindow.isOpen).toBe(true);
+    expect(it.shownLocks.at(-1)).toMatchObject({ from: 510, to: 675 });
   });
   it('of a chest in the wild is offered to whoever stands upright, and the chest stands open for the rest of the day', () => {
     const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: withTools }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];
@@ -226,7 +232,42 @@ describe('a lock', () => {
   });
 });
 
+it('quotes the better of the cook’s two offers, including when the player owes nothing', () => {
+  const { calls, client, set } = screen();
+  const cook = BigInt(registry.npcs.get('npc:willow_cook')!.runtimeId);
+  calls.standing.mockReturnValue([{ holder: 'willowharbour', word: 'Friend' }, { holder: 'guild:farmers', word: 'One of ours' }]);
+  expect(client.dearer(view(), cook)).toBe(-50);
+  set(record({ dearerUntil: MICROS + 1n }));
+  expect(client.dearer(view(), cook)).toBe(law.memory.dearerPermille - 50);
+});
+
 it('knows when the shops ask more', () => {
   const it = screen(record({ dearerUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
   expect(of('npc:willow_smith')).toBe(law.memory.dearerPermille); it.set(record({ dearerUntil: MICROS })); expect(of('npc:willow_smith')).toBe(0);
+});
+
+it('warns a reader of the mark before they touch the shelf lock', () => {
+  const it = screen(), spaceId = registry.spaces.get('space:mage_tower_cellar')!.spaceId;
+  const read = (readsMark: boolean) => it.client.interactions(view({ spaceId, readsMark }), { low: true, position: { x: 18.5 * TILE, y: 8.5 * TILE } }, [])
+    .find(row => row.stableId === 'town_lock:tower_shelf')?.prompt;
+  expect(read(false)).toContain('marked shelf');
+  expect(read(true)).toContain('Stay low and still to cover the mark');
+  expect(it.calls.begin).not.toHaveBeenCalled();
+});
+
+it('shows the wizard once, only in the work room, and never repeats the words on the front step', () => {
+  const one = screen(), room = view({ spaceId: 65514 }), wizard = BigInt(registry.npcs.get('npc:tower_library')!.runtimeId);
+  const show = () => one.client.update(room, [], null);
+  one.set(record({ handGood: 'tower_shelf', handStage: 'appearing' })); show();
+  expect(one.client.talk).toBeNull();
+  one.set(record({ handGood: 'tower_shelf', handStage: 'speaking', handSinceTick: 40n, handDueTick: 160n })); show();
+  expect(one.client.talk).toMatchObject({ npcId: wizard, talk: { time: { left: .5 } } });
+  expect(one.client.dismiss()).toBe(true);
+  show(); expect(one.client.talk).toBeNull();
+  one.set(record({ ledBy: wizard, ledAtMicros: MICROS - 5_000_000n }));
+  one.client.update(view({ spaceId: 0 }), [], null);
+  expect(one.client.talk).toBeNull();
+  one.set(record({ handGood: 'covered_shelf', handStage: 'reading' })); show();
+  expect(one.client.talk?.talk.page?.letter).toBe(true);
+  one.set(undefined); show(); expect(one.client.talk).toBeNull();
 });

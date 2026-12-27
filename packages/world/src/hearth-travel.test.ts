@@ -59,7 +59,7 @@ describe('authoritative ferry departure',()=>{
       combatRecovery:(_ctx:unknown,_id:unknown,_tick:unknown,readyTick:bigint)=>{defense={readyTick};},
       spendPlayerHunger:()=>{hungerSpends++;},updateEquippedForIdentity:()=>{equipmentRefreshes++;},
       cancelFishingCastFor:()=>{},chunkAt:(value:number)=>Math.floor(value/(16*unit)),syncLegacyChestGenericMirror:()=>{},
-      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
+      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},rememberForest:()=>{},
     },['clearBowCharge','authorityBowChargeMs','usePortalRow','teleportPlayer']);
     travel(ctx,{fromDock:'orchard',toDock:'willowharbour'});
     expect(charge).toBeNull();expect(stats.vigourCenti).toBeLessThan(10000);expect(hungerSpends).toBe(1);expect(equipmentRefreshes).toBe(1);
@@ -129,7 +129,7 @@ describe('authoritative ferry departure',()=>{
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
       homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},cancelFishingCastFor:()=>{},
-      chunkAt:(value:number)=>Math.floor(value/(16*unit)),clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
+      chunkAt:(value:number)=>Math.floor(value/(16*unit)),clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},rememberForest:()=>{},
     },['usePortalRow','teleportPlayer']);
     travel(ctx,{fromDock:'orchard',toDock:'willowharbour'});
     expect(sim.positionCollides({x:Number(position.x),y:Number(position.y)},collision)).toBe(false);

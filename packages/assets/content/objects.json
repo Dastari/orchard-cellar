@@ -4724,6 +4724,45 @@
     }
   },
   {
+    "id": "object:camp_stump_seat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Stump",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_wood_lodge_stump_small",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "seats": [
+        {
+          "east": 0,
+          "down": 8
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:camp_tent",
     "kind": "object",
     "schemaVersion": 1,
@@ -26081,6 +26120,52 @@
         "w",
         20
       ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_hatch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Open Floor Hatch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_hatch"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_hatch_lid",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lid of a Floor Hatch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_hatch_lid"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      }
     }
   },
   {

@@ -27,7 +27,10 @@ export function falling(put, p, frame, wet = () => true, brook = () => true, lon
   for (let x = a - 6; x < b + 6; x++) {
     const lip = lipAt(x), u = (x - cx) / (w / 2), end = y1 + Math.round(still(x / 6, 5, 10) * 5 - (u * u) * 4);
     // the river above: the nearer to the lip, the faster it runs, the longer its streaks and the darker it is
-    for (let y = lip - ABOVE; y < lip; y++) { const d = lip - y, n = 1 - d / ABOVE, bank = Math.min(x - x0, x1 - x), open = brook(x, y); if (bank < -3 || (!open && !(d < 36 && bank > 5))) continue;
+    for (let y = lip - ABOVE; y < lip; y++) { const d = lip - y, n = 1 - d / ABOVE, bank = Math.min(x - x0, x1 - x), open = brook(x, y);
+      // Two pixels of river meet the bank rocks right above the lip. Keep dry land untouched.
+      if (bank < -3) { if (bank >= -5 && d <= 9 && open) put(x, y, C[1], 1); continue; }
+      if (!open && !(d < 36 && bank > 5)) continue;
       const Y = -(d + d * d * .021) - run, wide = x + (cx - x) * n * n * .07, q = flow(wide / 4.3, Y / 34, RING / 34, seed + 2) * .72 + flow(wide / 2.1, Y / 17, RING / 17, seed + 3) * .28, far = still(x / 9, 1, 9) * .22, k = clamp((n - far) / (1 - far)), deep = k * 1.16 - q;
       let c = open ? null : 3; if (deep > .08) c = deep > .7 ? 1 : deep > .42 ? 2 : 3; if (d < 5 && c !== null) c = Math.max(1, c - 1);
       const g = flow(wide / 1.7, Y / 34, RING / 34, seed + 4); if (g > .95 - k * .2 && d > 2) c = g > 1 - k * .2 ? 6 : 5; if (d < 3 && flow(x / 4, -run / 17, RING / 17, seed + 5) > .34) c = d < 2 ? 6 : 4; if (c !== null) put(x, y, C[c], 1); }

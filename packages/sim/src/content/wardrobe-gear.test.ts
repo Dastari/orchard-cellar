@@ -1,3 +1,5 @@
+import { FORMER_BENCH_RECIPES } from '../recipe-sources.js';
+import { recipeWays } from '../recipe-ways.js';
 import { describe, expect, it } from 'vitest';
 import { MAIN_HAND_SELECTED_SLOT } from '../container-addressing.js';
 import { compileEquipmentLoadout } from '../equipment-loadout.js';
@@ -38,9 +40,13 @@ describe('wardrobe gear', () => {
       const inputs = recipe.recipeKind === 'shaped' ? recipe.pattern.flat().flatMap(cell => cell === null ? [] : [cell]) : recipe.inputs.map(input => input.item);
       return inputs.every(input => reachable(input, [...above, id]));
     };
+    const ways = recipeWays(registry);
     for (const piece of gear) {
       const recipe = made.get(piece.id);
-      expect(recipe?.requiresKnowledge, piece.id).toBeUndefined();
+      if (recipe?.requiresKnowledge) {
+        expect(FORMER_BENCH_RECIPES, piece.id).toContain(recipe.id.slice(7));
+        expect(ways.get(recipe.id)!.length, piece.id).toBeGreaterThan(0);
+      }
       expect(recipe !== undefined && reachable(piece.id), piece.id).toBe(true);
     }
   });

@@ -9,6 +9,7 @@ import { questConditionMet, type QuestFacts } from './quest-engine/conditions.js
 import { questCondition } from './quest-engine/content.js';
 import { mapPrivateRegionAt, type MapRegion } from './map-regions.js';
 import { roomHolds, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { STANDING_WORDS, type StandingWord } from './local-standing.js';
 import { onWatch } from './town-law.js';
 
 /**
@@ -28,7 +29,22 @@ const rowsHold = (rows: readonly (readonly number[])[], tileX: number, tileY: nu
 });
 /** One area as far as it lies in one space. `edge`: how far over its line a point has to be, in pixels. */
 interface Part { readonly area: PrivateAreaDefinition; readonly holds: (x: number, y: number, deck: boolean, edge: number) => boolean }
-interface Index { readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]>; readonly land: readonly Part[] }
+// Households normally ask twice and walk up to their visitor. Some hosts can
+// send a visitor straight to a front door, even from an upper floor.
+export const TOWER_VISIT = {
+  front: 'space:mage_tower_ground',
+  farewell: 'Ahem. You will need an invitation for that. Take a moment. The dizziness will pass.',
+} as const;
+interface HouseVisit {
+  readonly front: `space:${string}`;
+  readonly warning: string;
+  readonly farewell: string;
+}
+export const HOUSE_VISITS: ReadonlyMap<string, HouseVisit> = new Map([
+  ['private_area:tower_observatory', { ...TOWER_VISIT, warning: 'Ahem. The observatory is private.' }],
+]);
+
+interface Index { readonly hosts: ReadonlyMap<number, ReadonlySet<`npc:${string}`>>; readonly spaces: ReadonlyMap<number, readonly Part[]>; readonly regions: ReadonlyMap<string, readonly PrivateAreaDefinition[]>; readonly land: readonly Part[] }
 const indexes = new WeakMap<ContentRegistry, Index>();
 function partIn(area: PrivateAreaDefinition, space: SpaceContentDefinition, place: { readonly room?: string; readonly area?: string }): Part | null {
   const plan = space.roomPlan;
@@ -48,14 +64,36 @@ function indexOf(registry: ContentRegistry): Index {
     const spaces = new Map<number, Part[]>(), regions = new Map<string, PrivateAreaDefinition[]>(), land: Part[] = [];
     for (const area of registry.privateAreas.values()) for (const place of area.places) {
       if ('region' in place) { regions.set(place.region, [...regions.get(place.region) ?? [], area]); continue; }
-      if ('land' in place) { land.push({ area, holds: (x, y, deck) => deck === (place.deck === true) && rowsHold(place.land, Math.floor(x / TILE), Math.floor(y / TILE)) }); continue; }
+      if ('land' in place) {
+        const part: Part = { area, holds: (x, y, deck) => deck === (place.deck === true) && rowsHold(place.land, Math.floor(x / TILE), Math.floor(y / TILE)) };
+        if (place.landSpace === undefined) land.push(part);
+        else {
+          const space = registry.spaces.get(place.landSpace);
+          if (space?.generator === 'land') spaces.set(space.spaceId, [...spaces.get(space.spaceId) ?? [], part]);
+        }
+        continue;
+      }
       const space = registry.spaces.get(place.space), part = space === undefined ? null : partIn(area, space, place);
       if (part !== null) spaces.set(space!.spaceId, [...spaces.get(space!.spaceId) ?? [], part]);
     }
-    indexes.set(registry, index = { spaces, regions, land });
+    // Check an invitation on both sides of the door. Index once, never search
+    // through rooms or NPCs for passers-by.
+    const hosts = new Map<number, Set<`npc:${string}`>>();
+    for (const [id, parts] of spaces) {
+      const owners = parts.flatMap(({ area }) => HOUSE_VISITS.has(area.id) ? area.belongs : []);
+      if (owners.length) hosts.set(id, new Set(owners));
+    }
+    const inside = new Map(hosts);
+    for (const space of registry.spaces.values()) for (const portal of space.portals ?? []) {
+      const from = registry.spaces.get(portal.fromSpace), to = registry.spaces.get(portal.toSpace);
+      const owners = to && inside.get(to.spaceId);
+      if (from && owners) hosts.set(from.spaceId, new Set([...hosts.get(from.spaceId) ?? [], ...owners]));
+    }
+    indexes.set(registry, index = { spaces, regions, land, hosts });
   }
   return index;
 }
+export const visitingHosts = (registry: ContentRegistry, spaceId: number) => indexOf(registry).hosts.get(spaceId);
 const NONE: readonly PrivateAreaDefinition[] = Object.freeze([]);
 /** All private areas a point lies in. `regions` are the painted ones of the map, for whoever is on the land. */
 export function privateAreasAt(registry: ContentRegistry, regions: readonly MapRegion[], spot: AreaSpot, edge = AREA_EDGE_PIXELS): readonly PrivateAreaDefinition[] {
@@ -95,12 +133,14 @@ export const mayBeThere = (area: Pick<PrivateAreaDefinition, 'id' | 'open' | 'an
 /** What happens to this player there. The red line is that of `strike`, so whoever is only led out sees a yellow one. */
 export const answerTo = (area: Pick<PrivateAreaDefinition, 'id' | 'answer'>, { newcomer, gentle }: Welcome): AreaAnswer => area.answer === 'strike' && (newcomer === true || gentle?.has(area.id) === true) ? 'throw_out' : area.answer;
 /** What there is to know about somebody who stands before a private door. */
-export interface AreaGuest { /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
+export interface AreaGuest { readonly standing?: (holder: string) => StandingWord | undefined; /** In a scene, or held by the law itself. */ readonly everywhere: boolean; /** New in the game. */ readonly newcomer?: boolean; /** The people with whom a quest has something for them to do now. */ readonly business: ReadonlySet<bigint>; /** The guards look for them, or remember them for something they still have. */ readonly owesTown?: boolean; /** Areas that somebody has opened for them just now, as a shopkeeper does after a knock. */ readonly letIn?: ReadonlySet<string>; readonly facts: () => QuestFacts }
 export function welcomeTo(registry: ContentRegistry, guest: AreaGuest): Welcome {
   const areas = new Set<string>(), blocked = new Set<string>(), gentle = new Set<string>(), newcomer = guest.newcomer === true;
   if (guest.everywhere) return { everywhere: true, newcomer, areas, blocked, gentle };
   const expected = (npc: string): boolean => { const id = registry.npcs.get(npc as `npc:${string}`)?.runtimeId; return id !== undefined && guest.business.has(BigInt(id)); };
-  const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
+  const met = (written: PrivateAreaDefinition['allow'][number]): boolean => 'localStanding' in written
+    ? STANDING_WORDS.indexOf(guest.standing?.(written.localStanding.holder) ?? 'Stranger') >= STANDING_WORDS.indexOf(written.localStanding.atLeast)
+    : 'owesTown' in written ? guest.owesTown === true : questConditionMet(questCondition(written), guest.facts());
   for (const area of registry.privateAreas.values()) {
     const sent = area.belongs.some(expected);
     // A quest never sends anybody before a closed door, whatever else is true of them.

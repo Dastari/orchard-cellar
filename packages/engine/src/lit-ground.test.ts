@@ -81,6 +81,20 @@ it('lights ground that stands still once, and never again while its light stays'
   kept.reset(); expect(kept.bytes).toBe(0);
 });
 
+it('lights just the changed strips even when many share a sheet (BUG-200)', () => {
+  const a = sheet(), b = sheet(40);
+  markCanvasRevision(a, 1); markCanvasRevision(b, 1);
+  const { frame, kept } = pair(), places = [...rows(a).slice(0, 25), ...rows(b).slice(25)];
+  for (let i = 0; i < 3; i++) frame(places);
+  a.getContext('2d').drawImage(sheet(75), 0, 0); markCanvasRevision(a, 2);
+  const before = kept.litGround.builds;
+  const { draws } = frame(places);
+  expect(kept.litGround.builds - before).toBe(25);
+  expect(draws.filter(mode => mode === 'multiply')).toHaveLength(25);
+  expect(draws.filter(mode => mode === 'destination-in')).toHaveLength(1);
+  expect(frame(places).draws).toEqual([]);
+});
+
 it('shows the light of the moment, whatever the hour, and lights in one go', () => {
   const image = sheet(); markCanvasRevision(image);
   const { frame } = pair(), places = rows(image);
@@ -154,4 +168,27 @@ it('keeps semi-transparent shadows dark in cached ground sheets across full and 
   expect([data[shadowOffset], data[shadowOffset + 1], data[shadowOffset + 2]]).toEqual([0, 0, 0]);
   expect(data[shadowOffset + 3]).toBeGreaterThanOrEqual(113);
   expect(data[shadowOffset + 3]).toBeLessThanOrEqual(116);
+});
+
+it('skips a dropped art band even when its plain picture is still here (BUG-270)', () => {
+  const plain = sheet(), fine = sheet(1);
+  markCanvasRevision(plain); markCanvasRevision(fine);
+  const { source } = rows(plain)[0]!, { litGround } = new WorldLightingRenderer(terrain);
+  const scene = {
+    plane: () => ({ left: 0, top: 0, step: 1, width: 64, height: 64, raster: { pixels: new Uint8ClampedArray(64 * 64 * 4), revision: 1 } }),
+    stamps: () => [], surface: () => source.image,
+  };
+  const art = { image: fine as unknown as CanvasImageSource, density: 2, y: 0 };
+  const frame = (current: typeof art | null) => {
+    litGround.begin();
+    return litGround.source(scene, source, 8, 8, 0, undefined, current);
+  };
+  frame(art); frame(art);
+  // The cache drops the band between the second sighting and the first copy.
+  Reflect.deleteProperty(art, 'image');
+  expect(frame(null)).toBeNull();
+  expect(litGround.builds).toBe(0);
+  art.image = fine as unknown as CanvasImageSource;
+  frame(art);
+  expect(frame(art)).not.toBeNull();
 });

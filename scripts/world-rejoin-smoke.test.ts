@@ -24,7 +24,7 @@ const schema = (modern = false, privateLegacy = modern) => ({ sections: [
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-function fixture(modern = false, digestRows?: readonly unknown[]) {
+function fixture(modern = false, digestRows?: readonly unknown[], visiting = false) {
   const queries: unknown[][] = [];
   const cache: Record<string, { iter(): Iterable<unknown> }> = Object.fromEntries(REQUIRED_REJOIN_TABLES.filter(value => value.accessor !== 'liveMapDocument').map(value =>
     [value.accessor, { iter: () => value.cardinality === 'zero_or_more' ? [] : [{ id: value.accessor,
@@ -46,7 +46,13 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
   vi.spyOn(DbConnection, 'builder').mockReturnValue(builder as unknown as ReturnType<typeof DbConnection.builder>);
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
     expect(init.headers).toMatchObject({ Authorization: 'Bearer local-fixture' });
-    if (url.endsWith('/schema?version=10')) return Response.json(schema(modern));
+    if (url.endsWith('/schema?version=10')) {
+      const description = schema(modern);
+      if (visiting) for (const section of description.sections) {
+        section.Views?.push(...['room_player_position', 'room_world_placeable'].map(source_name => ({ source_name, is_public: true, is_anonymous: false })));
+      }
+      return Response.json(description);
+    }
     expect(modern).toBe(false);
     expect(url).toMatch(/\/sql$/u);
     expect(init.method).toBe('POST'); expect(init.body).toBe(LEGACY_MAP_SQL);
@@ -58,7 +64,7 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
 
 it('captures the legacy public map through SQL and all remaining continuity views through the SDK', async () => {
   const world = fixture();
-  expect(REQUIRED_REJOIN_TABLES).toHaveLength(80);
+  expect(REQUIRED_REJOIN_TABLES).toHaveLength(85);
   const cells = [{ index: 7, itemKind: 'wood', quantity: 3, durability: 0, lit: false }];
   world.connection.db['ownShipHolds'] = { iter: () => [{ id: 8n, boatId: 101n, owner: actor, capacity: 8, cells }] };
   const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
@@ -90,12 +96,16 @@ it('captures new public digest through SDK only and compares every old byte and 
   expect(current.queries[0]).toContain(tables.liveMapHead);
   expect(current.queries[0]).toContain(tables.ownShipHolds);
   expect(current.queries[0]).toContain(tables.ownShipment);
+  expect(current.queries[0]).toContain(tables.ownIslandCamp);
+  expect(current.queries[0]).toContain(tables.ownCampHistory);
+  expect(current.queries[0]).toContain(tables.ownCellarCave);
   expect(current.fetcher).toHaveBeenCalledOnce();
   expect(compareWorldRejoinSnapshots(old, next)).toEqual([]);
   // A snapshot taken from the 0.108 world (60 views, before ownGuilds/ownGrimoire/ownBookbindingJobs, ownNearbySpellPages, ownBenchWork, ownSeaKnown
   // and shipOutfit) still verifies cleanly against the world of today.
   const pre0109Tables = Object.fromEntries(Object.entries(old.identities[0]!.tables)
-    .filter(([accessor]) => accessor !== 'ownTownLaw' && accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs' && accessor !== 'ownBenchWork' && accessor !== 'ownAlchemy' && accessor !== 'ownFriends' && accessor !== 'ownParty' && accessor !== 'ownVillageGift' && accessor !== 'ownParcels' && accessor !== 'ownLetters' && accessor !== 'ownMailChoice' && accessor !== 'ownShutOut' && accessor !== 'ownFishRecords' && accessor !== 'ownTreasureSpot' && accessor !== 'ownSeaKnown' && accessor !== 'shipOutfit' && accessor !== 'marketStall' && accessor !== 'marketGood' && accessor !== 'ownMarketTill'));
+    .filter(([accessor]) => accessor !== 'ownIslandCamp' && accessor !== 'ownCampHistory'
+      && accessor !== 'ownCellarCave' && accessor !== 'ownLocalStanding' && accessor !== 'ownTownLaw' && accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs' && accessor !== 'ownBenchWork' && accessor !== 'ownAlchemy' && accessor !== 'ownFriends' && accessor !== 'ownParty' && accessor !== 'ownVillageGift' && accessor !== 'ownParcels' && accessor !== 'ownLetters' && accessor !== 'ownMailChoice' && accessor !== 'ownShutOut' && accessor !== 'ownFishRecords' && accessor !== 'ownTreasureSpot' && accessor !== 'ownForestPaths' && accessor !== 'ownSeaKnown' && accessor !== 'shipOutfit' && accessor !== 'marketStall' && accessor !== 'marketGood' && accessor !== 'ownMarketTill'));
   expect(Object.keys(pre0109Tables)).toHaveLength(60);
   const from0108 = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify({
     ...old,
@@ -166,4 +176,18 @@ it('keeps malformed response bodies out of error text and refuses oversized resp
   const large = fixture(); large.fetcher.mockResolvedValue(new Response(new Uint8Array(16 * 1024 * 1024 + 1)));
   await expect(captureAll([{ label: 'owner', token: 'local-fixture' }])).rejects.toThrow('rejoin_map_schema_too_large');
   expect(large.fetcher).toHaveBeenCalledOnce();
+});
+
+it('checks position and furniture through both sources while a visit is open', async () => {
+  const world = fixture(true, undefined, true);
+  const other = Identity.fromString('b'.repeat(64));
+  const db = world.connection.db;
+  db['playerPosition'] = { iter: () => [] };
+  db['roomPlayerPosition'] = { iter: () => [{ identity: actor, spaceId: 64000 }, { identity: other, spaceId: 64000 }] };
+  db['roomWorldPlaceable'] = { iter: () => [{ placedBy: actor, id: 1 }, { placedBy: other, id: 2 }] };
+  const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
+  expect(world.queries[0]).toContain(tables.roomPlayerPosition);
+  expect(world.queries[0]).toContain(tables.roomWorldPlaceable);
+  expect(snapshot.identities[0]!.tables['playerPosition']).toHaveLength(1);
+  expect(snapshot.identities[0]!.tables['worldPlaceable']).toHaveLength(1);
 });

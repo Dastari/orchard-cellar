@@ -31,6 +31,23 @@ describe('the deck tool', () => {
     t.hand.release(); expect(t.map().decks).toEqual(ghost!.decks); expect(t.map().objects).toHaveLength(18); expect(t.session.changes).toMatchObject([{ name: 'deck', tiles: 18 }]); expect(t.session.news).toMatchObject({ state: 'ready', title: '18 tiles at height 2' });
     t.session.undo(); expect(t.map()).toBe(t.live);
   });
+  it('keeps the selected plane for drawing, ways and removal, including a drag across another deck', async () => {
+    const t = await table();
+    t.hand.height = 2; t.draw(at(12, 8), at(14, 9));
+    const before = t.map();
+    t.hand.height = 3;
+    for (const mode of ['floor', 'wall', 'way', 'gone'] as const) {
+      t.hand.mode = mode;
+      expect(t.hand.plane(height => at(12, height ?? 0))).toEqual(at(12, 3));
+      t.draw(at(12, 8), at(11, 8));
+      expect(t.map()).toBe(before);
+      expect(t.session.news?.words).toContain('another height');
+    }
+    t.hand.height = 2; t.draw(at(12, 8));
+    expect(t.map().objects.length).toBe(before.objects.length - 1);
+    t.session.undo(); expect(t.map()).toBe(before);
+  });
+
   it('sets walls, opens a way up, and takes a part away', async () => {
     const t = await table(); t.draw(at(11, 8), at(18, 9)); t.hand.mode = 'wall'; t.draw(at(12, 10), at(17, 10)); expect(t.map().decks![0]!.rows).toEqual(['......', '......', '######']);
     t.hand.mode = 'way'; t.draw(at(14, 8), at(14, 7)); expect(t.session.news?.title).toBe('Stairs lead up here'); t.draw(at(14, 8), at(14, 7)); expect(t.session.news?.title).toBe('A ladder leads up here'); t.draw(at(14, 8), at(14, 7)); expect(t.session.news?.title).toBe('This edge is closed');

@@ -84,14 +84,19 @@ describe('NPC/dialogue/quest content definitions', () => {
     ]);
     // The people of the roads, of the town law, and of the houses the families live in: their ids are kept in the world, so they never change.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
+      'ashguard_brigida 4294966653', 'ashguard_garci 4294966651', 'ashguard_judocus 4294966650', 'ashguard_polonia 4294966654', 'ashguard_toribio 4294966652',
       'bakery_baker 4294966862', 'bakery_old_baker 4294966861', 'bakery_old_cook 4294966860', 'bakery_seller 4294966863',
       'camp_cook 4294966811', 'camp_guard 4294966812', 'camp_smith 4294966803', 'cartographer 4294966808',
       'cottage_gardener 4294966865', 'cottage_seamstress 4294966866', 'cottage_weigher 4294966867',
-      'ferryman 4294966800', 'furnisher_father 4294966873', 'guard_captain 4294966814', 'hut_net_mender 4294966868', 'hut_son 4294966869', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
+      'ferryman 4294966800', 'furnisher_father 4294966873', 'guard_captain 4294966814', 'hut_net_mender 4294966868', 'hut_son 4294966869',
+      'lodge_anka 4294966642', 'lodge_fedorko 4294966643', 'lodge_senko 4294966640', 'lodge_todda 4294966641',
+      'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
       'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'quay_night_buyer 4294966903', 'school_teacher 4294966864', 'shepherd 4294966807',
-      'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
+      'stable_keeper 4294966809', 'tower_garden 4294966662', 'tower_gate 4294966660', 'tower_library 4294966663',
+      'tower_observatory 4294966664', 'tower_yard 4294966661', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'willow_councillor 4294966870', 'willow_midwife 4294966871', 'willow_rope_maker 4294966872',
       'wreck_salvager 4294966810',
+      'yarrow_barn 4294966950', 'yarrow_cook 4294966954', 'yarrow_general_store 4294966951', 'yarrow_picker 4294966952', 'yarrow_porter 4294966955', 'yarrow_sorter 4294966953',
     ]);
     // The children: the same holds for them.
     expect(bootstrapNpcDefinitions().filter((npc) => npc.child === true).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([

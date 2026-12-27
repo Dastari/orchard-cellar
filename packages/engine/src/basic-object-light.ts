@@ -1,5 +1,6 @@
+import { caveSight } from './cave-sight.js';
 import { markCanvasRevision } from './webgl/hooks.js';
-import { lightFieldSurface } from './light-field.js';
+import { lightFieldSurface, mergeLightField } from './light-field.js';
 import type { PointLight, RgbColor } from './lighting.js';
 
 /**
@@ -64,7 +65,7 @@ export class BasicObjectLight {
         visible.push(light);
         key = mixNumber(mixNumber(mixNumber(key, light.worldX), light.worldY), steadyRadiusTiles(light));
         key = mix(mix(key, (light.color.r << 16) | (light.color.g << 8) | light.color.b), light.intensityPerMille ?? 1000);
-        key = mix(key, light.field?.id ?? 0);
+        key = mix(key, light.sight ? -1 : light.field?.id ?? 0);
         key = mix(key, steadyStrengthPerMille(light));
       }
       key = mix(key, visible.length) >>> 0;
@@ -84,12 +85,24 @@ export class BasicObjectLight {
 
   private paint(buffer: BufferContext, originX: number, originY: number, columns: number, rows: number, ambient: RgbColor, lights: readonly PointLight[]): void {
     const texel = BASIC_LIGHT_WORLD_PIXELS_PER_TEXEL;
+    // Keep a small copy of the bands under the viewer as we draw them.
+    // The world and light canvases stay write-only.
+    const sight = lights.find(light => light.sight);
+    const radius = sight ? steadyRadiusTiles(sight) * 16 / texel : 0;
+    const cx = (sight?.worldX ?? 0) / texel - originX, cy = (sight?.worldY ?? 0) / texel - originY;
+    const left = Math.floor(cx - radius), top = Math.floor(cy - radius), size = Math.ceil(radius * 2) + 1;
+    const patch = sight ? buffer.createImageData(size, size) : null;
+    if (patch) for (let i = 0; i < patch.data.length; i += 4) {
+      patch.data[i] = ambient.r; patch.data[i + 1] = ambient.g; patch.data[i + 2] = ambient.b; patch.data[i + 3] = 255;
+    }
     buffer.globalCompositeOperation = 'source-over';
     buffer.fillStyle = `rgb(${ambient.r}, ${ambient.g}, ${ambient.b})`;
     buffer.fillRect(0, 0, columns, rows);
     buffer.globalCompositeOperation = 'lighten';
     for (const light of lights) {
+      if (light.sight) continue;
       if (light.field !== undefined) {
+        if (patch) mergeLightField(light.field, originX + left, originY + top, size, size, patch.data, null, null);
         const surface = lightFieldSurface(light.field);
         if (surface !== null) buffer.drawImage(surface, light.field.left / texel - originX, light.field.top / texel - originY);
         continue;
@@ -99,9 +112,15 @@ export class BasicObjectLight {
       const intensity = (light.intensityPerMille ?? 1000) / 1000 * steadyStrengthPerMille(light) / 1000;
       for (const band of BASIC_LIGHT_BANDS) {
         const level = Math.min(1, band.level * Math.max(1, intensity));
-        buffer.fillStyle = `rgb(${Math.round(light.color.r * level)}, ${Math.round(light.color.g * level)}, ${Math.round(light.color.b * level)})`;
-        steppedDisc(buffer, cx, cy, radius * basicLightBandRadius(band.threshold, intensity));
+        const r = Math.round(light.color.r * level), g = Math.round(light.color.g * level), b = Math.round(light.color.b * level);
+        buffer.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        const reach = sight && light.profile === 'flame' ? 1 : intensity;
+        steppedDisc(buffer, cx, cy, radius * basicLightBandRadius(band.threshold, reach), patch, left, top, r, g, b);
       }
+    }
+    if (patch && sight) {
+      caveSight(patch.data, size, size, cx - left, cy - top, radius, sight);
+      buffer.putImageData(patch, left, top);
     }
   }
 
@@ -129,7 +148,8 @@ function mixNumber(hash: number, value: number): number {
 }
 
 /** A filled disc on whole texels: one rectangle per texel row, no anti-aliasing. */
-function steppedDisc(context: BufferContext, cx: number, cy: number, radius: number): void {
+function steppedDisc(context: BufferContext, cx: number, cy: number, radius: number,
+  patch: ImageData | null, x0: number, y0: number, r: number, g: number, b: number): void {
   if (radius < 0.5) return;
   const top = Math.floor(cy - radius), bottom = Math.ceil(cy + radius);
   for (let row = top; row < bottom; row++) {
@@ -137,6 +157,14 @@ function steppedDisc(context: BufferContext, cx: number, cy: number, radius: num
     if (half <= 0) continue;
     const left = Math.round(cx - half), right = Math.round(cx + half);
     if (right > left) context.fillRect(left, row, right - left, 1);
+    if (!patch || row < y0 || row >= y0 + patch.height) continue;
+    const { data, width } = patch;
+    for (let x = Math.max(left, x0); x < Math.min(right, x0 + width); x++) {
+      const i = ((row - y0) * width + x - x0) * 4;
+      data[i] = Math.max(data[i]!, r);
+      data[i + 1] = Math.max(data[i + 1]!, g);
+      data[i + 2] = Math.max(data[i + 2]!, b);
+    }
   }
 }
 

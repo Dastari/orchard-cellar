@@ -15,6 +15,7 @@ export const climbing_rope = table(
   {
     name: 'climbing_rope', public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] },
       { accessor: 'by_place', algorithm: 'btree', columns: ['spaceId', 'tileX', 'tileY'] },
     ],

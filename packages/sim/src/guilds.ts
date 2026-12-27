@@ -1,4 +1,5 @@
 import type { GuildContentDefinition } from './content/guild-definition.js';
+import { placeAreas, placeContains } from './content/place-definition.js';
 import type { Modifier } from './modifiers.js';
 import type { AttributeId } from './stats.js';
 
@@ -7,6 +8,21 @@ export const GUILD_REAL_DAY_MICROS = 86_400_000_000n;
 
 /** Maximum number of guild duties in one UTC real day that award standing. */
 export const GUILD_DAILY_DUTY_STANDING_LIMIT = 10;
+
+// Built-in beds share object zero. Their seat numbers must stay distinct across rooms.
+export function guildBedAt(registry: Parameters<typeof placeAreas>[0], position: { spaceId: number; x: number; y: number }) {
+  if (position.spaceId === 0) return;
+  const area = placeAreas(registry);
+  const beds = [
+    ['place:ashguard_bed', 'guild:fighters'],
+    ['place:ashguard_bunk', 'guild:fighters'],
+    ['place:lodge_bed', 'guild:rangers'],
+  ] as const;
+  for (const [place, [id, guildId]] of beds.entries()) {
+    const foot = area(id);
+    if (foot && placeContains(foot, position)) return { place, guildId, x: foot.x, y: foot.y };
+  }
+}
 
 export const GUILD_MEMBERSHIP_STATES = ['none', 'member', 'finished', 'left', 'expelled'] as const;
 export type GuildMembershipState = typeof GUILD_MEMBERSHIP_STATES[number];
@@ -232,6 +248,7 @@ export function planGuildJoin(
     ...existing,
     state: 'member',
     rank: restoredRank,
+    standing: restoredRank < existing.rank ? 0 : existing.standing,
     timesJoined: existing.timesJoined + 1,
     joinedAtMicros: nowMicros,
   });
@@ -285,7 +302,7 @@ export function planGuildRankAdvance(
   if (guild.retired === true) return refuse('guild_not_found');
   if (existing === undefined || existing.state !== 'member') return refuse('guild_not_member');
   const targetRank = guildRankNumber(guild, rankId);
-  if (targetRank === 0) return refuse('guild_rank_not_found');
+  if (targetRank === 0 || guild.ranks[targetRank - 1]?.closed) return refuse('guild_rank_not_found');
   if (targetRank !== existing.rank + 1) return refuse('guild_rank_order_required');
 
   const rankDef = guild.ranks[targetRank - 1]!;

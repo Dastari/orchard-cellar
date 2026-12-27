@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, EQUIPMENT_SLOTS, type ContentRegistry, type ItemContentDefinition, type ItemHolds } from '@orchard/sim';
 import { registryWithBook } from '@orchard/sim/content/book-fixture';
+import { registryWithTestGrimoire } from '@orchard/sim/grimoire-fixture';
 import { cursor, fixture } from './game-host/overworld-menus.fixture.js';
 import { touchMenu } from './game-host/touch-menu.fixture.js';
 import type { OverworldUiInventorySlot } from './overworld-ui.js';
@@ -132,8 +133,8 @@ describe('a pouch in the inventory', () => {
   });
 });
 
-describe('a pouch with parts', () => {
-  const contentRegistry = registryWithBook(registry), book = [quiver(3, 7n, 'test_book'), ...[['test_chapter_fire', 5], ['test_page_2', 6]].map(([itemKind, index]) => ({ container: 'backpack' as const, index: index as number, itemKind: itemKind as string, quantity: 1 }))];
+describe('a pouch with parts while the grimoire window is disabled', () => {
+  const contentRegistry = registryWithBook(registryWithTestGrimoire(registry, { enabled: false })), book = [quiver(3, 7n, 'test_book'), ...[['test_chapter_fire', 5], ['test_page_2', 6]].map(([itemKind, index]) => ({ container: 'backpack' as const, index: index as number, itemKind: itemKind as string, quantity: 1 }))];
   const cells = filled({ 7: [[0, 'test_chapter_ice', 1], [3, 'test_page_1', 2]] });
   const ids = (f: ReturnType<typeof fixture>) => f.root.entries().map(({ element }) => element.id).filter(id => /^inventory\.pouch(\.\d+)?(\.(sort|search|filter|close))?$/u.test(id)).sort();
   it('says so', () => {

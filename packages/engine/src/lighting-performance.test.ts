@@ -384,3 +384,28 @@ it('culls off-viewport flame glows and off-viewport actor stamps without uploadi
   expect(drawImage).toHaveBeenCalledTimes(1);
   world.reset(); map.reset();
 });
+
+it('keeps lamp light when a distant shadow moves but refreshes blockers entering or leaving the window', () => {
+  canvasGlobals();
+  const night = { r: 18, g: 20, b: 38 }, map = new TileLightmap();
+  const base = { width: 128, height: 128, hardBlocked: new Uint8Array(128 * 128), frontFaces: new Uint8Array(128 * 128), softObstacles: [], spriteOccluders: [] };
+  const at = (left: number): LightTrunkOccluder => ({
+    footY: 80, shadowMode: 'silhouette',
+    obstacle: { left: 9000, top: 9000, right: 9010, bottom: 9010 },
+    receiver: { left, top: 48, width: 16, height: 32, opaque: new Uint8Array(512).fill(1) },
+  });
+  const prepare = (lamp: TileLightmap, x: number) => lamp.prepare(terrain, 0, 0, 1, 224, 160, night, [light],
+    { ...base, trunkOccluders: [at(x)] }, 'unified', true);
+  prepare(map, 600);
+  const builds = map.occlusionRebuilds, revision = map.receiverRevision;
+  prepare(map, 610);
+  expect(map.occlusionRebuilds).toBe(builds);
+  expect(map.receiverRevision).toBe(revision);
+  for (const [i, x] of [80, 650].entries()) {
+    prepare(map, x);
+    expect(map.occlusionRebuilds).toBe(builds + i + 1);
+    const reference = new TileLightmap();
+    prepare(reference, x);
+    for (let px = 0; px < 200; px += 4) expect(map.sampleReceiverLight(px, 64, 0)).toEqual(reference.sampleReceiverLight(px, 64, 0));
+  }
+});

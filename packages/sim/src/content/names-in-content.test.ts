@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions } from './bootstrap-registry.js';
-import { parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from './definitions.js';
+import type { SupportedContentDefinition } from './definitions.js';
 import { fillNames, fullName, readNameReferences, spelledNames, textsIn } from './name-references.js';
-import townRows from '../../../assets/content/second-town.json' with { type: 'json' };
 import before from './fixtures/texts-before-references.json' with { type: 'json' };
 
-const town = townRows.map((entry) => parseContentDefinition(entry.kind as SupportedContentKind, entry));
-const content = [...bootstrapContentDefinitions(), ...town];
+const content = bootstrapContentDefinitions();
 const typedForm = (id: string, spelled: string): string => content.some((entry) => entry.id === id && entry.kind === 'npc' && entry.familyName === spelled) ? 'family' : 'first';
 /** Fern is a plant as well as a person. */
 const PLANTS = /\b(?:Potted|Table) Fern\b/u;

@@ -6,8 +6,8 @@
 /** `ground` lies under feet, `objects` stands and sorts by its foot line. */
 export interface NorthPiece {
   readonly asset: string;
-  /** One picture of a list, or a group that moves by itself. */
-  readonly visual: { readonly kind: 'variant'; readonly name: string; readonly frameIndex: number } | { readonly kind: 'animation'; readonly name: string };
+  /** A named state, one picture of a list, or a group that moves by itself. */
+  readonly visual: { readonly kind: 'variant' | 'state'; readonly name: string; readonly frameIndex: number } | { readonly kind: 'animation'; readonly name: string };
   readonly tileX: number; readonly tileY: number;
   readonly layer: 'ground' | 'objects';
   /** Its foot stops people. Where exactly, content/object-bounds.json says. */

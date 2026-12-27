@@ -69,6 +69,16 @@ describe('forest painter', () => {
     expect(() => woodSquareKey(flat(0, 0, () => 'plum'))).toThrow('unknown_forest:plum');
   });
 
+  it('lets a wild crown sort between trees on the second tile inside the wood (BUG-237)', () => {
+    const edge = paint(flat(0, 0, x => x >= 8 ? 'pine' : null))!;
+    // A crown beside the wood reaches across column 9. The old roof put every
+    // branch at (9,5) on one line far in front of the tree.
+    const here = edge.pieces.filter(p => p.layer === 'stand' && p.x <= 9 && p.x + p.w > 9 && p.y <= 5 && p.y + p.h > 5);
+    const wildFoot = 9 * 32;
+    expect(here.some(p => p.foot! < wildFoot)).toBe(true);
+    expect(here.some(p => p.foot! > wildFoot)).toBe(true);
+  });
+
   it('cuts the inside of a large forest from its one closed roof', () => {
     const inside = paint(flat(64, 64, () => 'pine'))!, area = inside.pieces.filter(({ roof: from }) => from === 'pine').reduce((sum, { w, h }) => sum + w * h, 0);
     // A few tiles let the floor shine through; those belong to the square. Everything else is stored once for the whole forest.
@@ -124,4 +134,12 @@ describe('forest painter', () => {
     const { pieces } = paint(flat(48, 16, (x, y) => (glade(x, y) ? null : way(x, y) ? WOOD_WAY : 'redwood')))!;
     expect(Math.min(...pieces.map(({ foot = 0 }) => foot))).toBe(0);
   });
+});
+
+it('packs floor and the strip of trees behind it while retaining the closed roof', () => {
+  const tree = (x: number, y: number) => x >= 0 && x < 16 && y >= 0 && y < 16;
+  const square = paint(flat(0, 0, (x, y) => !tree(x, y) ? null : x < 8 && (y === 6 || y === 7) ? 'covered' : 'pine'))!;
+  expect(square.pieces.filter(p => p.layer === 'trail').reduce((n, p) => n + p.w * p.h, 0)).toBe(9 * 6);
+  expect(square.pieces.some(p => p.layer === 'stand' && p.x <= 5 && p.x + p.w > 5 && p.y <= 6 && p.y + p.h > 6)).toBe(true);
+  expect(paint(flat(0, 0, (x, y) => tree(x, y) ? 'pine' : null))!.pieces.some(p => p.layer === 'trail')).toBe(false);
 });

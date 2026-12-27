@@ -69,6 +69,7 @@ function fixture(ranks:Record<string,number>={}) {
     membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_blow:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
     player_appearance:table({identity:sender,visibleGear:''}),
     player_stats:stats,player_input:input,bow_charge:bow,world_clock:table(clock),world_seed:table({seed:123}),chance_key: { id: { find: () => null } },
+    inventory_overflow_retry: { identity: { find: () => null } },
     player_container_cell:legacySlotCellTable(inventory,sender),inventory_migration:currentContainerLayout(sender),
     world_projectile:{insert:(row:Record<string,unknown>)=>{const next={...row,id:BigInt(state.projectiles.length+1)};state.projectiles.push(next);return next;}},
     projectile_charge:{...charges,insert:(row:Record<string,unknown>)=>{state.charges.push(row);return charges.insert(row);}},enemy_attack:table<FixtureAttack>(),
@@ -89,7 +90,7 @@ function fixture(ranks:Record<string,number>={}) {
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,chance,chanceNumber,...decks,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,drillStrike:()=>undefined,chance,chanceNumber,...decks,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]}),

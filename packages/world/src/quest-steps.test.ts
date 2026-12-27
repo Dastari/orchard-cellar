@@ -107,7 +107,7 @@ describe('steps of quests in the world', () => {
   it('is joined to the world where these things happen, and shows its tables to nobody', () => {
     const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8'), index = read('./index.ts'), part = (from: string, to: string) => index.slice(index.indexOf(from), index.indexOf(to, index.indexOf(from)));
     expect(part('function interactWithOwn(', 'function chooseWithOwn(')).toMatch(/ownShownWithinReach[\s\S]*workOnOwn\([\s\S]*openOwnTalk/u);
-    expect(index).toMatch(/healthCenti \?\? 0\) > 0\) passQuestSecond\(/u); expect(index).toMatch(/drivenOffBy\(npc, authorityTick\);\s+if \(drivenOff !== null\) recordWhenKnown\(ctx, drivenOff, 'creatures_driven_off'/u);
+    expect(index).toMatch(/healthCenti \?\? 0\) > 0\) \{\s+passQuestSecond\(/u); expect(index).toMatch(/drivenOffBy\(npc, authorityTick\);\s+if \(drivenOff !== null\) recordWhenKnown\(ctx, drivenOff, 'creatures_driven_off'/u);
     // Whoever walks along can be spoken to wherever the player is, but not from the saddle.
     expect(part('function ownShownWithinReach(', 'function interactWithOwn(')).toMatch(/!along && own\.entry\.spaceId[\s\S]*mounted_action_forbidden[\s\S]*if \(along\) return own;[\s\S]*npc_out_of_range/u);
     expect(index.match(/'times_noticed'/gu)).toHaveLength(2);

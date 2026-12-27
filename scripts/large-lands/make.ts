@@ -10,11 +10,12 @@ import { createCanvas } from '@napi-rs/canvas';
 import { serializeMapDocumentV3 } from '@orchard/sim';
 import { checkDraft } from './check.js';
 import { draftLand } from './draft.js';
+import { steinsengWaters } from './steinseng.js';
 import { readPlan, readZoneGround } from './plan.js';
 
-const [planFile, outArg, ...zoneArgs] = process.argv.slice(2), grounds = new Map(zoneArgs.map((arg) => { const [id = '', file = ''] = arg.split('='); return [id, readZoneGround(file)] as const; })), zoneIds = [...grounds.keys()], out = resolve(outArg!), plan = readPlan(planFile!); mkdirSync(out, { recursive: true });
+const [planFile, outArg, ...zoneArgs] = process.argv.slice(2), grounds = new Map(zoneArgs.filter(arg => arg !== '--steinseng').map((arg) => { const [id = '', file = ''] = arg.split('='); return [id, readZoneGround(file)] as const; })), zoneIds = [...grounds.keys()], out = resolve(outArg!), plan = readPlan(planFile!); mkdirSync(out, { recursive: true });
 let began = Date.now(); const lap = () => { const ms = Date.now() - began; began = Date.now(); return ms; };
-const draft = draftLand(plan, grounds), drafted = lap(), { faults, reached, walkable } = checkDraft(plan, zoneIds, draft), checked = lap(), { document, box } = draft, { width, height } = document;
+const draft = draftLand(plan, grounds, undefined, zoneArgs.includes('--steinseng') ? steinsengWaters : undefined), drafted = lap(), { faults, reached, walkable } = checkDraft(plan, zoneIds, draft), checked = lap(), { document, box } = draft, { width, height } = document;
 writeFileSync(join(out, 'map.json'), serializeMapDocumentV3(document));
 writeFileSync(join(out, 'draft.json'), JSON.stringify({ zones: zoneIds, box, walkable, notes: draft.notes, faults, crossings: Object.fromEntries(draft.crossings) }));
 const COLOURS: Readonly<Record<string, readonly number[]>> = { desert: [215, 165, 95], swamp: [95, 115, 70], jungle: [50, 130, 60], mushroom: [130, 100, 160], volcanic: [90, 75, 75], snow: [205, 215, 230], ethereal: [150, 170, 200], desolate: [150, 140, 120] };

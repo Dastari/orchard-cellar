@@ -1,5 +1,5 @@
 import {
-  OUTDOOR_SIGHT_PADDING_TILES, TILE_SIZE_FIXED, isHelper, levelBalance, runtimeHearthEnemyDefinition,
+  OUTDOOR_SIGHT_PADDING_TILES, TILE_SIZE_FIXED, moonIsUpAt, isHelper, levelBalance, runtimeHearthEnemyDefinition,
   type ContentRegistry, type HearthEncounterDefinition,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -47,4 +47,12 @@ export function campIsSeen(db: Db, registry: ContentRegistry, encounterId: strin
     const away = (level > 0 ? levelBalance(registry).returnTiles : OUTDOOR_SIGHT_PADDING_TILES) * TILE_SIZE_FIXED;
     return players.some((player) => player.spaceId === body.spaceId && Math.abs(player.x - body.x) <= away && Math.abs(player.y - body.y) <= away);
   });
+}
+
+/** Ordinary camps never ask for the clock. A change of watch must not
+ * refill a beaten camp or make a creature vanish during a fight. */
+export function onWatch(camp: HearthEncounterDefinition, calendar: () => bigint): boolean {
+  if (camp.roles.includes('night_watch')) return moonIsUpAt(calendar());
+  if (camp.roles.includes('day_watch')) return !moonIsUpAt(calendar());
+  return true;
 }

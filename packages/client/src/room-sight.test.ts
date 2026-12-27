@@ -38,6 +38,25 @@ describe('what somebody sees of a dark house', () => {
     sight.update(frame({ x: 140, now: 2450 })); expect(draw(sight, 2450)).toEqual([1]); expect(open.appeared(150, 100)).toBe(1);
     const calm = sight.update(frame({ x: 240, now: 3000, calm: true }))!; expect(draw(sight, 3000)).toEqual([1]); expect(calm.appeared(240, 100)).toBe(1);
   });
+  it('opens each room once, including when arrival and memory arrive together', () => {
+    const houseRooms = [...known.spaces.values()].filter(space => space.id.startsWith('space:country_house_'));
+    expect(houseRooms).toHaveLength(6);
+    for (const space of houseRooms) {
+      const sight = new RoomSight(), [tx, ty] = space.roomPlan!.arrival;
+      const x = tx * 16 + 8, y = ty * 16 + 8, remembered = [{ spaceId: space.spaceId, rooms: [space.roomPlan!.rooms[0]!.id] }];
+      const inside = frame({ registry: known, spaceId: space.spaceId, x, y, remembered });
+      sight.update(frame({ registry: known, spaceId: 0 }));
+      const opened = sight.update(inside)!;
+      expect(opened.appeared(x, y)).toBe(0);
+      sight.draw({} as CanvasRenderingContext2D, 0, 0, 1, inside.now + 225);
+      expect(opened.appeared(x, y)).toBe(.5);
+      expect(opened.mapped(tx, ty)).toBe(true);
+      sight.update(frame({ registry: known, spaceId: 0, remembered }));
+      expect(sight.update(inside)!.appeared(x, y)).toBe(1);
+      sight.update(frame({ registry: known, spaceId: 0 }));
+      expect(sight.update({ ...inside, calm: true })!.appeared(x, y)).toBe(1);
+    }
+  });
   it('puts only known rooms on the small map', () => {
     const { mapped } = new RoomSight().update(frame())!;
     expect(mapped(3, 5)).toBe(true); expect(mapped(6, 5)).toBe(true); expect(mapped(10, 5)).toBe(false); expect(mapped(3, 12)).toBe(false);

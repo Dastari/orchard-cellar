@@ -15,4 +15,5 @@ export default __t.row({
   name: __t.string(),
   online: __t.bool(),
   leads: __t.bool(),
+  inForest: __t.bool().name("in_forest"),
 });

@@ -1,5 +1,5 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { answerTo, areaNotice, areaOpensTo, besideThread, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
+import { answerTo, areaNotice, areaOpensTo, besideThread, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE,
   type AreaEdge, type AreaThread, type CollisionMap, type ContentRegistry, type LandAreaEdge, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { paintDoorThread, paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, type UiPrivateKind, type UiPrivateNoteModel, type UiPrivateSignModel } from '@orchard/ui/game';
@@ -92,11 +92,11 @@ export class PrivateAreas {
     const left = own.dueTick === 0n ? {} : { left: Math.max(0, Math.min(1, (Number(own.dueTick) - view.tick) / this.time!.span)) };
     switch (own.stage) {
       case 'closing': return { kind, place, says: opens === null ? 'Time to go' : 'They are closing. Time to go', seen: false, ...left };
-      case 'asked': return { kind, place, says: `${who ?? 'Somebody'} sees you. Please leave`, seen: true, ...eye(true), ...left };
+      case 'asked': return { kind, place, says: `${who ?? 'Somebody'} asked you to leave`, seen: true, ...eye(true), ...left };
       case 'called': return { kind, place, says: 'A guard is looking for you', seen: true, ...eye(true) };
       case 'thrown': return { kind, place, says: `${who ?? 'Somebody'} is coming to take you out`, seen: true, ...eye(true) };
       case 'struck': return { kind, place, says: 'They are after you. Get out', seen: true, ...eye(true) };
-      default: return { kind, place, says: red ? 'Nobody has seen you yet' : 'Nobody has seen you', seen: false, ...eye(false) };
+      default: return { kind, place, says: 'Unseen for now', seen: false, ...eye(false) };
     }
   }
   /** All lines of the room, or of the land around the player, on the level they are on. */
@@ -107,7 +107,7 @@ export class PrivateAreas {
     if (this.cut?.key === key && this.cut.registry === registry && this.cut.blocked === ground.blocked) return this.cut.lines;
     const regions = view.regions(), closed = (x: number, y: number, deck: boolean) => closedAreasAt(registry, regions, { spaceId, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .5) * TILE_SIZE_FIXED, deck }, hour, welcome, 0)[0];
     const lines = withPalms(room !== null ? roomAreaEdges(registry, spaceId, room.plan, room.sizeTiles, hour, welcome, up).map(edge => ({ ...edge, up, side: 1 as const }))
-      : spaceId !== TOPSIDE_SPACE_ID ? [] : landAreaEdges(ground, { tileX, tileY }, up, AROUND, closed, area => this.kind(area) === 'attacked'));
+      : landAreaEdges(ground, { tileX, tileY }, up, AROUND, closed, area => this.kind(area) === 'attacked'));
     this.cut = { key, registry, blocked: ground.blocked, lines }; return lines;
   }
 

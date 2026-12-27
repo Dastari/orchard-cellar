@@ -1,22 +1,13 @@
 import type { ContentRegistry } from './content/registry.js';
 import { positionCollides } from './movement.js';
-import { objectBounds } from './object-bounds.js';
+import { objectBounds, roomThingBoxes } from './object-bounds.js';
 import { joinedBoxes, roomPlanCollision, type RoomBox as Box, type RoomPlan } from './room-plan.js';
 import type { SpaceSight } from './content/world-definition.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from './state.js';
 
 /** The floor plan of a space with everything that stands in it: where somebody can walk (wiki: Roadmap/Mage Tower). */
 const TILE = 16;
-/** Foot boxes of the things of a plan, in pixels of the space. `object-bounds.json` states them, as for everything else that stands. */
-export function roomThingBoxes(registry: ContentRegistry, plan: RoomPlan): readonly Box[] {
-  return (plan.things ?? []).flatMap(({ object, at: [x, y] }) => {
-    const components = registry.objects.get(object)?.components, asset = components?.sprite?.asset;
-    if (components?.collision?.blocksMovement !== true || asset === undefined) return [];
-    // Older furniture states its base in its own row.
-    const [half, depth] = components?.furniture ?? [], base: readonly Box[] = typeof half === 'number' && typeof depth === 'number' ? [[-half, -depth, half, 0]] : [];
-    return (objectBounds(asset)?.feet ?? base).map(([left, top, right, bottom]): Box => [x + left, y + top, x + right, y + bottom]);
-  });
-}
+export { roomThingBoxes } from './object-bounds.js';
 /** Floor this narrow is closed, beside a thing and behind it: the feet of a player are 8 wide and 6 deep, and with less than four pixels
  * to spare they would only get caught. Wider floor stays open up to the foot of the thing, however much its height covers. */
 export const ROOM_GAP = { beside: 12, behind: 10 } as const;

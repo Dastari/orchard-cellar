@@ -6,7 +6,7 @@ import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bi
 import type { Identity } from 'spacetimedb';
 import type { StudioEnvironment } from './session.js';
 import type { StudioLiveRows } from './outliners.js';
-import { TILE_SIZE_FIXED, type MapDocumentV3 } from '@orchard/sim';
+import { landIsWritten, TILE_SIZE_FIXED, type MapDocumentV3 } from '@orchard/sim';
 import type { MapChangeRowTables } from '@orchard/engine';
 import type {
   ContentDefinition,
@@ -211,7 +211,7 @@ export interface StudioLiveAdapter {
   setTownActivation?(action: TownAction): Promise<void>;
   stageTown?(target: string, raw: string): Promise<void>;
   readStagedTown?(target: string): Promise<string>;
-  publishMap?(document: MapDocumentV3, documentJson: string, expectedRevision: number): Promise<void>;
+  publishMap?(document: MapDocumentV3, documentJson: string, expectedRevision: number, newLooks?: readonly string[]): Promise<void>;
   moveHomestead?(spaceId: number, tileX: number, tileY: number): Promise<void>;
   publishContentChangeSet?(request: {
     readonly packId: string; readonly expectedRevision: bigint;
@@ -814,6 +814,7 @@ export class StudioConnection implements StudioLiveAdapter {
     document: MapDocumentV3,
     documentJson: string,
     expectedRevision: number,
+    newLooks: readonly string[] = [],
   ): Promise<void> {
     const connection = this.#connection;
     if (!this.#connected || connection === null) throw new Error('not_connected');
@@ -833,9 +834,12 @@ export class StudioConnection implements StudioLiveAdapter {
       if (head === null || head.mapId !== LIVE_MAP_ID || head.revision !== expectedRevision) throw new Error('live_map_head_unavailable');
       const contentRows = this.#contentHead === null ? null
         : this.#contentDefinitions.map(({ id, kind, slug, json }) => ({ id, kind, slug, json }));
-      await publishLiveMapWithChunks({ head, deltaJson: documentJson, expectedRevision, clientMutationId: crypto.randomUUID(), contentRows },
-        studioChunkPublicationPort(connection), (progress) => { this.#mapPublishProgress = progress; this.onChanged(); });
+      const port = studioChunkPublicationPort(connection);
+      const repaint = newLooks.length > 0 || Object.values(document.cells).some(cell => landIsWritten(cell.parts));
+      await publishLiveMapWithChunks({ head, deltaJson: documentJson, expectedRevision, clientMutationId: crypto.randomUUID(), contentRows, newLooks, repaint },
+        { ...port, stagePictures: async pictures => connection.reducers.stageTerrainPictures({ pictures }) }, (progress) => { this.#mapPublishProgress = progress; this.onChanged(); });
     } catch (error: unknown) {
+      if (error instanceof Error && error.message.startsWith('island_new_look_not_confirmed:')) throw error;
       this.#error = mapRefusalWords(error instanceof Error ? error.message : String(error));
       throw new Error(this.#error, { cause: error });
     } finally {

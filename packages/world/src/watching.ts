@@ -1,9 +1,10 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  biomeGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, lureDraws, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  biomeGround, deckSurface, surfaceGround, brightnessOf, casts, coverOf, hearsNoise, hearsPlaced, lookAgain, lureDraws, looksAtTick, mapLamps, mapLampsNear, MOST_COVER, ownReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
   sightLines, sightShare, aboveStreets, STILL_TICKS, TILE_SIZE_FIXED, tileLight, type CarriedLamp, type CollisionMap, type ContentRegistry, type CreatureSenses, type LureTurn, type MapLampSource,
   type PlacedNoise, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
+import { footTile } from '@orchard/sim/deck';
 import type { WorldReducerContext as Context } from './index.js';
 import type { StandingNoise } from './noises.js';
 import { inMist } from './spell-guards.js';
@@ -49,12 +50,17 @@ export interface WatchedPlace {
   readonly carried?: () => readonly CarriedLamp[];
   /** The published map, where there is one. */
   readonly map: MapLampSource | null;
+  readonly paintedGround?: (tileX: number, tileY: number) => StepGround | undefined;
   readonly biomeAt: ((tileX: number, tileY: number) => string | undefined) | null;
 }
 export const roomRadiance = (ambient: RgbColor): number => radiance(ambient);
 
 const PLANTS = [undefined, 'bush', 'tall_grass'] as const;
-export const stepGround = (place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, tileY: number): StepGround => biomeGround(place.biomeAt === null ? null : place.biomeAt(tileX, tileY));
+export function stepGround(place: Pick<WatchedPlace, 'biomeAt'> & Partial<WatchedPlace>, tileX: number, tileY: number, up = false): StepGround {
+  const deck = deckSurface(place.map?.objects, place.collision, tileX, tileY, up);
+  if (deck) return surfaceGround(deck);
+  return place.paintedGround?.(tileX, tileY) ?? biomeGround(place.biomeAt === null ? null : place.biomeAt(tileX, tileY));
+}
 
 /** How far a watcher notices this one, in permille of its senses. */
 export type NoticeOf = (player: Player) => number;
@@ -137,7 +143,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     if (seen === undefined) {
       const place = at(player.spaceId)?.place, input = ctx.db.player_input.identity.find(player.identity);
       const hidden = ctx.db.player_cover.identity.find(player.identity), rain = place?.raining === true;
-      const ground = place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256));
+      const ground = place === undefined ? 'soft' : stepGround(place, ...footTile(player), player.deck);
       const noise = ownReach(player, {
         running: input?.sprinting === true, ridesHorse: loud.ridesHorse?.(player.identity) === true, casting: casts(loud.castsOf?.(player.identity) ?? [], tick),
         picksLock: loud.picksLock?.(player.identity) === true, rustles: hidden !== null && tick < hidden.rustlesUntil, ground, raining: rain,

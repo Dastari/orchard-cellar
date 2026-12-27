@@ -11,7 +11,7 @@ import { benchRecipes } from './trades.js';
 const registry = bootstrapContentRegistry();
 /** Every station worked by hand, and what is made there. Its powered machine runs on the same tag. */
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
-  bookbinding: ['arrow_shell_scroll', 'calm_scroll', 'fair_wind_scroll', 'glue', 'ground_charms', 'ink', 'ink', 'lamp_charms', 'lantern_scroll', 'mend_scroll', 'mirror_charms',
+  bookbinding: ['arrow_shell_scroll', 'calm_scroll', 'fair_wind_scroll', 'field_grimoire', 'glue', 'ground_charms', 'ink', 'ink', 'lamp_charms', 'lantern_scroll', 'mend_scroll', 'mirror_charms',
     'mist_scroll', 'paper', 'river_charms', 'root_bridge_scroll', 'shelter_charms', 'starfall_book', 'ward_scroll', 'warm_breeze_scroll', 'wayfarer_charms'],
   saw: ['beam', 'cut_stone'],
   mill: ['tannin'], mixer: ['blue_dye', 'red_dye', 'tan_liquor', 'yellow_dye'], flesh: ['clean_hide'], tanning_vat: ['leather', 'soft_leather', 'sole_leather'],
@@ -42,7 +42,7 @@ describe('stations worked by hand', () => {
     }
   });
 
-  it('distinguishes the full Bookbinder\'s Bench from the 3-page Apprentice\'s Bookbinding Press and keeps the press off while spell pages are disabled', () => {
+  it('distinguishes the full Bookbinder\'s Bench from the 3-page Apprentice\'s Bookbinding Press and enables the press with spell pages', () => {
     const benches = stationObjects('bookbinding');
     expect(benches.map(({ id }) => id)).toEqual(['object:apprentice_bookbinders_press', 'object:bookbinders_bench']);
     const press = registry.objects.get('object:apprentice_bookbinders_press')!;
@@ -50,7 +50,7 @@ describe('stations worked by hand', () => {
     expect(press.maxBindPages).toBe(3);
     expect(big.maxBindPages).toBeUndefined();
     expect(worth('apprentice_bookbinders_press').sell!).toBeLessThan(worth('bookbinders_bench').sell!);
-    expect(grimoireSpellPagesEnabled(registry)).toBe(false);
+    expect(grimoireSpellPagesEnabled(registry)).toBe(true);
     expect(isGrimoireRecipeOutput(registry, 'apprentice_bookbinders_press')).toBe(true);
     expect(isGrimoireRecipeOutput(registry, 'bookbinders_bench')).toBe(false);
   });

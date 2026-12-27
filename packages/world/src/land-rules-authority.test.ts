@@ -21,7 +21,7 @@ function registryWithLandRules(
   edit: (rules: sim.LandRulesContentDefinition) => sim.LandRulesContentDefinition,
 ): sim.ContentRegistry {
   const rows = sim.bootstrapContentRows().map((row) => (
-    row.id === 'land_rules:friends'
+    row.id === 'land_rules:open'
       ? { ...row, json: edit((typeof row.json === 'string' ? JSON.parse(row.json) : row.json) as sim.LandRulesContentDefinition) }
       : row
   ));
@@ -64,6 +64,7 @@ function buildWorldAuthority(options: {
 
   const deps: Record<string, unknown> = {
     ...sim,
+    campSoilAllowed: () => true,
     SenderError: Error,
     contentRegistry: () => registry,
     accountOf: (id: unknown) => id,
@@ -226,6 +227,7 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
 
   const deps: Record<string, unknown> = {
     ...sim,
+    campSoilAllowed: () => true,
     ...playerCellDependencies,
     SenderError: Error,
     createBehaviourEffectWriter,
@@ -246,15 +248,18 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
     requireChestPlacementTile: () => {},
     requireHomesteadBuildPlacement: () => {},
     requirePlaceablePlacementTile: () => {},
-    validateBoatLaunch: () => 77n,
+    carriedCombatTargetFor: () => null,
+    carriedPlaceableFor: () => ({ kind: 'chest' }),
+    carriedChestFor: () => null,
+    validateBoatLaunch: () => ({ id: 77n, tileX: 5, tileY: 5 }),
     validateFruitSeedPlacement: () => {},
     genericChest: () => false,
     insertWorldPlaceable: (_ctx: unknown, _pos: unknown, definitionId: string) => {
       writes.push(`insertWorldPlaceable:${definitionId}`);
       return { id: 1n, kind: definitionId.slice('object:'.length) };
     },
-    launchBoatAt: (_ctx: unknown, _pos: unknown, boatId: bigint) => {
-      writes.push(`launchBoatAt:${boatId.toString()}`);
+    launchBoatAt: (_ctx: unknown, _pos: unknown, boatId: bigint, tileX: number, tileY: number) => {
+      writes.push(`launchBoatAt:${boatId.toString()}:${tileX},${tileY}`);
     },
     writeInventorySlot: (_ctx: unknown, next: typeof selectedCell) => {
       selectedCell = next;
@@ -336,7 +341,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
   const roles: readonly (sim.HomesteadEffectiveRole | null)[] = ['owner', 'builder', 'worker', 'guest', null];
   const spaces = [sim.TOPSIDE_SPACE_ID, FARM_SPACE, HOUSE_SPACE, CELLAR_SPACE, CAVE_SPACE, INTERIOR_SPACE] as const;
 
-  it('refuses spawnObject in the exact legacy cases with zero writes even when consumeSelected precedes it', () => {
+  it('refuses spawnObject outside farms under the open rules with zero writes even when consumeSelected precedes it', () => {
     const registry = sim.bootstrapContentRegistry();
     const placeableObject = [...registry.objects.values()].find((obj) => (
       obj.retired !== true
@@ -350,7 +355,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
       for (const spaceId of spaces) {
         const isFarmSpace = spaceId === FARM_SPACE || spaceId === HOUSE_SPACE || spaceId === CELLAR_SPACE;
         const expectedError = spaceId === sim.TOPSIDE_SPACE_ID
-          ? null
+          ? 'island_placement_camp_only'
           : !isFarmSpace
             ? 'homestead_owner_required'
             : role === 'owner' || role === 'builder'
@@ -398,6 +403,27 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
     expect(openBlocked.writes).toEqual([]);
   });
 
+  it('also refuses a full chest brought ashore in the hands', () => {
+    const h = buildBehaviourWriterHarness({ spaceId: sim.TOPSIDE_SPACE_ID, itemKind: 'chest' });
+    expect(() => h.apply([{ placeCarried: { at: h.tile } }])).toThrow('island_placement_camp_only');
+    expect(h.writes).toEqual([]);
+  });
+
+  it('counts only the caller’s boats afloat on this island and refuses a fourth before writing', () => {
+    const registry = sim.bootstrapContentRegistry();
+    const deps = { ...sim, SenderError: Error, contentRegistry: () => registry, requireBoatPlacementTile: () => ({ tileX: 8, tileY: 6 }), nextBoatNpcId: () => 9n };
+    const code = ts.transpileModule(fnSource('validateBoatLaunch'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const launch = new Function(...Object.keys(deps), code + '\nreturn validateBoatLaunch;')(...Object.values(deps));
+    const holds = [{ boatId: 1n }, { boatId: 2n }, { boatId: 3n }];
+    const ctx = { sender: 'me', db: {
+      ship_hold: { by_owner: { filter: (who: string) => who === 'me' ? holds : [] } },
+      world_npc: { id: { find: (id: bigint) => ({ spaceId: id === 3n ? 8 : 0 }) } },
+    } };
+    expect(launch(ctx, { spaceId: 0 })).toEqual({ id: 9n, tileX: 8, tileY: 6 });
+    holds.push({ boatId: 4n });
+    expect(() => launch(ctx, { spaceId: 0 })).toThrow('boats_afloat');
+  });
+
   it('refuses spawnNpc (boat launch) in the exact legacy cases with zero writes', () => {
     const registry = sim.bootstrapContentRegistry();
     const boatNpc = [...registry.npcs.values()].find((npc) => (
@@ -425,7 +451,7 @@ describe('worldBehaviourEffectWriter preflight parity and zero-write guarantee',
         ];
         if (expectedError === null) {
           expect(() => h.apply(batch), `spawnNpc ${spaceId}/${String(role)}`).not.toThrow();
-          expect(h.writes).toContain('launchBoatAt:77');
+          expect(h.writes).toContain('launchBoatAt:77:5,5');
           expect(h.selectedQuantity()).toBe(1);
         } else {
           expect(() => h.apply(batch), `spawnNpc ${spaceId}/${String(role)}`).toThrow(expectedError);

@@ -116,10 +116,11 @@ describe('inside', () => {
   const back = [...registry.privateAreas.values()].find(({ open, places }) => open.length === 0 && places.some(place => 'space' in place && place.space === shopPlace.space))!;
   it('has no sign unless the world says so, for then nothing has happened', () => { const { areas } = screen(); expect(areas.sign(view())).toBeNull(); expect(screen(undefined).areas.sign(view())).toBeNull(); });
   it('says whether somebody has seen one, by a word and an eye and not by a colour alone', () => {
-    const { areas, set } = screen(record({ area: back.id, stage: 'unseen' })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Nobody has seen you', seen: false, eye: { seen: false } });
-    set(record({ area: back.id, stage: 'asked', seenBy: 7n, dueTick: 500n })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Tavi sees you. Please leave', seen: true, eye: { seen: true }, left: 1 });
+    const { areas, set } = screen(record({ area: back.id, stage: 'unseen' })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Unseen for now', seen: false, eye: { seen: false } });
+    set(record({ area: back.id, stage: 'asked', seenBy: 7n, dueTick: 500n })); expect(areas.sign(view())).toEqual({ kind: 'asked', place: `Private: ${back.name}`, says: 'Tavi asked you to leave', seen: true, eye: { seen: true }, left: 1 });
     expect(areas.sign(view({ tick: 300 }))!.left).toBe(.5); expect(areas.sign(view({ tick: 900 }))!.left).toBe(0);
-    set(record({ area: back.id, stage: 'asked', seenBy: 8n, dueTick: 1500n })); expect(areas.sign(view({ tick: 1300 }))).toMatchObject({ says: 'Somebody sees you. Please leave', left: 1 });
+    set(record({ area: back.id, stage: 'asked', seenBy: 8n, dueTick: 1500n })); expect(areas.sign(view({ tick: 1300 }))).toMatchObject({ says: 'Somebody asked you to leave', left: 1 });
+    set(record({ area: back.id, stage: 'unseen' })); expect(areas.sign(view())).toMatchObject({ says: 'Unseen for now', seen: false, eye: { seen: false } });
     set(record({ area: back.id, stage: 'called', seenBy: 7n })); expect(areas.sign(view())).toMatchObject({ says: 'A guard is looking for you', seen: true });
   });
   it('silences the everyday words of the people round one, from the moment somebody has seen one until it is over', () => {

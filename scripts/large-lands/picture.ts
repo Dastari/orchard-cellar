@@ -60,7 +60,7 @@ async function paint(rowFrom: number, rowTo: number): Promise<Canvas> {
         const own = forest.height === 0 ? null : canvasOf(forest.width, forest.height, forest.data), kinds = [...new Set(forest.pieces.flatMap(({ roof }) => roof ?? []))].sort();
         for (const kind of kinds) if (!roofs.has(kind)) { const picture = woods.roof(kind); roofs.set(kind, canvasOf(picture.width, picture.height, picture.data)); }
         const picture = woodPicture(trees!, forest, own === null ? null : NONE(forest.width, forest.height), Object.fromEntries(kinds.map((kind) => [kind, NONE(roofs.get(kind)!.width, roofs.get(kind)!.height)]))), sheets = [...(own === null ? [] : [own]), ...kinds.map((kind) => roofs.get(kind)!)];
-        for (const piece of picture.pieces) {
+        if (picture !== null) for (const piece of picture.pieces) {
           const from = { sheet: sheets[piece.image ?? 0]!, sx: piece.sheetX * picture.density, sw: piece.w * picture.density, x: squareX * SQUARE + piece.x, w: piece.w }, y = squareY * SQUARE + piece.y;
           // The shade lies on the ground, row by row; a tree stands in one place.
           if (piece.layer === 'foot') for (let j = 0; j < piece.h; j += 1) drawn.push({ ...from, sy: (piece.sheetY + j) * picture.density, sh: picture.density, y: y + j, h: 1, row: y + j + 1 + piece.level, over: 2 });

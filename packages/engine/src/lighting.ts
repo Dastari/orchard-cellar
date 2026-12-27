@@ -1,3 +1,5 @@
+import { caveSight } from './cave-sight.js';
+import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 import { daylightHoursAtTick } from '@orchard/sim/celestial-lighting';
@@ -9,9 +11,35 @@ import {
   type LightFacing,
   type LightProfile,
 } from './light-flood.js';
-import { buildLightOcclusionPrefix, rasterizeLightOcclusion, type LightOcclusionMap } from './light-occlusion.js';
+import { buildLightOcclusionPrefix, rasterizeLightOcclusion, type LightOcclusionMap, type LightTrunkOccluder } from './light-occlusion.js';
 import type { TerrainArray } from './terrain-sampling.js';
 import { terrainTileBounds } from './terrain-index.js';
+
+/** A new animation frame anywhere on the map can replace the list. Local light
+ * sees only blockers and receiver pixels within its padded window. Compare by
+ * index because that is how rasterizeLightOcclusion numbers overlapping owners. */
+function sameLocalOcclusion(a: LightOcclusionMap | null, b: LightOcclusionMap | null,
+  x: number, y: number, width: number, height: number): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || a.width !== b.width || a.height !== b.height || a.originX !== b.originX || a.originY !== b.originY
+    || a.hardBlocked !== b.hardBlocked || a.frontFaces !== b.frontFaces || a.terrainOccluders !== b.terrainOccluders
+    || (a.spriteOccluders !== b.spriteOccluders && (a.spriteOccluders.length || b.spriteOccluders.length))
+    || (a.softObstacles !== b.softObstacles && (a.softObstacles.length || b.softObstacles.length))) return false;
+  const left = x * 16, top = y * 16, right = left + width * 16, bottom = top + height * 16;
+  const touches = (trunk: LightTrunkOccluder | undefined): boolean => {
+    if (trunk === undefined || trunk.occludesLocalLight === false) return false;
+    const { receiver, obstacle } = trunk;
+    if (receiver !== null && receiver.left < right && receiver.top < bottom
+      && receiver.left + receiver.width > left && receiver.top + receiver.height > top) return true;
+    return obstacle.left < right * FIXED_UNITS_PER_PIXEL && obstacle.right >= left * FIXED_UNITS_PER_PIXEL
+      && obstacle.top < bottom * FIXED_UNITS_PER_PIXEL && obstacle.bottom >= top * FIXED_UNITS_PER_PIXEL;
+  };
+  const old = a.trunkOccluders, next = b.trunkOccluders;
+  for (let i = 0, count = Math.max(old.length, next.length); i < count; i++) {
+    if (old[i] !== next[i] && (touches(old[i]) || touches(next[i]))) return false;
+  }
+  return true;
+}
 
 export interface RgbColor {
   readonly r: number;
@@ -40,6 +68,8 @@ export interface PointLight {
   /** Hangs in the air before whatever stands there and glows by itself, so nothing shades it: a door of light in front
    * of a cliff, whose lamp would otherwise sit inside the rock. */
   readonly open?: boolean;
+  /** Minimum personal sight, independent of lamps and their shadows. */
+  readonly sight?: boolean;
   /** Light worked out beforehand. It takes the place of colour and falloff; radius and position only say where it can be seen. */
   readonly field?: LightField;
 }
@@ -107,7 +137,7 @@ interface SteadyElevationCache {
 
 function lightProfileKey(light: PointLight): number {
   const profile = light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : light.profile === 'streetlamp' ? 3 : 0;
-  return profile + (light.open ? 4 : 0);
+  return profile + (light.open ? 4 : 0) + (light.sight ? 8 : 0);
 }
 
 function quantizeLight(light: PointLight): QuantizedLight {
@@ -659,7 +689,9 @@ export class TileLightmap {
     }
     const signature = this.lightSignature(activeLights);
     const occlusionWindowChanged = minTileX !== this.lastMinTileX || minTileY !== this.lastMinTileY
-      || occlusionMap !== this.lastOcclusionMap;
+      || (occlusionMap !== this.lastOcclusionMap && (activeLights.length === 0
+        || !sameLocalOcclusion(this.lastOcclusionMap, occlusionMap, minTileX, minTileY, tileWidth, tileHeight)));
+    if (!occlusionWindowChanged) this.lastOcclusionMap = occlusionMap;
     if (occlusionWindowChanged) {
       // Rasterization overwrites all owner fields and the live prefix of indices.
       // On window crossings each lit elevation needs a full set of arrays again.
@@ -740,6 +772,7 @@ export class TileLightmap {
         southFacePixels: Uint8Array | null,
         receiverFaceRgb: Uint8ClampedArray | null,
       ) => {
+        if (light.sight) return;
         if (light.field !== undefined) {
           mergeLightField(light.field, minTileX * LIGHT_TEXELS_PER_TILE, minTileY * LIGHT_TEXELS_PER_TILE, width, height, receiverPixels, southFacePixels, receiverFaceRgb);
           return;
@@ -922,6 +955,12 @@ export class TileLightmap {
           for (const q of elevationLights) {
             applyLight(receiverPixels, usedSteadyCache ? null : this.haloPixels, q.source, layer, southFacePixels, receiverFaceRgb);
           }
+        }
+        for (const { source } of elevationLights) if (source.sight) {
+          const x = (source.worldX / 16 - minTileX) * LIGHT_TEXELS_PER_TILE, y = (source.worldY / 16 - minTileY) * LIGHT_TEXELS_PER_TILE;
+          const radius = source.radiusTiles * LIGHT_TEXELS_PER_TILE;
+          caveSight(receiverPixels, width, height, x, y, radius, source, southFacePixels);
+          if (receiverFaceRgb) caveSight(receiverFaceRgb, width, height, x, y, radius, source);
         }
         if (retainReceiverFields) this.elevationReceiverRevisions.set(elevation, this.receiverRevisionValue);
         this.lastLightsByElevation.set(elevation, elevationLights);

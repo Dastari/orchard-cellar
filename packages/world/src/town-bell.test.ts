@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { bootstrapContentRegistry, DEBUG_SPACE_ID, FIRST_HOMESTEAD_SPACE_ID, TOWN_ALARM } from '@orchard/sim';
+import { isPrivateSpace } from '@orchard/sim/private-places';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { ringTownAlarm } from './town-bell.js';
@@ -52,7 +53,7 @@ describe('the alarm of the town bell', () => {
   });
   it('has a space for itself: no farm, house or run is ever given its number', () => {
     const asked: number[] = [], taken = (_ctx: unknown, spaceId: number) => { asked.push(spaceId); return {}; }, given = {
-      SenderError: Refused, contentRegistry: () => ({ compiled: { spaces: [] } }), homesteadForSpace: taken, rogueRunForSpace: taken, activeSpaceDefinition: () => undefined, FIRST_HOMESTEAD_SPACE_ID, DEBUG_SPACE_ID, FIRST_ROGUE_SPACE_ID: 50_000, LAST_ROGUE_SPACE_ID: 59_999 };
+      SenderError: Refused, contentRegistry: () => ({ compiled: { spaces: [] } }), homesteadForSpace: taken, rogueRunForSpace: taken, activeSpaceDefinition: () => undefined, isPrivateSpace, FIRST_HOMESTEAD_SPACE_ID, DEBUG_SPACE_ID, FIRST_ROGUE_SPACE_ID: 50_000, LAST_ROGUE_SPACE_ID: 59_999 };
     expect(source).toContain('const FIRST_ROGUE_SPACE_ID = 50_000;\nconst LAST_ROGUE_SPACE_ID = 59_999;');
     // Every loop in the world that looks for a free number, with all of them taken.
     const looking = file.statements.filter((part): part is ts.FunctionDeclaration => ts.isFunctionDeclaration(part) && /for \(let spaceId = /u.test(part.getText(file)));

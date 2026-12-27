@@ -1,3 +1,4 @@
+import { footstep } from '@orchard/sim/noises';
 import { releaseFile } from '@orchard/ui/release-file';
 import { decodeClip } from './decode.js';
 import { machines, toolVoice } from './sound-palette.js';
@@ -53,18 +54,8 @@ export function soundFor(event: WorldSound): Recording {
   switch (event.action) {
     case 'step':
       if (/mount|horse|pony/.test(kind)) return 'hooves';
-      if (/boat|swim|water|river|ocean|pond|ford/.test(kind)) return 'splash';
-      if (/black_?(?:sand|beach)/u.test(material)) return 'step_black_sand';
-      if (material === 'oak_bridge') return 'step_oak';
-      if (material === 'stone_bridge') return 'step_slab';
-      if (/board|plank/u.test(material)) return 'step_board';
-      if (/moss/u.test(material)) return 'step_moss';
-      if (/^(grass|meadow|plains|lawn|lush|sunny|shade|.*turf)$/u.test(material)) return 'step_grass';
-      if (/snow|ice|frost/.test(material)) return 'snow';
-      if (/sand|path|beach|dirt|shore|desert|dunes|gravel|clay/.test(material)) return 'sand';
-      if (/wood|indoor|^floor$/.test(material)) return 'wood_hit';
-      if (/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt|ridge|brick|cobble/.test(material)) return 'stone';
-      return 'leaves';
+      if (/boat|swim/.test(kind)) return 'splash';
+      return footstep(material).recording;
     case 'swing': return toolVoice(kind) ?? 'sweep';
     case 'spell': return 'chime';
     case 'strike':

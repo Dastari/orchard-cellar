@@ -1,7 +1,8 @@
+import { localDiscount } from '@orchard/sim/local-standing';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockPin, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
+import { HOUSE_VISITS, SHELF_VISIT, paperPresent, ANYBODYS_BUYER, AUTHORITY_HZ, authorityDayIndex, authorityDayProgress, clockMinutesAtDayProgress, buyerGives, buyersFor, buyerTerms, CELL_DOOR, TOWER_SHELF, shelfLock, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, lockedGoods, lockTool, lockWear, nameToday, onWatch, openDeeds, PICK_WORN_OUT, pickFor, reachesGood, realDay, settlement, slipWear, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type KnownDeed, type Settlement, type TownBuyer, type TownGood, type TownLawDefinition, type TownLock, type TownPick, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset, NpcQuestTalk } from '@orchard/ui';
 import type { GameLockModel } from '@orchard/ui/game';
@@ -13,11 +14,13 @@ import type { WorldInteraction } from './world-interactions.js';
 export type TownRecord = TownLawView;
 export type TownLockRecord = TownLockView;
 export interface TownView {
+  readonly readsMark?: boolean;
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
   readonly purse: bigint; /** How many of a kind are in the bag and in the pouches in it. */ readonly carries: (kind: string) => number; /** What the own hand holds. */ readonly inHand: string; readonly itemName: (kind: string) => string;
 }
 export interface TownPerson { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly displayName: string; readonly wanderDirection?: string }
 interface Calls {
+  readonly standing?: () => readonly { holder: string; word: string }[];
   readonly own: () => TownRecord | undefined;
   readonly ask: (good: string) => void; readonly take: (good: string) => void; readonly letGo: () => void; readonly putBack: (good: string) => void;
   readonly lock: () => TownLockRecord | undefined; readonly begin: (lock: string) => void; readonly pin: (heldMs: number) => void; readonly ease: () => void;
@@ -132,7 +135,7 @@ function soldTo(record: TownRecord | undefined, buyer: string, day: number): num
 export function buyerModel(law: TownLawDefinition, record: TownRecord | undefined, view: TownView, buyer: string, { id: buyerId, trade }: Pick<TownBuyer, 'id' | 'trade'> = { id: ANYBODYS_BUYER, trade: null }) {
   const things = record === undefined ? [] : carried(law, record, view).filter(({ good }) => good.opens === undefined), name = nameToday({ ...GOOD_NAME, ...record }, view.micros), cleared = name.clearedToday >= law.buyer.clearedADay, trust = record?.trust ?? 0, sold = soldTo(record, buyerId, realDay(view.micros)), full = sold >= (buyerTerms(law, buyerId, trade ?? undefined, trust)?.fullBronzeADay ?? 0);
   return { title: buyer, words: things.length === 0 ? 'Nothing for me? Come back when you have something nice. I do not ask where it is from.' : full ? 'I have bought a lot tonight. I can only pay little now.' : trade === null ? 'Let me see. I do not ask where it is from.' : `Let me see. I pay well for ${TRADES[trade]}, and little for the rest.`,
-    rows: things.map(({ good, name: thing, worth }) => { const terms = buyerTerms(law, buyerId, good.trade, trust), gives = terms === null ? 0 : buyerGives(terms, worth, sold), cost = clearingCosts(law, worth);
+    rows: things.map(({ good, name: thing, worth }) => { const terms = buyerTerms(law, buyerId, good.trade, trust), gives = terms === null ? 0 : buyerGives(terms, worth, sold), cost = clearingCosts(law, worth, good.id);
       return { id: good.id, itemKind: kindOf(good), name: thing, gives, cost, blocked: cleared ? 'You kept something today already.' : view.purse < BigInt(cost) ? 'Not enough bronze.' : '' };
     }),
     notice: things.length === 0 ? '' : cleared ? 'You kept something today already. One thing a day.' : 'What you keep goes into your bag and is honestly yours. One thing a day.' };
@@ -166,10 +169,10 @@ function pickWords(pick: TownPick, worn: number, view: TownView): string {
 }
 /** The lock one works at, as its window shows it. */
 export function lockModel(law: TownLawDefinition, record: TownRecord, work: TownLockRecord, view: TownView): GameLockModel | null {
-  const lock = townLock(law, record.handGood); if (lock === null || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
-  const pins = law.picking.kinds[lock.lock].pins, now = lockPin(law, lock.lock, work.seed, work.pin, work.tries), span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), pick = pickOf(law, lock, view), easy = Math.round(easingTicks(law, lock.lock, pick ?? undefined) / AUTHORITY_HZ);
+  const lock = townLock(law, record.handGood); if (lock === null || work.lock !== lock.id || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
+  const pins = law.picking.kinds[lock.lock].pins, span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), pick = pickOf(law, lock, view), easy = Math.round(easingTicks(law, lock.lock, pick ?? undefined) / AUTHORITY_HZ);
   const easing = record.handStage === 'easing' ? Math.max(0, Math.min(1, (view.tick - Number(record.handSinceTick)) / span)) : null;
-  return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.pin, ...now, turn: `${work.pin}/${work.tries}`, easing, easySeconds: easy,
+  return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.completed, riseMs: work.riseMs, from: work.bandFrom, to: work.bandTo, turn: `${work.completed}/${work.tries}`, easing, easySeconds: easy,
     hint: easing === null ? `Hold, and let go in the light band. ${work.oiled === lock.id && Number(work.oiledTick) > view.tick ? 'The oil keeps a slip quieter.' : 'A slip can be heard.'}` : 'Slowly now. Nothing slips.', picks: pick === null ? '' : `${pickWords(pick, work.slips, view)}. Slowly takes ${easy} s` };
 }
 
@@ -211,7 +214,7 @@ function drawCellGate({ context, scale, cameraX, cameraY }: TownScene, door: Tow
 export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
   private arrival = 0n;
-  private open: 'guard' | 'buyer' | 'notice' | null = null;
+  private open: 'guard' | 'buyer' | 'notice' | 'shelf' | null = null;
   talk: { readonly npcId: bigint; readonly talk: NpcQuestTalk } | null = null;
   private buyerPage: BuyerPage = 'hello';
   private afterHours = false;
@@ -230,6 +233,7 @@ export class TownLawClient {
   }
   answer(id: string): boolean {
     if (this.talk === null) return false;
+    if (this.open === 'shelf') return this.dismiss();
     if (this.open === 'notice') { this.closeWindow(); return true; }
     if (this.open === 'buyer') {
       if (id === 'buyer:bye') this.closeWindow();
@@ -248,6 +252,7 @@ export class TownLawClient {
   }
   dismiss(): boolean {
     if (this.talk === null) return false;
+    if (this.open === 'shelf') this.host.calls.letGo();
     this.shut = this.open === 'guard'; this.closeWindow();
     return true;
   }
@@ -259,9 +264,9 @@ export class TownLawClient {
   closeWindow(): void { this.talk = null; this.open = null; this.goods = null; this.host.lockWindow.close(); }
   /** What this shop asks more of the player now, in thousandths. */
   dearer(view: Pick<TownView, 'registry' | 'micros'>, npcId: bigint): number {
-    const record = this.host.calls.own(); if (record === undefined) return 0;
+    const record = this.host.calls.own();
     const npc = [...view.registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(npcId));
-    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), record, view.micros);
+    return npc === undefined ? 0 : dearerPermille(townLawOf(view.registry), record ?? null, view.micros) - localDiscount(view.registry, npc.id, this.host.calls.standing?.() ?? []);
   }
 
   interactions(view: TownView, player: { readonly position: Vec2Fixed; readonly low: boolean }, people: Iterable<TownPerson>): WorldInteraction<never>[] {
@@ -283,12 +288,16 @@ export class TownLawClient {
     }
     // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
     const door = record?.soughtStage === 'sitting' && !record.cellOpen ? townLock(law, CELL_DOOR) : null;
-    for (const lock of door === null ? law.locked : [door]) {
+    const atShelf = spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId;
+    const locks: readonly TownLock[] = door ? [door] : atShelf && (!record || !shelfLock(record.handGood) || ['studying', 'covered'].includes(record.handStage)) ? [...law.locked, TOWER_SHELF] : law.locked;
+    for (const lock of locks) {
       if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const named = lock.name.toLowerCase(), key = heldKey(law, lock.id, record?.carriedGoods ?? []), ownKey = lock.key !== undefined && view.carries(lockTool(lock.key)) > 0, ready = view.carries(TENSION_IRON) > 0 && pickOf(law, lock, view) !== null;
       const work = calls.lock(), oils = law.picking.oil !== undefined && !ownKey && key === null && view.inHand === lockTool(law.picking.oil.item) && !(work?.oiled === lock.id && Number(work.oiledTick) > view.tick);
       // Whoever has nothing to open it with only learns that it is locked.
-      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
+      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: lock.id === TOWER_SHELF.id && view.readsMark
+        ? `[E] ${oils ? 'Oil' : ready ? 'Pick' : 'Try'} the shelf lock. ${record?.handStage === 'covered' ? 'The mark is covered.' : 'Stay low and still to cover the mark.'}`
+        : `[E] ${key !== null ? `Open the ${named} with the keys` : ownKey ? `Open the ${named} with its key` : oils ? `Oil the lock of the ${named}` : ready ? lock.owner === undefined ? `Pick the lock of the ${named}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${named}`}`,
         activate: () => { if (key !== null || ownKey || oils || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
     if (!player.low) return found;
@@ -296,7 +305,7 @@ export class TownLawClient {
       if (spaceIdOf(view.registry, good) !== view.spaceId || !reachesGood(player.position, good) || (good.inside !== undefined && record?.carriedGoods.includes(good.id) !== true)) continue;
       const name = view.itemName(kindOf(good)), at = { kind: 'town_good', stableId: `town_good:${good.id}`, ...goodPoint(good) }, does = (prompt: string, activate: () => void): void => { found.push({ ...at, prompt: `[E] ${prompt}`, activate }); };
       if (record?.carriedGoods.includes(good.id) === true) does(`Put the ${name} back`, () => calls.putBack(good.id));
-      else if (today(record, good.id, day)) continue;
+      else if (!paperPresent(good.id, day) || today(record, good.id, day)) continue;
       else if (record?.handGood === good.id && record.handStage === 'asked') does(`Take the ${name}. It belongs to ${ownerOf(view, good.owner)}`, () => calls.take(good.id));
       else if (record?.handGood === good.id && record.handStage === 'taking') does('Let go', () => calls.letGo());
       else does(`Look at the ${name}`, () => calls.ask(good.id));
@@ -312,7 +321,11 @@ export class TownLawClient {
   }
   private tellAtDoor(view: TownView, people: Iterable<TownPerson>, npcId: bigint, where: 'cell' | 'outside' | 'release'): void {
     if (!npcId) return;
-    const body = where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
+    if (where === 'outside' && view.registry.npcs.get(TOWER_SHELF.owner)?.runtimeId === String(npcId)) return;
+    const visit = [...HOUSE_VISITS].find(([id]) => view.registry.privateAreas.get(id as `private_area:${string}`)?.belongs
+      .some(host => view.registry.npcs.get(host)?.runtimeId === String(npcId)))?.[1];
+    const body = where === 'outside' && visit ? visit.farewell
+      : where === 'cell' ? 'Here is your cell. When your time is up, the door will open.'
       : where === 'outside' ? 'Here we are. Stay outside until you are welcome again.'
       : 'Your time is up. You are free to go.';
     this.closeWindow(); this.host.suspend(); this.open = 'notice';
@@ -345,6 +358,23 @@ export class TownLawClient {
       }
     }
     this.showLock(law, record, view);
+    const visit = shelfLock(now.good) && (now.stage === 'reading' || now.stage === 'speaking') && spaceIdOf(view.registry, TOWER_SHELF) === view.spaceId;
+    if (!visit && this.open === 'shelf') this.closeWindow();
+    if (visit && before?.stage !== now.stage) {
+      this.closeWindow(); host.suspend(); this.open = 'shelf';
+      const npcId = BigInt(view.registry.npcs.get(TOWER_SHELF.owner)!.runtimeId);
+      this.talk = { npcId, talk: { nodeId: `shelf:${now.due}`, menu: [], page: now.stage === 'reading' ? {
+        letter: true, speaker: 'A note to the morning watch', answers: [],
+        body: 'Please turn the jars a quarter turn each morning. The blue one likes the window. Keep the green one well away from the tea. If the empty one starts humming, hum back. It generally stops.',
+      } : {
+        speaker: guardName(view, people, npcId), body: SHELF_VISIT.farewell,
+        answers: [{ id: 'shelf:done', label: 'I understand.', final: false }],
+      } } };
+    }
+    if (this.open === 'shelf' && this.talk && now.stage === 'speaking' && record) {
+      const left = Math.max(0, Math.min(1, (Number(now.due) - view.tick) / Number(now.due - record.handSinceTick)));
+      this.talk = { ...this.talk, talk: { ...this.talk.talk, time: { left, hurry: left < .2 } } };
+    }
     if (now.sought !== 'held') { this.shut = false; if (this.open === 'guard') this.closeWindow(); }
     else if (this.open !== 'guard' && !this.shut) { this.closeWindow(); this.showGuard(view, people); }
     // Shut by hand: from now on the player opens it again by speaking with the guard.
@@ -358,12 +388,12 @@ export class TownLawClient {
   private leaving = '';
   private showLock(law: TownLawDefinition, record: TownRecord | undefined, view: TownView): void {
     const { host } = this, work = host.calls.lock(), model = record === undefined || work === undefined ? null : lockModel(law, record, work, view), last = this.turn;
-    this.turn = work === undefined ? undefined : { pin: work.pin, tries: work.tries, slips: work.slips, lock: work.lock };
-    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.pin > last.pin) host.sound('set'); else if (work.tries !== last.tries) { const broke = work.slips < last.slips; host.sound(broke ? 'broken' : 'slip'); if (broke) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
-    if (model === null) { host.lockWindow.close(); this.leaving = ''; return; }
-    if (host.lockWindow.isOpen) { host.lockWindow.refresh(model); return; }
+    this.turn = work === undefined ? undefined : { pin: work.completed, tries: work.tries, slips: work.slips, lock: work.lock };
+    if (last !== undefined && work !== undefined && last.lock !== '') { if (work.completed > last.pin) host.sound('set'); else if (work.tries !== last.tries) { const broke = work.slips < last.slips; host.sound(broke ? 'broken' : 'slip'); if (broke) host.tell(work.lock === '' ? 'Your last pick broke' : 'The pick broke', 'failure'); } }
+    if (model === null) { host.lockWindow.close(); this.shownLock = this.leaving = ''; return; }
+    const key = `${record!.handGood}/${record!.handSinceTick}`;
+    if (host.lockWindow.isOpen) { this.shownLock = key; host.lockWindow.refresh(model); return; }
     // Shut by hand: the hands let go of the lock as well.
-    const key = `${record!.handGood}/${String(work!.seed)}`;
     if (this.leaving === key) return;
     if (this.shownLock === key) { this.leaving = key; host.calls.letGo(); return; }
     this.shownLock = key; host.suspend(); host.lockWindow.open(model, { held: ms => host.calls.pin(ms), ease: () => host.calls.ease() });
@@ -392,7 +422,7 @@ export class TownLawClient {
       if (door) scene.enqueue(door.x, door.y, { footY: door.y + .5, tie: CELL_DOOR, draw: () => drawCellGate(scene, door, record.cellOpen) });
     }
     for (const good of law.goods) {
-      if (good.inside !== undefined || spaceIdOf(view.registry, good) !== view.spaceId || today(record, good.id, day)) continue;
+      if (!paperPresent(good.id, day) || good.inside !== undefined || spaceIdOf(view.registry, good) !== view.spaceId || today(record, good.id, day)) continue;
       const art = scene.picture(kindOf(good)); if (art === undefined) continue;
       // Right after the furniture it stands on.
       const { x, y, up } = good, foot = y + .5;

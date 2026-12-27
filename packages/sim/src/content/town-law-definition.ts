@@ -128,6 +128,7 @@ export interface TownLawDefinition {
     /** Without an answer the guard takes them to the cell. */
     readonly chooseSeconds: number;
   };
+  readonly standing?: readonly StandingRule[];
   readonly crimes: Readonly<Record<CrimeKind, TownCrime>> & Readonly<Record<string, TownCrime | undefined>>;
   readonly settle: {
     /** So much that somebody cannot pay is one more real minute. */
@@ -274,11 +275,51 @@ function fromBeforePrices(json: unknown): unknown {
   return { ...law, noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { bronzeAMinute, mostSeconds, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
 }
 
+const standingLimits = { known: 10000, friend: 10000, ours: 10000, daily: 1000, recovery: 100, floorDepth: 1000,
+  quest: 100, order: 100, work: 100, help: 100, giftBronze: 1000000, friendDiscount: 50, oursDiscount: 50 };
+export interface StandingRule extends Readonly<Record<keyof typeof standingLimits, number>> {
+  readonly holder: string;
+  readonly name: string;
+  readonly workTown?: string;
+  readonly board?: string;
+  readonly people: readonly string[];
+  readonly quests: readonly string[];
+  readonly orders: readonly string[];
+  readonly icon: string;
+  readonly friendBenefit: string;
+  readonly shops: readonly string[];
+  readonly concerns: readonly string[];
+  readonly losses: Readonly<Partial<Record<CrimeKind, number>>>;
+  readonly greeting: string;
+  readonly hint: string;
+}
+function parseStanding(value: unknown): StandingRule[] {
+  const holders = new Set<string>();
+  return list(value, 'standing').map((entry, at) => {
+    const path = `standing[${at}]`, row = record(entry, path, [...Object.keys(standingLimits), 'holder', 'name', 'workTown', 'board', 'people', 'quests', 'orders', 'concerns', 'losses', 'icon', 'friendBenefit', 'shops', 'greeting', 'hint']);
+    const holder = text(row['holder'], path + '.holder', 80);
+    if (!/^(?:guild:)?[a-z][a-z0-9_]*$/u.test(holder) || holders.has(holder)) fail(path + '.holder', 'expected a distinct place or guild');
+    holders.add(holder);
+    const limits = Object.fromEntries(Object.entries(standingLimits).map(([key, max]) => [key, whole(row, path, key, 0, max)])) as Record<keyof typeof standingLimits, number>;
+    if (!limits.known || limits.known >= limits.friend || limits.friend >= limits.ours || !limits.recovery || !limits.daily || !limits.floorDepth || limits.friendDiscount > limits.oursDiscount) fail(path, 'expected increasing thresholds, daily allowance and recovery');
+    const refs = (key: string, kind: string) => list(row[key], path + '.' + key, 0).map(id => reference(id, path + '.' + key, kind));
+    const losses = record(row['losses'], path + '.losses', CRIME_KINDS);
+    return { holder, name: text(row['name'], path + '.name', 80), ...limits,
+      ...(row['workTown'] === undefined ? {} : { workTown: text(row['workTown'], path + '.workTown', 80) }),
+      ...(row['board'] === undefined ? {} : { board: reference(row['board'], path + '.board', 'balance') }),
+      people: refs('people', 'npc'), quests: refs('quests', 'quest'), orders: refs('orders', 'npc'),
+      concerns: refs('concerns', 'private_area'), shops: refs('shops', 'npc'), icon: reference(row['icon'], path + '.icon', 'item'),
+      friendBenefit: text(row['friendBenefit'], path + '.friendBenefit', 140),
+      losses: Object.fromEntries(Object.keys(losses).map(kind => [kind, whole(losses, path + '.losses', kind, 0, 1000)])),
+      greeting: text(row['greeting'], path + '.greeting', 140), hint: text(row['hint'], path + '.hint', 140) };
+  });
+}
+
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
   json = fromBeforePrices(fromBeforeAreas(json));
-  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'noise', 'taking', 'guards', 'visits', 'chase', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
+  const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'noise', 'taking', 'guards', 'visits', 'chase', 'standing', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
   const edge = numbers(source['edge'], 'edge', { left: 4_095, top: 4_095, right: 4_095, bottom: 4_095 });
@@ -350,6 +391,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
     }),
     ...(visits === undefined ? {} : { visits }),
     chase: numbers(source['chase'], 'chase', { walkPermille: 2_000, runPermille: 2_000, callSeconds: 60, wakeSeconds: 60, searchSeconds: 300, giveUpSeconds: 600, holdTenths: 100, chooseSeconds: 300 }),
+    ...(source['standing'] === undefined ? {} : { standing: parseStanding(source['standing']) }),
     crimes: Object.fromEntries(Object.entries(priced).map(([kind, entry]) => {
       const path = `crimes.${kind}`, crime = record(entry, path, ['bronze', 'seconds', 'remembersMinutes', 'says']);
       if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(kind)) fail(path, 'expected a plain name');
@@ -389,6 +431,12 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
     const needs = (path: string, id: string | undefined): void => {
       if (id !== undefined && (there.get(id) === undefined || there.get(id)!.retired === true)) found.push({ id: law.id, path, message: `${id} is not there` });
     };
+    law.standing?.forEach((rule, at) => {
+      if (rule.holder.startsWith('guild:')) needs(`standing[${at}].holder`, rule.holder);
+      needs(`standing[${at}].board`, rule.board);
+      needs(`standing[${at}].icon`, rule.icon);
+      for (const key of ['people', 'quests', 'orders', 'shops', 'concerns'] as const) for (const id of rule[key]) needs(`standing[${at}].${key}`, id);
+    });
     law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
     law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); needs(`locked[${at}].key`, lock.key); });
     law.picking.picks?.forEach((pick, at) => needs(`picking.picks[${at}].item`, pick.item)); needs('picking.oil.item', law.picking.oil?.item);

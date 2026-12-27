@@ -70,6 +70,9 @@ export function workAtCrossings(document: MapDocumentV3, box: { readonly left: n
       for (let y = at.north; y <= at.south; y += 1) { for (let x = at.west; x < west; x += 1) set(x, y, bank); for (let x = east + 1; x <= at.east; x += 1) set(x, y, bank); }
       for (let y = at.north; y <= at.south; y += 1) for (let x = west; x <= east; x += 1) if (wet(x, y)) set(x, y, underWay(high));
       bridges.push(...bridgePieces({ kind: 'stone', place: 'fell', deck: 'fell', along: false, tileX: west, tileY: at.north, span: east - west + 1, width: at.south - at.north + 1, lanterns: true }));
+      // Behind the bridge the way runs in a gully between river and cliff: a post and two cairns with a rag stand where it goes up.
+      const foot = document.transitions.map((one) => ({ x: one.lowerTileX + box.left, y: one.lowerTileY + box.top })).filter(({ x, y }) => x > at.east && x < at.east + 26 && Math.abs(y - at.north) < 9), low = Math.max(...foot.map(({ y }) => y)), row = foot.filter(({ y }) => y === low).map(({ x }) => x);
+      if (row.length > 0) { beside(moving('cairn_rag', Math.min(...row) - 3, low + 1)); beside(moving('cairn_rag', Math.max(...row) + 2, low + 1)); beside(still('way_post', at.east + 4, at.south + 2)); }
       const white = (x: number, y: number): boolean => y > at.south + 1 && y < at.south + 6 && wet(x, y) && (cell(x, y)!.elevation ?? 0) === high;
       for (let y = at.south + 2; y < at.south + 6; y += 1) for (let x = at.west - 6; x < at.east + 16; x += 1) { const piece = rapidsPieceAt(white, 'south', x, y); if (piece !== null) pieces.push(piece); }
       [[3, 3], [7, 4], [10, 3]].forEach(([dx, dy], n) => { if (white(at.west + dx!, at.south + dy!)) pieces.push(moving('rapids_rock', at.west + dx!, at.south + dy!, false, `k${n}`)); });

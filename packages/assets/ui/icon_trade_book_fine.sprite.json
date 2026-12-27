@@ -1,0 +1,67 @@
+{
+  "name": "icon_trade_book_fine",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...11111111111..",
+        "..1f24400000441.",
+        ".14624400000441.",
+        ".12220000000021.",
+        ".17620000b00021.",
+        ".1762000bbb0021.",
+        ".17620000c00021.",
+        ".17620000c00021.",
+        ".14620000000021.",
+        ".12225400000551.",
+        ".17625522222551.",
+        ".12333333333331.",
+        ".123aaedd98aa31.",
+        "..1333333983331.",
+        "...11111198111..",
+        ".........98....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3d6196",
+    "1": "#10142e",
+    "2": "#1b2650",
+    "3": "#34222c",
+    "4": "#f2cb5e",
+    "5": "#a26a24",
+    "6": "#294072",
+    "7": "#5f8dba",
+    "8": "#4e1424",
+    "9": "#c9644f",
+    "a": "#c4a582",
+    "b": "#fff0ac",
+    "c": "#d49c36",
+    "d": "#e2cba4",
+    "e": "#f5e7c8",
+    "f": "#9cc4dc"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_trade_book_fine.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_trade_book_fine.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

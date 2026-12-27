@@ -47,6 +47,7 @@ export interface Stack { readonly itemKind: string; readonly quantity?: number; 
 export const row = (stack: Stack) => ({ durability: 0, lit: true, quantity: 1, contents: undefined, ...stack });
 
 export function storageWorld({ ship = false, aboard = ship, content = registry }: { readonly ship?: boolean; readonly aboard?: boolean; readonly content?: sim.ContentRegistry } = {}) {
+  const land = { ready: 0, authorized: 0 };
   const statistics: Record<string, bigint> = {}, rest = { now: true }, bench = { missing: false, editor: false }, paid: Record<string, mail.BillsPaid[string]> = {};
   const byOwner = (found: Row) => found['identity'], byPlaceable = (found: Row) => found['placeableId'], byCarrier = (found: Row) => found['carriedBy'];
   const log: WriteLog = { done: 0, stopAt: null };
@@ -121,7 +122,9 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     parseDirection: () => 'down', itemDropPosition: () => ({ x: 0, y: 0 }), horseAllowedInSpace: () => true, isMountWithinReach: () => true, deckBetween: () => false,
     applyMountLifecycle: (_ctx: unknown, id: bigint) => db.world_npc.id.update({ ...db.world_npc.id.find(id)!, rider: undefined }),
     requireActiveTrade: () => ({ id: 'trade' }), PLAYER_TRADE_OFFER_SLOTS: 8, firstIndexRow: first, processorAdapterForPlaceableBehaviour: none, processorRuntimeForPlaceableBehaviour: none,
-    placeableFrameRestrictions: () => ({}), chestWithinReach: () => true, requireWorldModificationAuthorized: nothing, cellarInterfaceForPlaceable: none,
+    requireLoanAccess: nothing, publicWorkshopOpen: () => true, reserveBatch: nothing,
+    placeableFrameRestrictions: () => ({}), chestWithinReach: () => true, requireWorldModificationReady: () => { land.ready++; },
+    requireWorldModificationAuthorized: () => { land.authorized++; }, cellarInterfaceForPlaceable: none,
     raisePlaceableSlotChangedEvent: nothing, syncGenericChestLegacyMirror: nothing, deleteGenericChestLegacyMirror: nothing,
   });
   const ctxFor = (who: Who) => ({ sender: who, timestamp: { microsSinceUnixEpoch: 1n }, db, senderAuth: { jwt: null }, connectionId: null });
@@ -139,7 +142,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   const everyStack = (): Row[] => [...db.player_container_cell.all(), ...db.placeable_container_cell.all(), ...db.inventory_cursor.all(), ...db.inventory_overflow.all(),
     ...db.world_item.all(), ...db.player_trade_offer.all(), ...db.parcel.all(), ...db.ship_hold.all().filter(hold => hold['container'] === undefined).flatMap(hold => hold['cells'] as Row[])];
   return {
-    db, api, call, transaction, log, put, placed, /** What a character did so far, `<kind>:<subject>`. */ statistics, /** Whether the players rest. */ rest, /** Whether a recipe asks for a bench that is not here, and whether the caller may write content. */ bench, /** What a paid bill does, by the first part of its key. */ paid,
+    db, api, call, transaction, log, put, placed, land, /** What a character did so far, `<kind>:<subject>`. */ statistics, /** Whether the players rest. */ rest, /** Whether a recipe asks for a bench that is not here, and whether the caller may write content. */ bench, /** What a paid bill does, by the first part of its key. */ paid,
     give: (who: Who, container: sim.PlayerContainerId, index: number, stack: Stack) => db.player_container_cell.insert({ id: cells.playerCellId(who as never, container, index), identity: who, container, index, ...row(stack) }),
     open: (who: Who, placeableId: bigint) => { db.active_placeable.id.delete(who); db.active_placeable.insert({ identity: who, placeableId }); },
     hold: (who: Who, stack: Stack) => db.inventory_cursor.insert({ identity: who, ...row(stack) }),

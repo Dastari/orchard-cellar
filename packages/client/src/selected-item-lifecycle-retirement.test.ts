@@ -17,7 +17,9 @@ describe('selected item lifecycle client retirement', () => {
     );
     expect(keyHandler.indexOf('selectedItemUseAction(selectedUseDefinition)'))
       .toBeLessThan(keyHandler.indexOf('targetCampfire(snapshot)'));
-    expect(source).toContain('const contextualPrompt = worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);');
+    expect(keyHandler.indexOf('pack.use(')).toBeGreaterThan(-1);
+    expect(keyHandler.indexOf('pack.use(')).toBeLessThan(keyHandler.indexOf('targetCampfire(snapshot)'));
+    expect(source).toMatch(/const contextualPrompt = pack .*\s+\? pack\.prompt\(nearbyPrompt, campRefusal\)\s+: worldActionPrompt\(nearbyPrompt, selectedUsePrompt \?\? targetPrompt\);/u);
     expect(source).not.toContain('`${basePrompt}  ${selectedUsePrompt}`');
   });
 

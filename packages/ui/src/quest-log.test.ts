@@ -265,8 +265,8 @@ describe('production quest log retained adapter (Quests chapter of the player bo
   it('orders keyboard focus: chapter tabs, close, quest rows, then the selected quest actions', () => {
     const { log } = fixture(quests.slice(0, 2)); const root = log.root; press(log, 'book.tab.quests'); root.focus.set(node(log, 'book.tab.character'));
     const order: string[] = ['book.tab.character'];
-    for (let index = 0; index < 11; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
-    expect(order).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics', 'close', 'quests.tab.open', 'quests.tab.done', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
+    for (let index = 0; index < 12; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
+    expect(order).toEqual(['book.tab.character', 'book.tab.look', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics', 'book.tab.standing', 'close', 'quests.tab.open', 'quests.tab.done', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
   });
 
   it.each(['active', 'complete', 'empty'] as const)('draws %s real-art state at compact/wide scales 1/2/3 and fractional DPR in the book fonts', state => {

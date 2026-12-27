@@ -84,11 +84,11 @@ export function farmDeedWorld(source: FarmChunkSource, registry: ContentRegistry
 
 const TILE = 16;
 /** The line round the plot. Each piece lies on the ground of its own tile, and a side that climbs a cliff goes on over the rock. */
-export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed }: Pick<FarmDeedAim, 'plot' | 'allowed'>, projection: (tileX: number, tileY: number) => number, cameraX: number, cameraY: number, scale: number): void {
+export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed }: Pick<FarmDeedAim, 'plot' | 'allowed'>, projection: (tileX: number, tileY: number) => number, cameraX: number, cameraY: number, scale: number, allowedColour = '#fff3c4'): void {
   const at = (tileX: number, tileY: number): readonly [number, number] => [Math.round((tileX * TILE - cameraX) * scale), Math.round((tileY * TILE - projection(tileX, tileY) - cameraY) * scale)];
   const size = Math.round(TILE * scale), thick = Math.max(1, Math.round(scale));
   context.save();
-  for (const [colour, width] of [['rgba(20, 14, 22, 0.55)', thick * 3], [allowed ? '#fff3c4' : '#ff6b5a', thick]] as const) {
+  for (const [colour, width] of [['rgba(20, 14, 22, 0.55)', thick * 3], [allowed ? allowedColour : '#ff6b5a', thick]] as const) {
     context.fillStyle = colour;
     const inset = (thick * 3 - width) / 2;
     const last = FARM_PLOT - 1;

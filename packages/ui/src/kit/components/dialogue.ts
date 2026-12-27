@@ -4,6 +4,7 @@ import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
+import { uiKitIcon } from './parts.js';
 import { uiWindow } from './window.js';
 import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
 import { uiFlex, uiStack } from './layout.js';
@@ -15,6 +16,7 @@ export interface UiDialogueChoice {
     readonly label: string;
     readonly tone?: UiTone;
     readonly marker?: LoadedAsset;
+    readonly completed?: boolean;
     readonly tooltip?: string | null;
     /** Stands at its right end: why it cannot be given yet, or that it cannot be changed later. */
     readonly note?: string;
@@ -28,6 +30,7 @@ export interface UiDialogueTime {
 export interface UiDialogueModel {
     readonly id: string;
     readonly speaker: string;
+    readonly standing?: string;
     readonly body: string;
     readonly choices: readonly UiDialogueChoice[];
     /** Absent: the question waits, and no line shows. */
@@ -78,7 +81,9 @@ export function updateDialogueTime(clock: UiElement, time?: UiDialogueTime): voi
 export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     let model = options.model, choiceKey = '', speechKey = '';
     let started = 0, glyphCount = 0, visible = 0;
-    const speech = uiFlex({ width: 'grow', grow: 1, basis: uiFixed(160) });
+    const mark = uiText('', { id: 'dialogue.standing', role: 'header', wrap: true, layout: { width: 'grow' } });
+    const speech = uiFlex({ width: 'grow' });
+    const words = uiFlex({ direction: 'column', gap: 4, width: 'grow', grow: 1, basis: uiFixed(160) }, [mark, speech]);
     const height = uiFixed(options.touch ? 32 : 20);
     const wrap = options.wrapChoices ?? options.touch ?? false;
     const rowLayout: UiStyle = { width: 'grow', shrink: 0, ...(wrap ? { minHeight: height } : { height }) };
@@ -88,7 +93,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const clock = dialogueTimeLine();
     const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
-            ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
+            ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), words,
         ]), clock, choices,
     ]);
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
@@ -106,6 +111,12 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         const scopeChanged = next.id !== model.id;
         model = next;
         frame.setWindowTitle(model.speaker);
+        const standing = model.standing ?? '';
+        if (mark.label !== standing || mark.style.display === undefined) {
+            mark.label = standing;
+            mark.setProps({ text: standing });
+            mark.setStyle({ display: standing ? 'flex' : 'none' });
+        }
         if (scopeChanged) {
             scroll.scroll.y = 0; scroll.scroll.x = 0;
         }
@@ -128,7 +139,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         }
         updateDialogueTime(clock, next.time);
         const typing = visible < glyphCount;
-        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled])]);
+        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.completed, choice.tooltip, choice.note, choice.disabled])]);
         if (nextKey === choiceKey)
             return;
         choiceKey = nextKey;
@@ -146,10 +157,12 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         for (const [index, choice] of next.choices.entries()) {
             // A choice with a note may need a second line for it.
             const tall = wrap || choice.note !== undefined, layout: UiStyle = tall ? { width: 'grow', shrink: 0, minHeight: height } : rowLayout;
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker || choice.completed ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
             if (choice.note === undefined) button.label = choice.label;
             // A quest marker stands at the choice's right end.
-            const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
+            const marker = choice.completed ? uiKitIcon('check', { label: 'Done', layout: {
+                position: 'absolute', inset: { right: 6, top: options.touch ? uiFixed(10) : 4 },
+            } }) : choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
                 layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
             const row = marker ? uiStack(layout, [button, marker]) : button;
             if (options.touch) {
@@ -159,7 +172,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                 continue;
             }
             // The hint lies over the next answer, so it only says what the row itself does not.
-            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker ? 24 : 8);
+            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker || choice.completed ? 24 : 8);
             choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
         }
     };

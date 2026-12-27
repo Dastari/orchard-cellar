@@ -1,3 +1,4 @@
+import { rollSheet } from './recipe-finds.js';
 import { chance, chanceNumber } from './chance.js';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
@@ -18,6 +19,8 @@ import type { DelveServices, WorldReducerContext as Context } from './index.js';
 export const delve_run_state = table({ name: 'delve_run_state' }, {
   runId: t.u64().primaryKey(), /** The ground a chart showed, or ''. */ charted: t.string(), /** What was moved, opened and dug (sim: delve-marks.ts). */ marks: t.string(),
   keys: t.u8(), /** The guardian of the third floor is beaten. */ won: t.bool(), /** Who chooses the next boon. */ chooser: t.option(t.identity()), roomTick: t.u64(),
+  /** Runs already under way keep their original layout across floors. */
+  planSeed: t.option(t.u32()).default(undefined),
 });
 export const delve_member = table({ name: 'delve_member', indexes: [{ accessor: 'by_run', algorithm: 'btree', columns: ['runId'] }] }, {
   identity: t.identity().primaryKey(), runId: t.u64(), /** The last trap that hit. */ hurtTick: t.u64(), /** Since when the connection is gone, or 0. */ awaySince: t.u64(),
@@ -65,7 +68,8 @@ export function delveOwnState(ctx: { readonly sender: Identity; readonly db: Pic
   const db = ctx.db as unknown as Context['db'], member = db.delve_member.identity.find(ctx.sender);
   const state = member === null ? null : db.delve_run_state.runId.find(member.runId);
   return state === null ? undefined : {
-    ...state,
+    runId: state.runId, charted: state.charted, marks: state.marks, keys: state.keys,
+    won: state.won, chooser: state.chooser, roomTick: state.roomTick,
     members: [...db.delve_member.by_run.filter(state.runId)].map(({ identity, awaySince }) => ({ identity, away: awaySince !== 0n })),
     finds: [...db.delve_find.by_identity.filter(ctx.sender)].map(({ itemKind, secured, loose }) => ({ itemKind, secured, loose })),
   };
@@ -82,20 +86,23 @@ export function startDelve(ctx: Context, s: DelveServices, chart: string): void 
     // One who joins needs no chart: the way is chosen already. So it is at a door that leads to a ground of its own.
     const chosen = delveThemeKnown(ground) ? ground : chart;
     if (chart !== '' && ground === '') s.removePlayerCarriedItem(ctx, `delve_chart_${chart}`, 1);
-    ctx.db.delve_run_state.insert({ runId: run.id, charted: chosen, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick });
+    ctx.db.delve_run_state.insert({ runId: run.id, charted: chosen, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick, planSeed: run.seed });
   }
   ctx.db.delve_member.insert({ identity: ctx.sender, runId: run.id, hurtTick: 0n, awaySince: 0n, taught: false });
-  if (waiting == null) { enterRoom(ctx, s, run, 'landing', tick); return; }
+  if (waiting == null) { enterRoom(ctx, s, run, 'landing', tick, run.seed); return; }
   const spawn = middleOf(roomOf(run, delveState(ctx, run.id)!).layout.playerSpawn);
   s.teleportPlayer(ctx, position, run.spaceId, spawn.x, spawn.y);
 }
 
-export function enterRoom(ctx: Context, s: DelveServices, from: Run, wanted: DelveRoomKind, tick: bigint): void {
+/** With a floor plan, draw the layout once on entry for everyone. Without one,
+ * keep the supplied layout for saved runs and explicitly staged rooms. */
+export function enterRoom(ctx: Context, s: DelveServices, from: Run, wanted: DelveRoomKind, tick: bigint, planSeed?: number): void {
   const state = delveState(ctx, from.id)!, kind: DelveRoomKind = delveRoomIsBoss(from.roomNumber) ? 'boss' : wanted === 'boss' ? 'combat' : wanted;
   s.clearRogueRoomRows(ctx, from);
-  const theme = delveThemeFor(from.seed, from.roomNumber, delveThemeKnown(state.charted) ? state.charted : undefined), waves = delveWaveCount(from.roomNumber, kind);
+  const seed = planSeed === undefined ? from.seed : chanceNumber(ctx.db, ['delve.room', from.id, from.roomNumber, planSeed]);
+  const theme = delveThemeFor(planSeed ?? from.seed, from.roomNumber, delveThemeKnown(state.charted) ? state.charted : undefined), waves = delveWaveCount(from.roomNumber, kind);
   const phase = waves > 0 ? 'combat' : kind === 'landing' || kind === 'shop' ? 'reward' : 'doors';
-  const run: Run = { ...from, roomKind: kind, theme, phase, wave: 0, maximumWaves: waves, updatedTick: tick };
+  const run: Run = { ...from, seed, roomKind: kind, theme, phase, wave: 0, maximumWaves: waves, updatedTick: tick };
   ctx.db.rogue_run.id.update(run);
   ctx.db.delve_run_state.runId.update({ ...state, marks: '', roomTick: tick, chooser: nextChooser(ctx, run, state.chooser) });
   const spawn = middleOf(generateDelveRoom(run.seed, run.roomNumber, kind, theme).playerSpawn);
@@ -187,12 +194,20 @@ function findForAll(ctx: Context, s: DelveServices, run: Run, what: 'vein' | 'ch
   const registry = s.contentRegistry(ctx), { loots } = registry, theme = delveThemeKnown(run.theme) ? run.theme : 'cave', kind = isDelveRoomKind(run.roomKind) ? run.roomKind : 'combat';
   const tables = Array.from({ length: delveFindRolls(registry, what, kind, run.roomNumber) }, (): `loot:${string}` => delveLootId(theme, what));
   if (what === 'chest' && kind === 'vault' && delveIsDeep(registry, run.roomNumber)) tables.push(DELVE_DEEP_LOOT_ID);
-  for (const { identity } of presentOf(ctx, run.id)) for (const [roll, lootId] of tables.entries()) {
-    if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
-    for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick]) }).drops) {
-      const id = `${identity.toHexString()}:${itemKind}`, found = ctx.db.delve_find.id.find(id);
+  for (const { identity } of presentOf(ctx, run.id)) {
+    // The private key keeps different sheets of the same quality apart until they are safe.
+    const keep = ({ itemKind, quantity, label }: { itemKind: string; quantity: number; label?: string }) => {
+      const id = `${identity.toHexString()}:${itemKind}${label ? '|' + label : ''}`, found = ctx.db.delve_find.id.find(id);
       if (found === null) ctx.db.delve_find.insert({ id, identity, itemKind, secured: 0, loose: quantity });
       else ctx.db.delve_find.id.update({ ...found, loose: found.loose + quantity });
+    };
+    for (const [roll, lootId] of tables.entries()) {
+      if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
+      for (const drop of rollLoot(loots, { lootId, seedParts: chance(ctx.db, [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick]) }).drops) keep(drop);
+    }
+    if (what !== 'vein') {
+      const sheet = rollSheet(ctx, registry, identity, 'delve_' + theme, [run.seed, run.roomNumber, what, tick]);
+      if (sheet) keep(sheet);
     }
   }
 }
@@ -202,11 +217,14 @@ function secureFinds(ctx: Context, run: Run): void {
   }
 }
 /** What somebody takes home, once: the rows are gone afterwards, with whatever was still at stake. */
-export function takeDelveFinds(ctx: Db, identity: Identity): readonly { readonly itemKind: string; readonly quantity: number }[] {
+export function takeDelveFinds(ctx: Db, identity: Identity): readonly { readonly itemKind: string; readonly quantity: number; readonly label?: string }[] {
   const finds = [...ctx.db.delve_find.by_identity.filter(identity)];
   for (const { id } of finds) ctx.db.delve_find.id.delete(id);
   ctx.db.delve_member.identity.delete(identity);
-  return finds.flatMap(({ itemKind, secured }) => secured > 0 ? [{ itemKind, quantity: secured }] : []);
+  return finds.flatMap(({ id, itemKind, secured }) => {
+    const label = id.split('|')[1];
+    return secured > 0 ? [{ itemKind, quantity: secured, ...(label ? { label } : {}) }] : [];
+  });
 }
 
 /** One of several goes home and the others go on. False: they were the last one, or the run is of the older kind. */
@@ -252,7 +270,7 @@ export function throughDelveDoor(ctx: Context, s: DelveServices, slot: number): 
     }
   }
   if (run.roomKind === 'trap') currency += delveEmberReward(s.contentRegistry(ctx), 'trap', run.roomNumber);
-  enterRoom(ctx, s, { ...run, currency: Math.min(65_535, currency), roomNumber: run.roomNumber + 1 }, isDelveRoomKind(exit.destinationKind) ? exit.destinationKind : 'combat', tick);
+  enterRoom(ctx, s, { ...run, currency: Math.min(65_535, currency), roomNumber: run.roomNumber + 1 }, isDelveRoomKind(exit.destinationKind) ? exit.destinationKind : 'combat', tick, state.planSeed);
   return true;
 }
 

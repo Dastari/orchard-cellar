@@ -1,3 +1,5 @@
+import { MAP_BIOME_IDS, biomeGround, footstep, surfaceGround } from '@orchard/sim';
+import { FARM_LAND_GROUNDS } from '@orchard/sim/farm-land-rules';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, goodPoint, TILE_SIZE_FIXED, townLawOf, wildChest } from '@orchard/sim';
 import { soundFor, type WorldSound } from '@orchard/engine/audio/recorded';
@@ -29,6 +31,11 @@ describe('the steps of others', () => {
     expect([heard(2.5, WALK), heard(3.5, WALK), heard(5.5, RUN), heard(6.5, RUN)]).toEqual([true, false, true, false]);
     expect([heard(.8, WALK / 2, { low: true }), heard(1.5, WALK / 2, { low: true })]).toEqual([true, false]);
   });
+  it('samples the deck under the feet when the sprite extends into the next tile', () => {
+    // The anchor has passed y = -1, but the feet are still on row -2.
+    const heard = along(1, WALK, { groundAt: (_, y, up) => y === -2 && up ? 'oak_bridge' : 'water' }, { deck: true });
+    expect(soundFor(heard[0]!)).toBe('step_oak');
+  });
   it('come at the pace of the feet, once for each stride and not for each picture', () => {
     const run = along(2, RUN).length, walk = along(2, WALK).length;
     expect(walk).toBeGreaterThanOrEqual(8); expect(walk).toBeLessThanOrEqual(10);
@@ -51,7 +58,8 @@ describe('the steps of others', () => {
     const groundAt = () => ground;
     expect(soundFor(along(.8, WALK, { groundAt })[0]!)).toBe(recording);
     const walls = [{ left: tiles(-9), right: tiles(9), top: tiles(-.6), bottom: tiles(-.4) }];
-    expect(soundFor(along(.8, WALK, { groundAt, walls })[0]!)).toBe(ground === 'water' ? 'splash' : 'step_wall');
+    if (ground === 'rug') expect(along(.8, WALK, { groundAt, walls })).toEqual([]);
+    else expect(soundFor(along(.8, WALK, { groundAt, walls })[0]!)).toBe(ground === 'water' ? 'splash' : 'step_wall');
   });
   it('are none in the air, in a boat, on another level of the world and through a door', () => {
     expect(along(1, WALK, { aloft: () => true })).toEqual([]);
@@ -123,4 +131,14 @@ it('knows how loud a ground is by the name its footsteps have', () => {
   expect(['paving', 'stone_bridge', 'highland', 'desert_ridge', 'coastal_cliff'].map(groundLoudness)).toEqual(['hard', 'hard', 'hard', 'hard', 'hard']);
   expect(['beach', 'black_beach', 'volcanic_ash', 'snow', 'orchard_moss'].map(groundLoudness)).toEqual(['hushed', 'hushed', 'hushed', 'hushed', 'hushed']);
   expect(['meadow', 'dirt', 'forest', 'plains'].map(groundLoudness)).toEqual(['soft', 'soft', 'soft', 'soft']);
+});
+
+it('uses the same contact for the walker, other players and watchers on every ground', () => {
+  for (const name of [...MAP_BIOME_IDS, ...FARM_LAND_GROUNDS, 'oak_bridge', 'stone_bridge', 'boardwalk', 'wood', 'carpet', 'stone']) {
+    const { recording, ground } = footstep(name);
+    expect(soundFor({ action: 'step', kind: name }), name).toBe(recording);
+    expect([groundLoudness(name), surfaceGround(name), biomeGround(name)], name).toEqual([ground, ground, ground]);
+  }
+  expect(groundLoudness('carpet')).toBe('carpet');
+  expect(groundLoudness('bogmoss')).toBe('hushed');
 });

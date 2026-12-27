@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect} from 'vitest';
 import * as sim from '@orchard/sim';
+import { isPrivateSpace } from '@orchard/sim/private-places';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function helper(name:string,dependencies:Record<string,unknown>){
   const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
@@ -78,7 +79,7 @@ describe('authored lobby authority',()=>{
     expect(run(4294966900n)).toBe(true);
   });
   it('never allocates an authored static space to a homestead or a private run',()=>{
-    const dependencies={...sim,SenderError:Error,FIRST_HOMESTEAD_SPACE_ID:65531,DEBUG_SPACE_ID:65534,FIRST_ROGUE_SPACE_ID:50000,LAST_ROGUE_SPACE_ID:50002,
+    const dependencies={...sim,isPrivateSpace,SenderError:Error,FIRST_HOMESTEAD_SPACE_ID:65531,DEBUG_SPACE_ID:65534,FIRST_ROGUE_SPACE_ID:50000,LAST_ROGUE_SPACE_ID:50002,
       contentRegistry:()=>({compiled:{spaces:[{spaceId:65532},{spaceId:65533},{spaceId:50000}]}}),
       homesteadForSpace:(_ctx:unknown,id:number)=>id===65531?{}:null,rogueRunForSpace:()=>null};
     expect(()=>helper('nextHomesteadSpaceId',dependencies)({})).toThrow('homestead_capacity_reached');

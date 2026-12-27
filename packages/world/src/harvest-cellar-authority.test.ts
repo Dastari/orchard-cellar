@@ -15,8 +15,8 @@ function load(names: string[], dependencies: Record<string, unknown>, result = n
 const registry = sim.bootstrapContentRegistry();
 const owner = { toHexString: () => 'owner', isEqual: (other: unknown) => other === owner };
 const home = { spaceId: 10002, residenceSpaceId: 30004, owner };
-const homeDb = { spaceId: { find: (id: number) => id === home.spaceId ? home : null },
-  by_residence_space: { filter: (id: number) => id === home.residenceSpaceId ? [home] : [] } };
+const estateDb = { farm_cave: { spaceId: { find: () => null } }, homestead: { spaceId: { find: (id: number) => id === home.spaceId ? home : null },
+  by_residence_space: { filter: (id: number) => id === home.residenceSpaceId ? [home] : [] } } };
 const firstIndexRow = (rows: Iterable<unknown>) => [...rows][0] ?? null;
 
 describe('harvest/cellar authority', () => {
@@ -25,7 +25,7 @@ describe('harvest/cellar authority', () => {
       ...sim, firstIndexRow, contentRegistry: () => registry,
     });
     const keys: string[] = [];
-    const ctx = { db: { homestead: homeDb, homestead_upgrade: { id: { find: (id: string) => {
+    const ctx = { db: { ...estateDb, homestead_upgrade: { id: { find: (id: string) => {
       keys.push(id); return id === '10002:barrel_cellar' ? { rank: 3 } : null;
     } } } } };
     for (const space of [10002, 30004, 30005]) expect(findRank(ctx, space, 'barrel')).toBe(3);
@@ -45,7 +45,7 @@ describe('harvest/cellar authority', () => {
     });
     const ctx = { sender: owner, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => ({}) } }, player_position: { identity: { find: () => position } },
-      world_clock: { id: { find: () => ({ authorityTick: 1n }) } }, homestead: homeDb,
+      world_clock: { id: { find: () => ({ authorityTick: 1n }) } }, ...estateDb,
       player_wallet: { identity: { find: () => wallet, update: (value: typeof wallet) => { wallet = value; } } },
       homestead_upgrade: { id: { find: () => null }, insert: (value: unknown) => writes.push(value) },
     } };
@@ -124,7 +124,7 @@ it('projects only the current estate farming ranks and restores personal ranks o
     t: { array: () => ({}) }, player_skill_node: { rowType: {} },
   });
   const ctx = { sender: visitor, db: {
-    homestead: homeDb, player_position: { identity: { find: () => ({ spaceId }) } },
+    ...estateDb, player_position: { identity: { find: () => ({ spaceId }) } },
     player_skill_node: { by_identity: { filter: (who: unknown) => who === owner ? [estate, combat] : [personal] } },
   } };
   expect(view(ctx)).toEqual([estate]);
@@ -140,7 +140,7 @@ it('projects the active estate upgrades for cellar visitors and clears them outs
     t: { array: () => ({}) }, homestead_upgrade: { rowType: {} },
   });
   const ctx = { sender: {}, db: {
-    homestead: homeDb, player_position: { identity: { find: () => ({ spaceId }) } },
+    ...estateDb, player_position: { identity: { find: () => ({ spaceId }) } },
     homestead_upgrade: { by_space: { filter: (id: number) => id === 10002 ? rows : [] } },
   } };
   expect(view(ctx)).toEqual(rows);

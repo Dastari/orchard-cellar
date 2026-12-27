@@ -126,7 +126,7 @@ describe('painted forest in the painter order', () => {
     expect(at(40, pictureOf([near]))).toEqual({ tests: 1, opened: 1 });
   });
 
-  it('sends only the trees round the player through the mask of the opening', () => {
+  it('sends only nearby trees through the cutaway, never the hidden forest path underneath', () => {
     globalThis.Path2D ??= class { ellipse(): void { /* only counted */ } rect(): void { /* only counted */ } } as unknown as typeof Path2D;
     setGroundPictures({ image: () => here });
     let clipped = false; const drawn: { clipped: boolean; left: number; area: number }[] = [];
@@ -134,7 +134,8 @@ describe('painted forest in the painter order', () => {
       drawImage: (_: unknown, ...n: number[]) => { drawn.push({ clipped, left: n[4]!, area: n[6]! * n[7]! }); } } as unknown as CanvasRenderingContext2D;
     const items: WorldDepthItem[] = [], identities = new WorldItemIdentities(), { view } = viewOf({ context });
     // One line of trees: one over the player, one far to the right.
-    enqueueWoodPictures(items, landOf(pictureOf([tree(2, 1, 4, 4, 256), tree(12, 1, 4, 4, 256)])), view);
+    const floor = tree(2, 1, 4, 4, 0, { layer: 'trail', sheetX: 10 });
+    enqueueWoodPictures(items, landOf(pictureOf([tree(2, 1, 4, 4, 256), tree(12, 1, 4, 4, 256), floor])), view);
     items.push({ footY: 70, tie: 'player:me', elevationLayer: 0, depthPhase: 'entity', place: { x: 64, projection: 0 }, draw: () => undefined });
     for (const item of items) prepareWorldDepthItem(item, identities);
     identities.prepareOrder(); items.sort(compareWorldDepthItems);

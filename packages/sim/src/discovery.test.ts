@@ -1,7 +1,8 @@
+import { statelessRoll } from './checks.js';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseRecipeDefinition } from './content/definitions.js';
-import { discover, discoveryChance, leadsTo } from './discovery.js';
+import { DISCOVERY_SKILLS, discover, discoveryChance, leadsTo } from './discovery.js';
 import { recipeAtGrid, recipeWays } from './recipe-ways.js';
 import { runtimeRecipeDefinition } from './content/runtime.js';
 
@@ -41,6 +42,21 @@ describe('the chance', () => {
     expect(discoveryChance(registry)).toEqual({ first: 50, later: 10 });
     const first = tries('curled_boots', true).length / 200, later = tries('curled_boots', false).length / 200;
     expect(first).toBeGreaterThan(4); expect(first).toBeLessThan(6); expect(later).toBeGreaterThan(.6); expect(later).toBeLessThan(1.4);
+  });
+  it('doubles both chances once, and only in the trade learned', () => {
+    for (const [trade, id] of Object.entries(DISCOVERY_SKILLS)) {
+      expect(registry.compiled.skillNodes.find(node => node.id === id)?.description).toContain('Double');
+      const recipeId = recipes.find(row => row.trade === trade && leadsTo(registry, row.id.slice(7)).length > 0)!.id.slice(7);
+      for (const first of [true, false]) {
+        const chance = first ? 50 : 10, other = trade === 'leather' ? DISCOVERY_SKILLS.jewels : DISCOVERY_SKILLS.leather;
+        const turn = Array.from({ length: 2000 }, (_, seed) => seed).find(seed => {
+          const roll = statelessRoll([seed, 'discovery.chance'], 1000);
+          return roll >= chance && roll < chance * 2;
+        })!;
+        const tryWith = (node: string) => discover(registry, { recipeId, first, known: () => false, ranks: { [node]: 1 }, seedParts: [turn] });
+        expect(tryWith(id)).not.toBeNull(); expect(tryWith(other)).toBeNull();
+      }
+    }
   });
   it('finds only what one does not know, everything of it sooner or later, and nothing once all is known', () => {
     const all = leadsTo(registry, 'curled_boots'), [taught, ...rest] = all;

@@ -6,6 +6,11 @@ import { trainedSkillCapabilities } from './skill-effects.js';
 /** Slug of a `spell` row: `fire` for `spell:fire`. Saved with the character, so it never changes. */
 export type Spell = string;
 
+/** Physical abilities use the spell bar without drawing a staff or wand. */
+export function needsSpellFocus(row: SpellContentDefinition): boolean {
+  return row.spellKind !== 'taunt' && row.spellKind !== 'trap';
+}
+
 /** The spells of the active content, ready to look up. */
 export interface SpellBook {
   /** By slug, in the order of the bar. */

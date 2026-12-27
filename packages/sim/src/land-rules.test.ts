@@ -97,17 +97,15 @@ function legacyAnswer(action: LandAction, land: LandKind, role: LandRole, farmLa
 }
 
 describe('land rules content table and parser', () => {
-  it('loads both friends and open rulesets from bootstrap content with friends active', () => {
+  it('loads both friends and open rulesets from bootstrap content with open active', () => {
     const registry = bootstrapContentRegistry();
     expect([...registry.landRules.keys()].sort()).toEqual(['land_rules:friends', 'land_rules:open']);
     const active = runtimeLandRules(registry);
-    expect(active?.id).toBe('land_rules:friends');
-    expect(active?.ruleset).toBe('friends');
-    expect(registry.landRules.get('land_rules:open')?.active).toBe(false);
-    // All future-step switches start false in both tables.
-    for (const table of registry.landRules.values()) {
-      expect(Object.values(table.switches).every(flag => flag === false)).toBe(true);
-    }
+    expect(active?.id).toBe('land_rules:open');
+    expect(active?.ruleset).toBe('open');
+    expect(registry.landRules.get('land_rules:friends')?.active).toBe(false);
+    expect(active?.switches).toMatchObject({ campEnabled: true, publicVillageStations: true,
+      islandPlacementCampOnly: true, islandCleanupEnabled: false, islandCropsCampOnly: false });
   });
 
   it('rejects malformed land_rules payloads and multiple active rulesets', () => {
@@ -131,7 +129,7 @@ describe('land rules content table and parser', () => {
     }
 
     const rows = bootstrapContentRows().map(row => (
-      row.id === 'land_rules:open'
+      row.id === 'land_rules:friends'
         ? { ...row, json: { ...(typeof row.json === 'string' ? JSON.parse(row.json) : row.json) as Record<string, unknown>, active: true } }
         : row
     ));
@@ -149,11 +147,11 @@ describe('old vs new parity across all 7 lands, 5 roles, and every action kind',
   const friends = registry.landRules.get('land_rules:friends')!;
   const open = registry.landRules.get('land_rules:open')!;
 
-  it.each(LAND_ACTIONS)('matches legacy allow/deny and exact error code for %s on both rulesets', (action) => {
+  it.each(LAND_ACTIONS)('checks permission and exact error code for %s on both rulesets', (action) => {
     for (const rules of [friends, open, TODAY_LAND_RULES]) {
       for (const land of LAND_KINDS) {
         for (const role of LAND_ROLES) {
-          const expected = legacyAnswer(action, land, role);
+          const expected = action === 'place' && isTopside(land) && rules === open ? deny('island_placement_camp_only') : legacyAnswer(action, land, role);
           const actual = checkLandAction(rules, { land, role, action });
           expect(actual.allowed, `${rules.id} ${action} ${land} ${role}`).toBe(expected.allowed);
           if (!expected.allowed) {

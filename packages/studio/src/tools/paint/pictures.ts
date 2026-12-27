@@ -1,3 +1,4 @@
+import { landPicture } from './land-brush.js';
 import { resolveObjectAppearance, type ContentRegistry, type Direction, type MapPrefabDocumentV2, type NpcContentDefinition } from '@orchard/sim';
 import { opaquePortraitFrame, type OverworldArt } from '@orchard/engine';
 import { loadGeneratedAsset, selectAtlasFrame, uiSlotArtByNeed, type LoadedAsset, type UiStudioImage, type UiStudioItem } from '@orchard/ui/studio';
@@ -58,6 +59,7 @@ export class StudioPictures {
     return frame ? { image: asset.image, frame } : this.frame(placement.assetName);
   }
   terrain(sample: TerrainSample): UiStudioImage | undefined {
+    if (sample.id.startsWith('land-')) return landPicture(sample.id);
     const known = this.#samples.get(sample.id); if (known) return known;
     const art = this.terrainArt(), made = art ? terrainPicture(art, sample) : null; if (made) this.#samples.set(sample.id, made); return made ?? undefined;
   }

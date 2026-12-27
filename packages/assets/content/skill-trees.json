@@ -842,7 +842,7 @@
         "iconAsset": "icon_skill_sail_trim",
         "track": "explorer",
         "name": "Sail Trim",
-        "description": "Wind from the side makes an Orchard Sloop 4% faster per rank.",
+        "description": "Wind from the side makes an Orchard Sloop 4% faster per rank. Learn two patterns.",
         "position": [
           -90,
           170
@@ -1106,7 +1106,7 @@
         "iconAsset": "icon_skill_leather_patterns",
         "track": "explorer",
         "name": "Leather Patterns",
-        "description": "An 8% chance per rank to save one leather on a piece that takes three or more.",
+        "description": "An 8% chance per rank to save one leather on a piece that takes three or more. Learn two patterns. Double the chance of discovery by hand in leatherwork.",
         "position": [
           -510,
           60
@@ -1336,7 +1336,7 @@
         "iconAsset": "icon_skill_tailor_silkcraft",
         "track": "explorer",
         "name": "Silkcraft",
-        "description": "A 10% chance for a second bolt when you weave silk.",
+        "description": "A 10% chance for a second bolt when you weave silk. Learn two patterns. Double the chance of discovery by hand in tailoring.",
         "position": [
           -600,
           -530
@@ -1512,7 +1512,7 @@
         "iconAsset": "icon_skill_jewel_goldsmith",
         "track": "explorer",
         "name": "Goldsmith",
-        "description": "Your jewel work takes 20% less time at every bench.",
+        "description": "Your jewel work takes 20% less time at every bench. Learn two patterns. Double the chance of discovery by hand in jewellery.",
         "position": [
           600,
           0
@@ -1630,7 +1630,7 @@
         "iconAsset": "icon_skill_wood_bowyer",
         "track": "explorer",
         "name": "Bowyer",
-        "description": "Wood bends and turns 8% sooner per rank in the steam box.",
+        "description": "Wood bends and turns 8% sooner per rank in the steam box. Learn two patterns.",
         "position": [
           -510,
           360
@@ -1658,7 +1658,7 @@
         "iconAsset": "icon_skill_wood_joinery",
         "track": "explorer",
         "name": "Joinery",
-        "description": "Your woodwork takes 20% less time at every bench.",
+        "description": "Your woodwork takes 20% less time at every bench. Learn two patterns. Double the chance of discovery by hand in woodwork.",
         "position": [
           -510,
           480
@@ -1713,7 +1713,7 @@
         "iconAsset": "icon_skill_wood_staffwright",
         "track": "explorer",
         "name": "Staffwright",
-        "description": "A 6% chance per rank to turn one more handle or shaft from the same wood.",
+        "description": "A 6% chance per rank to turn one more handle or shaft from the same wood. Learn two patterns.",
         "position": [
           -600,
           360
@@ -1854,7 +1854,7 @@
         "iconAsset": "icon_skill_smith_weaponsmith",
         "track": "explorer",
         "name": "Weaponsmith",
-        "description": "Weapons and tools need 10% fewer blows per rank.",
+        "description": "Weapons and tools need 10% fewer blows per rank. Learn two patterns.",
         "position": [
           600,
           -530
@@ -1882,7 +1882,7 @@
         "iconAsset": "icon_skill_smith_armoursmith",
         "track": "explorer",
         "name": "Armoursmith",
-        "description": "Armour needs 10% fewer blows per rank.",
+        "description": "Armour needs 10% fewer blows per rank. Learn two patterns.",
         "position": [
           600,
           -420
@@ -1939,7 +1939,7 @@
         "iconAsset": "icon_skill_smith_tempering",
         "track": "explorer",
         "name": "Tempering",
-        "description": "Every piece needs 5% fewer blows per rank.",
+        "description": "Every piece needs 5% fewer blows per rank. Double the chance of discovery by hand in smithing.",
         "position": [
           690,
           -480
@@ -2257,7 +2257,7 @@
         "iconAsset": "icon_skill_greenhouse_charter",
         "track": "farming",
         "name": "Greenhouse Charter",
-        "description": "Unlock a greenhouse homestead upgrade.",
+        "description": "Unlock a greenhouse homestead upgrade. Learn one pattern.",
         "position": [
           -100,
           190
@@ -2689,7 +2689,7 @@
         "iconAsset": "icon_skill_herd_keeper",
         "track": "farming",
         "name": "Herd Keeper",
-        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank every 15 minutes.",
+        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank every 15 minutes. Learn two patterns.",
         "position": [
           40,
           260
@@ -3084,7 +3084,7 @@
         "iconAsset": "icon_skill_ind_cooper",
         "track": "industry",
         "name": "Cooper",
-        "description": "Your barrels hold 10% more per rank.",
+        "description": "Your barrels hold 10% more per rank. Learn two patterns.",
         "position": [
           288,
           -19

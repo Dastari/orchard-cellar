@@ -1,3 +1,4 @@
+import { TOWN_PATTERNS } from './recipe-theft.js';
 /** The law of a town: what a thing costs that is not one's own, and what people remember. Pure rules, all numbers from content. */
 import type { ContentRegistry } from './content/registry.js';
 import type { TownGood, TownGuard, TownLawDefinition, TownPlace, TownTrade } from './content/town-law-definition.js';
@@ -109,7 +110,7 @@ export function buyerGives(terms: BuyerTerms, worth: number, soldToday: number):
   const price = fullPrice(terms, worth), full = Math.min(price, Math.max(0, terms.fullBronzeADay - soldToday));
   return full + Math.floor((price - full) * terms.afterPermille / 1_000);
 }
-export const clearingCosts = (law: TownLawDefinition, worth: number): number => Math.ceil(worth * law.buyer.clearPermille / 1_000);
+export const clearingCosts = (law: TownLawDefinition, worth: number, good?: string): number => good && TOWN_PATTERNS[good] ? worth * 2 : Math.ceil(worth * law.buyer.clearPermille / 1_000);
 
 /** What a player walks in a second, in thousandths of a tile. */
 export const playerWalkMilliTiles = (registry: Pick<ContentRegistry, 'balances'>): number => Math.round(tilesPerSecond(travelPace(registry).walk) * 1_000);

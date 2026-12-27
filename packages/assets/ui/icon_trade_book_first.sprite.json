@@ -1,0 +1,63 @@
+{
+  "name": "icon_trade_book_first",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...11111111111..",
+        "..1b24000000041.",
+        ".14420000000021.",
+        ".12220000000021.",
+        ".14520000000021.",
+        ".14520009990021.",
+        ".14520000000021.",
+        ".14520000000021.",
+        ".14420000000021.",
+        ".12220000000021.",
+        ".14524222222221.",
+        ".12333333333331.",
+        ".123889aa768831.",
+        "..1333333763331.",
+        "...11111176111..",
+        ".........76....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#7a3f2c",
+    "1": "#1c0d18",
+    "2": "#38191f",
+    "3": "#34222c",
+    "4": "#a05e3e",
+    "5": "#58291f",
+    "6": "#4e1424",
+    "7": "#c9644f",
+    "8": "#c4a582",
+    "9": "#f5e7c8",
+    "a": "#e2cba4",
+    "b": "#c98a5a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_trade_book_first.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_trade_book_first.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

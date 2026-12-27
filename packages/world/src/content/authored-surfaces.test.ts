@@ -39,7 +39,7 @@ describe('authored static surface projection', () => {
     const world = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
     expect(world).not.toContain("surface.kind === 'wooden_table'");
     const collision = world.slice(world.indexOf('function collisionForSpace('), world.indexOf('function waterCollisionForSpace('));
-    expect(collision).toContain('const registry = contentRegistry(ctx)');
+    expect(collision).toContain('const registry = registryAt(ctx, contentRegistry(ctx), spaceId)');
     expect(collision).toContain('spaceSurfaceObstacles(registry, surface)');
     expect(world).toContain('runtimeSpaceSurfaceDefinition(contentRegistry(ctx), surface)');
   });

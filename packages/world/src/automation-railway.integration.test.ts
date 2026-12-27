@@ -166,7 +166,7 @@ it('retains a contested seat until the last live connection closes, then stops t
       'const connectionId = ctx.connectionId;' +
       section('const disconnectedId = connectionId;', 'const disconnectedTrade') +
       '} return disconnect;',
-    { resetHearthSeatMovement: reset },
+    { resetHearthSeatMovement: reset, leaveShelf: () => {} },
   );
   const close = (connectionId: number) => {
     live.delete(connectionId);

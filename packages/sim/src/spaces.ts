@@ -38,6 +38,8 @@ export interface SpaceDefinition {
   /** Debug spaces remain reachable only through owner-authorized reducers. */
   readonly ownerOnly?: boolean;
   readonly runEntrances?: readonly SpaceRunEntrance[];
+  /** Only on cellars founded with a natural cave. */
+  readonly caveSeed?: number;
   readonly residenceExpansionRank?: number;
   readonly residenceArchitectureJson?: string;
   readonly homesteadSite?: { readonly worldTileX: number; readonly worldTileY: number };
@@ -65,6 +67,7 @@ export interface InstanceSpaceRow {
   readonly marks?: string | undefined;
   readonly ownerName?: string | undefined;
   readonly residenceSpaceId?: number | undefined;
+  readonly caveSeed?: number | undefined;
   readonly residenceExpansionRank?: number | undefined;
   readonly residenceArchitectureJson?: string | undefined;
   readonly overworldTileX?: number | undefined;
@@ -179,6 +182,7 @@ export function instanceSpaceDefinitionFor(
     : isResidence ? residenceEnvelopeSize(instanceRow.residenceExpansionRank) : CELLAR_SIZE_TILES;
   if (sizeTiles === undefined || sizeTiles % SURVIVAL_CHUNK_TILES !== 0) return undefined;
   const ownerName = instanceRow.ownerName?.trim();
+  const caveSeed = isCellar ? instanceRow.caveSeed : undefined;
   return {
     spaceId,
     name: ownerName
@@ -187,7 +191,9 @@ export function instanceSpaceDefinitionFor(
     sizeTiles,
     generator: isExterior ? 'homestead' : isResidence ? 'residence' : 'cellar',
     environment: isExterior ? 'outdoor' : isResidence ? 'indoor' : 'underground',
-    ambient: isExterior ? 'clock' : isResidence ? { r: 188, g: 154, b: 118 } : { r: 100, g: 76, b: 68 },
+    ambient: isExterior ? 'clock' : isResidence ? { r: 188, g: 154, b: 118 }
+      : caveSeed ? { r: 21, g: 23, b: 34 } : { r: 100, g: 76, b: 68 },
+    ...(caveSeed ? { caveSeed } : {}),
     weather: isExterior,
     audioBed: isCellar ? 'cave' : 'homestead',
     ...(isResidence?{residenceExpansionRank:validResidenceExpansionRank(instanceRow.residenceExpansionRank),
@@ -252,13 +258,13 @@ export interface CaveExcavationGrid {
   readonly dug: Uint8Array;
 }
 
-export function generateStarterCellarExcavation(): CaveExcavationGrid {
+function starterCellarMask(rock: 0 | 1): Uint8Array {
   const width = CELLAR_SIZE_TILES;
   const height = CELLAR_SIZE_TILES;
-  const dug = new Uint8Array(width * height);
+  const mask = new Uint8Array(width * height).fill(rock);
   const carve = (minX: number, minY: number, maxX: number, maxY: number): void => {
     for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
-      if (x > 0 && y > 0 && x < width - 1 && y < height - 1) dug[y * width + x] = 1;
+      if (x > 0 && y > 0 && x < width - 1 && y < height - 1) mask[y * width + x] = 1 - rock;
     }
   };
   // A grid-first Dungeon Keeper-style layout: rooms and connecting corridors
@@ -272,7 +278,16 @@ export function generateStarterCellarExcavation(): CaveExcavationGrid {
   carve(2 + offset, 12 + offset, 11 + offset, 21 + offset);  // western room
   carve(20 + offset, 14 + offset, 29 + offset, 25 + offset); // eastern room
   carve(10 + offset, 18 + offset, 21 + offset, 27 + offset); // southern cellar
-  return { width, height, dug };
+  return mask;
+}
+
+export function generateStarterCellarExcavation(): CaveExcavationGrid {
+  return { width: CELLAR_SIZE_TILES, height: CELLAR_SIZE_TILES, dug: starterCellarMask(0) };
+}
+
+/** A fresh collision mask, so opening a cave never changes the starter rooms. */
+export function starterCellarRock(): Uint8Array {
+  return starterCellarMask(1);
 }
 
 const STARTER_CELLAR_EXCAVATION = generateStarterCellarExcavation();

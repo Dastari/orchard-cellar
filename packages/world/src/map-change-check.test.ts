@@ -94,11 +94,12 @@ describe('the tables of the world', () => {
     'farm_entry', // where somebody went in; the way out looks for free ground by itself
     'treasure_spot', // a map that is read again after a while gives a new cross, and only its owner digs there
     'climbing_rope', // harms nobody without its wall, and comes back to the bag when its owner hangs the next one
+    'private_place_door',
     'thrown_lure', // a pebble that lies for a minute; nobody stands on it and nothing hangs on it
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'sea-drift.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'climbing-rope.ts', 'rooms-seen.ts', 'private-places.ts', 'sea-drift.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);
@@ -107,4 +108,15 @@ describe('the tables of the world', () => {
     expect([...found].filter(name => !(name in MAP_CHANGE_TABLES) && !ELSEWHERE.has(name))).toEqual([]);
     for (const name of Object.keys(MAP_CHANGE_TABLES)) expect(found).toContain(name);
   });
+});
+
+it('checks only the selected land, including both portal ends and private return locations', () => {
+  const db = world({
+    player_position: [fine, { ...fine, spaceId: 1 }], world_chest: [whole],
+    homestead: [ROWS.homestead], farm_parcel: [ROWS.farm_parcel],
+    space_portal: [{ ...ROWS.space_portal, toSpace: 1, toTileX: x, toTileY: y }],
+    rogue_run_member: [ROWS.rogue_run_member, { ...ROWS.rogue_run_member, returnSpaceId: 1 }],
+  });
+  const harmed = harmOfNewIsland(GRASS, island([AT]), () => thingsOnTheIsland(db, registry, 1), registry, undefined, 1);
+  expect(harmed.map(row => row.table).sort()).toEqual(['player_position', 'rogue_run_member', 'space_portal']);
 });

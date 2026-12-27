@@ -5,7 +5,7 @@ interface Someone { toHexString(): string }
 export interface CompanyFacts<Person extends Someone = Someone> {
   readonly me: string;
   readonly nowTick: bigint;
-  readonly party: Iterable<{ readonly identity: Person; readonly name: string; readonly online: boolean; readonly leads: boolean }>;
+  readonly party: Iterable<{ readonly identity: Person; readonly name: string; readonly online: boolean; readonly leads: boolean; readonly inForest?: boolean }>;
   readonly invites: Iterable<{ readonly partyId: bigint; readonly name: string; readonly expiresTick: bigint }>;
   readonly friends: Iterable<{ readonly id: bigint; readonly state: string; readonly identity: Person; readonly name: string; readonly online: boolean }>;
   /** Everybody who plays now, this player too. */
@@ -50,9 +50,9 @@ export function companyGroups(facts: CompanyFacts): readonly GameCompanyGroup[] 
     invites.length === 0 ? null : { id: 'invites', title: 'Asked to a party', rows: invites }, asked.length === 0 ? null : { id: 'asked', title: 'Asked to be friends', rows: asked },
     party.length === 0 ? { id: 'party', title: 'Your party', note: `Nobody yet. Ask up to ${facts.mostInParty - 1} players. A party mines the same veins together and talks with /party.`, rows: [] }
       : { id: 'party', title: `Your party  ${party.length} of ${facts.mostInParty}`, action: { id: 'leave', label: 'Leave', sure: true },
-        rows: party.map(({ identity, name, online, leads }) => {
+        rows: party.map(({ identity, name, online, leads, inForest }) => {
           const hex = identity.toHexString(), self = hex === facts.me;
-          return row(hex, name, [self ? 'You' : online ? '' : 'Away', leads ? self ? 'lead the party' : 'Leads the party' : ''].filter(Boolean).join(self ? ' ' : ', '),
+          return row(hex, name, inForest && online ? 'in the forest' : [self ? 'You' : online ? '' : 'Away', leads ? self ? 'lead the party' : 'Leads the party' : ''].filter(Boolean).join(self ? ' ' : ', '),
             leading && !self ? [{ id: 'remove', label: 'Remove', sure: true }] : [], { online, self });
         }) },
     { id: 'friends', title: 'Your friends', rows: [...listed, ...waiting], ...(listed.length + waiting.length === 0 ? { note: 'Nobody yet. Ask somebody who plays now.' } : {}) },

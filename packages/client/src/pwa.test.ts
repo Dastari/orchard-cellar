@@ -6,6 +6,7 @@ import {
 } from '@orchard/ui';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
 import {
+  PWA_TAKEOVER_PATIENCE_MS,
   PWA_UPDATE_CHECK_INTERVAL_MS,
   PwaClient,
   pwaUpdateLabel,
@@ -16,6 +17,7 @@ describe('PWA update presentation', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   it('retries failed initial registration on resume and shares concurrent attempts', async () => {
@@ -73,6 +75,51 @@ describe('PWA update presentation', () => {
     // a later one is an update
     registration.waiting = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn() });
     await client.checkForUpdate(); expect(client.status).toBe('available');
+  });
+
+  /** A page under an old worker, with a new one that waits. */
+  const page = async (stored: Map<string, string>) => {
+    const worker = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn() });
+    const registration = Object.assign(new EventTarget(), { waiting: worker as typeof worker | null, installing: null, update: vi.fn(async () => undefined) });
+    const serviceWorker = Object.assign(new EventTarget(), { controller: {} as object, register: vi.fn(async () => registration) });
+    const reload = vi.fn();
+    vi.stubEnv('PROD', true); vi.stubGlobal('isSecureContext', true); vi.stubGlobal('navigator', { serviceWorker });
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible', querySelector: () => null }));
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setInterval: vi.fn() })); vi.stubGlobal('location', { reload });
+    vi.stubGlobal('sessionStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); }, removeItem: (key: string) => { stored.delete(key); } });
+    const client = new PwaClient(); await client.start();
+    const takeOver = (): void => { registration.waiting = null; serviceWorker.controller = worker; serviceWorker.dispatchEvent(new Event('controllerchange')); };
+    return { client, worker, registration, reload, takeOver };
+  };
+
+  it('loads the new version after a few seconds when the old worker does not let go, and does not offer it again', async () => {
+    vi.useFakeTimers();
+    const stored = new Map<string, string>(), before = await page(stored);
+    expect(before.client.status).toBe('available');
+    before.client.applyUpdate(); await before.client.checkForUpdate();
+    expect(before.client.status).toBe('updating');
+    vi.advanceTimersByTime(PWA_TAKEOVER_PATIENCE_MS - 1); expect(before.reload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(before.reload).toHaveBeenCalledOnce();
+    // The page is the new one now, and its worker still waits.
+    const after = await page(stored);
+    expect(after.client.status).toBe('current'); expect(after.worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    await after.client.checkForUpdate(); expect(after.client.status).toBe('current');
+    after.takeOver(); expect(after.client.status).toBe('current'); expect(after.reload).not.toHaveBeenCalled();
+    // The next version is offered as always.
+    after.registration.waiting = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn() });
+    await after.client.checkForUpdate(); expect(after.client.status).toBe('available');
+    // So is one that waits when a page opens without having asked for it.
+    expect((await page(stored)).client.status).toBe('available');
+  });
+
+  it('never reloads by itself after "Later", also when the new worker takes over', async () => {
+    vi.useFakeTimers();
+    const { client, reload, takeOver } = await page(new Map());
+    client.applyUpdate(); client.postponeUpdate();
+    expect(client.status).toBe('available');
+    vi.advanceTimersByTime(PWA_TAKEOVER_PATIENCE_MS * 2); takeOver();
+    expect(reload).not.toHaveBeenCalled(); expect(client.status).toBe('available');
+    client.applyUpdate(); expect(reload).toHaveBeenCalledOnce();
   });
 
   it('paints and activates an arriving update while disconnected world readiness blocks normal rendering', async () => {

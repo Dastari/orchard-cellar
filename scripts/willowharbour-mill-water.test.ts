@@ -68,5 +68,5 @@ describe('the wheel of the village sawmill (BUG-263)', () => {
     expect(() => buildMillWater({ ...yard, objects: [...others, { ...wheel, tileX: 150 }] })).toThrow('not where this step knows it');
   });
 
-  it('is a step of the next release and needs no new picture', async () => { expect(RELEASE_STEPS).toContain('village-mill-water'); expect((await CHANGES['village-mill-water'].pieces()).size).toBe(0); });
+  it('is live since map 31 and needs no new picture', async () => { expect(RELEASE_STEPS).not.toContain('village-mill-water'); expect((await CHANGES['village-mill-water'].pieces()).size).toBe(0); });
 });

@@ -1,5 +1,313 @@
 [
   {
+    "id": "npc:ashguard_brigida",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966653",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Brigida",
+    "home": {
+      "spaceId": 0,
+      "tileX": 680,
+      "tileY": 169
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_brigida",
+    "questGiver": [
+      "quest:ashguard_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_brigida",
+    "outfit": {
+      "looks": {
+        "hairKind": "crest",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "moustache"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_garci",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966651",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Garci",
+    "familyName": "Tekelenburg",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 17,
+      "tileY": 8
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_garci",
+    "questGiver": [
+      "quest:ashguard_shore",
+      "quest:ashguard_roost",
+      "quest:ashguard_road",
+      "quest:ashguard_twice",
+      "quest:ashguard_caldera"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_garci",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_sallet"
+        },
+        "body": {
+          "piece": "body_guard_tabard",
+          "way": "cloth.red/cloth.charcoal/metal.brass/metal.iron"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hunting_spear"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_judocus",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966650",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Judocus",
+    "familyName": "Loots",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 12,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_judocus",
+    "questGiver": [
+      "quest:ashguard_oath",
+      "quest:ashguard_return",
+      "quest:ashguard_bouts"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_judocus",
+    "outfit": {
+      "looks": {
+        "hairKind": "long_wavy",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_plumed_helm"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.red/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_greaves"
+        },
+        "feet": {
+          "piece": "feet_sabatons"
+        },
+        "hands": {
+          "piece": "hands_gauntlets"
+        }
+      },
+      "holds": {
+        "piece": "broadsword"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_polonia",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966654",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Polonia",
+    "home": {
+      "spaceId": 0,
+      "tileX": 675,
+      "tileY": 174
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_polonia",
+    "questGiver": [
+      "quest:ashguard_home"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_polonia",
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_guard_tabard"
+        },
+        "legs": {
+          "piece": "legs_mail_chausses"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.dark/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_mail_mittens"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
+    "id": "npc:ashguard_toribio",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966652",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Toribio",
+    "home": {
+      "spaceId": 65507,
+      "tileX": 24,
+      "tileY": 15
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:ashguard_toribio",
+    "shop": "shop:ashguard_toribio",
+    "questGiver": [
+      "quest:ashguard_shelf"
+    ],
+    "health": 100,
+    "runtimeKind": "ashguard_toribio",
+    "outfit": {
+      "looks": {
+        "hairKind": "mohawk",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "goatee"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_bandana",
+          "way": "cloth.charcoal/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_smith_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "hammer_forge"
+      }
+    }
+  },
+  {
     "id": "npc:bakery_baker",
     "kind": "npc",
     "schemaVersion": 1,
@@ -3267,6 +3575,240 @@
     }
   },
   {
+    "id": "npc:lodge_anka",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966642",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Anka",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 26,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_anka",
+    "shop": "shop:lodge_anka",
+    "questGiver": [
+      "quest:lodge_arrows",
+      "quest:lodge_hides"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_anka",
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_smith_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "bow_long"
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_fedorko",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966643",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Fedorko",
+    "familyName": "Alkrugg",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 18,
+      "tileY": 15
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_fedorko",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "lodge_fedorko",
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "umber",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_fur_hat"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_trail_boots",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "knife"
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_senko",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966640",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Senko",
+    "familyName": "Paucefot",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 12,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_senko",
+    "questGiver": [
+      "quest:lodge_print",
+      "quest:lodge_oath",
+      "quest:lodge_return",
+      "quest:lodge_watch"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_senko",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_trail_boots",
+          "way": "leather.brown/cloth.linen/metal.iron/leather.dark"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:lodge_todda",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966641",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Todda",
+    "home": {
+      "spaceId": 65498,
+      "tileX": 20,
+      "tileY": 9
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:lodge_todda",
+    "questGiver": [
+      "quest:lodge_reed",
+      "quest:lodge_road",
+      "quest:lodge_guide",
+      "quest:lodge_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "lodge_todda",
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.brown/leather.dark/metal.brass/-"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:mail_cutter",
     "kind": "npc",
     "schemaVersion": 1,
@@ -5238,6 +5780,586 @@
     ]
   },
   {
+    "id": "npc:tower_garden",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966662",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Colete",
+    "familyName": "Calenge",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 33,
+      "tileY": 11
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_garden",
+    "questGiver": [
+      "quest:tower_shield"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_garden",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 17
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_flower_garland"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.green/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "staff_crook"
+      }
+    },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 17,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 33,
+            "tileY": 11,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "carry"
+    },
+    "remarks": [
+      {
+        "say": "There. A new leaf. I was beginning to worry."
+      },
+      {
+        "say": "Come in. Let me see your hands. Have you been practising with fire?"
+      },
+      {
+        "say": "Listen to the roof. The little ones will drink well tonight.",
+        "weather": "rain"
+      },
+      {
+        "say": "Morning, love. Hold that pot while I take a cutting.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "A steady hand already. Try the other one tomorrow.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Here, smell this leaf. Rub it between your fingers first."
+      },
+      {
+        "say": "My good scissors have gone for a walk again."
+      },
+      {
+        "say": "The fern’s doing better since I moved it away from the kettle."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_gate",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966660",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Tevenot",
+    "familyName": "Coche",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 22,
+      "tileY": 7
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_gate",
+    "shop": "shop:tower_gate",
+    "questGiver": [
+      "quest:tower_door",
+      "quest:tower_return"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_gate",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_felt_cap"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "book_quill"
+      }
+    },
+    "rounds": [
+      {
+        "from": 6,
+        "to": 21,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 22,
+            "tileY": 7,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write"
+    },
+    "remarks": [
+      {
+        "say": "Two bottles of ink, one apology. That comes to twenty."
+      },
+      {
+        "say": "I mind the gate. The gate minds very well. The people upstairs are another matter."
+      },
+      {
+        "say": "The rain’s got into my ledger. Look, the fours are swimming away.",
+        "weather": "rain"
+      },
+      {
+        "say": "First one here gets the warm stool.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "You’ve had a go, then! I’ll put the burn salve out.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Please wipe your feet twice. Once for me and once for the books."
+      },
+      {
+        "say": "The little bottles are ink. The big one’s my tea."
+      },
+      {
+        "say": "Careful on the steps. They were built for long legs."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_library",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966663",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Ansel",
+    "familyName": "Bison",
+    "home": {
+      "spaceId": 65518,
+      "tileX": 8,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_library",
+    "questGiver": [
+      "quest:tower_jars",
+      "quest:tower_beds",
+      "quest:tower_sceptic"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_library",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 22
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cloth_hood"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.blue/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "spell_book"
+      }
+    },
+    "rounds": [
+      {
+        "from": 9,
+        "to": 22,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 8,
+            "tileY": 13,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "write"
+    },
+    "remarks": [
+      {
+        "say": "A thumb is a poor bookmark. Particularly at supper."
+      },
+      {
+        "say": "One moment. I had nearly reached the end of a sentence."
+      },
+      {
+        "say": "A damp book takes twice the room. Kindly stand on the mat.",
+        "weather": "rain"
+      },
+      {
+        "say": "The light is good at this hour. Even the small print has come out.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "You cast a spell. Now try writing down what you did.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "I found a slice of cheese in the atlas. Again."
+      },
+      {
+        "say": "A whisper carries beautifully under this roof. Unfortunately."
+      },
+      {
+        "say": "That shelf is in order. I should like to remember it this way."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_observatory",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966664",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Gaillart",
+    "familyName": "Boucel",
+    "home": {
+      "spaceId": 65515,
+      "tileX": 13,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_observatory",
+    "questGiver": [
+      "quest:tower_trial"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_observatory",
+    "day": {
+      "hours": {
+        "from": 11,
+        "to": 22
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wizard_hat"
+        },
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.blue/cloth.purple/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "staff_orb"
+      }
+    },
+    "rounds": [
+      {
+        "from": 11,
+        "to": 22,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 13,
+            "tileY": 14,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "guard"
+    },
+    "remarks": [
+      {
+        "say": "The stars, at least, keep their appointments."
+      },
+      {
+        "say": "You have climbed the stairs. That disposes of the first objection."
+      },
+      {
+        "say": "Cloud above, visitors below. A poor night for observation.",
+        "weather": "rain"
+      },
+      {
+        "say": "I see the sun has risen. We had expected as much.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "A little practice, I see. What an agreeable surprise.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "I put that chair there for the moonrise."
+      },
+      {
+        "say": "If you must breathe on the glass, use the little one."
+      },
+      {
+        "say": "The moon is late by half a minute. I fear for my clock."
+      }
+    ]
+  },
+  {
+    "id": "npc:tower_yard",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966661",
+    "actorAsset": "npc_cf_witch",
+    "displayName": "Hersent",
+    "familyName": "Tartarin",
+    "home": {
+      "spaceId": 0,
+      "tileX": 465,
+      "tileY": 407
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:tower_yard",
+    "questGiver": [
+      "quest:tower_targets"
+    ],
+    "health": 100,
+    "runtimeKind": "tower_yard",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 18
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe",
+          "way": "cloth.red/cloth.purple/metal.brass/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      },
+      "holds": {
+        "piece": "wand_twig"
+      }
+    },
+    "rounds": [
+      {
+        "from": 7,
+        "to": 18,
+        "act": "work",
+        "stops": [
+          {
+            "tileX": 465,
+            "tileY": 407,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ],
+    "work": {
+      "act": "guard"
+    },
+    "remarks": [
+      {
+        "say": "Your other left. Yes. Hold that thought."
+      },
+      {
+        "say": "Stand on this side of me, please. I am down to my last eyebrow."
+      },
+      {
+        "say": "Sodden straw. A reprieve for the dummy.",
+        "weather": "rain"
+      },
+      {
+        "say": "Stand with your back to the sun. Yes, the bright one.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "There was a spark. I distinctly saw it.",
+        "statistic": {
+          "kind": "spells_cast",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "Storm first, lecture afterwards. You will hear more of it."
+      },
+      {
+        "say": "The scorch on that wall predates my appointment."
+      },
+      {
+        "say": "If your sleeve smokes, put the wand down. In that order."
+      }
+    ]
+  },
+  {
     "id": "npc:town_guard_east",
     "kind": "npc",
     "schemaVersion": 1,
@@ -6783,5 +7905,313 @@
         "quest": "quest:hearth_willowharbour_arrival"
       }
     ]
+  },
+  {
+    "id": "npc:yarrow_barn",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966950",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Esther",
+    "home": {
+      "spaceId": 65510,
+      "tileX": 16,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_barn",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_barn",
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "auburn",
+        "skin": "fair",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_overalls"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_gumboots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:yarrow_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966954",
+    "actorAsset": "npc_cf_bartender_bruno",
+    "displayName": "Andre",
+    "home": {
+      "spaceId": 65472,
+      "tileX": 17,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_cook",
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "moustache"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_chefs_hat"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:yarrow_general_store",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966951",
+    "actorAsset": "npc_cf_desert_trader_03",
+    "displayName": "Alphonse",
+    "home": {
+      "spaceId": 65511,
+      "tileX": 15,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_general_store",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_general_store",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "goatee"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.teal/cloth.linen/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.brown/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:yarrow_picker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966952",
+    "actorAsset": "npc_cf_desert_person_02",
+    "displayName": "Guillaume",
+    "home": {
+      "spaceId": 65510,
+      "tileX": 18,
+      "tileY": 23
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_picker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_picker",
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "blonde",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_felt_cap",
+          "way": "cloth.green/cloth.linen/cloth.red/-"
+        },
+        "body": {
+          "piece": "body_linen_tunic",
+          "way": "cloth.linen/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:yarrow_porter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966955",
+    "actorAsset": "npc_cf_desert_person_04",
+    "displayName": "Fridolin",
+    "home": {
+      "spaceId": 65472,
+      "tileX": 14,
+      "tileY": 23
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_porter",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_porter",
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "umber",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.blue/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:yarrow_sorter",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966953",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Luc",
+    "home": {
+      "spaceId": 65511,
+      "tileX": 19,
+      "tileY": 21
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:yarrow_sorter",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "yarrow_sorter",
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.tan/leather.dark/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
   }
 ]

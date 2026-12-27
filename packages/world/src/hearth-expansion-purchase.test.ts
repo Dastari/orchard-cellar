@@ -44,7 +44,7 @@ function fixture() {
   }};
   const collisionDependencies={...sim,cartObstacles:()=>[],createAuthoritySpaceCollisionMap,machineCatalogue,workshopObstacles,
     chestMigrationReadsUsePlaceables:()=>true,
-    instanceForSpace:()=>home,contentRegistry:()=>registry,
+    instanceForSpace:()=>home,contentRegistry:()=>registry,registryAt:(_ctx:unknown,open:typeof registry)=>open,
     publishedRuntime:()=>null,
     liveMapCollisionForSpace:(_ctx:unknown,_space:number,_medium:string,collision:unknown)=>collision,
     liveMapRuntimeGeneratedResourceSuppressed:()=>false,

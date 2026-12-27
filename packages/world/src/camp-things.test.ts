@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campThingPlans, isCampThingId, type ContentRegistry } from '@orchard/sim';
+import { bootstrapContentRegistry, campThingPlans, isCampThingId, runtimeLandmarkPlaceablePlans, type ContentRegistry } from '@orchard/sim';
 import { campThingRow, campThingTiles, settleCampThings, type CampGrounds } from './camp-things.js';
 
 const fire = { id: 'object:fire', components: { states: { lit: { type: 'bool', default: true } }, collision: { footprint: [[15]] } } };
@@ -25,6 +25,15 @@ describe('what stands in a camp', () => {
   it('goes when the content no longer names it, and changes when the content says so', () => {
     const { grounds, names } = world(); settleCampThings(content([at('object:fire', 3, 4), at('object:crates', 8, 9)]), grounds);
     settleCampThings(content([at('object:crates', 3, 4)]), grounds); expect(names()).toEqual(['crates@3,4']);
+  });
+  it('leaves the stations of the houses alone, though two of them have numbers from the range of the camps', () => {
+    const registry = bootstrapContentRegistry(), { grounds, rows } = world(), stations = runtimeLandmarkPlaceablePlans(registry).filter(({ runtimeId }) => isCampThingId(runtimeId));
+    // No new one may be added here: give a new station a number outside the street lamps and the camps.
+    expect(stations.map(({ objectDefinitionId }) => objectDefinitionId).sort()).toEqual(['object:furniture_ropewalk_wheel', 'object:furniture_tide_galley_stove']);
+    const [some] = campThingPlans(registry);
+    const stray = campThingRow({ ...some!, id: 3_999_999_999n }, 'world'); rows.set(stray.id, stray);
+    for (const { runtimeId } of stations) rows.set(runtimeId, campThingRow({ ...some!, id: runtimeId }, 'world'));
+    settleCampThings(registry, grounds); expect(rows.has(stray.id)).toBe(false); for (const { runtimeId } of stations) expect(rows.has(runtimeId)).toBe(true);
   });
   it('never stands on somebody or on what a player built, on none of its tiles', () => {
     const { grounds, names } = world(['10,9']); settleCampThings(content([at('object:fire', 3, 4), at('object:crates', 8, 9)]), grounds);

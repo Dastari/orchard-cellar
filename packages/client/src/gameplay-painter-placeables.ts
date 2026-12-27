@@ -1,3 +1,5 @@
+import { campBedrollFrame } from './island-camp.js';
+import { isCampPiece, publicToolFitting } from '@orchard/sim';
 import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
 import {columnFrame,connectedObjectPicture,drawConnectedObject,slantColumns,type PictureColumn} from '@orchard/engine/connected-objects';
@@ -206,6 +208,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     }
     for (const placeable of snapshot.placeables) {
       if (placeable.carriedBy !== undefined || occupiedSeats?.has(placeable.id) === true) continue;
+      // The room painter already draws the craftsman's own fitting.
+      if (publicToolFitting(placeable.id)) continue;
       const x = placeable.tileX * 16 + 8;
       const y = (placeable.tileY + 1) * 16;
       if (x < nearLeft || x > nearRight || y < nearTop || y > nearBottom) continue;
@@ -285,6 +289,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         }, footY, flat ? 'flat' : 'south');
       }
       // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
+      // Bring the borrowed tent’s threshold down to the pillow. Keep its foot on the row behind the bed.
+      const pictureY = placeable.kind === 'camp_tent' && isCampPiece(placeable.id) ? y + 14 : y;
       const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
       const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
       const feeder = authoredDefinition?.components.farming?.feeder;
@@ -298,7 +304,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         tie: `placeable:${placeable.id}`,
         // A fence reaches to the waist and hides nobody.
         ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
-          ? spriteCover(presentation.authored ? presentation.sprite?.asset : null, presentation.sprite?.animation ?? 'base', 0, x, y, presentation.sprite?.scale)
+          ? spriteCover(presentation.authored ? presentation.sprite?.asset : null, presentation.sprite?.animation ?? 'base', 0, x, pictureY, presentation.sprite?.scale)
           : spriteCover(art.itemIcons[placeable.kind], 'base', 0, x, y)) } : {}),
         draw: () => {
           const drawPlaceable = (): void => {
@@ -313,8 +319,9 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
                 context, authoredSprite.asset, yardLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
-                  ? fenceMask : Math.floor(performance.now() / 125),
-                x, y, cameraX, cameraY,
+                  ? fenceMask : placeable.kind === 'camp_bedroll' && isCampPiece(placeable.id)
+                    ? campBedrollFrame(placeable.placedBy.toHexString()) : Math.floor(performance.now() / 125),
+                x, pictureY, cameraX, cameraY,
                 scale, authoredSprite.scale, pressContents, presentation.appearance?.lighting.receivesGlobal ?? true,
               );
               return;

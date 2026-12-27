@@ -583,7 +583,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "b",
@@ -599,7 +625,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "c",
@@ -615,7 +667,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "d",
@@ -631,7 +709,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       },
       {
         "id": "e",
@@ -647,7 +751,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:curled_boots"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hide_trousers"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_greaves"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_fists"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sheep_shears"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_smithy_grindstone"
+          }
+        ]
       }
     ]
   },
@@ -1193,7 +1323,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1209,7 +1365,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1225,7 +1407,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1246,7 +1454,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_bench"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_pavilion"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:garden_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_potted_sunflower"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_table_fern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_yard_garden_tools"
+          }
+        ]
       }
     ]
   },
@@ -1727,7 +1961,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "b",
@@ -1743,7 +2003,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "c",
@@ -1759,7 +2045,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
       },
       {
         "id": "d",
@@ -1774,6 +2086,1821 @@
               "amount": 40
             }
           ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:amethyst_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_ore"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_decanter"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:jewel_box"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:house_signet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sapphire_brooch"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_bouts",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Return to the Ashguard",
+    "summary": "Face three guards in the ring behind the hall. Block for three seconds and strike back in each bout.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "left",
+          "rankWhenLeft": "guard",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉6b86f7dc925a1e49.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉6b86f7dc925a1e49.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉6b86f7dc925a1e49.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉6b86f7dc925a1e49.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉6b86f7dc925a1e49.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "guard1",
+    "stages": [
+      {
+        "id": "guard1",
+        "goals": [
+          {
+            "id": "stop1",
+            "label": "Bout 1 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.5",
+        "lines": [
+          {
+            "id": "to_reply1",
+            "to": "reply1",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply1",
+        "goals": [
+          {
+            "id": "hit1",
+            "label": "Bout 1 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.6",
+        "lines": [
+          {
+            "id": "to_guard2",
+            "to": "guard2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "guard2",
+        "goals": [
+          {
+            "id": "stop2",
+            "label": "Bout 2 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.7",
+        "lines": [
+          {
+            "id": "to_reply2",
+            "to": "reply2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply2",
+        "goals": [
+          {
+            "id": "hit2",
+            "label": "Bout 2 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.8",
+        "lines": [
+          {
+            "id": "to_guard3",
+            "to": "guard3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "guard3",
+        "goals": [
+          {
+            "id": "stop3",
+            "label": "Bout 3 · Hold your shield facing north in the ring",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_ring"
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.9",
+        "lines": [
+          {
+            "id": "to_reply3",
+            "to": "reply3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reply3",
+        "goals": [
+          {
+            "id": "hit3",
+            "label": "Bout 3 · Strike back in the ring",
+            "kind": "action",
+            "actionKind": "ashguard_reply",
+            "count": 1
+          }
+        ],
+        "shows": "✉6b86f7dc925a1e49.10",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉6b86f7dc925a1e49.11",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉6b86f7dc925a1e49.12",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉6b86f7dc925a1e49.13",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉6b86f7dc925a1e49.14",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉6b86f7dc925a1e49.15",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉6b86f7dc925a1e49.16"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉6b86f7dc925a1e49.17",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_caldera",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Caldera Warden",
+    "summary": "Defeat the Caldera Warden at the summit. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 5
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉29e012a6e819dc0a.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉29e012a6e819dc0a.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉29e012a6e819dc0a.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉29e012a6e819dc0a.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉29e012a6e819dc0a.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "warden",
+            "label": "Defeat the Caldera Warden at the summit",
+            "kind": "action",
+            "actionKind": "cinder_caldera_warden_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉29e012a6e819dc0a.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉29e012a6e819dc0a.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉29e012a6e819dc0a.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉29e012a6e819dc0a.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉29e012a6e819dc0a.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉29e012a6e819dc0a.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉29e012a6e819dc0a.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉29e012a6e819dc0a.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_home",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Bring them home",
+    "summary": "Find the traveller near the shore south of the hall and walk them back to the gate of Ashguard Hall.",
+    "giver": "npc:ashguard_polonia",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_polonia",
+      "label": "✉442fca6843fe1662.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉442fca6843fe1662.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉442fca6843fe1662.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉442fca6843fe1662.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉442fca6843fe1662.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Talk to the traveller north of Ash Shore",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉442fca6843fe1662.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "gate",
+            "label": "Walk the traveller back to the gate of Ashguard Hall",
+            "kind": "location",
+            "place": "place:ashguard_gate"
+          }
+        ],
+        "shows": "✉442fca6843fe1662.6",
+        "lines": [
+          {
+            "id": "fall",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_polonia",
+            "label": "✉442fca6843fe1662.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉442fca6843fe1662.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉442fca6843fe1662.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉442fca6843fe1662.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉442fca6843fe1662.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉442fca6843fe1662.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉442fca6843fe1662.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 3000,
+          "experience": [],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "changeStanding",
+            "with": "guild:fighters",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_oath",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "One Minute",
+    "summary": "Stand by the straw figure east of the hall for a minute without striking. Return to {first:npc:ashguard_judocus}.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "noGuild": true
+      },
+      {
+        "anyOf": [
+          {
+            "questState": {
+              "quest": "quest:ashguard_shore",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_roost",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_road",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_twice",
+              "state": "turned_in"
+            }
+          },
+          {
+            "questState": {
+              "quest": "quest:ashguard_caldera",
+              "state": "turned_in"
+            }
+          }
+        ]
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉7c66abef6708c45e.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7c66abef6708c45e.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7c66abef6708c45e.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7c66abef6708c45e.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7c66abef6708c45e.4"
+        }
+      ]
+    },
+    "start": "come",
+    "stages": [
+      {
+        "id": "come",
+        "goals": [
+          {
+            "id": "yard",
+            "label": "Go to the straw figure east of the hall",
+            "kind": "location",
+            "place": "place:ashguard_post"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_hold",
+            "to": "hold",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "hold",
+        "goals": [
+          {
+            "id": "minute",
+            "label": "Hold the post for a minute without striking",
+            "kind": "stay",
+            "place": "place:ashguard_post",
+            "seconds": 60
+          }
+        ],
+        "lines": [
+          {
+            "id": "reset",
+            "to": "come",
+            "trigger": {
+              "kind": "when"
+            },
+            "conditions": [
+              {
+                "not": {
+                  "inPlace": "place:ashguard_post"
+                }
+              }
+            ]
+          },
+          {
+            "id": "struck",
+            "to": "come",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "quest_actions",
+                "subjectKind": "ashguard_strike"
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉7c66abef6708c45e.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7c66abef6708c45e.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7c66abef6708c45e.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉7c66abef6708c45e.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7c66abef6708c45e.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7c66abef6708c45e.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉7c66abef6708c45e.11",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "combat",
+              "amount": 80
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:taunt"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Return to the Ashguard",
+    "summary": "Speak to {first:npc:ashguard_judocus} again to return.",
+    "giver": "npc:ashguard_judocus",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "left",
+          "rankWhenLeft": "recruit",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_judocus",
+      "label": "✉f0cdec79c5190f79.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉f0cdec79c5190f79.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉f0cdec79c5190f79.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉f0cdec79c5190f79.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉f0cdec79c5190f79.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:ashguard_judocus",
+            "label": "✉f0cdec79c5190f79.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉f0cdec79c5190f79.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉f0cdec79c5190f79.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉f0cdec79c5190f79.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉f0cdec79c5190f79.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉f0cdec79c5190f79.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉f0cdec79c5190f79.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:fighters"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_road",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Shore and Roost",
+    "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 3
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉8258d17a0312f457.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉8258d17a0312f457.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉8258d17a0312f457.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉8258d17a0312f457.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉8258d17a0312f457.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "shore",
+            "label": "Clear the Ember Slimes at Ash Shore, south of the hall",
+            "kind": "action",
+            "actionKind": "hearth_ash_shore_cleared",
+            "count": 1
+          },
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉8258d17a0312f457.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8258d17a0312f457.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉8258d17a0312f457.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8258d17a0312f457.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉8258d17a0312f457.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉8258d17a0312f457.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉8258d17a0312f457.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉8258d17a0312f457.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_roost",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "White · Skull Roost",
+    "summary": "Clear Skull Roost on the eastern ridge. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 2
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉e13b190ef83f604e.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉e13b190ef83f604e.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉e13b190ef83f604e.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉e13b190ef83f604e.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉e13b190ef83f604e.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉e13b190ef83f604e.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e13b190ef83f604e.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉e13b190ef83f604e.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e13b190ef83f604e.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉e13b190ef83f604e.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉e13b190ef83f604e.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉e13b190ef83f604e.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉e13b190ef83f604e.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_shelf",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Restock the shelf",
+    "summary": "Bring three iron bars to {first:npc:ashguard_toribio}.",
+    "giver": "npc:ashguard_toribio",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_toribio",
+      "label": "✉395a142cb01f91c0.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉395a142cb01f91c0.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉395a142cb01f91c0.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉395a142cb01f91c0.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉395a142cb01f91c0.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "bars",
+            "label": "Bring three iron bars",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:iron_bar",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_toribio",
+            "label": "✉395a142cb01f91c0.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉395a142cb01f91c0.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_toribio",
+            "label": "✉395a142cb01f91c0.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉395a142cb01f91c0.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉395a142cb01f91c0.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉395a142cb01f91c0.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉395a142cb01f91c0.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉395a142cb01f91c0.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉395a142cb01f91c0.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 690,
+          "experience": [],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:iron_bar",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:fighters",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_shore",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "White · Ash Shore",
+    "summary": "Clear the Ember Slimes at Ash Shore, south of the hall. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "white",
+      "order": 1
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉3754a12a2b63b63c.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉3754a12a2b63b63c.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉3754a12a2b63b63c.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉3754a12a2b63b63c.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉3754a12a2b63b63c.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "shore",
+            "label": "Clear the Ember Slimes at Ash Shore, south of the hall",
+            "kind": "action",
+            "actionKind": "hearth_ash_shore_cleared",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉3754a12a2b63b63c.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉3754a12a2b63b63c.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉3754a12a2b63b63c.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉3754a12a2b63b63c.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉3754a12a2b63b63c.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉3754a12a2b63b63c.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉3754a12a2b63b63c.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉3754a12a2b63b63c.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Guard the straw figure",
+    "summary": "Stand in front of the straw figure and hold your shield up.",
+    "giver": "npc:ashguard_brigida",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:fighters",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:fighters",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_brigida",
+      "label": "✉7b9948a4559965c9.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7b9948a4559965c9.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7b9948a4559965c9.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7b9948a4559965c9.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7b9948a4559965c9.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "save",
+            "label": "Stand in front of the straw figure and hold your shield up",
+            "kind": "statistic",
+            "statisticKind": "quest_actions",
+            "subjectKind": "ashguard_block",
+            "count": 1,
+            "place": "place:ashguard_post"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_brigida",
+            "label": "✉7b9948a4559965c9.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7b9948a4559965c9.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_brigida",
+            "label": "✉7b9948a4559965c9.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7b9948a4559965c9.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7b9948a4559965c9.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:fighters",
+                          "membership": "member"
+                        }
+                      },
+                      {
+                        "standing": {
+                          "with": "guild:fighters",
+                          "atLeast": 100
+                        }
+                      }
+                    ],
+                    "lacks": "✉7b9948a4559965c9.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7b9948a4559965c9.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7b9948a4559965c9.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉7b9948a4559965c9.13",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:fighters",
+            "rank": "guard"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:ashguard_twice",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Yellow · Twice at the Roost",
+    "summary": "Clear Skull Roost on the eastern ridge twice. Report to {first:npc:ashguard_garci}.",
+    "giver": "npc:ashguard_garci",
+    "contract": {
+      "board": "npc:ashguard_garci",
+      "grade": "yellow",
+      "order": 4
+    },
+    "offer": {
+      "id": "a",
+      "npc": "npc:ashguard_garci",
+      "label": "✉af8d1156c427335a.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉af8d1156c427335a.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉af8d1156c427335a.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉af8d1156c427335a.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉af8d1156c427335a.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "roost",
+            "label": "Clear Skull Roost on the eastern ridge twice",
+            "kind": "action",
+            "actionKind": "cinder_skull_roost_cleared",
+            "count": 2
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:ashguard_garci",
+            "label": "✉af8d1156c427335a.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉af8d1156c427335a.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:ashguard_garci",
+            "label": "✉af8d1156c427335a.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉af8d1156c427335a.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉af8d1156c427335a.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉af8d1156c427335a.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉af8d1156c427335a.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉af8d1156c427335a.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [],
           "items": []
         }
       }
@@ -2139,7 +4266,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dough"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_bakery_counter"
+          }
+        ]
       }
     ]
   },
@@ -2482,7 +4619,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "b",
@@ -2503,7 +4654,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "c",
@@ -2524,7 +4689,21 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       },
       {
         "id": "d",
@@ -2545,7 +4724,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:knit_mittens"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:reed_pack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_square_pear_pantry"
+          }
+        ]
       }
     ]
   },
@@ -3018,7 +5211,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_counting_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_school_pupil_writing_table_two"
+          }
+        ]
       }
     ]
   },
@@ -3633,7 +5836,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "b",
@@ -3649,7 +5874,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       },
       {
         "id": "c",
@@ -3665,7 +5912,29 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ship_in_a_bottle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:orb_storm"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_rapier"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_glass_sword"
+          }
+        ]
       }
     ]
   },
@@ -3778,7 +6047,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sign"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_foundation"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_hay_bale"
+          }
+        ]
       }
     ]
   },
@@ -3851,7 +6134,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:campfire"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:torch"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_shore_pots"
+          }
+        ]
       }
     ]
   },
@@ -4305,7 +6602,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "b",
@@ -4321,7 +6636,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "c",
@@ -4342,7 +6675,25 @@
               "count": 2
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       },
       {
         "id": "d",
@@ -4363,7 +6714,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farm_cart_frame"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:farmhand_hut"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_farm_cupboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:saddlers_bench"
+          }
+        ]
       }
     ]
   },
@@ -4409,7 +6778,29 @@
           "bronze": 300,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_crossbow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_great_sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:cinder_mace"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_shield"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_head"
+          }
+        ]
       }
     ]
   },
@@ -4472,7 +6863,33 @@
           "bronze": 350,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_blue_rug"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_green_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_loveseat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_red_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_standing_mirror"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_townhouse_wall_mirror"
+          }
+        ]
       }
     ]
   },
@@ -4520,7 +6937,25 @@
           "bronze": 150,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_joiner_glue_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_rustic_nightstand"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:treadle_lathe"
+          }
+        ]
       }
     ]
   },
@@ -4571,7 +7006,37 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_legs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_common_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_uncommon_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_rare_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_halberd"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:scaled_bow"
+          }
+        ]
       }
     ]
   },
@@ -4632,7 +7097,33 @@
           "bronze": 200,
           "experience": [],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_body"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_epic_feet"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:moon_silver_staff"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_hood"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:raven_robe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:star_mantle"
+          }
+        ]
       }
     ]
   },
@@ -4950,7 +7441,1828 @@
               "count": 1
             }
           ]
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_drains_barrel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_barrel"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_arrows",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A straight dozen",
+    "summary": "Bring twelve arrows to {first:npc:lodge_anka}.",
+    "giver": "npc:lodge_anka",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
         }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_anka",
+      "label": "✉9f488d3857c69300.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉9f488d3857c69300.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉9f488d3857c69300.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉9f488d3857c69300.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉9f488d3857c69300.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Bring twelve arrows to {first:npc:lodge_anka}.",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:arrow",
+                "count": 12
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_anka",
+            "label": "✉9f488d3857c69300.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉9f488d3857c69300.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_anka",
+            "label": "✉9f488d3857c69300.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉9f488d3857c69300.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉9f488d3857c69300.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉9f488d3857c69300.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉9f488d3857c69300.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉9f488d3857c69300.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉9f488d3857c69300.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 15,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:arrow",
+                "count": 12
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:rangers",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_guide",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "There and back",
+    "summary": "Meet the traveller north of the Moss Stone. Guide them to the lake dock, to camp and back to the Moss Stone.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "long",
+      "order": 3
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member",
+          "rankAtLeast": "tracker"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉aad36251a7451eb8.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉aad36251a7451eb8.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉aad36251a7451eb8.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉aad36251a7451eb8.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉aad36251a7451eb8.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Speak with the traveller by the Moss Stone",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "dock",
+            "label": "Lead the traveller to the lake dock",
+            "kind": "location",
+            "place": "place:fin_dock"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.6",
+        "lines": [
+          {
+            "id": "fall_lead",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_camp",
+            "to": "camp",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "camp",
+        "goals": [
+          {
+            "id": "fire",
+            "label": "Stop by the camp fire",
+            "kind": "location",
+            "place": "place:marlow_camp"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.7",
+        "lines": [
+          {
+            "id": "fall_camp",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_back",
+            "to": "back",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "back",
+        "goals": [
+          {
+            "id": "back",
+            "label": "Bring the traveller back to the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "shows": "✉aad36251a7451eb8.8",
+        "lines": [
+          {
+            "id": "fall_back",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉aad36251a7451eb8.9",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉aad36251a7451eb8.10",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉aad36251a7451eb8.11",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member",
+                          "rankAtLeast": "tracker"
+                        }
+                      }
+                    ],
+                    "lacks": "✉aad36251a7451eb8.12",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉aad36251a7451eb8.13",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉aad36251a7451eb8.14"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉aad36251a7451eb8.15",
+        "outcome": "success",
+        "reward": {
+          "bronze": 5000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 360
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_hides",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Use the offcuts",
+    "summary": "Bring four clean hides to {first:npc:lodge_anka}.",
+    "giver": "npc:lodge_anka",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_anka",
+      "label": "✉266f6b8d284a9187.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉266f6b8d284a9187.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉266f6b8d284a9187.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉266f6b8d284a9187.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉266f6b8d284a9187.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Bring four clean hides to {first:npc:lodge_anka}.",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:clean_hide",
+                "count": 4
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_anka",
+            "label": "✉266f6b8d284a9187.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉266f6b8d284a9187.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_anka",
+            "label": "✉266f6b8d284a9187.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉266f6b8d284a9187.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉266f6b8d284a9187.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉266f6b8d284a9187.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉266f6b8d284a9187.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉266f6b8d284a9187.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉266f6b8d284a9187.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 35,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:clean_hide",
+                "count": 4
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:rangers",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_oath",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Scout’s word",
+    "summary": "Speak to {first:npc:lodge_senko} again to give your word.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "noGuild": true
+      },
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "none"
+        }
+      },
+      {
+        "questState": {
+          "quest": "quest:lodge_print",
+          "state": "turned_in"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉105cef95929f274b.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉105cef95929f274b.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉105cef95929f274b.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉105cef95929f274b.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉105cef95929f274b.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉105cef95929f274b.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉105cef95929f274b.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉105cef95929f274b.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      },
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "none"
+                        }
+                      },
+                      {
+                        "questState": {
+                          "quest": "quest:lodge_print",
+                          "state": "turned_in"
+                        }
+                      }
+                    ],
+                    "lacks": "✉105cef95929f274b.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉105cef95929f274b.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉105cef95929f274b.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉105cef95929f274b.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_print",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A print in clay",
+    "summary": "Meet {first:npc:lodge_fedorko}, {first:npc:lodge_todda} and {first:npc:lodge_anka}. Then read the print with {first:npc:lodge_senko}.",
+    "giver": "npc:lodge_senko",
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉8705d6043d57427c.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉8705d6043d57427c.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉8705d6043d57427c.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉8705d6043d57427c.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉8705d6043d57427c.4"
+        }
+      ]
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [
+          {
+            "id": "a",
+            "label": "Meet {first:npc:lodge_fedorko}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_fedorko"
+            ],
+            "count": 1
+          },
+          {
+            "id": "b",
+            "label": "Meet {first:npc:lodge_todda}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_todda"
+            ],
+            "count": 1
+          },
+          {
+            "id": "c",
+            "label": "Meet {first:npc:lodge_anka}",
+            "kind": "talk",
+            "npcs": [
+              "npc:lodge_anka"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:lodge_senko",
+            "label": "✉8705d6043d57427c.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8705d6043d57427c.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉8705d6043d57427c.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉8705d6043d57427c.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉8705d6043d57427c.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "c",
+                    "label": "✉8705d6043d57427c.10",
+                    "to": "c"
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉8705d6043d57427c.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉8705d6043d57427c.12"
+              },
+              {
+                "id": "c",
+                "body": "✉8705d6043d57427c.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉8705d6043d57427c.14",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 80
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_reed",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The torn net",
+    "summary": "Start at the Moss Stone. Read the snag by the Middle Stone, then clear the cord.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "short",
+      "order": 1
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉c041c9626b00ce51.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉c041c9626b00ce51.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉c041c9626b00ce51.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉c041c9626b00ce51.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉c041c9626b00ce51.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "first",
+    "stages": [
+      {
+        "id": "first",
+        "goals": [
+          {
+            "id": "start",
+            "label": "Look for webbed tracks at the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_next",
+            "to": "next",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "next",
+        "goals": [
+          {
+            "id": "next",
+            "label": "Follow the prints to the Middle Stone",
+            "kind": "location",
+            "place": "place:middle_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_free",
+            "to": "free",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "free",
+        "goals": [
+          {
+            "id": "net",
+            "label": "Free the goose by the Middle Stone",
+            "kind": "work",
+            "thing": "own:net",
+            "steps": [
+              {
+                "does": "Cover the wings"
+              },
+              {
+                "does": "Ease off the cord"
+              },
+              {
+                "does": "Gather the loose net"
+              }
+            ]
+          }
+        ],
+        "shows": "✉c041c9626b00ce51.5",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉c041c9626b00ce51.6",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c041c9626b00ce51.7",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉c041c9626b00ce51.8",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉c041c9626b00ce51.9",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉c041c9626b00ce51.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉c041c9626b00ce51.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉c041c9626b00ce51.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 240
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Back to the lodge",
+    "summary": "Speak to {first:npc:lodge_senko} again.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "left",
+          "rankWhenLeft": "scout",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉e94cdd26ae002d43.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉e94cdd26ae002d43.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉e94cdd26ae002d43.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉e94cdd26ae002d43.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉e94cdd26ae002d43.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "report",
+    "stages": [
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉e94cdd26ae002d43.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉e94cdd26ae002d43.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉e94cdd26ae002d43.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "left",
+                          "rankWhenLeft": "scout",
+                          "timesLeftAtLeast": 1
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉e94cdd26ae002d43.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉e94cdd26ae002d43.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉e94cdd26ae002d43.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉e94cdd26ae002d43.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_road",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A walk to camp",
+    "summary": "Find the traveller at the Moss Stone. Walk them to {first:npc:marlow}’s camp.",
+    "giver": "npc:lodge_todda",
+    "contract": {
+      "board": "npc:lodge_todda",
+      "grade": "short",
+      "order": 2
+    },
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉30e76bd2e7e738c3.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉30e76bd2e7e738c3.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉30e76bd2e7e738c3.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉30e76bd2e7e738c3.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉30e76bd2e7e738c3.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "meet",
+            "label": "Speak with the traveller by the Moss Stone",
+            "kind": "talk",
+            "npcs": [
+              "own:traveller"
+            ],
+            "count": 1
+          }
+        ],
+        "shows": "✉30e76bd2e7e738c3.5",
+        "lines": [
+          {
+            "id": "to_lead",
+            "to": "lead",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lead",
+        "goals": [
+          {
+            "id": "camp",
+            "label": "Lead the traveller to camp",
+            "kind": "location",
+            "place": "place:marlow_camp"
+          }
+        ],
+        "shows": "✉30e76bd2e7e738c3.6",
+        "lines": [
+          {
+            "id": "fall_lead",
+            "to": "find",
+            "trigger": {
+              "kind": "event",
+              "counter": {
+                "statisticKind": "times_knocked_out",
+                "subjectKind": ""
+              },
+              "count": 1
+            }
+          },
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉30e76bd2e7e738c3.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉30e76bd2e7e738c3.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉30e76bd2e7e738c3.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉30e76bd2e7e738c3.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉30e76bd2e7e738c3.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉30e76bd2e7e738c3.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉30e76bd2e7e738c3.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 1000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 240
+            }
+          ],
+          "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Light hands",
+    "summary": "Look for a covered basket by the Moss Stone. Catch the hare and let it go. Return at Journeyman 8.",
+    "giver": "npc:lodge_todda",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:rangers",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_todda",
+      "label": "✉00a9f2e5c4881830.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉00a9f2e5c4881830.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉00a9f2e5c4881830.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉00a9f2e5c4881830.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉00a9f2e5c4881830.4"
+        }
+      ]
+    },
+    "start": "find",
+    "stages": [
+      {
+        "id": "find",
+        "goals": [
+          {
+            "id": "stone",
+            "label": "Reach the Moss Stone",
+            "kind": "location",
+            "place": "place:moss_stone"
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_lift",
+            "to": "lift",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "lift",
+        "goals": [
+          {
+            "id": "basket",
+            "label": "Catch and release the hare",
+            "kind": "work",
+            "thing": "own:basket",
+            "steps": [
+              {
+                "does": "Lower the basket over the hare"
+              },
+              {
+                "does": "Lift the rim and let the hare go"
+              }
+            ]
+          }
+        ],
+        "shows": "✉00a9f2e5c4881830.5",
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_todda",
+            "label": "✉00a9f2e5c4881830.6",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉00a9f2e5c4881830.7",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉00a9f2e5c4881830.8",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉00a9f2e5c4881830.9",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉00a9f2e5c4881830.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉00a9f2e5c4881830.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉00a9f2e5c4881830.12",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:rangers",
+            "rank": "tracker"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:snare_trap"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:lodge_watch",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Four watches",
+    "summary": "Keep watch at the Moss Stone for an hour in all. Only fifteen minutes count each real day.",
+    "giver": "npc:lodge_senko",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:rangers",
+          "membership": "left",
+          "rankWhenLeft": "tracker",
+          "timesLeftAtLeast": 1
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:lodge_senko",
+      "label": "✉18dc25d0d60cf166.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉18dc25d0d60cf166.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉18dc25d0d60cf166.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉18dc25d0d60cf166.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉18dc25d0d60cf166.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "w1",
+    "stages": [
+      {
+        "id": "w1",
+        "goals": [
+          {
+            "id": "day1",
+            "label": "Watch 1 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w2",
+            "to": "w2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w2",
+        "goals": [
+          {
+            "id": "day2",
+            "label": "Watch 2 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w3",
+            "to": "w3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w3",
+        "goals": [
+          {
+            "id": "day3",
+            "label": "Watch 3 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_w4",
+            "to": "w4",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "w4",
+        "goals": [
+          {
+            "id": "day4",
+            "label": "Watch 4 of 4 at the Moss Stone. One per real day.",
+            "kind": "stay",
+            "place": "place:moss_stone",
+            "seconds": 900,
+            "dailyLimit": 900
+          }
+        ],
+        "lines": [
+          {
+            "id": "to_report",
+            "to": "report",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "report",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:lodge_senko",
+            "label": "✉18dc25d0d60cf166.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉18dc25d0d60cf166.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉18dc25d0d60cf166.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:rangers",
+                          "membership": "left",
+                          "rankWhenLeft": "tracker",
+                          "timesLeftAtLeast": 1
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉18dc25d0d60cf166.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉18dc25d0d60cf166.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉18dc25d0d60cf166.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand",
+            "to": "end",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "end",
+        "title": "✉18dc25d0d60cf166.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:rangers"
+          }
+        ]
       }
     ]
   },
@@ -5018,7 +9330,17 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crusher"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:fruit_press"
+          }
+        ]
       }
     ]
   },
@@ -5106,7 +9428,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:stone_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furnace"
+          }
+        ]
       }
     ]
   },
@@ -5596,7 +9932,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:felt_hat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:plumed_beret"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_hood"
+          }
+        ]
       }
     ]
   },
@@ -6275,7 +10625,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6291,7 +10655,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -6307,7 +10685,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       },
       {
         "id": "d",
@@ -6323,7 +10715,21 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:mixing_tub"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_river_kettle_stove"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_inn_dining_table"
+          }
+        ]
       }
     ]
   },
@@ -6563,7 +10969,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       },
       {
         "id": "b",
@@ -6584,7 +11008,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:apprentice_bookbinders_press"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_bookcase"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_lectern"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_floating_books"
+          }
+        ]
       }
     ]
   },
@@ -6835,7 +11277,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_rope"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_tallies"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_wood_lodge_chair"
+          }
+        ]
       }
     ]
   },
@@ -7326,7 +11782,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7342,7 +11828,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7358,7 +11874,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       },
       {
         "id": "d",
@@ -7374,7 +11920,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:long_yew_bow"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crossbow_heavy"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_orb"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:staff_star"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_reading_ribs"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_torn_banner"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_planter_glow"
+          }
+        ]
       }
     ]
   },
@@ -7781,7 +12357,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "b",
@@ -7797,7 +12391,25 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       },
       {
         "id": "c",
@@ -7818,7 +12430,25 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:greenhouse"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_ice_chest"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_bottle_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_long_table_side"
+          }
+        ]
       }
     ]
   },
@@ -8171,7 +12801,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "b",
@@ -8187,7 +12843,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "c",
@@ -8208,7 +12890,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       },
       {
         "id": "d",
@@ -8224,7 +12932,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:sword"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:bulwark_plate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silver_buckler"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:winged_axe"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feathered_spear"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_camp_tool_rack"
+          }
+        ]
       }
     ]
   },
@@ -8522,7 +13256,17 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:candle"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_cottage_little_boat"
+          }
+        ]
       }
     ]
   },
@@ -9006,7 +13750,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9027,7 +13797,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -9048,7 +13844,1340 @@
               "count": 1
             }
           ]
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:lock_rake"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:dart_sleep"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_trunk"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_window_slit"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_rope_rail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_small_table"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_beds",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Dry Beds",
+    "summary": "Cast Summon Rain in the tower yard and bring moonwort back to the library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
         }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉249fb865fa4bccfe.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉249fb865fa4bccfe.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉249fb865fa4bccfe.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉249fb865fa4bccfe.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉249fb865fa4bccfe.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Summon Rain in the tower yard",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "rain",
+            "count": 1,
+            "place": "place:mage_tower"
+          },
+          {
+            "id": "g1",
+            "label": "Bring one moonwort",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉249fb865fa4bccfe.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉249fb865fa4bccfe.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉249fb865fa4bccfe.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉249fb865fa4bccfe.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉249fb865fa4bccfe.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉249fb865fa4bccfe.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉249fb865fa4bccfe.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 60,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:moonwort",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_door",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Door on the Hill",
+    "summary": "Ask {first:npc:tower_garden} in the herb room what lights the lamps. Return to {first:npc:tower_gate}.",
+    "giver": "npc:tower_gate",
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉7cc75bc9ecbdc3ee.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉7cc75bc9ecbdc3ee.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉7cc75bc9ecbdc3ee.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉7cc75bc9ecbdc3ee.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉7cc75bc9ecbdc3ee.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Talk to {first:npc:tower_garden} in the east room",
+            "kind": "talk",
+            "npcs": [
+              "npc:tower_garden"
+            ],
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉7cc75bc9ecbdc3ee.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉7cc75bc9ecbdc3ee.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉7cc75bc9ecbdc3ee.9",
+                    "to": "b",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉7cc75bc9ecbdc3ee.10",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉7cc75bc9ecbdc3ee.11"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉7cc75bc9ecbdc3ee.12",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 30
+            }
+          ],
+          "items": [
+            {
+              "item": "item:ash_wand",
+              "count": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "learnSpell",
+            "spell": "spell:wisp"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:rain"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:fire"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_jars",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Empty Jars",
+    "summary": "Bring five Ember Essence to {first:npc:tower_library} in the west library.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉0c6de9f11e7a3413.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉0c6de9f11e7a3413.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉0c6de9f11e7a3413.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉0c6de9f11e7a3413.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉0c6de9f11e7a3413.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring five Ember Essence",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉0c6de9f11e7a3413.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉0c6de9f11e7a3413.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉0c6de9f11e7a3413.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉0c6de9f11e7a3413.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉0c6de9f11e7a3413.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉0c6de9f11e7a3413.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉0c6de9f11e7a3413.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 500,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ember_essence",
+                "count": 5
+              }
+            ]
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_return",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Wizards' Guild",
+    "summary": "Speak to {first:npc:tower_gate} about returning to the tower.",
+    "giver": "npc:tower_gate",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "left"
+        }
+      },
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_gate",
+      "label": "✉6d342becd8f5e5df.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉6d342becd8f5e5df.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉6d342becd8f5e5df.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉6d342becd8f5e5df.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉6d342becd8f5e5df.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 1
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [],
+        "talks": [
+          {
+            "id": "c",
+            "npc": "npc:tower_gate",
+            "label": "✉6d342becd8f5e5df.5",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉6d342becd8f5e5df.6",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉6d342becd8f5e5df.7",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "left"
+                        }
+                      },
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉6d342becd8f5e5df.8",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉6d342becd8f5e5df.9",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉6d342becd8f5e5df.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉6d342becd8f5e5df.11",
+        "outcome": "success",
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_sceptic",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Sceptic",
+    "summary": "Cast Wisp Light at the Willowharbour landing. Report back to {first:npc:tower_library}.",
+    "giver": "npc:tower_library",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_library",
+      "label": "✉c1d446916c317828.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉c1d446916c317828.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉c1d446916c317828.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉c1d446916c317828.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉c1d446916c317828.4"
+        }
+      ]
+    },
+    "repeat": {
+      "kind": "afterTicks",
+      "ticks": 18000
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Wisp Light at the landing",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "wisp",
+            "count": 1,
+            "place": "place:willowharbour_landing"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_library",
+            "label": "✉c1d446916c317828.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉c1d446916c317828.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉c1d446916c317828.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉c1d446916c317828.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉c1d446916c317828.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉c1d446916c317828.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉c1d446916c317828.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 80,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 25
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 10,
+            "duty": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_shield",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Between You and It",
+    "summary": "Bring ink and paper to {first:npc:tower_garden} to learn Ward.",
+    "giver": "npc:tower_garden",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_garden",
+      "label": "✉b548dec2e34e2a0d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉b548dec2e34e2a0d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉b548dec2e34e2a0d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉b548dec2e34e2a0d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉b548dec2e34e2a0d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Bring one ink and one paper",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_garden",
+            "label": "✉b548dec2e34e2a0d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉b548dec2e34e2a0d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉b548dec2e34e2a0d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      }
+                    ],
+                    "lacks": "✉b548dec2e34e2a0d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉b548dec2e34e2a0d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉b548dec2e34e2a0d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉b548dec2e34e2a0d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 70
+            }
+          ],
+          "items": [
+            {
+              "item": "item:moon_powder",
+              "count": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "takeItems",
+            "items": [
+              {
+                "item": "item:ink",
+                "count": 1
+              },
+              {
+                "item": "item:paper",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:ward"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_targets",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Three Targets",
+    "summary": "Hit three different marks in the west yard with Firebolt. Talk to {first:npc:tower_yard} when you are ready.",
+    "giver": "npc:tower_yard",
+    "prerequisites": [
+      "quest:tower_door"
+    ],
+    "offerWhen": [
+      {
+        "noGuild": true
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_yard",
+      "label": "✉799c14b5512b0af7.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉799c14b5512b0af7.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉799c14b5512b0af7.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉799c14b5512b0af7.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉799c14b5512b0af7.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Hit the northern dummy",
+            "kind": "action",
+            "actionKind": "fire_north_dummy",
+            "count": 1
+          },
+          {
+            "id": "g1",
+            "label": "Hit the northern round target",
+            "kind": "action",
+            "actionKind": "fire_north_target",
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "label": "Hit the southern round target",
+            "kind": "action",
+            "actionKind": "fire_south_target",
+            "count": 1
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_yard",
+            "label": "✉799c14b5512b0af7.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉799c14b5512b0af7.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉799c14b5512b0af7.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "noGuild": true
+                      }
+                    ],
+                    "lacks": "✉799c14b5512b0af7.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉799c14b5512b0af7.11",
+                    "to": "c"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉799c14b5512b0af7.12"
+              },
+              {
+                "id": "c",
+                "body": "✉799c14b5512b0af7.13"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉799c14b5512b0af7.14",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 80
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "joinGuild",
+            "guild": "guild:mages"
+          },
+          {
+            "kind": "changeStanding",
+            "with": "guild:mages",
+            "amount": 50
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:tower_trial",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Trial of the Cold Room",
+    "summary": "Visit the tower cellar, cast Ward there and report to {first:npc:tower_observatory} with Magic level 8.",
+    "giver": "npc:tower_observatory",
+    "prerequisites": [
+      "quest:tower_shield"
+    ],
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:mages",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:mages",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "a",
+      "npc": "npc:tower_observatory",
+      "label": "✉5eb3dbdf38c2177d.0",
+      "pages": [
+        {
+          "id": "a",
+          "body": "✉5eb3dbdf38c2177d.1",
+          "answers": [
+            {
+              "id": "a",
+              "label": "✉5eb3dbdf38c2177d.2",
+              "to": "b",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "b",
+              "label": "✉5eb3dbdf38c2177d.3",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "body": "✉5eb3dbdf38c2177d.4"
+        }
+      ]
+    },
+    "start": "a",
+    "stages": [
+      {
+        "id": "a",
+        "goals": [
+          {
+            "id": "g0",
+            "label": "Cast Ward in the tower cellar",
+            "kind": "statistic",
+            "statisticKind": "spells_cast",
+            "subjectKind": "ward",
+            "count": 1,
+            "place": "place:mage_tower_cellar"
+          }
+        ],
+        "talks": [
+          {
+            "id": "b",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.5",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.6"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "npc": "npc:tower_observatory",
+            "label": "✉5eb3dbdf38c2177d.7",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "a",
+                "body": "✉5eb3dbdf38c2177d.8",
+                "answers": [
+                  {
+                    "id": "a",
+                    "label": "✉5eb3dbdf38c2177d.9",
+                    "to": "b",
+                    "conditions": [
+                      {
+                        "guild": {
+                          "id": "guild:mages",
+                          "membership": "member"
+                        }
+                      },
+                      {
+                        "standing": {
+                          "with": "guild:mages",
+                          "atLeast": 100
+                        }
+                      }
+                    ],
+                    "lacks": "✉5eb3dbdf38c2177d.10",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": "✉5eb3dbdf38c2177d.11",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "b",
+                "body": "✉5eb3dbdf38c2177d.12"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "a",
+            "to": "b",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "b",
+        "title": "✉5eb3dbdf38c2177d.13",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "magic",
+              "amount": 100
+            }
+          ],
+          "items": [
+            {
+              "item": "item:spell_pouch",
+              "count": 1
+            },
+            {
+              "item": "item:charged_dust",
+              "count": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:mages",
+            "rank": "adept"
+          },
+          {
+            "kind": "learnSpell",
+            "spell": "spell:frost_shard"
+          }
+        ]
       }
     ]
   },
@@ -9607,7 +15736,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9623,7 +15778,33 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       },
       {
         "id": "c",
@@ -9644,7 +15825,33 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_coffin_open"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tower_skull_niche"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_chalkboard"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_portrait_green_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_armchair_right"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_old_house_dressing_table"
+          }
+        ]
       }
     ]
   },
@@ -9982,7 +16189,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "b",
@@ -9998,7 +16235,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       },
       {
         "id": "c",
@@ -10014,7 +16281,37 @@
             }
           ],
           "items": []
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:storm_sail"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:broad_rudder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:oilskin_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:souwester"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:swamp_waders"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_coil_wall"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_ropewalk_wheel"
+          }
+        ]
       }
     ]
   },
@@ -10304,7 +16601,21 @@
               "count": 1
             }
           ]
-        }
+        },
+        "effects": [
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_tide_hatch_dining_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_double_right_bed"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_home_waves_double_left_bed"
+          }
+        ]
       }
     ]
   },
@@ -10482,6 +16793,14 @@
           {
             "kind": "learnMixture",
             "mixture": "yeast"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_apple_crate"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_store_sacks"
           }
         ]
       }
@@ -10661,6 +16980,18 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "elder"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:hearth_forester_pendant"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:ranger_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:gold_ore"
           }
         ]
       }
@@ -10844,6 +17175,18 @@
           {
             "kind": "learnMixture",
             "mixture": "tonic"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:unpack_flour_sack"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:spinning_wheel"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:silk_thread"
           }
         ]
       }
@@ -11023,6 +17366,30 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "reeve"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:feast_coat"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_fountain"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:furniture_sunken_court_table"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:pearl_string"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:small_sea_painting"
+          },
+          {
+            "kind": "learnRecipe",
+            "recipe": "recipe:crystal_bed"
           }
         ]
       }

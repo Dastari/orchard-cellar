@@ -12,6 +12,8 @@ export interface ReceiverCoverageBounds {
 export interface ReceiverCoverageChannels {
   readonly sun: Uint8Array; readonly moon: Uint8Array; readonly contact: Uint8Array;
 }
+/** A part of the plane in texels, right and bottom not included. */
+export interface ReceiverCoverageRect { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 export function createReceiverCoverage(size: number): ReceiverCoverageChannels {
   return { sun: new Uint8Array(size), moon: new Uint8Array(size), contact: new Uint8Array(size) };
 }
@@ -35,16 +37,16 @@ function evalIntegralRow(sums: Uint32Array, row0: number, row1: number, fy: numb
   if (fy === 0) return topVal;
   return topVal * ify + (sums[row1 + x0]! * ifx + sums[row1 + x1]! * fx) * fy;
 }
-function blitMask(target: Uint8Array, caster: DirectionalCaster, mask: DirectionalShadowMask | null, bounds: ReceiverCoverageBounds): void {
+function blitMask(target: Uint8Array, caster: DirectionalCaster, mask: DirectionalShadowMask | null, bounds: ReceiverCoverageBounds, clip: ReceiverCoverageRect): void {
   if (mask === null) return;
-  const { left, top, width, height, step } = bounds;
+  const { left, top, width, step } = bounds;
   const maskWidth = mask.width, maskHeight = mask.height;
   const originX = left - caster.worldX - mask.left;
   const originY = top - caster.worldY - mask.top;
-  const minX = Math.max(0, Math.floor(-originX / step));
-  const minY = Math.max(0, Math.floor(-originY / step));
-  const maxX = Math.min(width, Math.ceil((maskWidth - originX) / step));
-  const maxY = Math.min(height, Math.ceil((maskHeight - originY) / step));
+  const minX = Math.max(clip.x0, Math.floor(-originX / step));
+  const minY = Math.max(clip.y0, Math.floor(-originY / step));
+  const maxX = Math.min(clip.x1, Math.ceil((maskWidth - originX) / step));
+  const maxY = Math.min(clip.y1, Math.ceil((maskHeight - originY) / step));
   if (minX >= maxX || minY >= maxY) return;
   const sums = mask.integral, stride = maskWidth + 1;
   const denom = step * step * 255;
@@ -97,21 +99,22 @@ function blitMask(target: Uint8Array, caster: DirectionalCaster, mask: Direction
     }
   }
 }
-/** Blit only the supplied cohort; moving updates never touch the static arrays. */
-export function blitReceiverCoverage(target: ReceiverCoverageChannels, items: readonly PreparedCaster[], bounds: ReceiverCoverageBounds): void {
-  const { left, top, width, height, receiverHeight, step } = bounds;
+/** Blit only the supplied cohort; moving updates never touch the static arrays. Each texel comes out the same with any `clip` that has it. */
+export function blitReceiverCoverage(target: ReceiverCoverageChannels, items: readonly PreparedCaster[], bounds: ReceiverCoverageBounds,
+  clip: ReceiverCoverageRect = { x0: 0, y0: 0, x1: bounds.width, y1: bounds.height }): void {
+  const { left, top, width, receiverHeight, step } = bounds;
   const sun = target.sun, moon = target.moon, contact = target.contact;
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!;
     const caster = item.caster;
-    if (item.sun !== null) blitMask(sun, caster, item.sun, bounds);
-    if (item.moon !== null) blitMask(moon, caster, item.moon, bounds);
+    if (item.sun !== null) blitMask(sun, caster, item.sun, bounds, clip);
+    if (item.moon !== null) blitMask(moon, caster, item.moon, bounds, clip);
     if (!caster.contact || receiverHeight !== caster.baseHeightSubunits) continue;
     const f = caster.footprint;
-    const minX = Math.max(0, Math.floor((caster.worldX + f.left - 1 - left) / step));
-    const maxX = Math.min(width, Math.ceil((caster.worldX + f.right + 1 - left) / step));
-    const minY = Math.max(0, Math.floor((caster.worldY + f.top - 1 - top) / step));
-    const maxY = Math.min(height, Math.ceil((caster.worldY + f.bottom + 1 - top) / step));
+    const minX = Math.max(clip.x0, Math.floor((caster.worldX + f.left - 1 - left) / step));
+    const maxX = Math.min(clip.x1, Math.ceil((caster.worldX + f.right + 1 - left) / step));
+    const minY = Math.max(clip.y0, Math.floor((caster.worldY + f.top - 1 - top) / step));
+    const maxY = Math.min(clip.y1, Math.ceil((caster.worldY + f.bottom + 1 - top) / step));
     if (minX >= maxX || minY >= maxY) continue;
     const centerX = caster.worldX + (f.left + f.right) / 2;
     const centerY = caster.worldY + (f.top + f.bottom) / 2;

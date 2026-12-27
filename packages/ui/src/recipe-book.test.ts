@@ -149,18 +149,18 @@ describe('crafting recipe list', () => {
   });
 
   it('hides grimoire and apprentice press recipes while balance:grimoire_spell_pages_enabled is off, and shows them when on', () => {
-    const offRegistry = bootstrapContentRegistry();
+    const offRegistry = buildContentRegistry(
+      bootstrapContentRows().map((row) => row.id === 'balance:grimoire_spell_pages_enabled'
+        ? { ...row, json: { ...(typeof row.json === 'string' ? JSON.parse(row.json) : row.json) as object, value: 0 } }
+        : row),
+    ).registry;
+    const onRegistry = bootstrapContentRegistry();
     const known = ['bookbinders_bench', 'apprentice_bookbinders_press', 'field_grimoire'];
     const offIds = craftingRecipeBookEntries(['workbench'], [], BASE_BACKPACK_CAPACITY, known, offRegistry).map((e) => e.recipeId);
     expect(offIds).toEqual(['bookbinders_bench']);
     expect(craftingRecipePattern('apprentice_bookbinders_press', known, offRegistry)).toBeNull();
     expect(craftingRecipePattern('field_grimoire', known, offRegistry)).toBeNull();
 
-    const onRegistry = buildContentRegistry(
-      bootstrapContentRows().map((row) => row.id === 'balance:grimoire_spell_pages_enabled'
-        ? { ...row, json: { ...(typeof row.json === 'string' ? JSON.parse(row.json) : row.json) as object, value: 1 } }
-        : row),
-    ).registry;
     const onIds = craftingRecipeBookEntries(['workbench'], [], BASE_BACKPACK_CAPACITY, known, onRegistry).map((e) => e.recipeId).sort();
     expect(onIds).toEqual(['apprentice_bookbinders_press', 'bookbinders_bench', 'field_grimoire']);
     expect(craftingRecipePattern('apprentice_bookbinders_press', known, onRegistry)).not.toBeNull();

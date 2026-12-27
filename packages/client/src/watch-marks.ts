@@ -74,6 +74,7 @@ const EYES = ['Plain to see', 'Harder to see', 'Well hidden', 'Hardly to be seen
 /** The sign over one's own head for whoever carries the dark lens: an eye for how hidden, waves for how loud. It shows while walking low, and by itself for a moment after a loud deed. */
 export function ownSign(own: { readonly low: boolean; readonly shroud: number }, noise: { readonly reach: number; readonly loud: boolean }, hasGlass: () => boolean): { readonly icon: string; readonly label: string; readonly waves: NoiseWaves } | null {
   if (!own.low && !noise.loud || !hasGlass()) return null;
-  const step = Math.max(0, Math.min(3, Math.trunc(own.shroud))), tiles = Math.max(1, Math.round(noise.reach / TILE_SIZE_FIXED));
+  // Round the actual hearing radius outwards, including the last fixed unit.
+  const step = Math.max(0, Math.min(3, Math.trunc(own.shroud))), tiles = Math.ceil(10 * noise.reach / TILE_SIZE_FIXED) / 10;
   return { icon: `watch_eye_${step}`, waves: noiseWaves(noise.reach), label: `${EYES[step]!}, ${noise.reach <= 0 ? 'not to be heard' : `heard ${tiles} ${tiles === 1 ? 'tile' : 'tiles'} away`}` };
 }

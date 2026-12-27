@@ -11,7 +11,7 @@ import {
   type MapObjectInstance,
   type MapSurfaceKind,
 } from '@orchard/sim';
-import definitions from '../packages/assets/content/second-town.json' with { type: 'json' };
+import definitions from './fixtures/second-town.json' with { type: 'json' };
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { decode } from '../packages/studio/src/tools/living-world/model.js';
 import { reviewTown } from '../packages/studio/src/tools/living-world/publication.js';
@@ -214,7 +214,7 @@ const YARROW_PROPS: readonly YarrowPropPlacement[] = [
 
 export function candidateRegistry() {
   const built = buildContentRegistry([
-    ...bootstrapContentRows(),
+    ...bootstrapContentRows().filter(row => !row.id.split(':')[1]?.startsWith('yarrow_')),
     ...definitions.map((json) => ({ id: json.id, kind: json.kind, json })),
   ]);
   if (!built.report.valid) throw Error(JSON.stringify(built.report));

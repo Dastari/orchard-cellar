@@ -64,7 +64,7 @@ describe('the one rule', () => {
     // Help for animals and the serpent write their own rows, and neither of them is ever a child.
     expect(files.filter(file => /world_npc\.id\.update\(/u.test(read(file))).sort()).toEqual(['index.ts', 'sea-serpent.ts', 'spell-help.ts']);
     const index = read('index.ts'); expect(index.match(/world_npc\.id\.update\(/gu)).toHaveLength(1);
-    expect(index).toMatch(/const row = keptWhole\(contentRegistry\(ctx\), asked\);\s+ctx\.db\.world_npc\.id\.update\(row\);/u);
+    expect(index).toMatch(/const row = keptWhole\(contentRegistry\(ctx\), asked\);(?:(?!\n\}|\.world_npc\.)[\s\S])*\n {2}ctx\.db\.world_npc\.id\.update\(row\);/u);
   });
   it('no swing, no fire and no spikes ask for a child', () => {
     const index = read('index.ts'), hazards = index.slice(index.indexOf('function stepTraversalHazards('));

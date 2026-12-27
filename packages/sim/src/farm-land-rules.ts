@@ -77,3 +77,4 @@ export function farmLandRule(kind: string): FarmLandRule | null {
 }
 /** All biomes of the map, for tests and for the table on the wiki. */
 export const FARM_LAND_BIOMES: readonly string[] = MAP_BIOME_IDS;
+export const FARM_LAND_GROUNDS: readonly string[] = Object.keys(GROUNDS);

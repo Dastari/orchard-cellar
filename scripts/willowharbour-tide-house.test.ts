@@ -58,7 +58,7 @@ describe('the Tide House at the end of the quay', () => {
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset as string)), { portals = [] } = registry.spaces.get('space:willow_tide_house')!, [x, y] = TIDE_DOOR;
     expect(TIDE_PIECES.filter(name => !known.has(name))).toEqual([]);
     expect(portals.map(({ fromSpace, fromTileX, fromTileY, toTileX, toTileY }) => [fromSpace, fromTileX, fromTileY, toTileX, toTileY])).toEqual([['space:island', x, y, 16, 26], ['space:willow_tide_house', 16, 27, x, y + 1]]);
-    expect(RELEASE_STEPS).toContain('village-tide-house');
+    expect(RELEASE_STEPS).not.toContain('village-tide-house');
   });
 
   it('has a bed for whoever sleeps there by day, and a stove at which everybody has a bench of their own, as at the oven of the bakery', () => {

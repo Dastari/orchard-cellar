@@ -54,8 +54,10 @@ describe('Willowharbour authored services',()=>{
     const smithSupplies=['coal','tin_ore'];
     // The two tools for locks and the book about them (Systems/Town Law).
     const smithPicks=['hook_pick','locks_plans','tension_iron'];
-    const smithGear=smithOffers.filter(item=>!item.endsWith('_plan')&&!smithSupplies.includes(item)&&!smithPicks.includes(item));
-    expect(smithOffers).toHaveLength(45);
+    const smithBook='trade_book_first_things_in_metal';
+    expect(smithOffers).toContain(smithBook);
+    const smithGear=smithOffers.filter(item=>item!==smithBook&&!item.endsWith('_plan')&&!smithSupplies.includes(item)&&!smithPicks.includes(item));
+    expect(smithOffers).toHaveLength(46);
     expect(smithOffers.filter(item=>smithPicks.includes(item)).sort()).toEqual(smithPicks);
     const empty={hotbar:{id:'hotbar',capacity:3,slots:[null,null,null]},backpack:{id:'backpack',capacity:0,slots:[]}};
     const bought=planMerchantPurchase(empty,smithPicks.map(itemKind=>({itemKind,quantity:1})),smithOffers);
@@ -67,7 +69,10 @@ describe('Willowharbour authored services',()=>{
     for(const rarity of ['common','uncommon','rare','epic'])
       expect(smithOffers.filter(item=>item.startsWith(`hearth_${rarity}_`)&&item.endsWith('_plan'))).toHaveLength(8);
     expect(merchantOffers('willow_cook')).toContain('salt'); // For dough (Farm-D5); an ingredient, not one of her meals.
-    for(const item of merchantOffers('willow_cook').filter(item=>item!=='salt')){
+    const cookbook='trade_book_the_long_table';
+    expect(merchantOffers('willow_cook')).toContain(cookbook);
+    expect(itemEconomyDefinition(cookbook)?.sellPriceBronze).toBe(0);
+    for(const item of merchantOffers('willow_cook').filter(item=>item!=='salt'&&item!==cookbook)){
       const economy=itemEconomyDefinition(item)!;expect(economy.buyPriceBronze).toBe(economy.sellPriceBronze*2);
     }
   });

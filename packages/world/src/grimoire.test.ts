@@ -418,6 +418,36 @@ function makeWorld(options: TestGrimoireOptions = {}, opts: { readonly benchMaxB
 }
 
 describe('world grimoire authority', () => {
+  it('lets a beginner restore the faded Kindle page, bind three pages at the small press and use the book at Magic zero', () => {
+    const w = makeWorld({}, { benchMaxBindPages: 3, seedSecret: false });
+    const ctx = w.ctxFor(w.alice);
+    w.setMagicLevel(w.alice, 0);
+    const spots = ['kindle_page_1', 'kindle_page_2_faded', 'kindle_page_3'].map((kind, i) => ({
+      kind: 'world_tile', id: 'test_' + i, item: 'item:' + kind, pageNumber: i + 1, spaceId: 0, tileX: 10 + i, tileY: 10, reachTiles: 2,
+    }));
+    const trailId = 'spell_trail:kindle';
+    upsertTrailSecret(w.ctxFor(w.editor), w.registry, w.editor as never, trailId, JSON.stringify({ trailId, spots, pageHints: [] }));
+    for (const spot of spots) {
+      w.setPos(w.alice, spot.tileX, spot.tileY);
+      claimSpellPageSpot(ctx, w.services, 'kindle', spot.id);
+    }
+    for (const kind of ['ink', 'paper', 'leather', 'glue', 'linen_thread']) w.addBagItem(w.alice, kind, kind === 'linen_thread' ? 2 : 1);
+    startBookbindingMend(ctx, w.services, 10n, 'kindle', 2);
+    w.setTick(1_000n);
+    collectBookbinding(ctx, w.services, 10n);
+    expect(w.countItem(w.alice, 'ink')).toBe(0);
+    startBookbindingChapter(ctx, w.services, 10n, 'kindle');
+    w.setTick(10_000n);
+    collectBookbinding(ctx, w.services, 10n);
+    expect(w.countItem(w.alice, 'kindle_chapter')).toBe(1);
+    const mayCast = (who: typeof w.alice) => grimoireCastCheck(w.ctxFor(who), w.services, who as never, 'kindle');
+    expect(mayCast(w.alice)).toContain('Carry your grimoire');
+    const book = w.addGrimoire(w.alice);
+    w.pouchCells.set(book, [{ id: `${book}:0`, placeableId: book, index: 0, itemKind: 'kindle_chapter', quantity: 1 }]);
+    expect(mayCast(w.alice)).toBe('ok');
+    expect(mayCast(w.bob)).toBe('none');
+  });
+
   it('leaks zero places, drops, minSelfFound, or unearned hints through any ordinary subscription while Studio with world_rules can read and edit them', () => {
     const w = makeWorld({ enabled: true, page3State: 'torn', minSelfFound: 2 });
 

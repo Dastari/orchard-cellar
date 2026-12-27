@@ -24,7 +24,7 @@ export class QuestPlayer {
       statistic: (kind, subject) => this.counters.get(`${kind}:${subject}`) ?? 0n, itemCount: (kind) => this.items.get(kind) ?? 0,
       equipmentCount: (category) => held('equipment', category), furnishingCount: (category) => held('furnishing', category),
       memory: (key) => this.answers.get(`memory ${key}`), questState: (id) => (this.answers.get(`questState ${id}`) ?? 'available') as 'available', questEnding: (id) => this.answers.get(`questEnding ${id}`) as string | undefined,
-      guildMembership: (id) => (this.answers.get(`guild ${id}`) ?? 'none') as QuestGuildMembership, guildRankAtLeast: (id, rank) => yes('rank')(`${id} ${rank}`), guildTimesLeft: (id) => held('timesLeft', id),
+      guildMembership: (id) => (this.answers.get(`guild ${id}`) ?? 'none') as QuestGuildMembership, guildRankAtLeast: (id, rank) => yes('rank')(`${id} ${rank}`), guildRankWhenLeft: id => this.answers.get(`formerRank ${id}`) as string | undefined, guildTimesLeft: (id) => held('timesLeft', id),
       get inAnyGuild() { return [...answers.entries()].some(([key, value]) => key.startsWith('guild ') && value === 'member'); },
       standing: (holder) => held('standing', holder), storeHolds: (store, item) => held('store', `${store} ${item}`), knowsSpell: yes('spell'), knowsRecipe: yes('recipe'), wears: yes('wears'), skillRank: (id) => held('skill', id), inPlace: yes('place'),
       bronze: 0n, minuteOfDay: 720, day: 1, season: 'spring', weather: 'clear', moon: 'new', partySize: 1,
@@ -45,6 +45,7 @@ export class QuestPlayer {
     else if ('questEnding' in condition) set(`questEnding ${condition.questEnding.questId}`, condition.questEnding.endingId);
     else if ('guild' in condition) {
       const { id, membership, rankAtLeast, timesLeftAtLeast, timesLeftAtMost } = condition.guild;
+      if (condition.guild.rankWhenLeft !== undefined) set(`formerRank ${id}`, condition.guild.rankWhenLeft);
       if (timesLeftAtLeast !== undefined || timesLeftAtMost !== undefined) set(`timesLeft ${id}`, timesLeftAtLeast ?? timesLeftAtMost ?? 0, timesLeftAtLeast === undefined ? timesLeftAtMost! + 1 : timesLeftAtLeast - 1);
       else if (rankAtLeast !== undefined) set(`rank ${id} ${rankAtLeast}`, true);
       if (wanted || (rankAtLeast === undefined && timesLeftAtLeast === undefined && timesLeftAtMost === undefined)) set(`guild ${id}`, membership ?? 'member', membership === 'none' ? 'member' : 'none');

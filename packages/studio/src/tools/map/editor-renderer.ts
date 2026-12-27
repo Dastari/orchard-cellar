@@ -552,7 +552,7 @@ export class MapEditorRenderer {
       invalidate,
     );
     this.#overviewCache = new IncrementalMapOverviewCache(
-      (width, height, pixels) => this.image(width, height, pixels),
+      mapImage,
       (image) => {
         image.width = 0;
         image.height = 0;
@@ -1764,18 +1764,6 @@ export class MapEditorRenderer {
     });
   }
 
-  private image(width: number, height: number, source: Uint8ClampedArray): HTMLCanvasElement {
-    const image = document.createElement('canvas');
-    image.width = width;
-    image.height = height;
-    const context = image.getContext('2d');
-    if (context === null) throw new Error('studio_map_overview_context_unavailable');
-    const pixels = context.createImageData(width, height);
-    pixels.data.set(source);
-    context.putImageData(pixels, 0, 0);
-    return image;
-  }
-
   private overlayImage(width: number, height: number) {
     const image = document.createElement('canvas');
     image.width = width;
@@ -1795,4 +1783,16 @@ export class MapEditorRenderer {
       },
     };
   }
+}
+
+export function mapImage(width: number, height: number, source: ArrayLike<number>): HTMLCanvasElement {
+  const image = document.createElement('canvas');
+  image.width = width;
+  image.height = height;
+  const context = image.getContext('2d');
+  if (context === null) throw new Error('studio_map_overview_context_unavailable');
+  const pixels = context.createImageData(width, height);
+  pixels.data.set(source);
+  context.putImageData(pixels, 0, 0);
+  return image;
 }

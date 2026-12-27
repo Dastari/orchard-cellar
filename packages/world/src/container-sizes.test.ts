@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type * as sim from '@orchard/sim';
+import * as sim from '@orchard/sim';
 import { alice, bob, CHEST, FURNACE, storageWorld, type Stack } from './storage-world.fixture.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
@@ -21,6 +21,19 @@ describe('the size of every place on the server', () => {
     expect(sizes()).toMatchObject({ placeable: undefined });
     expect(w.api['carriedPickupContainer']!(w.call(alice, 'loadPlayerInventory', alice))).toMatchObject({ id: 'carried', size: 'large' });
   });
+});
+
+it('checks readiness at the village press and land permission at a private press', () => {
+  for (const id of [sim.publicToolId(26), 100n]) {
+    const w = world();
+    w.placed(id, 'fruit_press');
+    w.open(alice, id);
+    w.give(alice, 'hotbar', 0, { itemKind: 'apple' });
+    w.call(alice, 'moveOpenMenuItem', {
+      fromContainer: 'hotbar', fromIndex: 0, toContainer: 'placeable', toIndex: 0, quantity: 1,
+    });
+    expect(w.land).toEqual(id === 100n ? { ready: 0, authorized: 1 } : { ready: 1, authorized: 0 });
+  }
 });
 
 describe('forbidden moves are refused and change nothing', () => {
@@ -95,6 +108,22 @@ describe('forbidden moves are refused and change nothing', () => {
 });
 
 describe('everything else goes on as before', () => {
+  it('retries waiting camp goods after dropping an item from a full bag', () => {
+    const w = world();
+    for (const [area, count] of [['hotbar', 10], ['backpack', 8]] as const) {
+      for (let i = 0; i < count; i++) w.give(alice, area, i, { itemKind: 'stone' });
+    }
+    w.wait(alice, { itemKind: 'furnace' });
+    const drain = () => w.call(alice, 'applyPlayerOverflowDrain', alice, w.call(alice, 'planPlayerOverflowDrain', alice));
+    drain();
+    expect(w.db.inventory_overflow_retry.all()).toHaveLength(1);
+    w.call(alice, 'dropSelected');
+    expect(w.db.inventory_overflow_retry.all()).toHaveLength(0);
+    drain();
+    drain();
+    expect(w.db.inventory_overflow.all()).toHaveLength(0);
+    expect(w.db.player_container_cell.all().filter(row => row['itemKind'] === 'furnace')).toMatchObject([{ quantity: 1 }]);
+  });
   it('moves empty bags, chests and boats like any other goods', () => {
     const w = world(true); w.open(alice, CHEST);
     w.give(alice, 'hotbar', 0, { itemKind: 'backpack' }); w.give(alice, 'hotbar', 1, { itemKind: 'chest', quantity: 9 }); w.give(alice, 'hotbar', 2, { itemKind: 'boat' });

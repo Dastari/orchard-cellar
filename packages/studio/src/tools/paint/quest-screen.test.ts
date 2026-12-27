@@ -38,7 +38,7 @@ describe('the page of a quest', () => {
   it.each(IDS)('%s can be changed: its words, its goals, what it pays, a stage more, and every change can be taken back', id => {
     const { screen, session, quest } = desk(), was = registry.quests.get(id)!, first = was.stages[0]!; screen.show(id);
     const edit = (screen as unknown as { desk: { edit(name: string, value: QuestContentDefinition): boolean } }).desk;
-    expect(edit.edit('name of the quest', { ...quest(), title: 'Another name' })).toBe(true); expect(edit.edit('money', { ...quest(), endings: quest().endings.map(ending => ({ ...ending, reward: { ...ending.reward!, bronze: 777 } })) })).toBe(true);
+    expect(edit.edit('name of the quest', { ...quest(), title: 'Another name' })).toBe(true); expect(edit.edit('money', { ...quest(), endings: quest().endings.map(ending => ({ ...ending, reward: { experience: [], items: [], ...ending.reward, bronze: 777 } })) })).toBe(true);
     QUEST_BLOCKS.find(block => block.id === 'talk')!.make(screen.desk, goal => { edit.edit('new goal', { ...quest(), stages: quest().stages.map(stage => stage.id === first.id ? { ...stage, goals: [...stage.goals, goal] } : stage) }); }); screen.desk.picking!.pick('npc:marlow');
     expect(quest().stages[0]!.goals).toHaveLength(first.goals.length + 1); expect(screen.played(quest()).faults).toEqual([]); expect(session.model.snapshot().validation.errors).toEqual([]); expect(session.changes.map(change => change.id)).toEqual([id]);
     while (session.undoName !== null) session.undo(); expect(session.changes).toEqual([]); expect(quest()).toEqual(was);

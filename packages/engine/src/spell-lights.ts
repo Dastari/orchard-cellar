@@ -105,19 +105,22 @@ export class SpellLights {
     const day = (ambient.r * .3 + ambient.g * .59 + ambient.b * .11) / 255;
     context.save(); context.imageSmoothingEnabled = smooth;
     context.globalCompositeOperation = 'multiply';
-    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; if (!isWarm(light.colour!)) continue; context.globalAlpha = Math.min(1, light.glow) * (1 - day * .22); this.disc(context, camera, light, 'warmth'); }
+    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; if (!isWarm(light.colour!)) continue; context.globalAlpha = Math.min(1, light.glow) * (1 - day * .22); drawSpellPool(context, camera, light, 'warmth'); }
     context.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; context.globalAlpha = Math.min(1, light.glow) * (.55 + day * .45); this.disc(context, camera, light, 'glow'); }
+    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; context.globalAlpha = Math.min(1, light.glow) * (.55 + day * .45); drawSpellPool(context, camera, light, 'glow'); }
     context.globalCompositeOperation = 'multiply';
-    for (let i = MAX_SPELL_LIGHTS; i < MAX_SPELL_LIGHTS + this.shades; i += 1) { const light = this.pool[i]!; context.globalAlpha = Math.min(1, light.glow); this.disc(context, camera, light, 'dark'); }
+    for (let i = MAX_SPELL_LIGHTS; i < MAX_SPELL_LIGHTS + this.shades; i += 1) { const light = this.pool[i]!; context.globalAlpha = Math.min(1, light.glow); drawSpellPool(context, camera, light, 'dark'); }
     context.restore();
   }
-  private disc(context: CanvasRenderingContext2D, camera: SpellCamera, light: Candidate, kind: PoolKind): void {
-    // The same 4 px grid as the light system, pinned to the world.
-    const texels = Math.max(3, Math.round(light.radiusTiles * (kind === 'glow' ? 3 : 4) * Math.min(1.15, .55 + light.glow * .45))), disc = poolDisc(light.colour!, texels, kind); if (disc === null) return;
-    const left = Math.round(light.worldX / 4) * 4 - texels * 4, top = Math.round(light.worldY / 4) * 4 - texels * 4, { scale } = camera, side = texels * 8;
-    context.drawImage(disc, 0, 0, texels * 2, texels * 2, Math.round((left - camera.x) * scale), Math.round((top - camera.y) * scale), side * scale, side * scale);
-  }
+}
+
+/** The same stepped pool for a spell in the scenery. Keep the colour tuple stable to share the cached disc. */
+export function drawSpellPool(context: CanvasRenderingContext2D, camera: SpellCamera,
+  light: Pick<Candidate, 'worldX' | 'worldY' | 'radiusTiles' | 'glow' | 'colour'>, kind: PoolKind): void {
+  // The same 4 px grid as the light system, pinned to the world.
+  const texels = Math.max(3, Math.round(light.radiusTiles * (kind === 'glow' ? 3 : 4) * Math.min(1.15, .55 + light.glow * .45))), disc = poolDisc(light.colour!, texels, kind); if (disc === null) return;
+  const left = Math.round(light.worldX / 4) * 4 - texels * 4, top = Math.round(light.worldY / 4) * 4 - texels * 4, { scale } = camera, side = texels * 8;
+  context.drawImage(disc, 0, 0, texels * 2, texels * 2, Math.round((left - camera.x) * scale), Math.round((top - camera.y) * scale), side * scale, side * scale);
 }
 type PoolKind = 'glow' | 'dark' | 'warmth';
 /** The colour of flames. */

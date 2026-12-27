@@ -17,6 +17,7 @@ export const CELL_PART_BASE_SLOTS = ['surface', 'path', 'farmland', 'water'] as 
  * - `path:<kind>`: a path on top of all grounds; the family is the land it was made for.
  * - `forest`: dense forest of one kind of tree, the family. Its closed inside blocks through the cell's `collision`;
  *   `under` instead of a tree is a way below the crowns of the trees beside it.
+ *   `covered` is a walkable hidden forest path below closed crowns.
  * - `solid`: the part of an open tile that is blocked, where a whole tile would be an unseen wall: a trunk at the
  *   edge of a forest, the foot of a wall. The family is its sixteen quarter tiles as four hex digits, one a row from
  *   north to south, the highest bit in the west (`solidPartFamily`). Server, chunks and client block the same boxes.

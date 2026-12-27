@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1648,
+    "bootstrapItemCount": 1673,
     "lifecycleRevision": 51,
     "lifecycleBundleSha256": "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af",
     "authoredCallbackCount": 356,
-    "inertItemCount": 478,
-    "dataGraphItemCount": 260,
-    "transactionItemCount": 554
+    "inertItemCount": 479,
+    "dataGraphItemCount": 279,
+    "transactionItemCount": 559
   },
   "reattestation": {
     "date": "2026-12-26",
@@ -444,6 +444,15 @@
         "item:copper_sheathing",
         "item:stern_lantern",
         "item:storm_sail"
+      ]
+    },
+    {
+      "classification": "camp_pack",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Changing a camp is a separate world request. The world checks the held pack and the ground. The pack itself is never consumed.",
+      "itemIds": [
+        "item:camp_pack"
       ]
     },
     {

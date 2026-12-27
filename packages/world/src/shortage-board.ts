@@ -9,11 +9,11 @@ import {
 } from '../../sim/src/living/shortage-contracts.js';
 import type { WorldReducerContext } from './index.js';
 import { innBoard, runInn, shortageEvents, type InnContext, type InnState } from './inn-orders.js';
+import { tradeOffer, carryTrade } from './town-trade.js';
 import { innOffer, refreshInnContracts, applyInnReply } from './shortage-contracts.js';
 
 type State = InnState & {
   supplyClaims?: { id: string; actor: string }[];
-  reputation?: Record<string, number>;
 };
 type Reader = {
   sender: WorldReducerContext['sender'];
@@ -36,7 +36,7 @@ function eligibleRecipe(ctx: Reader, registry: ContentRegistry): Design | null {
 }
 
 function offers(state: State, actor: string, unlock: Design | null) {
-  const busy = [state.fish, state.farm.ledger].some((l) =>
+  const busy = state.trade?.load?.player === actor || [state.fish, state.farm.ledger].some((l) =>
     l.jobs.some((j) => j.worker === 'porter/' + actor),
   );
   const fish = innOffer(state, { kind: 'player', id: actor }, !busy, unlock);
@@ -72,9 +72,10 @@ export function workNotice(ctx: Reader, registry: ContentRegistry, state: State,
   const actor = ctx.sender.toHexString();
   const { fish, supplies } = offers(state, actor, eligibleRecipe(ctx, registry));
   const board: WorkBoard = {
-    offers: fish ? [fish, ...supplies] : supplies,
-    reputation: state.reputation?.[actor] ?? 0,
+    offers: [...(fish ? [fish] : []), ...supplies],
   };
+  const freight = tradeOffer(state, actor);
+  if (freight) board.offers.unshift(freight);
   return innBoard(state, actor, includeService, registry.definitions) + contractMarker + JSON.stringify(board);
 }
 
@@ -90,12 +91,15 @@ export function runWorkOrder(
   if (input.actor !== actor || revision !== state.revision || !Number.isSafeInteger(revision + 1))
     throw Error('Order changed. Check the board.');
   const { tick } = input;
+  if (action.startsWith('work/') && action.includes('/freight/'))
+    return carryTrade(state, action, actor, tick, ctx.db.player_position.identity.find(ctx.sender) ?? undefined);
+  if (state.trade?.load?.player === actor && (action === 'accept' || action === 'lunch/accept'))
+    throw Error('Finish your current order');
   const worker = { kind: 'player', id: actor } as const;
   const unlock = eligibleRecipe(ctx, registry);
   const { fish, supplies } = offers(state, actor, unlock);
   let learned = 0;
   function settle(next: State, pay: number) {
-    next.reputation = { ...next.reputation, [actor]: (next.reputation?.[actor] ?? 0) + 1 };
     if (unlock) {
       ctx.db.player_known_recipe.insert({
         id: actor + ':' + unlock.id,

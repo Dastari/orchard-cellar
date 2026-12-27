@@ -1,3 +1,4 @@
+import { ferryTownPackage } from "../packages/sim/src/living/ferry-town.js";
 import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
@@ -33,9 +34,11 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   expect(byLaw).toHaveLength(3);
   for (const { rest } of law.guards)
     expect(base.spaces.get(rest.space!)?.roomPlan).toBeDefined();
+  const otherTown = new Set(ferryTownPackage(base).towns.flatMap(t => t.residents.map(r => r.runtimeId)));
+  expect(otherTown.size).toBe(6);
   const locals = [...base.npcs.values()].filter(
     // The people of the roads (`outfit`) sleep out of doors, and the children with whoever takes them in.
-    (n) => !n.mount && !n.retired && !n.outfit && !n.child && !athome.includes(n.id) && !byLaw.includes(n.id),
+    (n) => !n.mount && !n.retired && !n.outfit && !n.child && !athome.includes(n.id) && !byLaw.includes(n.id) && !otherTown.has(n.runtimeId),
   );
   expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(

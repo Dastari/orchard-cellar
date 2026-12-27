@@ -67,6 +67,7 @@ describe('a recipe on its grid', () => {
 });
 
 it('says in words why the world did not take it', () => {
+  expect(contentRefusal(new Error('quest_words_unknown'))).toContain('private quest letters');
   expect(contentRefusal(new Error('content_revision_conflict'))).toMatch(/^Somebody else/u); expect(contentRefusal(new Error('content_validation_failed:missing_reference'))).toMatch(/^The world would not/u); expect(contentRefusal('Something new')).toBe('Something new');
   expect(contentRefusal(new Error('content_in_use: Try apple (9 carried, 7 in storage)'))).toBe('Players still have it. Try apple (9 carried, 7 in storage).');
 });

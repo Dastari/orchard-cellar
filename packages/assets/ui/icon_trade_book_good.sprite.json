@@ -1,0 +1,65 @@
+{
+  "name": "icon_trade_book_good",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...11111111111..",
+        "..1d25500000551.",
+        ".15425000000051.",
+        ".12220000000021.",
+        ".18420000b00021.",
+        ".1842000b4b0021.",
+        ".18420007470021.",
+        ".18420000000021.",
+        ".15420000000021.",
+        ".12226000000061.",
+        ".18426622222661.",
+        ".12333333333331.",
+        ".12377bcca97731.",
+        "..1333333a93331.",
+        "...111111a9111..",
+        ".........a9....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#528370",
+    "1": "#10262c",
+    "2": "#1f4442",
+    "3": "#34222c",
+    "4": "#34635a",
+    "5": "#f2cb5e",
+    "6": "#a26a24",
+    "7": "#c4a582",
+    "8": "#7da48a",
+    "9": "#4e1424",
+    "a": "#c9644f",
+    "b": "#f5e7c8",
+    "c": "#e2cba4",
+    "d": "#b0c8a6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_trade_book_good.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_trade_book_good.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

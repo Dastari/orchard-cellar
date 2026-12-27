@@ -1,0 +1,53 @@
+// ---- only in the disposable copy that scripts/long-days/run.ts publishes ----
+const rehearsalOnly = (ctx: WorldReducerContext): void => { if (ctx.sender.toHexString() !== REHEARSAL_OWNER) throw new SenderError('rehearsal_owner_only'); };
+/** The world no longer steps by itself: from here on only `rehearsal_turn` moves it. */
+export const rehearsalHold = spacetimedb.reducer({}, (ctx) => {
+  rehearsalOnly(ctx); for (const row of [...ctx.db.movement_timer.iter()]) ctx.db.movement_timer.scheduledId.delete(row.scheduledId);
+});
+/** What Developer tools do when somebody chooses a length, without asking for the owner of the world. */
+export const rehearsalLength = spacetimedb.reducer({ minutes: t.u16() }, (ctx, { minutes }) => {
+  rehearsalOnly(ctx); recordObjectEnvironment(ctx); const before = calendarLead(ctx.db); if (chooseDayMinutes(ctx.db, minutes)) retimeMeal(ctx, before, calendarLead(ctx.db));
+});
+/** So many steps of the world, each `stride` ticks of the real clock long, as if somebody were connected. */
+export const rehearsalTurn = spacetimedb.reducer({ steps: t.u32(), stride: t.u8() }, (ctx, { steps, stride }) => {
+  rehearsalOnly(ctx);
+  // The world does much once in 20, 100 or 1,200 ticks: a clock between two strides would never meet them.
+  const clock = ctx.db.world_clock.id.find(0)!, over = clock.authorityTick % BigInt(stride); if (over !== 0n) ctx.db.world_clock.id.update({ ...clock, authorityTick: clock.authorityTick + BigInt(stride) - over });
+  rehearsing = true; rehearsalStride = BigInt(stride);
+  try { for (let step = 0; step < steps; step += 1) rehearsalStep(ctx); } finally { rehearsing = false; rehearsalStride = 1n; }
+});
+/** Sums and counts only. No name, no account and no row of a player goes into the report. */
+export const rehearsalCount = spacetimedb.reducer({ id: t.string() }, (ctx, { id }) => {
+  rehearsalOnly(ctx);
+  const registry = contentRegistry(ctx), tick = ctx.db.world_clock.id.find(0)!.authorityTick, lead = calendarLead(ctx.db), calendar = calendarAt(lead, tick);
+  // Money of the village: the inn, the farm, the merchant, the households, the employers; and the towns beside it.
+  const tills: Record<string, number> = {}, stores: Record<string, number> = {};
+  const put = (where: string, rows: readonly { id?: string; key?: string; role?: string; bronze: number }[] | undefined): void => { for (const row of rows ?? []) { const key = `${where}/${row.id ?? row.key ?? row.role ?? '?'}`; tills[key] = (tills[key] ?? 0) + row.bronze; } };
+  for (const row of ctx.db.inn_supply.iter()) {
+    const inn = JSON.parse(row.snapshot), economy = inn.economy;
+    put('inn', inn.fish?.accounts); put('farm', inn.farm?.ledger?.accounts); put('merchant', economy?.merchant?.accounts); put('household', economy?.households); put('employer', economy?.payroll?.employers);
+    for (const [where, ledger] of [['inn', inn.fish], ['farm', inn.farm?.ledger], ['merchant', economy?.merchant]] as const) for (const bin of ledger?.bins ?? []) stores[`${where}/${bin.id}`] = bin.units;
+    stores['inn/cooked'] = inn.cooked ?? 0; stores['inn/served'] = inn.served ?? 0; stores['inn/tea'] = inn.tea ?? 0;
+  }
+  for (const row of ctx.db.town_payroll.iter()) { const pay = JSON.parse(row.state); put('town', pay.businesses); put('town', pay.wallets); }
+  // How the people of the towns are: 0 is the worst, 1000 the best.
+  const needs: Record<string, { lowest: number; sum: number; below: number; who: string }> = {}; let people = 0, urgent = 0;
+  for (const row of [...ctx.db.town_routine.iter(), ...ctx.db.resident_routine.iter()]) {
+    const person = JSON.parse(row.state).person; if (person?.levels === undefined) continue; people += 1; urgent += person.urgent?.length > 0 ? 1 : 0;
+    for (const [need, level] of Object.entries(person.levels as Record<string, number>)) {
+      const all = needs[need] ??= { lowest: 1001, sum: 0, below: 0, who: '' };
+      all.sum += level; if (level < 150) all.below += 1; if (level < all.lowest) { all.lowest = level; all.who = String(row.npcId); }
+    }
+  }
+  // The farms: animals and hay are kept for whoever visits, so they are brought up to date as a visit does.
+  let hay = 0, hungry = 0, animals = 0, care = 0; const farms = new Set<number>();
+  for (const animal of ctx.db.farm_animal.iter()) farms.add(animal.spaceId);
+  for (const spaceId of farms) { keepFarmAnimals(ctx, spaceId); for (const rack of feeders(registry, farmPlaceables(ctx, spaceId))) hay += hayIn(rack); }
+  for (const animal of ctx.db.farm_animal.iter()) { animals += 1; care += animal.care; if (animal.hungry) hungry += 1; }
+  const count = (rows: Iterable<unknown>): number => { let all = 0; for (const row of rows) all += row === undefined ? 0 : 1; return all; };
+  const json = JSON.stringify({ tick: Number(tick), calendar: Number(calendar), day: Number(calendar / BigInt(AUTHORITY_TICKS_PER_DAY)), season: seasonAtCalendarTick(calendar), dayMinutes: dayMinutesOf(lead), hour: (Number(calendar % BigInt(AUTHORITY_TICKS_PER_DAY) * 24n / BigInt(AUTHORITY_TICKS_PER_DAY)) + 6) % 24,
+    bronze: Object.values(tills).reduce((sum, bronze) => sum + bronze, 0), tills, stores, people, urgent,
+    needs: Object.fromEntries(Object.entries(needs).map(([need, { lowest, sum, below, who }]) => [need, { lowest, average: Math.round(sum / people), below, who }])),
+    farms: farms.size, animals, hungry, care, hay, crops: count(ctx.db.world_crop.iter()), farmhands: count(ctx.db.farmhand_work.iter()), workshops: count(ctx.db.workshop_enterprise.iter()) });
+  if (ctx.db.rehearsal_report.id.find(id) === null) ctx.db.rehearsal_report.insert({ id, json }); else ctx.db.rehearsal_report.id.update({ id, json });
+});

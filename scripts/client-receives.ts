@@ -56,7 +56,7 @@ try {
     await call('set_display_name', [name]);
     return { ...player, line, call };
   };
-  const everything = async (line: WebSocket): Promise<ReadonlyMap<string, readonly string[]>> => {
+  const receive = async (line: WebSocket, queries = [...Object.keys(listedNow.tables), ...Object.keys(listedNow.views)].map(name => `SELECT * FROM ${name}`)): Promise<ReadonlyMap<string, readonly string[]>> => {
     const tables = await new Promise<readonly TableRows[]>((done, failed) => {
       const late = setTimeout(() => { failed(new Error('No answer to the question for everything')); }, 60_000);
       line.addEventListener('message', event => {
@@ -64,15 +64,29 @@ try {
         if (answer.InitialSubscription !== undefined) { clearTimeout(late); done(answer.InitialSubscription.database_update.tables); }
         if (answer.SubscriptionError !== undefined) { clearTimeout(late); failed(new Error(`Refused: ${JSON.stringify(answer.SubscriptionError)}`)); }
       });
-      line.send(JSON.stringify({ Subscribe: { query_strings: [...Object.keys(listedNow.tables), ...Object.keys(listedNow.views)].map(name => `SELECT * FROM ${name}`), request_id: 1 } }));
+      line.send(JSON.stringify({ Subscribe: { query_strings: queries, request_id: 1 } }));
     });
-    return new Map(tables.map(table => [table.table_name, table.updates.flatMap(update => update.inserts)]));
+    // The server can send a separate batch per query, including an empty
+    // region batch for the same table as the player's own row.
+    const received = new Map<string, string[]>();
+    for (const table of tables) {
+      const rows = received.get(table.table_name) ?? [];
+      for (const update of table.updates) for (const row of update.inserts) rows.push(row);
+      received.set(table.table_name, rows);
+    }
+    return received;
   };
 
   const one = await enter('Resident One'), friend = await enter('Resident Friend'), other = await enter('Somebody Else');
   const words = `between-us-${crypto.randomUUID()}`;
   await one.call('send_whisper', [{ __identity__: `0x${friend.identity.replace(/^0x/u, '')}` }, words]);
-  const mine = await everything(other.line), theirs = await everything(friend.line);
+  // Exercise the keyed self query and a region change as well as whole-table reads.
+  const local = await receive(one.line, [
+    `SELECT * FROM player_position WHERE identity = 0x${one.identity.replace(/^0x/u, '')}`,
+    'SELECT * FROM player_position WHERE space_id = 0 AND chunk_x >= 0 AND chunk_x <= 2 AND chunk_y >= 0 AND chunk_y <= 2',
+  ]);
+  if (!local.get('player_position')?.some(row => row.includes(one.identity))) throw new Error('Missing the player in their own position subscription');
+  const mine = await receive(other.line), theirs = await receive(friend.line);
   const holding = (rows: ReadonlyMap<string, readonly string[]>, text: string): string[] => [...rows].filter(([, list]) => list.some(row => row.includes(text))).map(([name]) => name).sort();
   // A search that finds nothing proves something only when it can find what is there.
   if (holding(theirs, words).length === 0) throw new Error('The friend did not get the words either: this check sees nothing');

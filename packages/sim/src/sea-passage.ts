@@ -74,6 +74,11 @@ export function seaPassages({ seas, spaces }: PassageContent): readonly SeaPassa
 export const passageOf = (content: PassageContent, id: string): SeaPassage | null => seaPassages(content).find(passage => passage.id === id) ?? null;
 /** The space and the tile where one goes aboard, or ashore. */
 export const passageEnd = ({ ends, legs }: Pick<SeaPassage, 'ends' | 'legs'>, end: 0 | 1) => ({ name: ends[end].name, spaceId: legs[end === 0 ? 0 : legs.length - 1]!.spaceId, tileX: ends[end].at[0], tileY: ends[end].at[1] });
+/** A sea crossing includes the way home. Losing the last coin or ship must never maroon a traveller. */
+export function passageFare(passage: SeaPassage, end: 0 | 1): number {
+  return passage.craft === 'ship' && passageEnd(passage, end).spaceId !== 0 && passageEnd(passage, end === 0 ? 1 : 0).spaceId === 0 ? 0 : passage.price;
+}
+
 /** From so many tiles away one can go aboard. */
 export const PASSAGE_REACH = 4;
 export const clockWords = (ticks: number): string => { const seconds = Math.max(0, Math.ceil(ticks / AUTHORITY_HZ)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; };

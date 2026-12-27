@@ -99,6 +99,7 @@ export interface ResidentHooks {
   enterpriseTarget?: (npcId: bigint) => EnterpriseResidentTarget | undefined;
   /** Cross-island ferry network used for off-duty enterprise commutes and return paths. */
   ferry?: ResidentFerryCrossing | null;
+  ferryBusy?: (from: Site, to: Site) => boolean;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
   canBuy?: (npcId: bigint, activity: 'meal' | 'drink', urgent: boolean) => boolean;
   consume?: (

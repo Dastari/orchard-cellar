@@ -1,7 +1,7 @@
 import { calendarAt, DAY_MINUTES, dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, needsSpellFocus, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
@@ -58,6 +58,7 @@ export const magic_cast = table(
     name: 'magic_cast',
     public: true,
     indexes: [
+      { accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] },
       { accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] },
       {
         accessor: 'by_chunk',
@@ -255,7 +256,7 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
       if (grimoire === 'none') throw new SenderError('You have not learned this spell');
       if (grimoire !== 'ok') throw new SenderError(grimoire);
     }
-    const source = scroll ? slot : carriedFocus(ctx, s, p);
+    const source = !needsSpellFocus(row) ? { itemKind: '' } : scroll ? slot : carriedFocus(ctx, s, p);
     if (!source) throw new SenderError(NO_FOCUS);
     if (tick < (known?.readyTick ?? 0n)) throw new SenderError('Spell cooling down');
     const cast: SpellCast = {
@@ -284,11 +285,11 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
 function stepCharge(moment: SpellMoment): void {
   const { ctx, s, tick, cast, player, row, numbers } = moment, casts = ctx.db.magic_cast;
   const scroll = spellBook(s.contentRegistry(ctx)).scrolls.has(cast.focus), selected = scroll ? held(ctx, s, player) : null;
-  const slot = scroll ? (selected?.quantity && selected.itemKind === cast.focus ? selected : null) : carriedFocus(ctx, s, player, cast.focus);
+  const slot = !needsSpellFocus(row) ? null : scroll ? (selected?.quantity && selected.itemKind === cast.focus ? selected : null) : carriedFocus(ctx, s, player, cast.focus);
   const stats = ctx.db.player_stats.identity.find(cast.owner), book = ctx.db.spell_book.identity.find(cast.owner);
   const stillAllowed = scroll || spellRow(ctx.db, cast.owner, cast.spell)?.learned === true
     || s.grimoireCastCheck?.(ctx, cast.owner, cast.spell) === 'ok';
-  if (!book || !slot || !stats || !stillAllowed || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
+  if (!book || (!slot && needsSpellFocus(row)) || !stats || !stillAllowed || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
     || player.actionStartedTick > cast.start || !available(ctx, s, player, tick)) {
     casts.id.delete(cast.id);
     return;
@@ -305,8 +306,8 @@ function stepCharge(moment: SpellMoment): void {
   for (const { cell, taken } of paid) consume(ctx, s, cell, taken);
   if (opened.pouch !== undefined) s.takeFromPouches(ctx, cast.owner, opened.pouch, 1);
   else if (opened.cell) consume(ctx, s, opened.cell);
-  if (scroll) consume(ctx, s, slot);
-  else if (!delve) s.wearInventoryTool(ctx, slot);
+  if (slot && scroll) consume(ctx, s, slot);
+  else if (slot && !delve) s.wearInventoryTool(ctx, slot);
   startCooldown(ctx.db, cast.owner, cast.spell, tick, numbers.cooldownTicks);
   keepCasts(ctx.db, cast.owner, cast.spell, opened.left);
   s.combatRecovery(ctx, cast.owner, tick, tick + BigInt(numbers.recoveryTicks));

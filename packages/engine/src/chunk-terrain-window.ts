@@ -86,7 +86,10 @@ export function chunkWindowForView(view: TileBounds, mapWidth: number, mapHeight
   const finite = [view.minX, view.minY, view.maxX, view.maxY].every(Number.isFinite);
   const centreX = finite ? clamp((view.minX + view.maxX) / 2, 0, mapWidth - 1) : 0;
   const centreY = finite ? clamp((view.minY + view.maxY) / 2, 0, mapHeight - 1) : 0;
-  if (previous && previous.columns === columns && previous.rows === rows && finite) {
+  // Before the manifest arrives the client only knows a square size bound. A
+  // shorter land may clip that first window even when the view still fits it.
+  if (previous && previous.columns === columns && previous.rows === rows && finite
+    && previous.cx >= 0 && previous.cy >= 0 && previous.cx + columns <= chunksX && previous.cy + rows <= chunksY) {
     const kept = chunkWindowTileBounds(previous, mapWidth, mapHeight);
     const needed = { minX: clamp(Math.floor(view.minX) - margin, 0, mapWidth - 1), minY: clamp(Math.floor(view.minY) - margin, 0, mapHeight - 1),
       maxX: clamp(Math.ceil(view.maxX) + margin, 0, mapWidth - 1), maxY: clamp(Math.ceil(view.maxY) + margin, 0, mapHeight - 1) };

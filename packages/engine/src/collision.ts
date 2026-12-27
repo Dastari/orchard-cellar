@@ -1,3 +1,4 @@
+import { farmCaveScenery } from '@orchard/sim/cave-systems';
 import { runtimeTraversalPolicy, staticTraversalChannels, terrainCellMedium, type MediumCollisionChannels } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
 import {
@@ -164,6 +165,8 @@ export function createClientCollisionMap(
     ? clientLiveRowObstacles(resources, chests, placeables, generatedSuppressions, contentRegistry)
     : { entries: [], resourceObstacles: new Map<bigint, CollisionObstacle>() };
   const obstacles = live.entries.map(({ obstacle }) => obstacle);
+  const farm = terrain.delveGround?.farm;
+  if (farm && medium === 'ground') obstacles.push(...farmCaveScenery(farm).obstacles);
   const resourceObstacles = live.resourceObstacles;
   const window = terrainIsWindow(terrain);
   if (terrain.spaceId === TOPSIDE_SPACE_ID && !window && island !== undefined) {

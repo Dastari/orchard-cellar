@@ -87,7 +87,7 @@ import { WOOD_LODGE_PIECES } from '../main-island/wood-lodge.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 import { COUNTRY_HOUSE_ASSETS } from '../main-island/country-house.js';
 import { HILL_PIECES } from '../main-island/tower-hill.js';
-import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
+import { LANES, RELEASE_STEPS, type ReleaseStep } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { HOMES_PIECES } from './homes-two.js';
 import { HOUSES_PIECES } from './homes-three.js';
@@ -100,7 +100,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8, KEY_WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'castle' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'mill-bridge' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'sunken-court' | 'wood-lodge' | 'old-drains' | 'village-homes' | 'village-houses' | 'drains-hatches' | 'plants' | 'hides' | 'wild-trees-right' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks' | 'cinder-ashguard' | 'willow-brick-deck' | 'willow-setts-deck' | 'willow-greenhouse-deck' | 'village-tide-house' | 'willow-field-deck' | 'village-mill-water';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'castle' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'mill-bridge' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'sunken-court' | 'wood-lodge' | 'old-drains' | 'village-homes' | 'village-houses' | 'drains-hatches' | 'plants' | 'hides' | 'wild-trees-right' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks' | 'cinder-ashguard' | 'willow-brick-deck' | 'willow-setts-deck' | 'willow-greenhouse-deck' | 'village-tide-house' | 'willow-field-deck' | 'village-mill-water' | 'cinder-anvil';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string, mutation = id) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -108,7 +108,7 @@ interface Place { readonly minX: number; readonly minY: number; readonly maxX: n
 interface ChangeFacts { readonly place: Place; readonly also?: readonly Place[]; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
 const piecesOf = (place: string) => async () => new Set(heroNews(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
-export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
+export const CHANGES: Readonly<Record<Change | ReleaseStep, ChangeFacts>> = {
   village: { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/apply.ts', '--make-room'], mutation: 'willowharbour', pieces: async () => {
     const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
     return new Set(island.prefabs.flatMap(prefab => prefab.placements.map(({ assetName }) => assetName)));
@@ -129,6 +129,9 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-greenhouse-deck': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridge-decks.ts', '--bridge', 'greenhouse'], mutation: 'willow-greenhouse-deck', pieces: async () => new Set() },
   'village-tide-house': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/tide-house.ts'], mutation: 'village-tide-house', pieces: async () => new Set(TIDE_PIECES) },
   'willow-field-deck': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridge-decks.ts', '--bridge', 'field'], mutation: 'willow-field-deck', pieces: async () => new Set() },
+  'hidden-forest-paths': { place: MAIN_PLACE, make: ['scripts/release-map/forest-path.ts'], mutation: 'hidden-forest-paths', pieces: async () => new Set() },
+  'yarrow-fold': { place: MAIN_PLACE, make: ['scripts/release-map/yarrow.ts'], mutation: 'yarrow-fold', pieces: async () => new Set() },
+  'cinder-anvil': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/release-map/cinder-anvil.ts'], mutation: 'cinder-anvil', pieces: async () => new Set() },
   'village-mill-water': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/mill-water.ts'], mutation: 'village-mill-water', pieces: async () => new Set() },
   'old-drains': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/old-drains.ts'], mutation: 'old-drains', pieces: async () => new Set(OLD_DRAINS_PIECES) },
   'village-homes': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/homes-two.ts'], mutation: 'village-homes', pieces: async () => new Set(HOMES_PIECES) },
@@ -168,8 +171,8 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
     pieces: async () => new Set((await Promise.all(RELEASE_STEPS.map(step => CHANGES[step].pieces()))).flatMap(pieces => [...pieces])) },
 };
 
-const isChange = (word: string): word is Change => Object.hasOwn(CHANGES, word);
-export interface Options { readonly change: Change; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
+const isChange = (word: string): word is keyof typeof CHANGES => Object.hasOwn(CHANGES, word);
+export interface Options { readonly change: keyof typeof CHANGES; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
   readonly mode: 'publish' | 'dry-run' | 'undo'; readonly revision: number | undefined; readonly content: string | undefined; readonly tries: number }
 export function parseOptions(argv: readonly string[]): Options {
   const values = new Map<string, string>(), plain: string[] = [], known = ['--host', '--database', '--token-file', '--token-label', '--revision', '--content', '--tries', '--change'];

@@ -145,13 +145,25 @@ export const PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownLockCrack', reason: 'the cracks in a chest somebody strikes at; they count for a minute, and what came out of it is in the inventory and in ownTownLaw' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS,
   { accessor: 'ownUntoldRecipes', reason: 'the goods of recipes in ownKnownRecipes, which is covered exactly; a release can change them' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS,
+  { accessor: 'ownPrivatePlaces', reason: 'derived room plans can change with a release and are verified separately by the publisher' },
+  ...[
+    'roomPlayerPosition', 'roomPlayerJumpState', 'roomWorldItem',
+    'roomWorldProjectile', 'roomWorldPlaceable', 'roomWorldChest',
+    'roomWorldCombatTarget', 'roomWorldNpc', 'roomMagicCast',
+    'roomSpellState', 'roomTravelCast', 'roomTravelPassage',
+    'roomSpyglassLook', 'roomClimbingRope', 'roomWorldCampfireState',
+  ].map(accessor => ({ accessor, reason: 'current room visibility follows the active connection and its position' })),
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS, PRE_UNTOLD_RECIPES_REJOIN_EXCLUSIONS, PRE_THROWING_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS, PRE_FISH_REJOIN_EXCLUSIONS, PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS, PRE_FRIENDS_REJOIN_EXCLUSIONS, PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS, PRE_GRIMOIRE_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS, PRE_TOWN_LAW_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -173,7 +185,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'alchemy' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'mail' | 'fish_records' | 'treasure_maps' | 'market_stalls' | 'town_law';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'alchemy' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'forest_paths' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'mail' | 'fish_records' | 'treasure_maps' | 'market_stalls' | 'town_law' | 'local_standing' | 'farm_cave' | 'island_camp';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -228,6 +240,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'quest_stages' },
   { accessor: 'ownRoomsSeen', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'rooms_seen' },
+  { accessor: 'ownForestPaths', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'forest_paths' },
   { accessor: 'ownSeaKnown', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'sea_known' },
   { accessor: 'ownGuilds', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'guilds' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -245,6 +258,9 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerThought', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownCharacterProfile', categories: ['profile'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownMembership', categories: ['profile'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownIslandCamp', categories: ['homestead'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'island_camp' },
+  { accessor: 'ownCampHistory', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'island_camp' },
+  { accessor: 'ownCellarCave', categories: ['homestead'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'farm_cave' },
   { accessor: 'ownCurrentHomestead', categories: ['homestead'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
   { accessor: 'ownHomesteadUpgrades', categories: ['homestead'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
   { accessor: 'ownHomesteadMembers', categories: ['homestead'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
@@ -262,6 +278,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownFishRecords', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'fish_records' },
   { accessor: 'ownTreasureSpot', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'treasure_maps' },
   // What lies under the coat, what was taken and sold today, and what the town remembers. See IN_FLIGHT_TOWN_FIELDS.
+  { accessor: 'ownLocalStanding', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'local_standing' },
   { accessor: 'ownTownLaw', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'town_law' },
   { accessor: 'ownChatChannels', categories: ['social'], cardinality: 'at_least_one', identityScoped: false, query: 'caller_view' },
   { accessor: 'visibleChatMessages', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
@@ -561,7 +578,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'alchemy' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'mail' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' || introducedWith === 'market_stalls' || introducedWith === 'town_law' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'forest_paths' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'mail' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' || introducedWith === 'market_stalls' || introducedWith === 'town_law' || introducedWith === 'local_standing' || introducedWith === 'farm_cave' || introducedWith === 'island_camp' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

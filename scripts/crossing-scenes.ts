@@ -1,10 +1,12 @@
+import { knockoutPlaces } from '../packages/sim/src/land-camps.js';
+import { BASE_BACKPACK_CAPACITY } from '../packages/sim/src/item-containers.js';
 import { join } from 'node:path';
 import { AUTHORITY_HZ } from '../packages/sim/src/net-timing.js';
 import { bootstrapContentRegistry, pacedShip, travelPace } from '../packages/sim/src/index.js';
 import { HEADING_TURN, sailingShip } from '../packages/sim/src/sailing.js';
 import { passageEnd, passageNow, seaPassages } from '../packages/sim/src/sea-passage.js';
 import { TILE_SIZE_FIXED } from '../packages/sim/src/state.js';
-import { Camera, OUT, SHIP_KINDS, captain, line, near, say, sea, wind } from './sailing-scenes.js';
+import { Camera, Captain, OUT, SHIP_KINDS, captain, line, near, say, sea, wind } from './sailing-scenes.js';
 import { tileCenterFixed } from './freight-voyage-helpers.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -29,6 +31,93 @@ const rider = (stage: Stage, who: Traveller) => [...stage.owner.db.passageRider.
 const watchRide = async (who: Traveller, seconds: number): Promise<{ readonly frames: number; readonly most: number }> => who.page.evaluate(`new Promise(done => { const o = window.__orchardOverworld, places = []; const start = performance.now(); const step = () => { const p = o.predictedPosition(); places.push([performance.now(), p.x, p.y]); if (performance.now() - start < ${seconds * 1000}) requestAnimationFrame(step); else { let most = 0; for (let at = 1; at < places.length; at += 1) most = Math.max(most, Math.hypot(places[at][1] - places[at - 1][1], places[at][2] - places[at - 1][2]) / ${TILE_SIZE_FIXED}); done({ frames: places.length, most }); } }; step(); })`);
 
 export const CROSSING_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
+  /** Only in the disposable copy made with LAND_CROSSING=1, after land-publish. */
+  async northpacket(stage) {
+    await sea(stage);
+    const route = seaPassages(registry).find(p => p.id === 'northern_packet');
+    if (!route) throw Error('missing crossing');
+    const traveller = await stage.join(`Eda${tag}`), from = passageEnd(route, 0), to = passageEnd(route, 1);
+    await traveller.lever('coins', '', route.price);
+    for (let i = 0; i < BASE_BACKPACK_CAPACITY; i++) await traveller.lever('bag', 'wood', 1, i);
+    await traveller.to(from.tileX - 2, from.tileY);
+    const aboard = () => rider(stage, traveller)?.passage === route.id;
+    for (const end of [0, 1] as const) {
+      const dest = end === 0 ? to : from;
+      await waitFor(stage, 'packet at quay', () => {
+        const here = passageNow(route, clock(stage));
+        return here.waiting && here.end === end && here.left > AUTHORITY_HZ * 5;
+      }, 360_000);
+      await stage.sleep(500);
+      await traveller.shot(`north-boarding-${end}`);
+      await traveller.key('KeyE');
+      await waitFor(stage, 'boarded', aboard, 8_000);
+      await waitFor(stage, 'under way', () => !passageNow(route, clock(stage)).waiting, 80_000);
+      if (!end) {
+        await stage.sleep(20_000);
+        await traveller.shot('north-packet');
+        await traveller.page.reload({ waitUntil: 'domcontentloaded' });
+        await traveller.settled();
+        if (!aboard() || await traveller.page.evaluate('window.__orchardOverworld.snapshot().identityHex') !== traveller.identity) throw Error('lost passage on reconnect');
+      }
+      await waitFor(stage, 'ashore', () => !aboard() && traveller.at()?.spaceId === dest.spaceId, 180_000);
+      await traveller.settled();
+      const at = traveller.at()!;
+      if (Math.hypot(at.tileX - dest.tileX, at.tileY - dest.tileY) > 3 || await bronze(traveller) !== 0) throw Error('wrong end or fare');
+      await traveller.shot(`north-landed-${end}`);
+      if (!end) {
+        for (const [key, direction] of [['KeyW', -1], ['KeyS', 1]] as const) {
+          const target = direction < 0 ? 975 : to.tileY;
+          await traveller.page.keyboard.down(key);
+          try { await waitFor(stage, 'walk on the quay', () => (traveller.at()!.tileY - target) * direction >= 0, 12_000); }
+          finally { await traveller.page.keyboard.up(key); }
+          await stage.sleep(400);
+          if (direction < 0) await traveller.shot('north-quay-walk');
+        }
+      }
+    }
+    say('PASS northern crossing, reconnect, quay walk and return with a full bag and no coins');
+  },
+  /** Launch with the normal controls, then start just short of the seam for each crossing.
+   * The two wrecks and recoveries use the same server functions as combat. */
+  async northship(stage) {
+    await sea(stage);
+    await wind(stage, 'e');
+    const route = seaPassages(registry).find(p => p.id === 'northern_packet')!;
+    for (const shore of [0, 1] as const) {
+      const who = await stage.join(`Eda${shore}${tag}`), ship = new Captain(stage, who);
+      const port = passageEnd(route, shore);
+      await ship.launch([219, 401], [222, 402]);
+      await ship.place({ ...tileCenterFixed(398, 35), heading: 0 });
+      await who.settled();
+      await ship.sail(2);
+      await ship.until('sailed north', () => ship.row?.spaceId === 1 && who.at()?.spaceId === 1);
+      await who.settled();
+      await who.shot('north-sloop');
+      if (!shore) {
+        await ship.place({ ...tileCenterFixed(670, 1084), heading: HEADING_TURN / 2 });
+        await who.settled();
+        await ship.sail(2);
+        await ship.until('sailed south', () => ship.row?.spaceId === 0 && who.at()?.spaceId === 0);
+        await who.settled();
+      }
+      await who.lever('wreck');
+      await stage.sleep(500);
+      await waitFor(stage, 'saved after wreck', () => {
+        const at = who.at()!;
+        return ship.row === null && at.spaceId === shore && Math.hypot(at.tileX - port.tileX, at.tileY - port.tileY) < 5;
+      }, 15_000);
+      await who.settled();
+      await who.lever('shore-knockout');
+      const wake = knockoutPlaces(registry, shore)[0]!;
+      await waitFor(stage, 'awake on same shore', () => {
+        const at = who.at()!;
+        return at.spaceId === shore && Math.hypot(at.tileX - wake.tileX, at.tileY - wake.tileY) <= 5;
+      }, 15_000);
+      await who.settled();
+      await who.shot(`north-awake-${shore}`);
+    }
+    say('PASS ship in both directions, lost at sea and knocked out on either shore');
+  },
   async packet(stage) {
     await sea(stage); const slow = await line(stage, 150), ada = await stage.join(`Eda${tag}`), ben = await stage.join(`Una${tag}`, 'desktop', slow.url), from = passageEnd(packet, 0), to = passageEnd(packet, 1);
     for (const [who, dy] of [[ada, 0], [ben, 1]] as const) { await who.lever('coins', '', 40); await who.to(from.tileX, from.tileY + dy); await who.light(10); }

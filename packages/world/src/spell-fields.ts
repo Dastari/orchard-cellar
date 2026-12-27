@@ -50,6 +50,27 @@ export const burst: SpellBehaviour = {
   },
 };
 
+// A snare waits where it was set. Only a hostile NPC can spring it.
+export const trap: SpellBehaviour = {
+  single: true,
+  refuse({ ctx, s, cast, numbers, tick }) {
+    const stats = ctx.db.player_stats.identity.find(cast.owner);
+    if (!stats) return 'Cannot set a trap';
+    const { dex, con } = s.resolvedStatsForRow(ctx, stats, cast.owner, tick).attributes;
+    return dex >= numbers.dexterity && con >= numbers.constitution ? null
+      : `You need ${numbers.dexterity} Dexterity and ${numbers.constitution} Constitution`;
+  },
+  release: ({ numbers }) => ({ stayTicks: numbers.durationTicks, flightTicks: 0 }),
+  tick(moment) {
+    const { ctx, cast, numbers } = moment;
+    for (const npc of inRing(moment, aimOf(moment), numbers.reachPixels * U)) {
+      if (!hold(moment, npc, numbers.holdTicks)) continue;
+      ctx.db.magic_cast.id.delete(cast.id);
+      break;
+    }
+  },
+};
+
 export const snare: SpellBehaviour = {
   refuse: moment => inRing(moment, aimOf(moment), moment.numbers.reachPixels * U).length ? null : 'No enemy stands there',
   release: () => ({ stayTicks: 2, flightTicks: 6 }),

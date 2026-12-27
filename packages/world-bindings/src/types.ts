@@ -234,6 +234,12 @@ export const BladeCoating = __t.object("BladeCoating", {
 });
 export type BladeCoating = __Infer<typeof BladeCoating>;
 
+export const BlockedTool = __t.object("BlockedTool", {
+  slot: __t.u32(),
+  neighbours: __t.string(),
+});
+export type BlockedTool = __Infer<typeof BlockedTool>;
+
 export const BoardDone = __t.object("BoardDone", {
   id: __t.string(),
   account: __t.identity(),
@@ -265,6 +271,13 @@ export const BookbindingJob = __t.object("BookbindingJob", {
 });
 export type BookbindingJob = __Infer<typeof BookbindingJob>;
 
+export const BorrowedStation = __t.object("BorrowedStation", {
+  placeableId: __t.u64(),
+  identity: __t.identity(),
+  touched: __t.u64(),
+});
+export type BorrowedStation = __Infer<typeof BorrowedStation>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -281,6 +294,11 @@ export const CalendarPace = __t.object("CalendarPace", {
   dayMinutes: __t.u16(),
 });
 export type CalendarPace = __Infer<typeof CalendarPace>;
+
+export const CampHistory = __t.object("CampHistory", {
+  identity: __t.identity(),
+});
+export type CampHistory = __Infer<typeof CampHistory>;
 
 export const CellarDigProgress = __t.object("CellarDigProgress", {
   id: __t.string(),
@@ -538,6 +556,14 @@ export const ContentRevision = __t.object("ContentRevision", {
 });
 export type ContentRevision = __Infer<typeof ContentRevision>;
 
+export const ContractDay = __t.object("ContractDay", {
+  id: __t.string(),
+  identity: __t.identity(),
+  day: __t.u32(),
+  completed: __t.u32(),
+});
+export type ContractDay = __Infer<typeof ContractDay>;
+
 export const CropPatch = __t.object("CropPatch", {
   id: __t.u64(),
   parcelId: __t.u64(),
@@ -619,6 +645,7 @@ export const DelveRunState = __t.object("DelveRunState", {
   won: __t.bool(),
   chooser: __t.option(__t.identity()),
   roomTick: __t.u64(),
+  planSeed: __t.option(__t.u32()),
 });
 export type DelveRunState = __Infer<typeof DelveRunState>;
 
@@ -749,6 +776,29 @@ export const EntityTimer = __t.object("EntityTimer", {
 });
 export type EntityTimer = __Infer<typeof EntityTimer>;
 
+export const FairEntry = __t.object("FairEntry", {
+  account: __t.identity(),
+  week: __t.u32(),
+  bottle: __t.string(),
+  stars: __t.u8(),
+  fruit: __t.u8(),
+  blend: __t.bool(),
+});
+export type FairEntry = __Infer<typeof FairEntry>;
+
+export const FairShelf = __t.object("FairShelf", {
+  week: __t.u32(),
+  account: __t.identity(),
+  bottle: __t.string(),
+  label: __t.string(),
+  stars: __t.u8(),
+  fruit: __t.u8(),
+  blend: __t.bool(),
+  claimed: __t.bool(),
+  verdict: __t.string(),
+});
+export type FairShelf = __Infer<typeof FairShelf>;
+
 export const FarmActivity = __t.object("FarmActivity", {
   identity: __t.identity(),
   planted: __t.u32(),
@@ -771,6 +821,12 @@ export const FarmAnimal = __t.object("FarmAnimal", {
   hungry: __t.bool(),
 });
 export type FarmAnimal = __Infer<typeof FarmAnimal>;
+
+export const FarmCave = __t.object("FarmCave", {
+  spaceId: __t.u16(),
+  seed: __t.u32(),
+});
+export type FarmCave = __Infer<typeof FarmCave>;
 
 export const FarmEntry = __t.object("FarmEntry", {
   identity: __t.identity(),
@@ -880,6 +936,12 @@ export const FishingCast = __t.object("FishingCast", {
   targetTileY: __t.i32(),
 });
 export type FishingCast = __Infer<typeof FishingCast>;
+
+export const ForestSquare = __t.object("ForestSquare", {
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type ForestSquare = __Infer<typeof ForestSquare>;
 
 export const FreightLot = __t.object("FreightLot", {
   id: __t.string(),
@@ -1121,6 +1183,14 @@ export const InventorySlot = __t.object("InventorySlot", {
 });
 export type InventorySlot = __Infer<typeof InventorySlot>;
 
+export const IslandCamp = __t.object("IslandCamp", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+});
+export type IslandCamp = __Infer<typeof IslandCamp>;
+
 export const KnownCrime = __t.object("KnownCrime", {
   id: __t.u64(),
   identity: __t.identity(),
@@ -1221,6 +1291,21 @@ export const LiveMapWords = __t.object("LiveMapWords", {
   words: __t.string(),
 });
 export type LiveMapWords = __Infer<typeof LiveMapWords>;
+
+export const LocalStanding = __t.object("LocalStanding", {
+  identity: __t.identity(),
+  get entries() {
+    return __t.array(PlaceMemory);
+  },
+});
+export type LocalStanding = __Infer<typeof LocalStanding>;
+
+export const LocalStandingView = __t.object("LocalStandingView", {
+  holder: __t.string(),
+  word: __t.string(),
+  last: __t.string(),
+});
+export type LocalStandingView = __Infer<typeof LocalStandingView>;
 
 export const LockCrack = __t.object("LockCrack", {
   identity: __t.identity(),
@@ -1591,6 +1676,12 @@ export type OwnBookbindingJobRecord = __Infer<typeof OwnBookbindingJobRecord>;
 export const OwnBookbindingJobs = __t.object("OwnBookbindingJobs", {});
 export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
 
+export const OwnCampHistory = __t.object("OwnCampHistory", {});
+export type OwnCampHistory = __Infer<typeof OwnCampHistory>;
+
+export const OwnCellarCave = __t.object("OwnCellarCave", {});
+export type OwnCellarCave = __Infer<typeof OwnCellarCave>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1704,6 +1795,17 @@ export type OwnFishRecords = __Infer<typeof OwnFishRecords>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnForestPaths = __t.object("OwnForestPaths", {});
+export type OwnForestPaths = __Infer<typeof OwnForestPaths>;
+
+export const OwnForestRecord = __t.object("OwnForestRecord", {
+  steps: __t.u8(),
+  get squares() {
+    return __t.array(ForestSquare);
+  },
+});
+export type OwnForestRecord = __Infer<typeof OwnForestRecord>;
+
 export const OwnFriend = __t.object("OwnFriend", {
   id: __t.u64(),
   state: __t.string(),
@@ -1779,6 +1881,9 @@ export type OwnInventoryOverflow = __Infer<typeof OwnInventoryOverflow>;
 export const OwnInventorySlots = __t.object("OwnInventorySlots", {});
 export type OwnInventorySlots = __Infer<typeof OwnInventorySlots>;
 
+export const OwnIslandCamp = __t.object("OwnIslandCamp", {});
+export type OwnIslandCamp = __Infer<typeof OwnIslandCamp>;
+
 export const OwnKnownRecipes = __t.object("OwnKnownRecipes", {});
 export type OwnKnownRecipes = __Infer<typeof OwnKnownRecipes>;
 
@@ -1799,6 +1904,9 @@ export type OwnLetter = __Infer<typeof OwnLetter>;
 
 export const OwnLetters = __t.object("OwnLetters", {});
 export type OwnLetters = __Infer<typeof OwnLetters>;
+
+export const OwnLocalStanding = __t.object("OwnLocalStanding", {});
+export type OwnLocalStanding = __Infer<typeof OwnLocalStanding>;
 
 export const OwnLockCrack = __t.object("OwnLockCrack", {});
 export type OwnLockCrack = __Infer<typeof OwnLockCrack>;
@@ -1879,6 +1987,7 @@ export const OwnPartyMember = __t.object("OwnPartyMember", {
   name: __t.string(),
   online: __t.bool(),
   leads: __t.bool(),
+  inForest: __t.bool(),
 });
 export type OwnPartyMember = __Infer<typeof OwnPartyMember>;
 
@@ -1929,6 +2038,15 @@ export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 
 export const OwnPrivateAreas = __t.object("OwnPrivateAreas", {});
 export type OwnPrivateAreas = __Infer<typeof OwnPrivateAreas>;
+
+export const OwnPrivatePlaceRecord = __t.object("OwnPrivatePlaceRecord", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+});
+export type OwnPrivatePlaceRecord = __Infer<typeof OwnPrivatePlaceRecord>;
+
+export const OwnPrivatePlaces = __t.object("OwnPrivatePlaces", {});
+export type OwnPrivatePlaces = __Infer<typeof OwnPrivatePlaces>;
 
 export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
 export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
@@ -2088,6 +2206,15 @@ export const PassageRider = __t.object("PassageRider", {
 });
 export type PassageRider = __Infer<typeof PassageRider>;
 
+export const PlaceMemory = __t.object("PlaceMemory", {
+  holder: __t.string(),
+  day: __t.u32(),
+  earned: __t.u32(),
+  score: __t.i32(),
+  last: __t.option(__t.string()),
+});
+export type PlaceMemory = __Infer<typeof PlaceMemory>;
+
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
   placeableId: __t.u64(),
@@ -2239,6 +2366,14 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
 
+export const PlayerForestKnown = __t.object("PlayerForestKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  square: __t.u32(),
+  bits: __t.byteArray(),
+});
+export type PlayerForestKnown = __Infer<typeof PlayerForestKnown>;
+
 export const PlayerFriend = __t.object("PlayerFriend", {
   id: __t.u64(),
   asker: __t.identity(),
@@ -2280,6 +2415,11 @@ export const PlayerGuild = __t.object("PlayerGuild", {
   paidUntilMicros: __t.u64(),
 });
 export type PlayerGuild = __Infer<typeof PlayerGuild>;
+
+export const PlayerInForest = __t.object("PlayerInForest", {
+  identity: __t.identity(),
+});
+export type PlayerInForest = __Infer<typeof PlayerInForest>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),
@@ -2388,6 +2528,13 @@ export const PlayerPredictionState = __t.object("PlayerPredictionState", {
   lastProcessedSequence: __t.u64(),
 });
 export type PlayerPredictionState = __Infer<typeof PlayerPredictionState>;
+
+export const PlayerPrivateDoor = __t.object("PlayerPrivateDoor", {
+  id: __t.string(),
+  identity: __t.identity(),
+  door: __t.u32(),
+});
+export type PlayerPrivateDoor = __Infer<typeof PlayerPrivateDoor>;
 
 export const PlayerProcessJobReceipt = __t.object("PlayerProcessJobReceipt", {
   identity: __t.identity(),
@@ -2735,6 +2882,32 @@ export const PrivateInventory = __t.object("PrivateInventory", {
 });
 export type PrivateInventory = __Infer<typeof PrivateInventory>;
 
+export const PrivatePlace = __t.object("PrivatePlace", {
+  spaceId: __t.u16(),
+  json: __t.string(),
+  hash: __t.string(),
+});
+export type PrivatePlace = __Infer<typeof PrivatePlace>;
+
+export const PrivatePlaceDoor = __t.object("PrivatePlaceDoor", {
+  id: __t.u32(),
+  kind: __t.string(),
+  place: __t.u16(),
+  fromSpace: __t.u16(),
+  fromTileX: __t.u16(),
+  fromTileY: __t.u16(),
+  toSpace: __t.u16(),
+  toTileX: __t.u16(),
+  toTileY: __t.u16(),
+});
+export type PrivatePlaceDoor = __Infer<typeof PrivatePlaceDoor>;
+
+export const PrivateVisit = __t.object("PrivateVisit", {
+  account: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type PrivateVisit = __Infer<typeof PrivateVisit>;
+
 export const ProjectileCharge = __t.object("ProjectileCharge", {
   projectileId: __t.u64(),
   chargeMs: __t.u16(),
@@ -2815,6 +2988,8 @@ export const QuestTalkMenuEntry = __t.object("QuestTalkMenuEntry", {
   id: __t.string(),
   label: __t.string(),
   sign: __t.option(__t.string()),
+  note: __t.option(__t.string()),
+  resetMicros: __t.option(__t.u64()),
 });
 export type QuestTalkMenuEntry = __Infer<typeof QuestTalkMenuEntry>;
 
@@ -3017,6 +3192,51 @@ export const RogueRunUpgrade = __t.object("RogueRunUpgrade", {
   magnitudePermille: __t.u16(),
 });
 export type RogueRunUpgrade = __Infer<typeof RogueRunUpgrade>;
+
+export const RoomClimbingRope = __t.object("RoomClimbingRope", {});
+export type RoomClimbingRope = __Infer<typeof RoomClimbingRope>;
+
+export const RoomMagicCast = __t.object("RoomMagicCast", {});
+export type RoomMagicCast = __Infer<typeof RoomMagicCast>;
+
+export const RoomPlayerJumpState = __t.object("RoomPlayerJumpState", {});
+export type RoomPlayerJumpState = __Infer<typeof RoomPlayerJumpState>;
+
+export const RoomPlayerPosition = __t.object("RoomPlayerPosition", {});
+export type RoomPlayerPosition = __Infer<typeof RoomPlayerPosition>;
+
+export const RoomSpellState = __t.object("RoomSpellState", {});
+export type RoomSpellState = __Infer<typeof RoomSpellState>;
+
+export const RoomSpyglassLook = __t.object("RoomSpyglassLook", {});
+export type RoomSpyglassLook = __Infer<typeof RoomSpyglassLook>;
+
+export const RoomTravelCast = __t.object("RoomTravelCast", {});
+export type RoomTravelCast = __Infer<typeof RoomTravelCast>;
+
+export const RoomTravelPassage = __t.object("RoomTravelPassage", {});
+export type RoomTravelPassage = __Infer<typeof RoomTravelPassage>;
+
+export const RoomWorldCampfireState = __t.object("RoomWorldCampfireState", {});
+export type RoomWorldCampfireState = __Infer<typeof RoomWorldCampfireState>;
+
+export const RoomWorldChest = __t.object("RoomWorldChest", {});
+export type RoomWorldChest = __Infer<typeof RoomWorldChest>;
+
+export const RoomWorldCombatTarget = __t.object("RoomWorldCombatTarget", {});
+export type RoomWorldCombatTarget = __Infer<typeof RoomWorldCombatTarget>;
+
+export const RoomWorldItem = __t.object("RoomWorldItem", {});
+export type RoomWorldItem = __Infer<typeof RoomWorldItem>;
+
+export const RoomWorldNpc = __t.object("RoomWorldNpc", {});
+export type RoomWorldNpc = __Infer<typeof RoomWorldNpc>;
+
+export const RoomWorldPlaceable = __t.object("RoomWorldPlaceable", {});
+export type RoomWorldPlaceable = __Infer<typeof RoomWorldPlaceable>;
+
+export const RoomWorldProjectile = __t.object("RoomWorldProjectile", {});
+export type RoomWorldProjectile = __Infer<typeof RoomWorldProjectile>;
 
 export const RuntimeContentDefinition = __t.object("RuntimeContentDefinition", {
   id: __t.string(),
@@ -3467,11 +3687,12 @@ export type TownLock = __Infer<typeof TownLock>;
 
 export const TownLockView = __t.object("TownLockView", {
   lock: __t.string(),
-  pin: __t.u8(),
+  completed: __t.u8(),
   slips: __t.u8(),
   tries: __t.u8(),
-  seed: __t.u32(),
-  sinceTick: __t.u64(),
+  riseMs: __t.u16(),
+  bandFrom: __t.u16(),
+  bandTo: __t.u16(),
   oiled: __t.string(),
   oiledTick: __t.u64(),
 });
@@ -3705,6 +3926,19 @@ export const VillageWork = __t.object("VillageWork", {
 });
 export type VillageWork = __Infer<typeof VillageWork>;
 
+export const Vintner = __t.object("Vintner", {
+  identity: __t.identity(),
+  tried: __t.array(__t.string()),
+  body: __t.string(),
+  get answers() {
+    return __t.array(WineAnswer);
+  },
+  get selected() {
+    return __t.array(WineSelection);
+  },
+});
+export type Vintner = __Infer<typeof Vintner>;
+
 export const VisibleChatMessages = __t.object("VisibleChatMessages", {});
 export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 
@@ -3740,6 +3974,19 @@ export const WillowCart = __t.object("WillowCart", {
   quantity: __t.u32(),
 });
 export type WillowCart = __Infer<typeof WillowCart>;
+
+export const WineAnswer = __t.object("WineAnswer", {
+  id: __t.string(),
+  label: __t.string(),
+});
+export type WineAnswer = __Infer<typeof WineAnswer>;
+
+export const WineSelection = __t.object("WineSelection", {
+  slot: __t.string(),
+  itemKind: __t.string(),
+  label: __t.option(__t.string()),
+});
+export type WineSelection = __Infer<typeof WineSelection>;
 
 export const Workshop = __t.object("Workshop", {
   spaceId: __t.u16(),

@@ -22,7 +22,7 @@ describe('Studio ordinary world-tables editing for spell_trail', () => {
     const model = createWorldAuthoringModel({ access: 'write', head });
 
     const listed = model.browser('spell_trail');
-    expect(listed.map((entry) => entry.id)).toEqual([TEST_GRIMOIRE_TRAIL_ID]);
+    expect(listed.map((entry) => entry.id)).toEqual(['spell_trail:kindle', TEST_GRIMOIRE_TRAIL_ID]);
 
     const trail = model.definition(TEST_GRIMOIRE_TRAIL_ID)!;
     expect(trail.kind).toBe('spell_trail');

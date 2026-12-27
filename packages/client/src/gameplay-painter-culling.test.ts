@@ -51,11 +51,11 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
     expect(draw).toHaveBeenCalledTimes(1);
   });
 
-  it('draws what stands before something else on its own row after it, whatever their names say', () => {
+  it.each([0, 1, 4])('keeps a gate in front of its row at elevation %i (BUG-247)', elevation => {
     const terrain = {
       spaceId: 0, seed: 1, version: 1, width: 4, height: 4,
       biomes: new Uint8Array(16).fill(4), blocked: new Uint8Array(16),
-      horseJumpableTerrain: new Uint8Array(16), elevations: new Int16Array(16).fill(1),
+      horseJumpableTerrain: new Uint8Array(16), elevations: new Int16Array(16).fill(elevation),
       dirtCliffRoles: new Uint8Array(16), dirtTerraces: new Uint8Array(16),
     };
     const context = { save: vi.fn(), restore: vi.fn(), translate: vi.fn() } as unknown as CanvasRenderingContext2D;

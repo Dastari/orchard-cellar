@@ -47,16 +47,16 @@ export const delveTrail = [
   // Before the foot of the hill of the mage tower, on open ground with and without the hill.
   site(0, 483, 418),
 ];
-export function delveWaypoint(state: { trail?: number }, here: Site, target: Site, returning: boolean) {
+export function delveWaypoint(state: { trail?: number }, here: Site, target: Site, returning: boolean, trail: readonly Site[] = delveTrail) {
   const step = returning ? -1 : 1;
   if (state.trail === undefined) {
     const distance = (p: Site) => Math.abs(here.x - p.x) + Math.abs(here.y - p.y);
-    const closest = delveTrail.reduce((best, p, i) => (distance(p) < distance(delveTrail[best]!) ? i : best), 0);
-    state.trail = distance(target) < distance(delveTrail[closest]!) ? -1 : closest;
+    const closest = trail.reduce((best, p, i) => (distance(p) < distance(trail[best]!) ? i : best), 0);
+    state.trail = distance(target) < distance(trail[closest]!) ? -1 : closest;
   }
-  const current = delveTrail[state.trail];
+  const current = trail[state.trail];
   if (current && current.x === here.x && current.y === here.y) state.trail += step;
-  return delveTrail[state.trail] ?? target;
+  return trail[state.trail] ?? target;
 }
 
 // Only authored furniture can be used for personal storage. Player placeable

@@ -1,3 +1,4 @@
+import { runtimeEffectDefinition } from '@orchard/sim/content/runtime';
 import { sentenceCase } from './wording.js';
 import type { ContentRegistry, Modifier } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT } from '@orchard/sim/container-addressing';
@@ -14,7 +15,7 @@ import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
-  sprintSpeed:'running speed',manaRegen:'mana regeneration',
+  sprintSpeed:'running speed',manaRegen:'mana regeneration',vigourRegen:'vigour regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
   hungerCost:'hunger from effort',coldResist:'cold resistance',heatResist:'heat resistance',poisonResist:'poison resistance',
 };
@@ -44,10 +45,12 @@ export function courseNote(registry:ContentRegistry, itemKind:string, label?:str
   const item=registry.items.get(`item:${itemKind}`);
   const plain=(item?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step
     ? [step.applyEffect.effectId] : []).find(id=>registry.effects.get(`effect:${id}`)?.course!==undefined);
-  const effect=plain===undefined?undefined:registry.effects.get(`effect:${starredEffect(registry,itemKind,label,plain)}`);
-  if (item===undefined || effect===undefined) return null;
+  const effect=plain===undefined?undefined:runtimeEffectDefinition(registry,starredEffect(registry,itemKind,label,plain));
+  if (item===undefined || effect==null) return null;
   const stars=goodsStars(registry,itemKind,label), minutes=Math.round(effect.durationTicks/1200);
-  return [...(stars===0?[]:[starsText(stars)]), ...effect.modifiers.map(equipmentModifierLabel),
+  const blend=readLabel(label).blend;
+  const wines=blend?.map(kind=>registry.items.get(`item:${kind}`)?.displayName).filter(Boolean);
+  return [...(wines?.length ? [`Blended with ${wines.join(' and ')}`] : []), ...(stars===0?[]:[starsText(stars)]), ...effect.modifiers.map(equipmentModifierLabel),
     `Lasts ${minutes} minutes`, `One ${effect.course} at a time`].join('\n');
 }
 const restoreLabels={healthCenti:'health',manaCenti:'mana',vigourCenti:'vigour'} as const;

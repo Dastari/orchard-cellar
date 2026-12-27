@@ -1,5 +1,5 @@
 import { TILE_SIZE_FIXED, type ContentRegistry } from '@orchard/sim';
-import { isSawPart, VILLAGE_SAW } from '@orchard/engine/village-saw';
+import { isSawPart, isUnattendedMachine, VILLAGE_SAW } from '@orchard/engine/village-saw';
 
 interface Worker { readonly spaceId: number; readonly x: number; readonly y: number; readonly moving: boolean; readonly wanderDirection: string }
 interface SawView { readonly content: { readonly registry: ContentRegistry }; readonly npcs: { get(id: bigint): Worker | undefined } }
@@ -24,4 +24,5 @@ export const sawRuns = ({ content, npcs }: SawView): boolean => sawyers(content.
 });
 
 /** For the pieces of the map in one frame. Only a piece of the sawmill that is in sight asks after the worker. */
-export const standsStill = (view: SawView) => (assetName: string, tileX: number, tileY: number): boolean => isSawPart(assetName, tileX, tileY) && !sawRuns(view);
+export const standsStill = (view: SawView) => (assetName: string, tileX: number, tileY: number): boolean =>
+  isUnattendedMachine(assetName, tileX, tileY) || (isSawPart(assetName, tileX, tileY) && !sawRuns(view));

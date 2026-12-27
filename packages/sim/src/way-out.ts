@@ -83,11 +83,14 @@ function openArea({ blocked, width, height, originX = 0, originY = 0 }: Collisio
   }
   return { minX: minX + originX, minY: minY + originY, maxX: Math.max(minX, maxX) + originX, maxY: Math.max(minY, maxY) + originY };
 }
-function exitCells(ground: Ground, exits: readonly { readonly tileX: number; readonly tileY: number }[]): number[] {
+/** Ladders have a single approach tile. Ordinary doors can be used from either side. */
+interface ExitTile { readonly tileX: number; readonly tileY: number; readonly exact?: boolean }
+function exitCells(ground: Ground, exits: readonly ExitTile[]): number[] {
   const found: number[] = [];
-  for (const { tileX, tileY } of exits) {
-    for (let y = 0; y < 3 * PER_TILE; y++) for (let x = 0; x < 3 * PER_TILE; x++) {
-      const cx = (tileX - 1 - ground.area.minX) * PER_TILE + x, cy = (tileY - 1 - ground.area.minY) * PER_TILE + y;
+  for (const { tileX, tileY, exact } of exits) {
+    const radius = exact ? 0 : 1, size = (2 * radius + 1) * PER_TILE;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const cx = (tileX - radius - ground.area.minX) * PER_TILE + x, cy = (tileY - radius - ground.area.minY) * PER_TILE + y;
       if (cx >= 0 && cy >= 0 && cx < ground.width && cy < ground.height) found.push(cy * ground.width + cx);
     }
   }
@@ -102,7 +105,7 @@ function exitCells(ground: Ground, exits: readonly { readonly tileX: number; rea
  */
 export function closesWayOut(
   map: CollisionMap, added: readonly CollisionObstacle[], people: readonly Vec2Fixed[],
-  exits: readonly { readonly tileX: number; readonly tileY: number }[], area: TileArea = openArea(map),
+  exits: readonly ExitTile[], area: TileArea = openArea(map),
 ): boolean {
   if (added.length === 0 || people.length === 0 || exits.length === 0) return false;
   const tile = (value: number) => Math.floor(value / TILE_SIZE_FIXED);
@@ -190,7 +193,7 @@ export function visitorInsideGate(
   gates: readonly GateObstacles[],
   targetId: bigint,
   visitor: Vec2Fixed,
-  exits: readonly { readonly tileX: number; readonly tileY: number }[],
+  exits: readonly ExitTile[],
   area: TileArea = openArea(baseMap),
 ): boolean {
   const target = gates.find((gate) => gate.id === targetId);
@@ -286,4 +289,28 @@ export function visitorInsideGate(
   const minSideDepth = Math.min(...targetDepths);
   const visitorDepth = Math.min(...visitorCells.map((at) => depth.get(seen[at]!) ?? Infinity));
   return visitorDepth > minSideDepth;
+}
+
+/** Reach from the edge of a bounded patch of island, on the same two-pixel grid as
+ * the farm exit check. A strip just outside the patch is included in the collision test. */
+export function islandExitReach(map: CollisionMap, area: TileArea, added: readonly CollisionObstacle[]) {
+  const before = groundOf(map, area), after = withObstacles(before, added);
+  const { width, height } = before;
+  const rim: number[] = [];
+  for (let x = 0; x < width; x++) rim.push(x, (height - 1) * width + x);
+  for (let y = 1; y < height - 1; y++) rim.push(y * width, y * width + width - 1);
+  const reached = (ground: Ground) => {
+    const seen = new Int32Array(ground.shut.length);
+    flood(ground, seen, 1, rim);
+    return seen;
+  };
+  const open = reached(after);
+  // An empty pocket matters too. A visitor could already be in it on reconnect.
+  const trapped = reached(before).some((was, i) =>
+    was === 1 && after.shut[i] === 0 && open[i] === 0);
+  return { trapped, canLeave({ x, y }: Vec2Fixed) {
+    const column = Math.round((x - area.minX * TILE_SIZE_FIXED) / GRID);
+    const row = Math.round((y - area.minY * TILE_SIZE_FIXED) / GRID);
+    return column >= 0 && column < width && row >= 0 && row < height && open[row * width + column] === 1;
+  } };
 }

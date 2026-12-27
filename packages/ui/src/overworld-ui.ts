@@ -144,7 +144,7 @@ export function lightingSettingsMode(model: { readonly lightingQuality?: Lightin
 type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
 /** Statuses of a fight borrow the emblem of the spell that does the same. */
-const STATUS_EMBLEMS: Readonly<Record<string, string>> = { status_burning: 'magic_fire_kindle', status_poisoned: 'magic_rain_green_hands', status_chilled: 'magic_rain_frost_shard', status_slowed: 'magic_rain_ice_path', status_rooted: 'magic_rain_root_snare', status_afraid: 'magic_storm_thunderclap' };
+const STATUS_EMBLEMS: Readonly<Record<string, string>> = { warm_breeze: 'magic_fire_warm_breeze', fair_wind: 'magic_storm_fair_wind', status_burning: 'magic_fire_kindle', status_poisoned: 'magic_rain_green_hands', status_chilled: 'magic_rain_frost_shard', status_slowed: 'magic_rain_ice_path', status_rooted: 'magic_rain_root_snare', status_afraid: 'magic_storm_thunderclap' };
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
 export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: OverworldUiItemArt): LoadedAsset {
@@ -1612,9 +1612,11 @@ export class OverworldUi {
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
       this.characterScreen = new CharacterScreen(art, { setAppearance: appearance => this.callbacks.setAppearance?.(appearance) },
         this.drawPlayerDoll, (context, rect, item) => this.drawItemIcon(context, rect, item.itemKind, item.lit), navigation,
-        () => this.model.contentRegistry, { skillIcons: () => this.skin.skillIcons, renderEffect: (context, bounds, effect) => {
-          drawUiSkinNatural(context, effectStatusAsset(this.skin, effect.kind, this.ensureRetainedArtwork()), bounds.x, bounds.y);
-        } });
+        () => this.model.contentRegistry, { skillIcons: () => this.skin.skillIcons,
+          renderSign: (context, rect, kind) => this.itemPicture(context, kind, rect.x, rect.y, rect.width),
+          renderEffect: (context, bounds, effect) => {
+            drawUiSkinNatural(context, effectStatusAsset(this.skin, effect.kind, this.ensureRetainedArtwork()), bounds.x, bounds.y);
+          } });
       this.statisticsScreen = new StatisticsScreen(art, navigation);
       this.skillTree = new SkillTreeUi(art, {
         prioritize: nodeId => this.callbacks.prioritizeEquipmentSkill?.(nodeId),
@@ -1638,7 +1640,7 @@ export class OverworldUi {
   }
   /** Turns the player's book to a page. Character and Looks share one window. */
   private turnBook(page: UiGameBookChapter): void {
-    if (page === 'character' || page === 'look') { this.characterScreen?.open(page); this.openWindow = 'character'; } else this.openWindow = page;
+    if (page === 'character' || page === 'look' || page === 'standing') { this.characterScreen?.open(page); this.openWindow = 'character'; } else this.openWindow = page;
   }
   private readonly faces = new LooksFigures();
   /** The player's own face on the tab of the Looks page, with the look that is being chosen. */
