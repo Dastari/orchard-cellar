@@ -96,6 +96,7 @@ import {
   activeSpaceGroundWalkableTiles,
   activeSurvivalLandmarks,
   survivalLandmarkPathTiles,
+  repairMaterials,
   runtimeDurabilityDefinition,
   runtimeItemAvatarAction,
   survivalLandmarkRoleReservedAt,
@@ -5443,6 +5444,13 @@ function targetAnvilRepairReady(
   return durability !== null && row.durability < durability.maximum;
 }
 
+/** What mending the selected thing takes now, in words: "2 Iron Bar, 1 Stick". */
+function selectedRepairCost(snapshot: OverworldView): string {
+  const row = selectedItemRow(snapshot);
+  const parts = row === undefined ? null : repairMaterials(snapshot.content.registry, row.itemKind, row.durability);
+  return (parts ?? []).map(({ itemKind, count }) => `${count} ${liveItemLabel(snapshot, itemKind)}`).join(', ');
+}
+
 /** The hearth that keeps this character's metal hot: the nearest one, until the metal is dark. */
 function burningHearth(snapshot: OverworldView, tick: bigint): bigint | null {
   const row = network.hotWork, player = network.ownPosition();
@@ -8151,7 +8159,7 @@ function renderFrame(alpha = 1): void {
     : selectedItemLifecyclePrompt(selectedContentDefinition, 'place');
   const selectedRepairPrompt = actionPlaceable !== null
     && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
-    ? selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith')
+    ? selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith', 'F', selectedRepairCost(snapshot))
     : null;
   const plantCareLine = plantToTendPrompt(snapshot);
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null

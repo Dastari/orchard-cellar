@@ -136,7 +136,7 @@ describe('live content runtime projection', () => {
     expect(runtimeDurabilityDefinition(registry, 'axe')).toEqual({
       maximum: axe.durability!.max,
       repairItemKind: axe.durability!.repairMaterial.slice('item:'.length),
-      repairCostBronze: axe.durability!.repairCost,
+      repairItemCount: axe.durability!.repairCost,
     });
     expect(runtimeNormalizeDurability(registry, 'axe')).toBe(axe.durability!.max);
     expect(runtimeNormalizeDurability(registry, 'axe', 0)).toBe(0);
@@ -233,7 +233,7 @@ describe('live content runtime projection', () => {
     expect(runtimeToolReachFixed(renamed, 'survey_pick')).toBe(4 * TILE_SIZE_FIXED);
     expect(runtimeItemAvatarAction(renamed, 'survey_pick')).toBe('swing_pickaxe');
     expect(runtimeDurabilityDefinition(renamed, 'survey_pick')).toEqual({
-      maximum: 777, repairItemKind: 'stone', repairCostBronze: 321,
+      maximum: 777, repairItemKind: 'stone', repairItemCount: 321,
     });
     expect(runtimeNormalizeDurability(renamed, 'survey_pick')).toBe(777);
     expect(runtimeNormalizeDurability(renamed, 'survey_pick', 87)).toBe(87);

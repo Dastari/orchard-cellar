@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANVIL_REPAIR_COST_BRONZE,
   FENCE_JOIN_EAST,
   FENCE_JOIN_NORTH,
   FENCE_JOIN_SOUTH,
@@ -52,7 +51,6 @@ describe('Systems/Crafting: fence joins', () => {
     expect(runtimePlaceableDefinition(bootstrapContentRegistry(), 'anvil'))
       .toMatchObject({ blocksMovement: true, slotCapacity: 0 });
     expect(itemDefinition('anvil')).toMatchObject({ maxStack: 1, iconKey: 'prop_cf_anvil', iconAnimation: 'animate' });
-    expect(ANVIL_REPAIR_COST_BRONZE).toBe(5);
   });
 
   it('counts a placed anvil as the crafting station its recipes ask for', () => {

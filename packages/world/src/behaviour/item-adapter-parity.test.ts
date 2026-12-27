@@ -111,14 +111,12 @@ describe('item world-adapter row-write parity', () => {
     expect(writer).toContain("if (!learnRecipeOnce(ctx, recipe.id, authorityTick, selected.itemKind)) throw new SenderError('recipe_already_known')");
   });
 
-  it('matches atomic repair material, bronze, durability, and statistics writes', () => {
+  it('takes the materials of a repair in the same step as it restores the item', () => {
     expect(writer).toContain("kind === 'repairSelected'");
     expect(writer).toContain('placeableAtFacingTile(ctx, actorPosition())?.id !== anvil.id');
-    expect(writer).toContain('plannedRepairMaterial !== plannedRepairExpectedMaterial');
-    expect(writer).toContain('plannedRepairMaterialCount !== 1');
-    expect(writer).toContain('plannedRepairCharge !== plannedRepairExpectedCharge');
+    expect(writer).toContain('planConsumption(itemKind, count)');
+    expect(writer).toContain('consumeCarried(itemKind, count)');
     expect(writer).toContain('durability: definition.maximum');
-    expect(writer).toContain("'bronze_spent', BigInt(definition.repairCostBronze), authorityTick");
     expect(writer).not.toContain("'tools_repaired', 1n, authorityTick, selected.itemKind");
     expect(writer).toContain("'durability_restored'");
     expect(writer).not.toContain("effect.applyEffect.effectId === 'repair_selected'");

@@ -56,8 +56,6 @@ describe('single authored item callback ownership', () => {
       expect(handlers[0]?.source).toContain("context.snapshot.target.definitionId !== 'object:anvil'");
       expect(handlers[0]?.source).toContain('context.item.repair()');
       expect(handlers[0]?.source).toContain("kind: 'tools_repaired'");
-      expect(handlers[0]?.source).toContain('context.player.consumeItem(material)');
-      expect(handlers[0]?.source).toContain('context.emit({ chargeBronze: cost })');
     }
     expect(source.handlers.find(({ itemId }) => itemId === 'item:hoe')?.source)
       .toContain("context.event.actionId === 'restore' ? 'restore' : 'use'");
@@ -90,8 +88,8 @@ describe('single authored item callback ownership', () => {
       return (registration.handler as Handler)(event, view);
     };
     for (const fixture of [
-      { kind: 'hoe', material: 'wood', prompt: 'USE HOE', action: 'restore' as const },
-      { kind: 'watering_can', material: 'stone', prompt: 'WATER', action: 'use' as const },
+      { kind: 'hoe', prompt: 'USE HOE', action: 'restore' as const },
+      { kind: 'watering_can', prompt: 'WATER', action: 'use' as const },
     ]) {
       const itemId = `item:${fixture.kind}`;
       expect(AUTHORED_ITEM_LIFECYCLE_METADATA.filter((entry) => entry.itemId === itemId))
@@ -100,7 +98,7 @@ describe('single authored item callback ownership', () => {
         })]);
       const selectedItem = {
         kind: fixture.kind, definitionId: itemId, tags: ['item.tool'], count: 1, durability: 100,
-        state: { repairMaximum: 200, repairMaterial: fixture.material, repairCostBronze: 5 },
+        state: { repairMaximum: 200 },
       } as const;
       expect(run(`${itemId}.on_use.place`, {
         type: 'place', actor: { entityType: 'player', id: 'player:test' },
@@ -113,8 +111,6 @@ describe('single authored item callback ownership', () => {
         selectedItem: { kind: fixture.kind },
         target: { entityType: 'object', id: anvil.id, definitionId: anvil.definitionId },
       }, { ...base, selectedItem, target: anvil })).toEqual({ effects: [
-        { consumeItem: { kind: fixture.material, count: 1 } },
-        { chargeBronze: 5 },
         { repairSelected: true },
         { statistic: { kind: 'tools_repaired', subject: fixture.kind } },
       ] });

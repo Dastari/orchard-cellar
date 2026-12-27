@@ -218,12 +218,13 @@ export function selectedItemLifecyclePrompt(
   definition: ItemContentDefinition | null | undefined,
   trigger: ItemOnUseEventType,
   key = 'F',
+  repairCost = '',
 ): string | null {
   if (definition === null || definition === undefined) return null;
   const action = selectedItemLifecycleAction(definition, trigger);
   if (action === null) return null;
   const repairLabel = trigger === 'useWith' && definition.durability !== undefined
-    ? `Repair ${definition.displayName} (${definition.durability.repairCost} copper)`
+    ? `Repair ${definition.displayName}${repairCost === '' ? '' : ` (${repairCost})`}`
     : null;
   const label = repairLabel ?? actionLabel(action) ?? `Use ${definition.displayName}`;
   return `[${key.toUpperCase()}] ${sentenceCase(label, [definition.displayName])}`;

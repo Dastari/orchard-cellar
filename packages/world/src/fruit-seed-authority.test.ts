@@ -38,7 +38,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
   } };
   const actions = compile(['worldBehaviourEffectWriter', 'validateFruitSeedPlacement', 'generatedWorldResourceRow', 'mutableFarmTileAuthorized', 'selectedInventorySlot'], {
     ...sim, ...playerCellDependencies, SenderError: Error, createBehaviourEffectWriter, rejectingBehaviourEffectAdapters, tilePlacementResult,
-    ANVIL_REPAIR_COST_BRONZE: 5, TOPSIDE_SPACE_ID: 0,
+    TOPSIDE_SPACE_ID: 0,
     missingPosts, hasContents: () => false, carriedCellsInSlotOrder: () => Object.entries(bag).map(([itemKind, quantity]) => ({ itemKind, quantity })),
     removePlayerCarriedItem: (_ctx: unknown, kind: string, count: number) => { bag[kind]! -= count; },
     contentRegistry: () => registry, worldSoilId: () => 'soil',

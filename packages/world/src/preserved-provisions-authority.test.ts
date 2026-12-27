@@ -22,7 +22,7 @@ function fixture() {
     player_container_cell: {id: {find: () => state.item}}, world_clock: {id: {find: () => ({authorityTick: 10n})}},
   }};
   const dependencies = {...sim, ...playerCellDependencies, SenderError: Error, createBehaviourEffectWriter, rejectingBehaviourEffectAdapters,
-    ANVIL_REPAIR_COST_BRONZE: 5, U64_MAX: (1n << 64n) - 1n, contentRegistry: () => registry,
+    U64_MAX: (1n << 64n) - 1n, contentRegistry: () => registry,
     writeInventorySlot: (_ctx: unknown, row: typeof state.item) => {state.item = row; state.writes.push('inventory');},
     updateEquippedForIdentity: () => {},
     recordPlayerStatistic: (_ctx: unknown, _identity: unknown, kind: string, amount: bigint, _tick: bigint, subject: string) => {

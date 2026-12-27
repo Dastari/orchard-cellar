@@ -40,7 +40,8 @@ import {isHomesteadUpgradeContentDefinition} from './world-definition.js';
 export interface RuntimeDurabilityDefinition {
   readonly maximum: number;
   readonly repairItemKind: string;
-  readonly repairCostBronze: number;
+  /** How many `repairItemKind` stand for a new one when no recipe makes it. */
+  readonly repairItemCount: number;
 }
 
 export interface RuntimeToolWearResult {
@@ -73,7 +74,7 @@ export interface RuntimeResourceReference {
   readonly definitionId?: string;
 }
 
-function activeItemContentDefinition(
+export function activeItemContentDefinition(
   registry: Pick<ContentRegistry, 'items'>,
   itemKind: string,
 ): ItemContentDefinition | null {
@@ -502,7 +503,7 @@ export function runtimeDurabilityDefinition(
   return definition === undefined ? null : Object.freeze({
     maximum: definition.max,
     repairItemKind: definition.repairMaterial.slice('item:'.length),
-    repairCostBronze: definition.repairCost,
+    repairItemCount: definition.repairCost,
   });
 }
 

@@ -30,7 +30,7 @@ function fixture() {
     player_container_cell: cells,
   } };
   const dependencies = { ...sim, ...playerCellDependencies, createBehaviourEffectWriter, rejectingBehaviourEffectAdapters, SenderError: Error,
-    ANVIL_REPAIR_COST_BRONZE: 20, contentRegistry: () => registry,
+    contentRegistry: () => registry,
     handsOccupiedFor: () => state.hands, mountedNpcFor: () => state.mounted ? {} : null,
     mutableFarmTileAuthorized: () => state.authorized, worldSoilId: () => 'crop',
     homesteadForSpace: () => state.home ? { owner } : null,

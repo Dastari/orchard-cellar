@@ -9,7 +9,6 @@ import {
   FERMENTATION_MUST_PER_BOTTLE,
   PRESS_CYCLE_TICKS,
 } from '../cellar-production.js';
-import { ANVIL_REPAIR_COST_BRONZE } from '../crafting.js';
 import { FURNACE_SMELT_TICKS, SMELTING_RECIPES } from '../smelting.js';
 import { TILE_SIZE_FIXED } from '../state.js';
 import { miningPickaxeTierForItem } from '../mining.js';
@@ -53,9 +52,8 @@ describe('Phase-0 content registry', () => {
       expect(runtimeDurabilityDefinition(registry, item.id.slice('item:'.length))).toEqual({
         maximum: durability.max,
         repairItemKind: durability.repairMaterial.slice('item:'.length),
-        repairCostBronze: durability.repairCost,
+        repairItemCount: durability.repairCost,
       });
-      expect(durability.repairCost).toBe(ANVIL_REPAIR_COST_BRONZE);
     }
     for (const item of registry.items.values()) {
       expect(runtimeVigourDefinition(registry, item.id.slice('item:'.length)))

@@ -49,7 +49,7 @@ describe('authored engine-action batch isolation', () => {
     expect(actionSet).not.toContain('plannedSeedPlant');
     expect(actionSet).not.toContain('plannedRepairEffect');
     expect(completion).toContain('plannedSeedPlant !== undefined && plannedSelectedConsumption !== 1');
-    expect(completion).toContain('plannedRepairEffect && (plannedRepairMaterial !== plannedRepairExpectedMaterial');
+    expect(completion).toContain('plannedRepairEffect && (plannedSelectedConsumption !== 0');
   });
 
   it('rejects target removal or carrying that can invalidate world-tool and melee preflight', () => {

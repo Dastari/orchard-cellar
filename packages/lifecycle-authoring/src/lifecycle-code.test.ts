@@ -295,7 +295,7 @@ context.item.damage();`, ['secondary', 'worldItemUse', 'useWith', 'useAt', 'aime
     };
     const axe = {
       kind: 'axe', definitionId: 'item:axe', tags: ['item.tool'], count: 1, durability: 100,
-      state: { repairMaximum: 200, repairMaterial: 'wood', repairCostBronze: 5 },
+      state: { repairMaximum: 200 },
     } as const;
     const useWith = {
       type: 'useWith', actor: { entityType: 'player', id: 'player:test' },
@@ -305,8 +305,6 @@ context.item.damage();`, ['secondary', 'worldItemUse', 'useWith', 'useAt', 'aime
     expect(run('item:axe.world_tool.useWith', useWith, {
       ...base, selectedItem: axe, target: anvil,
     })).toEqual({ effects: [
-      { consumeItem: { kind: 'wood', count: 1 } },
-      { chargeBronze: 5 },
       { repairSelected: true },
       { statistic: { kind: 'tools_repaired', subject: 'axe' } },
     ] });

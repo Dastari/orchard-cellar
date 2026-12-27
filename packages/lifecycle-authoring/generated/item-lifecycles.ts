@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "bdef2805c32214bb03ab948af375ef4e5d8029718287914b77ea429d7e6bc669" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -99,14 +99,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -124,14 +120,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -148,14 +140,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -174,14 +162,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -203,14 +187,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -267,14 +247,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -387,14 +363,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -425,14 +397,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -463,14 +431,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -501,14 +465,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -539,14 +499,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -579,14 +535,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -624,14 +576,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -652,14 +600,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -680,14 +624,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -708,14 +648,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -739,14 +675,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -767,14 +699,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -797,14 +725,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -892,14 +816,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -983,14 +903,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1057,14 +973,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1097,14 +1009,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1125,14 +1033,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1153,14 +1057,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1181,14 +1081,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1207,14 +1103,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1390,14 +1282,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1418,14 +1306,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1462,14 +1346,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1494,14 +1374,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1524,14 +1400,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1552,14 +1424,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1623,14 +1491,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1649,14 +1513,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1687,14 +1547,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1804,14 +1660,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1832,14 +1684,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1860,14 +1708,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1905,14 +1749,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1933,14 +1773,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -1961,14 +1797,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2023,14 +1855,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2125,14 +1953,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2177,14 +2001,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2205,14 +2025,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2267,14 +2083,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2295,14 +2107,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2340,14 +2148,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2569,14 +2373,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2596,14 +2396,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2624,14 +2420,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2668,14 +2460,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2700,14 +2488,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2730,14 +2514,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2758,14 +2538,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2889,14 +2665,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -2914,14 +2686,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -2957,14 +2725,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3002,14 +2766,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3042,14 +2802,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3068,14 +2824,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3108,14 +2860,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3134,14 +2882,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3174,14 +2918,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3200,14 +2940,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3240,14 +2976,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3266,14 +2998,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3306,14 +3034,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3372,14 +3096,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3405,14 +3125,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3438,14 +3154,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3534,14 +3246,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3561,14 +3269,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3589,14 +3293,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3629,14 +3329,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3661,14 +3357,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3693,14 +3385,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3721,14 +3409,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3751,14 +3435,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3779,14 +3459,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3851,14 +3527,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3891,14 +3563,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3919,14 +3587,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3969,14 +3633,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -3997,14 +3657,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4025,14 +3681,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4082,14 +3734,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4120,14 +3768,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4274,14 +3918,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4302,14 +3942,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4328,14 +3964,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4368,14 +4000,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4396,14 +4024,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4424,14 +4048,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4464,14 +4084,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4490,14 +4106,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4547,14 +4159,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4699,14 +4307,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4823,14 +4427,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4854,14 +4454,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4885,14 +4481,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -4913,14 +4505,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5312,14 +4900,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5338,14 +4922,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5397,14 +4977,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5459,14 +5035,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5487,14 +5059,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5513,14 +5081,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5551,14 +5115,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5644,14 +5204,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5683,14 +5239,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5730,14 +5282,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5804,14 +5352,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5830,14 +5374,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5870,14 +5410,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5898,14 +5434,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5926,14 +5458,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5954,14 +5482,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -5982,14 +5506,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6025,14 +5545,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6053,14 +5569,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6083,14 +5595,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6113,14 +5621,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6141,14 +5645,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6219,14 +5719,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6247,14 +5743,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6291,14 +5783,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6318,14 +5806,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6361,14 +5845,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6391,14 +5871,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6419,14 +5895,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6445,14 +5917,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6485,14 +5953,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6515,14 +5979,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6540,14 +6000,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6598,14 +6054,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6622,14 +6074,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6646,14 +6094,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6670,14 +6114,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6694,14 +6134,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6718,14 +6154,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6742,14 +6174,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6766,14 +6194,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -6810,14 +6234,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6836,14 +6256,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6892,14 +6308,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6922,14 +6334,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6950,14 +6358,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -6978,14 +6382,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7005,14 +6405,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7039,14 +6435,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7071,14 +6463,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (target === undefined || !('entityType' in target)) context.pass();
         else if (target.definitionId === 'object:anvil') {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7101,14 +6489,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7129,14 +6513,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7157,14 +6537,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7183,14 +6559,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7223,14 +6595,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7251,14 +6619,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7279,14 +6643,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7307,14 +6667,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7366,14 +6722,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7406,14 +6758,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7468,14 +6816,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7496,14 +6840,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7628,14 +6968,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7713,14 +7049,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7737,14 +7069,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7761,14 +7089,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7785,14 +7109,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7809,14 +7129,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7833,14 +7149,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
       else {
         const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
         const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        if (typeof maximum !== 'number') context.block('wrong_tool');
         else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
           context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
@@ -7860,14 +7172,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7888,14 +7196,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -7918,14 +7222,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -8001,14 +7301,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -8029,14 +7325,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
@@ -8057,14 +7349,10 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
           const maximum = context.item.snapshot.state?.repairMaximum;
-          const material = context.item.snapshot.state?.repairMaterial;
-          const cost = context.item.snapshot.state?.repairCostBronze;
           const durability = context.item.snapshot.durability;
-          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          if (typeof maximum !== 'number') context.block('wrong_tool');
           else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
           else {
-            context.player.consumeItem(material);
-            context.emit({ chargeBronze: cost });
             context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }

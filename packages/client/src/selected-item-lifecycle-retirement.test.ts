@@ -36,7 +36,7 @@ describe('selected item lifecycle client retirement', () => {
     expect(source).toContain("selectedItemLifecycleAction(selectedUseDefinition, 'place')");
     expect(source).toContain("selectedItemLifecycleAction(selectedUseDefinition, 'useWith')");
     expect(source).toContain("selectedItemLifecyclePrompt(selectedContentDefinition, 'place')");
-    expect(source).toContain("selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith')");
+    expect(source).toContain("selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith', 'F', selectedRepairCost(snapshot))");
     expect(source).not.toContain("selectedItem(snapshot) === 'homestead_deed'");
     expect(source).not.toContain("selectedItem(snapshot) === 'boat'");
     expect(source).not.toContain("selectedItem(snapshot) === 'chest'");
