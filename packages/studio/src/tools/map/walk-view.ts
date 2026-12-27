@@ -3,7 +3,7 @@ import {
   terrainContactWorldYForPlayer, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, walkAreas, layWalkAreas, walkDrawnBefore, walkRim, WALK_AREAS, WALK_BLOCKED, type TerrainArray, type WalkArea, type WorldDepthItem,
 } from '@orchard/engine';
 import {
-  activeSpaceGroundWalkableTiles, authoredMapObstacles, compiledMapTerrainPlaneCollisionBytes, homesteadTentObstacles, mapObjectUnderBoxes, standingObjectObstacles, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
+  activeSpaceGroundWalkableTiles, authoredMapObstacles, compiledMapTerrainPlaneCollisionBytes, mapObjectUnderBoxes, standingObjectObstacles, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type CompiledMapDocument, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { collisionOnLevel, deckLayer, type DeckLayer } from '@orchard/sim/deck';
@@ -34,7 +34,7 @@ export function liveWalkObstacles(markers: readonly MapEditorLiveMarker[], suppr
   const row = ({ kind, definitionId, tileX, tileY }: MapEditorLiveMarker) => ({ kind, tileX, tileY, ...(definitionId === undefined ? {} : { definitionId }) });
   const { entries } = clientLiveRowObstacles(of('resource').map((marker, index) => ({ ...row(marker), id: /^\d+$/.test(marker.id) ? BigInt(marker.id) : BigInt(-1 - index), depleted: marker.depleted === true })), of('chest'),
     of('placeable').map(marker => ({ ...row(marker), open: marker.open === true, lit: marker.lit === true, stateJson: JSON.stringify(marker.state ?? {}) })), suppressed, registry ?? undefined);
-  return [...entries.map(({ obstacle }) => obstacle), ...of('homestead').flatMap(({ tileX, tileY }) => homesteadTentObstacles(tileX, tileY, false)), ...of('combat-target').flatMap(({ kind, definitionId, tileX, tileY }) => standingObjectObstacles(registry?.objects.get(definitionId ?? `object:${kind}`)?.components.sprite?.asset, tileX, tileY))];
+  return [...entries.map(({ obstacle }) => obstacle), ...of('combat-target').flatMap(({ kind, definitionId, tileX, tileY }) => standingObjectObstacles(registry?.objects.get(definitionId ?? `object:${kind}`)?.components.sprite?.asset, tileX, tileY))];
 }
 /** The ground of a map as the game's collision sees it, without the things on it. Which cliffs stop somebody is worked out for a
  * place when it is asked for: `reach` does that for a part of the map, in tiles. */

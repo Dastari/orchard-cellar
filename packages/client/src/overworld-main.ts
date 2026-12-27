@@ -413,6 +413,7 @@ import {
   type OverworldUiTargetVitals,
 } from '@orchard/ui';
 import { HeldLightHint } from './held-light-hint.js';
+import { KNOCKED_OUT_WORDS, KnockedOut } from './knocked-out.js';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
 import { ChatOverlay, type ChatOverlayModel } from '@orchard/ui';
 import { parseChatSubmission, sentenceCase, skillTrackName } from '@orchard/ui';
@@ -1425,6 +1426,7 @@ travel.stage.sound = (name, x, y) => {
 };
 /** Scenes that only this player sees. */
 const sceneScreenPainter = new SceneScreenPainter();
+const knockedOut = new KnockedOut();
 const sceneSkip = new GameSceneSkip(kitArt, () => {
   network.skipScene().catch((error: unknown) => {
     if (!String(error).includes('scene_not_playing') && !String(error).includes('scene_cannot_skip')) setFailureToast(error);
@@ -3798,7 +3800,8 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
   );
   obstacles.push(...interiorFixtureObstacles(activeSpaceDefinition.generator));
   for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
-    obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, target.interior));
+    // Everybody may walk over a farm on the island, one from before the land farms too. Only the tent inside it stands in the way.
+    if (target.interior) obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, true));
   }
   if (activeSpaceDefinition.generator === 'homestead') {
     obstacles.push(...boundaryObstacles(homesteadBoundaryTiles(activeSpaceDefinition.sizeTiles),
@@ -9386,6 +9389,11 @@ function renderFrame(alpha = 1): void {
   }
   const veil = travel.veil(performance.now());
   if (veil > 0) drawTravelVeil(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, veil);
+  const fall = knockedOut.look({ defence: snapshot.combatState ?? null, winded: [...snapshot.effects].some(({ effectKind }) => effectKind === 'winded') }, renderStarted);
+  if (fall !== null) {
+    sceneScreenPainter.draw(uiContext, { x: 0, y: 0, width: uiContext.canvas.width, height: uiContext.canvas.height }, worldZoom * canvasDpr, { cover: { way: 'fade', colour: 'black', level: fall.dark } });
+    drawSceneWords(uiContext, kitArt.pixel, canvasUiWidth, canvasUiHeight, KNOCKED_OUT_WORDS, fall.words);
+  }
   worldGate.fade(uiContext);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());

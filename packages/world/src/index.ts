@@ -5378,14 +5378,10 @@ function collisionForSpace(
   obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
   const lodestones = lodestoneNetwork(registry);
   if (lodestones?.spaceId === spaceId) obstacles.push(...lodestoneObstacles(lodestones));
-  for (const home of homes) {
-    const interior = spaceId !== TOPSIDE_SPACE_ID;
+  // Everybody may walk over a farm on the island, one from before the land farms too (BUG-293). Only the tent inside it stands in the way.
+  if (spaceId !== TOPSIDE_SPACE_ID) for (const home of homes) {
     const tent = homesteadTentTile(home);
-    obstacles.push(...homesteadTentObstacles(
-      interior ? tent.tileX : home.overworldTileX,
-      interior ? tent.tileY : home.overworldTileY,
-      interior,
-    ));
+    obstacles.push(...homesteadTentObstacles(tent.tileX, tent.tileY, true));
   }
   if (spaceId !== TOPSIDE_SPACE_ID && homes.length > 0) {
     const definition = activeSpaceDefinition(ctx, spaceId, homes[0]);
