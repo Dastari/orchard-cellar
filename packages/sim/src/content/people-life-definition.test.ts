@@ -28,6 +28,8 @@ describe('the days of people who live outdoors', () => {
     expect(() => parsePersonLifeFields({ work: { act: 'juggle' } })).toThrow('$.work.act');
     expect(() => parsePersonLifeFields({ beast: { kind: 'dragon' } })).toThrow('$.beast.kind');
     expect(() => parsePersonLifeFields({ remarks: [{ say: 'Oh', wether: 'rain' }] })).toThrow('unknown field');
+    expect(parsePersonLifeFields({ keepsOpening: true })).toEqual({ keepsOpening: true });
+    expect(() => parsePersonLifeFields({ keepsOpening: false })).toThrow('$.keepsOpening');
     expect(() => parsePersonLifeFields({ rounds: [{ from: 0, to: 24, act: 'work', stops: [stop] }] })).toThrow('from 0 to 23');
   });
   it('finds the round of an hour; the hours between are spent at home', () => {

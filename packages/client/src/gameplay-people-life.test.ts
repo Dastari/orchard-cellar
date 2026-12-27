@@ -56,6 +56,12 @@ describe('what they say', () => {
     expect(personRemark({ id: 'npc:bob' } as never, npc, world)).toBeUndefined();
     expect([skyOf({ raining: true, cloudShadow: 1, wind: 1 }), skyOf({ raining: false, cloudShadow: 0.9, wind: 0 }), skyOf(world.sky)]).toEqual(['rain', 'cloudy', 'clear']);
   });
+  it('knows what somebody of the village is about, who tells it in a field of its own', () => {
+    const smith = { id: 'npc:test', remarks: [{ say: 'Hot!', act: 'work' }, { say: 'Soup.', act: 'eat' }] } as never;
+    const says = (more: object) => personRemark(smith, { id: 5n, wanderDirection: 'home', ...more }, world);
+    expect([says({ residentAction: 'service' }), says({ residentAction: 'meal' }), says({ residentAction: 'service', moving: true }), says({ residentAction: 'sleep' }), says({ residentAction: '' })])
+      .toEqual(['Hot!', 'Soup.', undefined, undefined, undefined]);
+  });
   it('keeps the words of a greeting while the talk is open', () => {
     const greetings = new Greetings(); let said = 0; const say = () => `line ${said++}`;
     expect([greetings.line('5', say), greetings.line('5', say), greetings.line('6', say)]).toEqual(['line 0', 'line 0', 'line 1']);

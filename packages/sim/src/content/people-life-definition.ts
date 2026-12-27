@@ -64,6 +64,8 @@ export interface PersonLifeFields {
   readonly rounds?: readonly PersonRound[];
   readonly work?: PersonWorkFields;
   readonly remarks?: readonly PersonRemark[];
+  /** Their talk opens with its own first words. Without this, one of the remarks takes their place. */
+  readonly keepsOpening?: true;
   readonly beast?: PersonBeast;
   /** What stands where they live. */
   readonly things?: readonly CampThing[];
@@ -139,6 +141,7 @@ export function parsePersonLifeFields(source: Source): PersonLifeFields {
   }
   const work = source.work === undefined ? undefined : record(source.work, '$.work', ['act', 'tool']);
   const tool = work?.tool === undefined ? undefined : record(work.tool, '$.work.tool', ['piece', 'way']);
+  if (source.keepsOpening !== undefined && source.keepsOpening !== true) throw new Error('$.keepsOpening: is true or not there');
   const beast = source.beast === undefined ? undefined : record(source.beast, '$.beast', ['kind', 'coat', 'pack']);
   if (beast?.pack !== undefined && typeof beast.pack !== 'boolean') throw new Error('$.beast.pack: expected true or false');
   return {
@@ -148,5 +151,6 @@ export function parsePersonLifeFields(source: Source): PersonLifeFields {
     ...(work === undefined ? {} : { work: { act: oneOf(work.act, '$.work.act', PERSON_WORK),
       ...(tool === undefined ? {} : { tool: { piece: name(tool.piece, '$.work.tool.piece', SLUG), ...(tool.way === undefined ? {} : { way: name(tool.way, '$.work.tool.way', /^\S+$/u) }) } }) } }),
     ...(source.remarks === undefined ? {} : { remarks: list(source.remarks, '$.remarks', 40).map((entry, index) => remark(entry, `$.remarks[${index}]`)) }),
+    ...(source.keepsOpening === undefined ? {} : { keepsOpening: true as const }),
   };
 }
