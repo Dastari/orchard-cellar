@@ -4724,6 +4724,45 @@
     }
   },
   {
+    "id": "object:camp_stump_seat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Camp Stump",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.camp"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_wood_lodge_stump_small",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "seats": [
+        {
+          "east": 0,
+          "down": 8
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:camp_tent",
     "kind": "object",
     "schemaVersion": 1,

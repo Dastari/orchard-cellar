@@ -1061,7 +1061,9 @@ function validateObjectDefinition(
       errors.push(issue('error', 'unresolved_reference', `sprite post does not resolve: ${object}`, definition.id, `components.sprite.posts[${index}].object`));
     }
   }
-  if (components.seats !== undefined && (components.placement === undefined || components.furniture !== undefined)) {
+  // A camp may lend a seat which has no inventory item of its own.
+  const campSeat = components.identity?.tags?.includes('decoration.camp') === true;
+  if (components.seats !== undefined && ((!campSeat && components.placement === undefined) || components.furniture !== undefined)) {
     componentIssue('seats are for placeable things outside a house; furniture states its seat in its own tuple', 'components.seats');
   }
   if (components.collision?.when !== undefined) {

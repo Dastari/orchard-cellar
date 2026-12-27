@@ -1,0 +1,1 @@
+Select your free Camp Pack and press F in a clearing. Face your bedroll to sleep or pack up. Your things come back to you. Use the village tools while the workshops are open. A workbench, bread oven, anvil and furnace are always available outside. On open worlds, put new stations on your farm. Existing stations stay where they are.

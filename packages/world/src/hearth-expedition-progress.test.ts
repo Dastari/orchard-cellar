@@ -33,7 +33,7 @@ it('actual delivery consumes exactly two basalt, including cursor custody, and c
   w.db['player_quest']!.insert({id:JSON.stringify(['me',id]),identity:w.me,questId:id,state:'complete',acceptedTick:1n,completedTick:2n,turnedInTick:undefined,pinned:true});
   const inventory=new Map<number,LegacySlotRow>([[0,{slot:0,itemKind:'basalt',quantity:1,durability:0,lit:true}],[1,{slot:1,itemKind:'stone',quantity:4,durability:0,lit:true}]]);
   let cursor:{itemKind:string;quantity:number}|null={itemKind:'basalt',quantity:2};
-  const db={player_container_cell:legacySlotCellTable(inventory,w.me),inventory_migration:currentContainerLayout(w.me),
+  const db={inventory_overflow_retry:{identity:{find:()=>null}},player_container_cell:legacySlotCellTable(inventory,w.me),inventory_migration:currentContainerLayout(w.me),
     inventory_cursor:{identity:{find:()=>cursor,delete:()=>{cursor=null;},update:(next:NonNullable<typeof cursor>)=>{cursor=next;}}}};
   const dependencies={...sim,...playerCellDependencies,SenderError:Error,contentRegistry:()=>registry,goodsInPouches:()=>[],takeFromPouches:vi.fn(),updateEquippedForIdentity:vi.fn()};
   // The single-cell write stores the cell through the actual helper, without the loadout side effects.

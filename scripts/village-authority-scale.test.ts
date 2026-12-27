@@ -5,9 +5,10 @@ import { serialize, deserialize } from 'node:v8';
 import { expect, it, vi } from 'vitest';
 import {
   AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY, PUBLIC_TOOLS, placedObjectObstacles, publicToolId,
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
-  hearthInteriorCollision,
+  hearthInteriorCollision, roomPlanCollisionForSpace,
   hearthLobbyCollision,
   activeSpaceGroundWalkableTiles,
   compileMapDocument,
@@ -63,7 +64,7 @@ type Rows = {
 const bench = process.env.ORCHARD_AUTHORITY_BENCH === '1';
 const evening = bench && process.env.ORCHARD_AUTHORITY_EVENING === '1';
 const roster = residents.residentRoster;
-function connect(rows: Rows, registry: typeof content, second = false) {
+function connect(rows: Rows, registry: typeof content, second = false, furnished = new Map<number, CollisionMap>()) {
   const compiled = second ? compileTownRoster(registry, ferryTownPackage(registry)) : undefined;
   const wages = (r: { state: string }) => { rows.payroll = r.state; };
   const save = (r: Routine) => rows.saves.set(r.key, r);
@@ -92,7 +93,7 @@ function connect(rows: Rows, registry: typeof content, second = false) {
     },
   } as unknown as Parameters<typeof tickResidentEconomy>[0];
   return (tick: number) => {
-    const maps = new Map<number, CollisionMap>([[0, street]]);
+    const maps = new Map<number, CollisionMap>([[0, street], ...furnished]);
     return tickResidentEconomy(
       ctx,
       registry,
@@ -328,3 +329,46 @@ it.each(evening ? [500] : bench ? [30, 36, 50, 100, 250, 500] : [30, 36, 50])(
   },
   evening ? 360000 : bench ? 120000 : undefined,
 );
+
+// The 27 actual loan sites on the island fixture, keyed by permanent slot.
+// Include them in the same obstacle pass that stepWorld uses, even at the doors.
+it('leaves all thirty daily rounds open with every workshop lending tools', () => {
+  const rooms = new Map<number, CollisionMap>();
+  const furnished = new Map<number, CollisionMap>();
+  for (const [slot, name, kind, tileX, tileY, where] of PUBLIC_TOOLS) {
+    const space = where === 'outside' ? 0 : content.spaces.get(`space:${name}`)!.spaceId;
+    if (space !== 0 && !rooms.has(space)) rooms.set(space, roomPlanCollisionForSpace(content, space)!);
+    const map = furnished.get(space) ?? rooms.get(space) ?? street;
+    const [feet] = placedObjectObstacles(content, [{ tileX, tileY, id: publicToolId(slot), kind, definitionId: 'object:' + kind, open: false }]);
+    expect(feet!.length, kind).toBeGreaterThan(0);
+    furnished.set(space, { ...map, obstacles: [...(map.obstacles ?? []), ...feet!] });
+  }
+  if (!fixture) return; // The full day needs the actual island and its authored doorways.
+  const plans = roster(content);
+  const rows: Rows = {
+    actors: new Map(plans.map(p => [p.id, { ...p.post, id: p.id, health: 100, moving: false, facing: p.facing, wanderDirection: 'working' } as Actor])),
+    saves: new Map(),
+  };
+  const control = deserialize(serialize(rows)) as Rows;
+  const differences = new Set<string>();
+  const ordinaryDay = connect(control, content, false, rooms);
+  const step = connect(rows, content, false, furnished);
+  const moved = new Set<bigint>(), returned = new Set<bigint>();
+  const start = plans.find(p => p.role === 'resident_gardener')!.end;
+  for (let i = 0; i < AUTHORITY_TICKS_PER_DAY; i++) {
+    ordinaryDay(start + i);
+    step(start + i);
+    for (const plan of plans) {
+      const a = rows.actors.get(plan.id)!, b = control.actors.get(plan.id)!;
+      if (a.spaceId !== b.spaceId || a.x !== b.x || a.y !== b.y || a.wanderDirection !== b.wanderDirection)
+        differences.add(plan.role);
+      if (!routes.present(rows.actors.get(plan.id)!, plan.post)) moved.add(plan.id);
+      else if (moved.has(plan.id)) returned.add(plan.id);
+    }
+  }
+  expect([...differences]).toEqual([]);
+  expect(moved.size).toBe(30);
+  // The two outlying posts have separate routines. Nobody may lose a trip, even there.
+  expect(plans.filter(p => !returned.has(p.id)).map(p => p.role).sort()).toEqual(['farmer_bob', 'fisherman_fin']);
+  expect(rows).toEqual(control);
+}, 360000);

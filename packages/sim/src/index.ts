@@ -192,6 +192,8 @@ export type * from './content/people-enemy-definition.js';
 export * from './people-days.js';
 export * from './children.js';
 export * from './camp-things.js';
+export * from './island-camp.js';
+export * from './island-camp-access.js';
 export * from './content/people-life-definition.js';
 export type * from './content/camp-things-definition.js';
 export * from './map-regions.js';

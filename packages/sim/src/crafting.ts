@@ -73,7 +73,7 @@ export function placeableKinds(registry: Pick<ContentRegistry, 'objects'>): read
  * Invalid or unavailable content stays solid rather than opening a passage. */
 export function runtimePlaceableBlocksMovement(
   registry: Pick<ContentRegistry, 'objects'>,
-  reference: PlaceableContentReference & { readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string },
+  reference: PlaceableContentReference & { readonly id?: bigint | string; readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string },
 ): boolean {
   const definition = placeableObjectDefinition(registry, reference);
   if (definition === null) return true;

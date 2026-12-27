@@ -53,6 +53,9 @@ describe('live object presentation cache', () => {
     const row = { id: 3n, kind: 'furnace', definitionId: 'object:furnace', open: false, lit: true, stateJson: '{"lit":true}' };
     expect(cache.resolve(content, { ...row, smeltStartTick: undefined })).toMatchObject({ state: { lit: false }, sprite: { animation: 'off' } });
     expect(cache.resolve(content, { ...row, smeltStartTick: 40n })).toMatchObject({ state: { lit: true }, sprite: { animation: 'burn' } });
+    const field = { ...row, id: 10_000_000_012n };
+    expect(cache.resolve(content, { ...field, smeltStartTick: 40n }).sprite).toMatchObject({ assetName: 'prop_camp_field_furnace', animation: 'burn' });
+    expect(cache.resolve(content, row).sprite?.assetName).toBe('prop_cf_furnace');
     // A campfire keeps its light: fuel is only for cooking.
     expect(cache.resolve(content, { ...row, kind: 'campfire', definitionId: 'object:campfire', smeltStartTick: undefined }).state.lit).toBe(true);
   });

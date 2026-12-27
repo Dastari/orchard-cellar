@@ -1,3 +1,4 @@
+import { isCampPiece } from '@orchard/sim';
 import type { ResolvedObjectAppearance, ObjectContentDefinition, ObjectStateDefinition, ResolvedObjectLight, StateValue } from '@orchard/sim';
 import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
 import { objectSmelts } from '@orchard/sim/content/object-capabilities';
@@ -183,7 +184,9 @@ export class LiveObjectPresentationCache {
     const state = mine ? Object.freeze({ ...resolved.state, lit: true }) : working !== undefined && objectSmelts(definition)
       ? Object.freeze({ ...resolved.state, lit: working }) : resolved.state;
     const appearance = resolveObjectDefinitionAppearance(definition, state);
-    const spriteDefinition = appearance.sprite;
+    const spriteDefinition = typeof row.id === 'bigint' && isCampPiece(row.id)
+      && definition.id === 'object:furnace' && appearance.sprite !== null
+      ? { ...appearance.sprite, asset: 'prop_camp_field_furnace' } : appearance.sprite;
     if (spriteDefinition !== null) this.#ensureAsset(spriteDefinition.asset);
     const parts = definition.components.sprite?.parts;
     for (const part of parts ?? []) this.#ensureAsset(part.asset);
