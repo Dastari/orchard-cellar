@@ -6,6 +6,11 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.115.1 / Game 0.87.1 / Engine 0.56.1 / UI 0.79.1 — A lighter interface
+
+- The interface takes about half as long to draw, and no longer gets slower the longer you play.
+- Arriving in a new place no longer stops the picture for a moment: new art goes to the graphics card a little in each frame.
+
 ## Root 0.115.0 / Game 0.87.0 / World 0.62.0 / Sim 0.65.0 / Engine 0.56.0 / Assets 0.54.0 / UI 0.79.0 / Studio 0.41.0 — Three guilds, a camp of your own, Yarrow Fold and caves under new farms
 
 ### Guilds and standing
