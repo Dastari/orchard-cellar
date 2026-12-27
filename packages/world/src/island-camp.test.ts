@@ -7,7 +7,7 @@ import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeLandmarkPlaceablePlans, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
 import { memoryTable } from './memory-table.fixture.js';
-import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, reserveBatch, shopToolOpen, type CampServices } from './island-camp.js';
+import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, requireStationWork, reserveBatch, shopToolOpen, type CampServices } from './island-camp.js';
 
 const person = (name: string) => ({ toHexString: () => name, isEqual: (other: unknown) => other === name || String(other) === name, toString: () => name });
 const owner = person('owner'), friend = person('friend'), visitor = person('visitor');
@@ -159,6 +159,24 @@ describe('island loans', () => {
     expect(returns).toEqual(['owner/fruit_press']);
     expect(db.world_placeable.id.find(id)).toEqual(tool);
     expect(mayWorkHere(as(visitor), tool)).toBe(true);
+  });
+
+  it('lets a borrower work on their own batch in the shared cask, and nobody else', () => {
+    const { db, as } = world(), id = publicToolId(27);
+    const cask = db.world_placeable.insert({ id, kind: 'fermentation_cask', spaceId: 65533 }) as never, asked: string[] = [];
+    const land = { ready: () => { asked.push('ready'); }, own: () => { asked.push('own'); throw new Error('homestead_owner_required'); } };
+    reserveBatch(as(visitor), cask, false);
+    requireStationWork(as(visitor), cask, () => true, land);
+    expect(asked).toEqual(['ready']);
+    expect(() => requireStationWork(as(owner), cask, () => true, land)).toThrow('station_in_use');
+    expect(() => requireStationWork(as(visitor), cask, () => false, land)).toThrow('station_closed');
+    // An idle one tells nobody anything, and a cask of somebody's own still asks whose land it is.
+    reserveBatch(as(visitor), cask, true);
+    expect(() => requireStationWork(as(owner), cask, () => true, land)).not.toThrow();
+    const own = db.world_placeable.insert({ id: 5n, kind: 'fermentation_cask', spaceId: 7 }) as never;
+    expect(() => requireStationWork(as(owner), own, () => true, land)).toThrow('homestead_owner_required');
+    expect(() => requireStationWork(as(owner), undefined, () => true, land)).toThrow('homestead_owner_required');
+    expect(asked).toEqual(['ready', 'ready', 'own', 'own']);
   });
 
   it('packs exactly once after a day away, returning a visiting cook’s food separately and leaving old stations alone', () => {

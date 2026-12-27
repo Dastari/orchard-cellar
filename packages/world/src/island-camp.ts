@@ -69,6 +69,13 @@ export function requireLoanAccess(ctx: Context, row: Place, open?: Open): void {
   if (reason) throw new SenderError(reason);
 }
 
+/** Work on a station with something from the hand. A tool lent to everybody asks who has a batch in it and
+ * whether the workshop is open; any other station asks whose land it stands on. */
+export function requireStationWork(ctx: Context, row: Place | undefined, open: Open, land: { readonly ready: () => void; readonly own: () => void }): void {
+  if (row) requireLoanAccess(ctx, row, open);
+  if (row && isPublicTool(row.id)) land.ready(); else land.own();
+}
+
 /** Called on changes to the contents, never merely for opening a window. Close any other
  * empty windows in the same transaction before the first stack becomes visible. */
 export function reserveBatch(ctx: Context, place: Place, empty: boolean): void {
