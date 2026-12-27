@@ -124,6 +124,7 @@ import { door_thread } from './door-threads.js';
 import { known_crime, town_deed } from './known-crimes.js';
 import { takeTableFood as takeFromTable } from './table-food.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
+import { moveIntoHouses } from './moved-rooms.js';
 import { putOnShelf, shelfOf, shop_shelf, takeFromShelf } from './shop-shelf.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { leaveShelf, gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
@@ -4918,6 +4919,7 @@ function installMarlowTent(ctx: WorldReducerContext): void {
     if (existing === null) ctx.db.space_portal.insert(row);
     else ctx.db.space_portal.id.update(row);
   }
+  moveIntoHouses(ctx, contentRegistry(ctx), row => updateWorldNpc(ctx, row));
   for (const surface of authoredSurfacePlans(
     contentRegistry(ctx).spaces.values(), SURVIVAL_CHUNK_TILES,
   )) {

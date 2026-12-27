@@ -114,7 +114,7 @@ describe('the Farmers\' Union map step', () => {
   it('has its door on the open tile in the gateway, as a release demands, and returns visitors to the doorstep', () => {
     const hall = registry.spaces.get('space:farmers_union_hall');
     expect(hall?.name).toBe("The Farmers' Union");
-    // The rooms of the country house keep 65500 to 65505.
+    // 65500 to 65505 were the rooms of the country house, before it became one house.
     expect(hall?.spaceId).toBe(65506);
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === hall?.spaceId)).toHaveLength(1);
     const enter = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_enter');

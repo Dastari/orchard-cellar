@@ -7618,12 +7618,12 @@
     ]
   },
   {
-    "id": "space:country_house_dining",
+    "id": "space:country_house",
     "kind": "space",
     "schemaVersion": 1,
-    "spaceId": 65503,
-    "name": "Country House, Dining Room",
-    "sizeTiles": 24,
+    "spaceId": 65488,
+    "name": "The Country House",
+    "sizeTiles": 52,
     "generator": "room_plan",
     "environment": "indoor",
     "ambient": {
@@ -7636,227 +7636,22 @@
     "roomPlan": {
       "dark": true,
       "arrival": [
-        7,
-        11
+        26,
+        33
       ],
       "exit": [
-        6,
-        11
-      ],
-      "rooms": [
-        {
-          "id": "dining",
-          "shapes": [
-            [
-              112,
-              128,
-              240,
-              224
-            ]
-          ],
-          "height": 64,
-          "wall": "old_red_cloth",
-          "floor": "old_laid_wood",
-          "inlays": [
-            {
-              "look": "old_carpet",
-              "shape": [
-                126,
-                162,
-                226,
-                212
-              ]
-            }
-          ]
-        }
-      ],
-      "doors": [
-        {
-          "bounds": [
-            96,
-            160,
-            112,
-            192
-          ],
-          "floor": "old_boards",
-          "posts": "side"
-        },
-        {
-          "bounds": [
-            240,
-            160,
-            256,
-            192
-          ],
-          "floor": "old_boards",
-          "posts": "side"
-        }
-      ],
-      "things": [
-        {
-          "object": "object:furniture_old_house_portrait_short_hair",
-          "at": [
-            136,
-            129
-          ],
-          "up": 30
-        },
-        {
-          "object": "object:furniture_old_house_fireplace",
-          "at": [
-            176,
-            141
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_window_wide_curtains",
-          "at": [
-            217,
-            129
-          ],
-          "up": 8
-        },
-        {
-          "object": "object:furniture_old_house_long_table",
-          "at": [
-            176,
-            190
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair",
-          "at": [
-            152,
-            174
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            152,
-            205
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair",
-          "at": [
-            176,
-            174
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            176,
-            205
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair",
-          "at": [
-            200,
-            174
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            200,
-            205
-          ]
-        },
-        {
-          "object": "object:furniture_tower_candelabrum",
-          "at": [
-            122,
-            220
-          ]
-        },
-        {
-          "object": "object:furniture_tower_candelabrum",
-          "at": [
-            230,
-            220
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            176,
-            144
-          ],
-          "radius": 96,
-          "light": "fire"
-        },
-        {
-          "at": [
-            176,
-            184
-          ],
-          "radius": 72,
-          "light": "warm"
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966665",
-        "portalKind": "country_house_dining_west",
-        "fromSpace": "space:country_house_dining",
-        "fromTileX": 6,
-        "fromTileY": 11,
-        "toSpace": "space:country_house_entrance",
-        "toTileX": 16,
-        "toTileY": 13
-      },
-      {
-        "runtimeId": "4294966668",
-        "portalKind": "country_house_dining_east",
-        "fromSpace": "space:country_house_dining",
-        "fromTileX": 15,
-        "fromTileY": 11,
-        "toSpace": "space:country_house_music",
-        "toTileX": 8,
-        "toTileY": 11
-      }
-    ]
-  },
-  {
-    "id": "space:country_house_entrance",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65500,
-    "name": "Country House, Entrance Hall",
-    "sizeTiles": 24,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 204,
-      "g": 196,
-      "b": 206
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "dark": true,
-      "arrival": [
-        11,
-        15
-      ],
-      "exit": [
-        11,
-        16
+        26,
+        34
       ],
       "rooms": [
         {
           "id": "entrance",
           "shapes": [
             [
-              96,
-              112,
-              272,
-              256
+              336,
+              400,
+              512,
+              544
             ]
           ],
           "height": 64,
@@ -7866,151 +7661,856 @@
             {
               "look": "old_runner",
               "shape": [
-                166,
-                134,
-                202,
-                254
+                406,
+                422,
+                442,
+                542
               ]
             }
           ]
+        },
+        {
+          "id": "great_hall",
+          "shapes": [
+            [
+              96,
+              400,
+              320,
+              544
+            ]
+          ],
+          "height": 80,
+          "wall": "old_great_hall",
+          "floor": "old_two_stones",
+          "inlays": [
+            {
+              "look": "old_runner",
+              "shape": [
+                192,
+                434,
+                224,
+                540
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dining",
+          "shapes": [
+            [
+              528,
+              448,
+              656,
+              544
+            ]
+          ],
+          "height": 64,
+          "wall": "old_red_cloth",
+          "floor": "old_laid_wood",
+          "inlays": [
+            {
+              "look": "old_carpet",
+              "shape": [
+                542,
+                482,
+                642,
+                532
+              ]
+            }
+          ]
+        },
+        {
+          "id": "music",
+          "shapes": [
+            [
+              672,
+              448,
+              784,
+              592
+            ]
+          ],
+          "height": 64,
+          "wall": "old_plaster",
+          "floor": "old_laid_wood",
+          "inlays": [
+            {
+              "look": "old_carpet",
+              "shape": [
+                694,
+                504,
+                762,
+                556
+              ]
+            }
+          ]
+        },
+        {
+          "id": "library",
+          "shapes": [
+            [
+              64,
+              192,
+              192,
+              320
+            ]
+          ],
+          "height": 64,
+          "wall": "old_green_cloth",
+          "floor": "old_laid_wood",
+          "inlays": [
+            {
+              "look": "old_carpet",
+              "shape": [
+                100,
+                238,
+                156,
+                282
+              ]
+            }
+          ]
+        },
+        {
+          "id": "winter_garden",
+          "shapes": [
+            [
+              680,
+              256,
+              792,
+              384
+            ]
+          ],
+          "height": 72,
+          "wall": "old_bare_stone",
+          "floor": "old_flagstones"
         }
       ],
       "doors": [
         {
           "bounds": [
-            160,
-            256,
-            208,
-            272
+            400,
+            544,
+            448,
+            560
           ],
           "floor": "old_two_stones",
           "posts": "front"
         },
         {
           "bounds": [
-            80,
-            176,
-            96,
-            208
+            320,
+            464,
+            336,
+            496
           ],
           "floor": "old_two_stones",
           "posts": "side"
         },
         {
           "bounds": [
-            272,
-            192,
-            288,
-            224
+            512,
+            480,
+            528,
+            512
           ],
           "floor": "old_boards",
           "posts": "side"
+        },
+        {
+          "bounds": [
+            656,
+            480,
+            672,
+            512
+          ],
+          "floor": "old_boards",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            96,
+            320,
+            128,
+            400
+          ],
+          "floor": "old_boards",
+          "posts": "front"
+        },
+        {
+          "bounds": [
+            712,
+            384,
+            744,
+            448
+          ],
+          "floor": "old_flagstones",
+          "posts": "front"
         }
       ],
       "things": [
         {
           "object": "object:furniture_old_house_house_picture",
           "at": [
-            124,
-            113
+            364,
+            401
           ],
           "up": 30
         },
         {
           "object": "object:furniture_old_house_chest",
           "at": [
-            124,
-            123
+            364,
+            411
           ]
         },
         {
           "object": "object:furniture_old_house_window_wide_curtains",
           "at": [
-            184,
-            113
+            424,
+            401
           ],
           "up": 10
         },
         {
           "object": "object:furniture_old_house_clock",
           "at": [
-            222,
-            121
+            462,
+            409
           ]
         },
         {
           "object": "object:furniture_old_house_letter_table",
           "at": [
-            252,
-            121
+            492,
+            409
           ]
         },
         {
           "object": "object:furniture_old_house_portrait_red_coat",
           "at": [
-            252,
-            113
+            492,
+            401
           ],
           "up": 34
         },
         {
           "object": "object:furniture_old_house_settle_right",
           "at": [
-            106,
-            160
+            346,
+            448
           ]
         },
         {
           "object": "object:furniture_old_house_armchair_left",
           "at": [
-            260,
-            154
+            500,
+            442
           ]
         },
         {
           "object": "object:furniture_old_house_armchair_left",
           "at": [
-            260,
-            180
+            500,
+            468
           ]
         },
         {
           "object": "object:furniture_old_house_coat_stand",
           "at": [
-            101,
-            252
+            341,
+            540
           ]
         },
         {
           "object": "object:furniture_old_house_stick_stand",
           "at": [
-            116,
-            252
+            356,
+            540
           ]
         },
         {
           "object": "object:furniture_old_house_small_table",
           "at": [
+            476,
+            532
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_tall",
+          "at": [
+            150,
+            401
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_old_house_great_hearth",
+          "at": [
+            208,
+            416
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_log_rack",
+          "at": [
+            252,
+            412
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_tall",
+          "at": [
+            262,
+            401
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_old_house_tapestry_wide",
+          "at": [
+            296,
+            401
+          ],
+          "up": 26
+        },
+        {
+          "object": "object:furniture_old_house_settle_right",
+          "at": [
+            106,
+            474
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_right",
+          "at": [
+            180,
+            446
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
             236,
-            244
+            446
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_long_table_side",
+          "at": [
+            158,
+            534
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_right",
+          "at": [
+            140,
+            503
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_left",
+          "at": [
+            176,
+            503
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_right",
+          "at": [
+            140,
+            523
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_left",
+          "at": [
+            176,
+            523
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_long_table_side",
+          "at": [
+            258,
+            534
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_right",
+          "at": [
+            240,
+            503
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_left",
+          "at": [
+            276,
+            503
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_right",
+          "at": [
+            240,
+            523
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_left",
+          "at": [
+            276,
+            523
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_candle_ring",
+          "at": [
+            208,
+            512
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_portrait_short_hair",
+          "at": [
+            552,
+            449
+          ],
+          "up": 30
+        },
+        {
+          "object": "object:furniture_old_house_fireplace",
+          "at": [
+            592,
+            461
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_wide_curtains",
+          "at": [
+            633,
+            449
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_old_house_long_table",
+          "at": [
+            592,
+            510
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair",
+          "at": [
+            568,
+            494
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            568,
+            525
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair",
+          "at": [
+            592,
+            494
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            592,
+            525
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair",
+          "at": [
+            616,
+            494
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            616,
+            525
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            538,
+            540
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            646,
+            540
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window",
+          "at": [
+            688,
+            449
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_old_house_piano",
+          "at": [
+            761,
+            462
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            761,
+            474
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            714,
+            538
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            714,
+            558
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            748,
+            538
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            748,
+            558
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_settle_left",
+          "at": [
+            776,
+            534
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_tea_table",
+          "at": [
+            772,
+            582
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_bookcase_narrow",
+          "at": [
+            688,
+            574
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_bookcase",
+          "at": [
+            90,
+            202
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_bookcase",
+          "at": [
+            166,
+            202
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window",
+          "at": [
+            128,
+            193
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_old_house_armchair_right",
+          "at": [
+            98,
+            264
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
+            160,
+            264
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_tea_table",
+          "at": [
+            129,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_bookcase_narrow",
+          "at": [
+            80,
+            242
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_writing_desk",
+          "at": [
+            166,
+            310
+          ]
+        },
+        {
+          "object": "object:furniture_tower_globe",
+          "at": [
+            78,
+            312
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_great",
+          "at": [
+            700,
+            257
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_old_house_window_great",
+          "at": [
+            736,
+            257
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_old_house_window_great",
+          "at": [
+            772,
+            257
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            736,
+            266
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_white",
+          "at": [
+            774,
+            268
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_broadleaf",
+          "at": [
+            708,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_palm",
+          "at": [
+            764,
+            312
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_settle_right",
+          "at": [
+            689,
+            354
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_tea_table",
+          "at": [
+            712,
+            348
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
+            734,
+            352
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_red",
+          "at": [
+            775,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_lavender",
+          "at": [
+            775,
+            360
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            687,
+            382
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            764,
+            382
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            784,
+            382
           ]
         }
       ],
       "lamps": [
         {
           "at": [
-            216,
-            132
+            456,
+            420
           ],
           "radius": 104,
           "light": "warm"
         },
         {
           "at": [
-            148,
-            222
+            388,
+            510
           ],
           "radius": 88,
+          "light": "warm"
+        },
+        {
+          "at": [
+            208,
+            418
+          ],
+          "radius": 128,
+          "light": "fire"
+        },
+        {
+          "at": [
+            158,
+            504
+          ],
+          "radius": 72,
+          "light": "warm"
+        },
+        {
+          "at": [
+            258,
+            504
+          ],
+          "radius": 72,
+          "light": "warm"
+        },
+        {
+          "at": [
+            208,
+            490
+          ],
+          "radius": 88,
+          "light": "warm"
+        },
+        {
+          "at": [
+            592,
+            464
+          ],
+          "radius": 96,
+          "light": "fire"
+        },
+        {
+          "at": [
+            592,
+            504
+          ],
+          "radius": 72,
+          "light": "warm"
+        },
+        {
+          "at": [
+            761,
+            470
+          ],
+          "radius": 88,
+          "light": "warm"
+        },
+        {
+          "at": [
+            732,
+            548
+          ],
+          "radius": 80,
+          "light": "warm"
+        },
+        {
+          "at": [
+            128,
+            232
+          ],
+          "radius": 96,
+          "light": "warm"
+        },
+        {
+          "at": [
+            164,
+            296
+          ],
+          "radius": 56,
+          "light": "warm"
+        },
+        {
+          "at": [
+            736,
+            276
+          ],
+          "radius": 120,
+          "light": "day"
+        },
+        {
+          "at": [
+            714,
+            342
+          ],
+          "radius": 64,
           "light": "warm"
         }
       ]
@@ -8022,853 +8522,19 @@
         "fromSpace": "space:island",
         "fromTileX": 452,
         "fromTileY": 453,
-        "toSpace": "space:country_house_entrance",
-        "toTileX": 11,
-        "toTileY": 15
+        "toSpace": "space:country_house",
+        "toTileX": 26,
+        "toTileY": 33
       },
       {
         "runtimeId": "4294966661",
         "portalKind": "country_house_exit",
-        "fromSpace": "space:country_house_entrance",
-        "fromTileX": 11,
-        "fromTileY": 16,
+        "fromSpace": "space:country_house",
+        "fromTileX": 26,
+        "fromTileY": 34,
         "toSpace": "space:island",
         "toTileX": 452,
         "toTileY": 454
-      },
-      {
-        "runtimeId": "4294966662",
-        "portalKind": "country_house_entrance_west",
-        "fromSpace": "space:country_house_entrance",
-        "fromTileX": 5,
-        "fromTileY": 12,
-        "toSpace": "space:country_house_great_hall",
-        "toTileX": 18,
-        "toTileY": 12
-      },
-      {
-        "runtimeId": "4294966664",
-        "portalKind": "country_house_entrance_east",
-        "fromSpace": "space:country_house_entrance",
-        "fromTileX": 17,
-        "fromTileY": 13,
-        "toSpace": "space:country_house_dining",
-        "toTileX": 7,
-        "toTileY": 11
-      }
-    ]
-  },
-  {
-    "id": "space:country_house_great_hall",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65501,
-    "name": "Country House, Great Hall",
-    "sizeTiles": 24,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 204,
-      "g": 196,
-      "b": 206
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "dark": true,
-      "arrival": [
-        18,
-        12
-      ],
-      "exit": [
-        19,
-        12
-      ],
-      "rooms": [
-        {
-          "id": "great_hall",
-          "shapes": [
-            [
-              80,
-              112,
-              304,
-              256
-            ]
-          ],
-          "height": 80,
-          "wall": "old_great_hall",
-          "floor": "old_two_stones",
-          "inlays": [
-            {
-              "look": "old_runner",
-              "shape": [
-                176,
-                146,
-                208,
-                252
-              ]
-            }
-          ]
-        }
-      ],
-      "doors": [
-        {
-          "bounds": [
-            304,
-            176,
-            320,
-            208
-          ],
-          "floor": "old_two_stones",
-          "posts": "side"
-        }
-      ],
-      "things": [
-        {
-          "object": "object:furniture_old_house_door_open",
-          "at": [
-            98,
-            113
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_window_tall",
-          "at": [
-            134,
-            113
-          ],
-          "up": 8
-        },
-        {
-          "object": "object:furniture_old_house_great_hearth",
-          "at": [
-            192,
-            128
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_log_rack",
-          "at": [
-            236,
-            124
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_window_tall",
-          "at": [
-            246,
-            113
-          ],
-          "up": 8
-        },
-        {
-          "object": "object:furniture_old_house_tapestry_wide",
-          "at": [
-            280,
-            113
-          ],
-          "up": 26
-        },
-        {
-          "object": "object:furniture_old_house_settle_right",
-          "at": [
-            90,
-            186
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_armchair_right",
-          "at": [
-            164,
-            158
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_armchair_left",
-          "at": [
-            220,
-            158
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_long_table_side",
-          "at": [
-            142,
-            246
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_right",
-          "at": [
-            124,
-            215
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_left",
-          "at": [
-            160,
-            215
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_right",
-          "at": [
-            124,
-            235
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_left",
-          "at": [
-            160,
-            235
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_long_table_side",
-          "at": [
-            242,
-            246
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_right",
-          "at": [
-            224,
-            215
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_left",
-          "at": [
-            260,
-            215
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_right",
-          "at": [
-            224,
-            235
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_left",
-          "at": [
-            260,
-            235
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_candle_ring",
-          "at": [
-            192,
-            224
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            192,
-            130
-          ],
-          "radius": 128,
-          "light": "fire"
-        },
-        {
-          "at": [
-            142,
-            216
-          ],
-          "radius": 72,
-          "light": "warm"
-        },
-        {
-          "at": [
-            242,
-            216
-          ],
-          "radius": 72,
-          "light": "warm"
-        },
-        {
-          "at": [
-            192,
-            202
-          ],
-          "radius": 88,
-          "light": "warm"
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966663",
-        "portalKind": "country_house_great_hall_east",
-        "fromSpace": "space:country_house_great_hall",
-        "fromTileX": 19,
-        "fromTileY": 12,
-        "toSpace": "space:country_house_entrance",
-        "toTileX": 6,
-        "toTileY": 12
-      },
-      {
-        "runtimeId": "4294966666",
-        "portalKind": "country_house_great_hall_north",
-        "fromSpace": "space:country_house_great_hall",
-        "fromTileX": 6,
-        "fromTileY": 7,
-        "toSpace": "space:country_house_library",
-        "toTileX": 10,
-        "toTileY": 15
-      }
-    ]
-  },
-  {
-    "id": "space:country_house_library",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65502,
-    "name": "Country House, Library",
-    "sizeTiles": 24,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 204,
-      "g": 196,
-      "b": 206
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "dark": true,
-      "arrival": [
-        10,
-        15
-      ],
-      "exit": [
-        10,
-        16
-      ],
-      "rooms": [
-        {
-          "id": "library",
-          "shapes": [
-            [
-              128,
-              128,
-              256,
-              256
-            ]
-          ],
-          "height": 64,
-          "wall": "old_green_cloth",
-          "floor": "old_laid_wood",
-          "inlays": [
-            {
-              "look": "old_carpet",
-              "shape": [
-                164,
-                174,
-                220,
-                218
-              ]
-            }
-          ]
-        }
-      ],
-      "doors": [
-        {
-          "bounds": [
-            160,
-            256,
-            192,
-            272
-          ],
-          "floor": "old_boards",
-          "posts": "front"
-        }
-      ],
-      "things": [
-        {
-          "object": "object:furniture_old_house_bookcase",
-          "at": [
-            154,
-            138
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_bookcase",
-          "at": [
-            230,
-            138
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_window",
-          "at": [
-            192,
-            129
-          ],
-          "up": 14
-        },
-        {
-          "object": "object:furniture_old_house_armchair_right",
-          "at": [
-            162,
-            200
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_armchair_left",
-          "at": [
-            224,
-            200
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_tea_table",
-          "at": [
-            193,
-            198
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_bookcase_narrow",
-          "at": [
-            144,
-            178
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_writing_desk",
-          "at": [
-            230,
-            246
-          ]
-        },
-        {
-          "object": "object:furniture_tower_globe",
-          "at": [
-            142,
-            248
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            192,
-            168
-          ],
-          "radius": 96,
-          "light": "warm"
-        },
-        {
-          "at": [
-            228,
-            232
-          ],
-          "radius": 56,
-          "light": "warm"
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966667",
-        "portalKind": "country_house_library_south",
-        "fromSpace": "space:country_house_library",
-        "fromTileX": 10,
-        "fromTileY": 16,
-        "toSpace": "space:country_house_great_hall",
-        "toTileX": 6,
-        "toTileY": 8
-      }
-    ]
-  },
-  {
-    "id": "space:country_house_music",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65504,
-    "name": "Country House, Music Room",
-    "sizeTiles": 24,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 204,
-      "g": 196,
-      "b": 206
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "dark": true,
-      "arrival": [
-        8,
-        11
-      ],
-      "exit": [
-        7,
-        11
-      ],
-      "rooms": [
-        {
-          "id": "music",
-          "shapes": [
-            [
-              128,
-              128,
-              240,
-              272
-            ]
-          ],
-          "height": 64,
-          "wall": "old_plaster",
-          "floor": "old_laid_wood",
-          "inlays": [
-            {
-              "look": "old_carpet",
-              "shape": [
-                150,
-                184,
-                218,
-                236
-              ]
-            }
-          ]
-        }
-      ],
-      "doors": [
-        {
-          "bounds": [
-            112,
-            160,
-            128,
-            192
-          ],
-          "floor": "old_boards",
-          "posts": "side"
-        }
-      ],
-      "things": [
-        {
-          "object": "object:furniture_old_house_window",
-          "at": [
-            144,
-            129
-          ],
-          "up": 14
-        },
-        {
-          "object": "object:furniture_old_house_door_open",
-          "at": [
-            176,
-            129
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_piano",
-          "at": [
-            217,
-            142
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_stool",
-          "at": [
-            217,
-            154
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            170,
-            218
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            170,
-            238
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            204,
-            218
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            204,
-            238
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_settle_left",
-          "at": [
-            232,
-            214
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_tea_table",
-          "at": [
-            228,
-            262
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_bookcase_narrow",
-          "at": [
-            144,
-            254
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            217,
-            150
-          ],
-          "radius": 88,
-          "light": "warm"
-        },
-        {
-          "at": [
-            188,
-            228
-          ],
-          "radius": 80,
-          "light": "warm"
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966669",
-        "portalKind": "country_house_music_west",
-        "fromSpace": "space:country_house_music",
-        "fromTileX": 7,
-        "fromTileY": 11,
-        "toSpace": "space:country_house_dining",
-        "toTileX": 14,
-        "toTileY": 11
-      },
-      {
-        "runtimeId": "4294966670",
-        "portalKind": "country_house_music_north",
-        "fromSpace": "space:country_house_music",
-        "fromTileX": 11,
-        "fromTileY": 8,
-        "toSpace": "space:country_house_winter_garden",
-        "toTileX": 11,
-        "toTileY": 15
-      }
-    ]
-  },
-  {
-    "id": "space:country_house_winter_garden",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65505,
-    "name": "Country House, Winter Garden",
-    "sizeTiles": 24,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 204,
-      "g": 196,
-      "b": 206
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "dark": true,
-      "arrival": [
-        11,
-        15
-      ],
-      "exit": [
-        11,
-        16
-      ],
-      "rooms": [
-        {
-          "id": "winter_garden",
-          "shapes": [
-            [
-              128,
-              128,
-              240,
-              256
-            ]
-          ],
-          "height": 72,
-          "wall": "old_bare_stone",
-          "floor": "old_flagstones"
-        }
-      ],
-      "doors": [
-        {
-          "bounds": [
-            160,
-            256,
-            192,
-            272
-          ],
-          "floor": "old_flagstones",
-          "posts": "front"
-        }
-      ],
-      "things": [
-        {
-          "object": "object:furniture_old_house_window_great",
-          "at": [
-            148,
-            129
-          ],
-          "up": 5
-        },
-        {
-          "object": "object:furniture_old_house_window_great",
-          "at": [
-            184,
-            129
-          ],
-          "up": 5
-        },
-        {
-          "object": "object:furniture_old_house_window_great",
-          "at": [
-            220,
-            129
-          ],
-          "up": 5
-        },
-        {
-          "object": "object:furniture_tower_potted_fern",
-          "at": [
-            184,
-            138
-          ]
-        },
-        {
-          "object": "object:furniture_tower_planter_white",
-          "at": [
-            222,
-            140
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_broadleaf",
-          "at": [
-            156,
-            174
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_palm",
-          "at": [
-            212,
-            184
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_settle_right",
-          "at": [
-            137,
-            226
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_tea_table",
-          "at": [
-            160,
-            220
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_armchair_left",
-          "at": [
-            182,
-            224
-          ]
-        },
-        {
-          "object": "object:furniture_tower_planter_red",
-          "at": [
-            223,
-            208
-          ]
-        },
-        {
-          "object": "object:furniture_tower_planter_lavender",
-          "at": [
-            223,
-            232
-          ]
-        },
-        {
-          "object": "object:furniture_tower_potted_fern",
-          "at": [
-            135,
-            254
-          ]
-        },
-        {
-          "object": "object:furniture_tower_potted_fern",
-          "at": [
-            212,
-            254
-          ]
-        },
-        {
-          "object": "object:furniture_tower_potted_fern",
-          "at": [
-            232,
-            254
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            184,
-            148
-          ],
-          "radius": 120,
-          "light": "day"
-        },
-        {
-          "at": [
-            162,
-            214
-          ],
-          "radius": 64,
-          "light": "warm"
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966671",
-        "portalKind": "country_house_winter_garden_south",
-        "fromSpace": "space:country_house_winter_garden",
-        "fromTileX": 11,
-        "fromTileY": 16,
-        "toSpace": "space:country_house_music",
-        "toTileX": 11,
-        "toTileY": 9
       }
     ]
   },

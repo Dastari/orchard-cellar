@@ -34,8 +34,7 @@ describe('rooms that stay dark until somebody has been in them', () => {
     const { arrival, exit, rooms, doors } = plan, plain: RoomPlan = { arrival, exit, rooms, doors };
     expect(seenPlan(plain, seen())).toBe(plain); expect(newRoomAt(plain, seen(), 60, 130)).toBeNull();
     const dark = [...bootstrapContentRegistry().spaces.values()].filter(space => space.roomPlan?.dark === true);
-    expect(dark).toHaveLength(6);
-    expect(dark.every(space => space.id.startsWith('space:country_house_'))).toBe(true);
+    expect(dark.map(({ id }) => id)).toEqual(['space:country_house']);
   });
   it('is switched on in the content of a place', () => {
     const tower = [...bootstrapContentRegistry().spaces.values()].find(space => space.spaceId === 65_518)!, change = (dark: unknown) => ({ ...tower, roomPlan: { ...tower.roomPlan, dark } });
