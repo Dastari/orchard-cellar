@@ -1,0 +1,1 @@
+- A new solo Delve draws each room as you enter it. Delves already in progress keep their layout.

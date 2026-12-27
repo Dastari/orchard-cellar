@@ -3177,6 +3177,7 @@ export const RogueRunMember = __t.object("RogueRunMember", {
   savedVigourRemainder: __t.u32(),
   savedHungerCenti: __t.u16(),
   joinedTick: __t.u64(),
+  perRoom: __t.bool(),
 });
 export type RogueRunMember = __Infer<typeof RogueRunMember>;
 
