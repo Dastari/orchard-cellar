@@ -54,6 +54,17 @@ const restoreLabels={healthCenti:'health',manaCenti:'mana',vigourCenti:'vigour'}
 const lasts=(ticks:number):string=>{ const seconds=Math.round(ticks/20); return seconds<60?`${seconds} seconds`:seconds===60?'a minute':`${Number((seconds/60).toFixed(1))} minutes`; };
 /** What a potion does for the one who drinks it: at once, little by little, or for a while. */
 export function potionNote(registry:ContentRegistry, itemKind:string):string|null {
+  const uses: Readonly<Record<string, string>> = {
+    herbal: 'Read in the notebook at an Alchemy Bench. Learn three ingredients.',
+    wine_yeast: 'F on a working cask. One bottle matures a quarter sooner.',
+    animal_tonic: 'F on an animal. One extra at each of three gatherings, once a day.',
+    plant_feed: 'F on a bed. Feed up to nine crops, vines or fruit trees.',
+    vial_antidote: 'F to drink. Shift + F on a friend. Clears poison, burning, sleep and slowing. Keeps poison off for 10 seconds.',
+    vial_poison: 'F to coat a blade for 20 hits. Poison lasts four seconds.',
+    vial_sleep: 'F to coat a blade for 20 hits. An unwary enemy sleeps until struck.',
+    vial_numbing: 'F to coat a blade for 20 hits. Slows an enemy for four seconds.',
+  };
+  if (uses[itemKind]) return uses[itemKind];
   const effect=(registry.items.get(`item:${itemKind}`)?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step ? [registry.effects.get(`effect:${step.applyEffect.effectId}`)] : []).find(one=>one?.potion!==undefined);
   if (effect?.potion===undefined) return null;
   const {group,restores}=effect.potion, minute=effect.modifiers.map(mod=>mod.value*effect.durationTicks/2000);

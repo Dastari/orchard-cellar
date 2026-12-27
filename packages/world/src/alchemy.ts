@@ -1,6 +1,6 @@
 import {
   ALCHEMY_ACTS, ALCHEMY_BASES, ALCHEMY_DREGS, ALCHEMY_VIAL, ALCHEMY_WAYS, alchemyBaseAmount, alchemyFromJson, alchemyLoreIssues, alchemyPortion, alchemyRepeat, alchemyToJson, alchemyYield,
-  atDesk, beginAlchemy, deskHasRoom, deskIsFree, deskSeenBy, EMPTY_ALCHEMY_DESK, EMPTY_ALCHEMY_NOTES, endMixing, isUntouched, itemContainerContentResolver, knownLore, knowsMixture, learnMixtures, MAX_ALCHEMY_LORE_BYTES,
+  atDesk, beginAlchemy, deskHasRoom, deskIsFree, deskSeenBy, EMPTY_ALCHEMY_DESK, EMPTY_ALCHEMY_NOTES, endMixing, isUntouched, itemContainerContentResolver, knownLore, knowsMixture, learnMixtures, learnTraits, longDraught, MAX_ALCHEMY_LORE_BYTES,
   mixtureOf, notesAfter, parseAlchemyLore, quickMoveItemStack, REPEAT_TICKS, slipsOf, takeGoods, traitKey,
   type AlchemyAct, type AlchemyBase, type AlchemyDesk, type AlchemyLore, type AlchemyMixture, type AlchemyNotes, type AlchemySize, type AlchemyTrack, type AlchemyWay, type AlchemyWork, type CarriedContainers, type ContentRegistry, type RecipeDefinition,
 } from '@orchard/sim';
@@ -15,6 +15,7 @@ import type { WorldReducerContext } from './index.js';
 type Actor = WorldReducerContext['sender'];
 /** Only what is read, so a view can ask as well as a reducer. */
 interface AlchemyDb {
+  readonly blade_coating: { readonly identity: { find(identity: Actor): { readonly weapon: string; readonly item: string; readonly left: number } | null } };
   readonly alchemy_lore: { readonly id: { find(id: number): { readonly loreJson: string } | null } };
   readonly player_alchemy: { readonly identity: { find(identity: Actor): { readonly deskJson: string; readonly notesJson: string } | null } };
   readonly player_guild: { readonly id: { find(id: string): { readonly state: string } | null } };
@@ -102,7 +103,9 @@ export function ownAlchemyRows(db: AlchemyDb, identity: Actor): { readonly ident
   const lore = loreOf(db);
   if (lore === null) return [];
   const { desk, notes } = ownOf(db, identity);
-  return [{ identity, alchemyJson: alchemyToJson({ desk: deskSeenBy(desk, notes), known: knownLore(notes, lore), forgiven: forgivenOf(db, identity, lore, notes) }) }];
+  const coating = db.blade_coating.identity.find(identity);
+  return [{ identity, alchemyJson: alchemyToJson({
+    ...(coating ? { coating: { weapon: coating.weapon, item: coating.item, left: coating.left } } : {}), desk: deskSeenBy(desk, notes), known: knownLore(notes, lore), forgiven: forgivenOf(db, identity, lore, notes) }) }];
 }
 
 // ---- goods ----
@@ -132,6 +135,47 @@ function goodsFor(registry: ContentRegistry, pair: readonly { readonly itemKind:
   for (const { itemKind } of pair) { const portion = alchemyPortion(priceOf(registry, itemKind), base, size); if (portion === null) throw new SenderError('alchemy_ingredient_unknown'); add(itemKind, portion); }
   if (size === 2) for (const { itemKind, quantity } of fine) add(itemKind, quantity);
   return goods;
+}
+
+/** A lesson from somebody in the world adds one observation. It never requires the client to supply a property. */
+export function teachObservation(ctx: Pick<WorldReducerContext, 'db' | 'sender'>, identity: Actor): void {
+  const lore = loreOf(ctx.db);
+  if (!lore) return;
+  const own = ownOf(ctx.db, identity);
+  const key = Object.keys(lore.traits).find((entry) => !own.notes.traits.includes(entry));
+  if (key !== undefined) keepOwn(ctx, { ...own, notes: learnTraits(own.notes, key) }, identity);
+}
+
+/** Each herbal covers up to three plants that still have something to teach. */
+function readHerbal(notes: AlchemyNotes, lore: AlchemyLore): AlchemyNotes {
+  const missing = Object.keys(lore.traits).filter((key) => !notes.traits.includes(key));
+  const plants = new Set([...new Set(missing.map((key) => key.split(':')[0]!))].slice(0, 3));
+  return learnTraits(notes, ...missing.filter((key) => plants.has(key.split(':')[0]!)));
+}
+
+/** Takes one item, only when there is something new to write down. Never accept a client-supplied lesson or batch. */
+export function studyAtBench(deps: AlchemyDependencies, ctx: WorldReducerContext, itemKind: string): void {
+  if (!deps.benchNear(ctx)) throw new SenderError('station_required');
+  const lore = requireLore(ctx), own = ownOf(ctx.db, ctx.sender), { notes } = own;
+  const { carried, keep } = deps.carried(ctx);
+  const left = take(deps, ctx, carried, { [itemKind]: 1 });
+  const ground = traitKey(itemKind, 'ground');
+  let learnt: AlchemyNotes;
+  if (itemKind === 'herbal') learnt = readHerbal(notes, lore);
+  else if (Object.hasOwn(lore.traits, ground)) {
+    const now = deps.now(ctx);
+    if (now < (notes.tasteTick ?? 0n)) throw new SenderError('alchemy_numb');
+    learnt = { ...learnTraits(notes, ground), tasteTick: now + 100n };
+  } else {
+    const mixture = lore.mixtures.find((one) => one.outputs.includes(itemKind)
+      || (one.bases.includes('clear_spirit') && one.outputs.some((output) => longDraught(output) === itemKind)));
+    if (!mixture) throw new SenderError('alchemy_gives_nothing');
+    if (knowsMixture(notes, mixture)) throw new SenderError('mixture_known');
+    learnt = learnMixtures(notes, mixture.id);
+  }
+  if (learnt.traits === notes.traits && learnt.mixtures === notes.mixtures) throw new SenderError('alchemy_already_studied');
+  keep(left);
+  keepOwn(ctx, { ...own, notes: learnt });
 }
 
 // ---- the work ----

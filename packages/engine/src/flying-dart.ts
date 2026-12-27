@@ -8,6 +8,7 @@ const PLAIN = { l: '#fffaf0', m: '#f8ebda', o: '#4e3848', rows: ['......', 'ooo.
 const TAILS: Readonly<Record<string, { readonly rows: readonly string[]; readonly l: string; readonly m: string; readonly o: string }>> = {
   dart_plain: PLAIN, dart_waxed: PLAIN,
   dart_sleep: { l: '#c8e8fb', m: '#92c8ee', o: '#122244', rows: ['.ooo..', 'olllo.', 'ollllo', 'olmmmo', 'ommmmo', '.ommo.', '..oo..'] },
+  dart_numbing: { l: '#fce6fe', m: '#ac70cb', o: '#311538', rows: ['..oo..', '.ollo.', 'olmmmo', '.olmo.', 'ommmmo', '.ommo.', '..oo..'] },
   dart_poison: { l: '#eaffb4', m: '#a8cc6a', o: '#081c10', rows: ['ooo...', 'ollloo', '.oollo', '...omo', '.oommo', 'ommmoo', 'ooo...'] },
 };
 const STEEL = '#b1c6de', LINE = '#15152b';

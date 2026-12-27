@@ -4217,6 +4217,34 @@
     ]
   },
   {
+    "id": "recipe:dart_numbing",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "workSeconds": 6,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:dart_numbing",
+      "count": 10
+    },
+    "stationRequirement": {
+      "objectTag": "station.joiner"
+    },
+    "unlockHint": {
+      "book": "item:darts_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dart_plain",
+        "count": 10
+      },
+      {
+        "item": "item:vial_numbing",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:dart_plain",
     "kind": "recipe",
     "schemaVersion": 1,

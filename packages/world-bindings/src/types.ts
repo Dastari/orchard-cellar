@@ -177,6 +177,13 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const AnimalTonic = __t.object("AnimalTonic", {
+  npcId: __t.u64(),
+  left: __t.u8(),
+  nextMicros: __t.u64(),
+});
+export type AnimalTonic = __Infer<typeof AnimalTonic>;
+
 export const AreaPursuit = __t.object("AreaPursuit", {
   npcId: __t.u64(),
   identity: __t.identity(),
@@ -218,6 +225,14 @@ export const BenchWork = __t.object("BenchWork", {
   endsTick: __t.u64(),
 });
 export type BenchWork = __Infer<typeof BenchWork>;
+
+export const BladeCoating = __t.object("BladeCoating", {
+  identity: __t.identity(),
+  item: __t.string(),
+  weapon: __t.string(),
+  left: __t.u8(),
+});
+export type BladeCoating = __Infer<typeof BladeCoating>;
 
 export const BoardDone = __t.object("BoardDone", {
   id: __t.string(),

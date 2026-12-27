@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import * as livestock from '@orchard/sim/livestock';
 import { nextActionStartedTick } from './world-rules.js';
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
+import { tonicExtra } from './alchemy-goods.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const registry = sim.bootstrapContentRegistry();
@@ -35,8 +37,8 @@ function farm(ranks: Record<string, number>, species: readonly string[] = ['shee
     world_resource: table('id'), world_crop: table('id'),
     membership: { identity: { find: () => ({}) } }, world_clock: { id: { find: () => clock } },
     player_position: { identity: { find: () => position, update: () => {} } },
-    world_npc: npcs, world_wildlife_profile: profiles, world_hive: hives, world_placeable: placed, animal_friend: friends, animal_produce: produce } });
-  const dependencies: Record<string, unknown> = { ...sim, ...livestock, cropCalendarTick: () => 0n, nextActionStartedTick, SenderError: Error, contentRegistry: () => registry, accountOf: (who: unknown) => who,
+    world_npc: npcs, world_wildlife_profile: profiles, world_hive: hives, world_placeable: placed, animal_friend: friends, animal_tonic: table('npcId'), animal_produce: produce } });
+  const dependencies: Record<string, unknown> = { ...sim, ...livestock, tonicExtra, cropCalendarTick: () => 0n, nextActionStartedTick, SenderError: Error, contentRegistry: () => registry, accountOf: (who: unknown) => who,
     t: { u64: () => {}, bool: () => {} }, spacetimedb: { reducer: (_schema: unknown, reducer: unknown) => reducer },
     requireAuthorizedSender: () => {}, requireCombatActionReady: () => {}, requirePersistentInventoryAvailable: () => {},
     handsOccupiedFor: () => state.hands, mountedNpcFor: () => state.mounted ? {} : null, advancePlayerStats: () => ({ healthCenti: 100 }),

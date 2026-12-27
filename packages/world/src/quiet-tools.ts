@@ -5,6 +5,7 @@ import {
   type CollisionMap, type ContentRegistry, type HearthEnemyProfile, type ToolTarget, type QuietTool, type Standing, type WatcherFacing,
 } from '@orchard/sim';
 import { clearDarts, creditDart } from './quiet-darts.js';
+import { bladeFilling, finishCoating } from './blade-flasks.js';
 import { giveEnemyStatus } from './combat-status.js';
 import { alarmEnemy } from './enemy-watch.js';
 import { ASLEEP, isWary, putToSleep, stepSleepers } from './sleep.js';
@@ -25,6 +26,7 @@ type Identity = Context['sender'];
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 export interface QuietServices {
+  readonly blade?: (ctx: Context, identity: Identity) => string | undefined;
   readonly registry: (ctx: Context) => ContentRegistry;
   /** Refuses whoever may not do anything now, or has both hands full. */ readonly requireReady: (ctx: Context, position: Position) => void;
   /** What the hand holds. */ readonly inHand: (ctx: Context) => string;
@@ -47,7 +49,7 @@ const tickOf = (ctx: Context): bigint => ctx.db.world_clock.id.find(0)?.authorit
 export const dragsSomebody = (db: Context['db'], identity: Identity): boolean => db.quiet_work?.identity.find(identity)?.way === 'drag';
 
 /** What somebody is to the quiet tools. Null: they have nothing to do with them, as every player and every ordinary person of a town. */
-function targetOf(ctx: Context, registry: ContentRegistry, npc: Npc, tick: bigint): { readonly what: ToolTarget; readonly authored?: HearthEnemyProfile } | null {
+function quietTarget(ctx: Context, registry: ContentRegistry, npc: Npc, tick: bigint): { readonly what: ToolTarget; readonly authored?: HearthEnemyProfile } | null {
   if (npc.health === 0) return null;
   const asleep = isAsleep(ctx.db, npc.id, tick);
   if (guardIds(registry).has(npc.id)) {
@@ -75,7 +77,7 @@ export function beginQuiet(ctx: Context, services: QuietServices, npcId: bigint,
   if (position === null || npc === null || npc.spaceId !== position.spaceId) throw new SenderError('quiet_out_of_reach');
   services.requireReady(ctx, position);
   if (ctx.db.quiet_work.identity.find(ctx.sender) !== null) throw new SenderError('action_in_progress');
-  const tool = QUIET_TOOLS[services.inHand(ctx)], dart = DARTS[item] ?? null, target = targetOf(ctx, registry, npc, tick);
+  const tool = QUIET_TOOLS[services.inHand(ctx)], dart = DARTS[item] ?? null, target = quietTarget(ctx, registry, npc, tick);
   if (tool === undefined) throw new SenderError('quiet_no_tool');
   const learned = isLearnedMove(tool, dart), rest = learned ? ctx.db.quiet_rest.identity.find(ctx.sender) : null;
   if (learned && !knows()) throw new SenderError('quiet_no_tool');
@@ -94,7 +96,7 @@ const reaches = (ctx: Context, services: QuietServices, npc: Npc, identity: Iden
 
 /** The dart hits, the blow falls, the cloth is over the mouth. */
 function land(ctx: Context, services: QuietServices, registry: ContentRegistry, tool: QuietTool, item: string, identity: Identity, position: Position, npc: Npc, tick: bigint): void {
-  const target = targetOf(ctx, registry, npc, tick), outcome = target === null ? null : quietOutcome(tool, DARTS[item] ?? null, target.what), { authored } = target ?? {};
+  const target = quietTarget(ctx, registry, npc, tick), outcome = target === null ? null : quietOutcome(tool, DARTS[item] ?? null, target.what), { authored } = target ?? {};
   if (target === null || outcome === null) return;
   const balance = quietBalance(registry), by = { from: position, owner: ctx.databaseIdentity, tick };
   if (outcome === 'sleeps') {
@@ -118,7 +120,8 @@ function land(ctx: Context, services: QuietServices, registry: ContentRegistry, 
   if (outcome === 'poisoned' && giveEnemyStatus(ctx, registry, npc, authored, { kind: 'poisoned', ticks: DART_TICKS }, { ...by, blowCenti: venomCenti(balance, services.intelligence(ctx, identity, tick)) * 1_000 / Math.max(1, statusBalance(registry).poisoned) })) {
     creditDart(ctx, `npc:${npc.id}|poisoned`, identity);
   }
-  if (outcome === 'slowed') giveEnemyStatus(ctx, registry, npc, authored, { kind: 'slowed', ticks: DART_TICKS }, { ...by, blowCenti: 0 });
+  if (outcome === 'slowed') giveEnemyStatus(ctx, registry, npc, authored, { kind: 'slowed', ticks: DART_TICKS,
+    ...(item === 'dart_numbing' ? { amount: target.what.might === 'boss' ? 20 : 40 } : {}) }, { ...by, blowCenti: 0 });
   alarmEnemy(ctx, npc.id, position, tick);
 }
 
@@ -150,6 +153,15 @@ export function stepQuietTools(ctx: Context, services: QuietServices, env: Quiet
   clearDarts(ctx, tick);
   for (const work of [...ctx.db.quiet_work.iter()]) {
     const position = env.players.find(({ identity }) => identity.isEqual(work.identity)), npc = ctx.db.world_npc.id.find(work.npcId);
+    if (work.way === 'coat') {
+      if (!position || position.moving || position.actionKind !== 'quiet_coat' || position.x !== work.x || position.y !== work.y) {
+        endQuiet(ctx, work.identity);
+      } else if (tick >= work.dueTick) {
+        ctx.db.quiet_work.identity.delete(work.identity);
+        finishCoating(ctx, services, work.identity, work.item, tick);
+      }
+      continue;
+    }
     if (work.way === 'dart') {
       if (tick < work.dueTick) continue;
       ctx.db.quiet_work.identity.delete(work.identity);
@@ -168,7 +180,7 @@ export function stepQuietTools(ctx: Context, services: QuietServices, env: Quiet
       const rest = { identity: work.identity, untilTick: tick + BigInt(LEARNED_REST_TICKS) };
       if (ctx.db.quiet_rest.identity.find(work.identity) === null) ctx.db.quiet_rest.insert(rest); else ctx.db.quiet_rest.identity.update(rest);
     }
-    const authored = targetOf(ctx, registry, npc, tick)?.authored;
+    const authored = quietTarget(ctx, registry, npc, tick)?.authored;
     // They were close enough a moment ago; they may have walked on. A cloth that caught nobody is kept.
     const near = quietReach('pipe', position, { x: npc.x, y: npc.y, facing: 'down' }, tool === 'pipe' ? quietBalance(registry).dartTiles + 1 : 1.8) && reaches(ctx, services, npc, work.identity, position, authored);
     if (tool === 'pipe' || near) services.spend(ctx, work.identity, work.item);
@@ -194,4 +206,32 @@ function drag(ctx: Context, services: QuietServices, registry: ContentRegistry, 
   const free = guardIds(registry).has(npc.id) ? !positionCollides(lies, ground) && (npc.spaceId !== 0 || law !== null && insideTown(law, lies)) : services.mayLie(ctx, npc, lies, ground);
   if (free) services.write(ctx, { ...npc, x: to.x, y: to.y, deck: position.deck, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), facing: facingTo(npc, position), authorityTick: env.tick });
   else if (Math.hypot(position.x - npc.x, position.y - npc.y) > DRAG_LOST_TILES * TILE_SIZE_FIXED) endQuiet(ctx, position.identity);
+}
+
+/** Judge calm before contact. Only a valid hit on a living wild enemy can spend a use. */
+export function coatedBlow(ctx: Context, services: QuietServices, registry: ContentRegistry, position: Position, weapon: string, npcId: bigint, tick: bigint): (() => void) | null {
+  const coating = ctx.db.blade_coating.identity.find(ctx.sender);
+  if (!coating || coating.weapon !== weapon) return null;
+  const kind = bladeFilling(coating.item), npc = ctx.db.world_npc.id.find(npcId);
+  if (!kind || !npc || npc.spaceId !== position.spaceId) return null;
+  const law = townLawOf(registry);
+  if (npc.spaceId === 0 && law && (insideTown(law, npc) || insideTown(law, position))) return null;
+  const target = quietTarget(ctx, registry, npc, tick), authored = target?.authored;
+  if (!target || !authored || target.what.nature === 'lifeless' || target.what.nature === 'guard') return null;
+  const outcome = quietOutcome('pipe', kind, target.what);
+  if (outcome === null) return null;
+  return () => {
+    if (coating.left <= 1) ctx.db.blade_coating.identity.delete(ctx.sender);
+    else ctx.db.blade_coating.identity.update({ ...coating, left: coating.left - 1 });
+    const current = ctx.db.world_npc.id.find(npcId);
+    if (!current || current.health === 0) return;
+    const by = { from: position, tick, owner: ctx.databaseIdentity, blowCenti: 0 };
+    if (outcome === 'sleeps') putToSleep(ctx, registry, current, tick, false, (row) => services.write(ctx, row));
+    else if (outcome === 'poisoned') {
+      const amount = venomCenti(quietBalance(registry), services.intelligence(ctx, ctx.sender, tick));
+      if (giveEnemyStatus(ctx, registry, current, authored, { kind: 'poisoned', ticks: DART_TICKS, amount }, by)) creditDart(ctx, `npc:${npcId}|poisoned`, ctx.sender);
+    } else if (outcome === 'slowed') {
+      giveEnemyStatus(ctx, registry, current, authored, { kind: 'slowed', ticks: DART_TICKS, amount: target.what.might === 'boss' ? 20 : 40 }, by);
+    }
+  };
 }

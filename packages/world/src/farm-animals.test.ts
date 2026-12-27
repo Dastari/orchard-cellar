@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import * as livestockRules from '@orchard/sim/livestock';
 import { takesStars, writeLabel } from '@orchard/sim/stars';
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
+import { tonicExtra } from './alchemy-goods.js';
 import * as farmAnimals from './farm-animals.js';
 import type { FarmAnimalRow } from './farm-animals.js';
 
@@ -73,9 +75,10 @@ function yard() {
   const state = { held: { itemKind: 'lamb', quantity: 1 } as Row & { itemKind: string; quantity: number }, tick: 0n, may: true, home: {} as object | null, goods: [] as Row[], worn: [] as string[], skill: 0, near: true };
   const animals = new Map<bigint, Row>(), walkers = new Map<bigint, Row>(), placeables = new Map<bigint, Row>([placed(1n, barnKind), placed(2n, coopKind, 20), placed(3n, 'hay_rack', 30), placed(4n, 'nest_box', 40)].map((row) => [row.id, row]));
   const table = (rows: Map<bigint, Row>, key: string) => ({ [key]: { find: (id: bigint) => rows.get(id) ?? null, update: (row: Row) => { rows.set(row[key] as bigint, row); } }, insert: (row: Row) => { rows.set(row[key] as bigint, row); }, iter: () => rows.values() });
-  const ctx = { sender: 'owner', db: { farm_animal: table(animals, 'npcId'), world_npc: table(walkers, 'id'), world_placeable: table(placeables, 'id'), player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } }, world_clock: { id: { find: () => ({ authorityTick: state.tick }) } } } };
+  const tonics = new Map<bigint, Row>();
+  const ctx = { sender: 'owner', db: { animal_tonic: table(tonics, 'npcId'), farm_animal: table(animals, 'npcId'), world_npc: table(walkers, 'id'), world_placeable: table(placeables, 'id'), player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } }, world_clock: { id: { find: () => ({ authorityTick: state.tick }) } } } };
   const dependencies: Record<string, unknown> = {
-    ...sim, ...livestockRules, ...farmAnimals, takesStars, writeLabel, SenderError: Error, t: { u64: () => ({}) }, spacetimedb: { reducer: (_args: unknown, run: unknown) => run }, contentRegistry: () => registry,
+    ...sim, ...livestockRules, ...farmAnimals, tonicExtra, takesStars, writeLabel, SenderError: Error, t: { u64: () => ({}) }, spacetimedb: { reducer: (_args: unknown, run: unknown) => run }, contentRegistry: () => registry,
     requireFarmHands: () => ({ position: { spaceId: 10, x: 0, y: 0 }, authorityTick: state.tick }), homesteadForSpace: () => state.home, requireWorldModificationAuthorized: () => { if (!state.may) throw new Error('homestead_owner_required'); },
     selectedInventorySlot: () => state.held, farmAnimalTick: () => state.tick, calendarLead: () => 0n, farmAnimalsIn: () => [...animals.values()], farmPlaceables: () => [...placeables.values()], chunkAt: () => 0,
     reachFarmTarget: () => { if (!state.near) throw new Error('out_of_range'); }, writeInventorySlot: (_ctx: unknown, row: typeof state.held) => { state.held = row; }, updateEquippedForIdentity: () => {}, updateWorldNpc: (_ctx: unknown, row: Row) => { walkers.set(row.id as bigint, row); },
@@ -85,7 +88,7 @@ function yard() {
   };
   for (const name of ['settleFarmAnimalDays', 'requireFarmYard', 'placeFarmAnimal', 'giveAnimalGoods', 'keepFarmAnimals', 'houseFarmAnimal', 'careForFarmAnimal', 'gatherEggs', 'fillFeeder']) dependencies[name] = load(name, dependencies);
   const call = (name: string, args: Row) => (dependencies[name] as (ctx: unknown, args: Row) => void)(ctx, args);
-  return { state, animals, walkers, placeables, call, keep: () => (dependencies.keepFarmAnimals as (ctx: unknown, spaceId: number) => void)(ctx, 10) };
+  return { state, animals, walkers, placeables, tonics, call, keep: () => (dependencies.keepFarmAnimals as (ctx: unknown, spaceId: number) => void)(ctx, 10) };
 }
 
 describe('the yard', () => {
@@ -109,6 +112,22 @@ describe('the yard', () => {
     state.held = { itemKind: 'hay', quantity: 30 }; call('fillFeeder', { placeableId: 3n });
     expect(state.held.quantity).toBe(6); expect(farmAnimals.hayIn(placeables.get(3n) as { stateJson: string })).toBe(24); expect(() => call('fillFeeder', { placeableId: 3n })).toThrow('hay_rack_full');
     state.held = { itemKind: 'stick', quantity: 1 }; expect(() => call('fillFeeder', { placeableId: 3n })).toThrow('select_hay'); expect(() => call('fillFeeder', { placeableId: 1n })).toThrow('target_not_ready');
+  });
+
+  it('adds one egg for the treated hen and spends no tonic on an empty nest', () => {
+    const { state, animals, tonics, call } = yard();
+    for (let i = 0; i < 2; i++) {
+      state.held = { itemKind: 'chick', quantity: 1 };
+      call('houseFarmAnimal', { placeableId: 2n });
+    }
+    const npcId = [...animals.keys()][0]!;
+    tonics.set(npcId, { npcId, left: 3, nextMicros: 0n });
+    expect(() => call('gatherEggs', { nestId: 4n })).toThrow('nest_empty');
+    expect(tonics.get(npcId)?.left).toBe(3);
+    state.tick = 4n * DAY;
+    call('gatherEggs', { nestId: 4n });
+    expect(state.goods.reduce((sum, row) => sum + Number(row.quantity), 0)).toBe(7);
+    expect(tonics.get(npcId)?.left).toBe(2);
   });
 
   it('is for the people of the farm, near enough, and never for an animal behind its door', () => {

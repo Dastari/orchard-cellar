@@ -10478,6 +10478,10 @@
           {
             "kind": "learnMixture",
             "mixture": "spirit"
+          },
+          {
+            "kind": "learnMixture",
+            "mixture": "yeast"
           }
         ]
       }
@@ -10836,6 +10840,10 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "steward"
+          },
+          {
+            "kind": "learnMixture",
+            "mixture": "tonic"
           }
         ]
       }

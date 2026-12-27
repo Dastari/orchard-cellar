@@ -26,7 +26,7 @@ export interface QuietCalls {
   readonly use: (npcId: bigint, item: string, towards: Direction) => void; readonly drag: (npcId: bigint) => void; readonly letGo: () => void;
   readonly tell: (words: string) => void;
 }
-const DART_WORDS: Readonly<Record<Dart, string>> = { plain: 'a dart', sleep: 'a sleep dart', poison: 'a poison dart', waxed: 'a waxed dart' };
+const DART_WORDS: Readonly<Record<Dart, string>> = { plain: 'a dart', sleep: 'a sleep dart', poison: 'a poison dart', numbing: 'a numbing dart', waxed: 'a waxed dart' };
 /** So long the second press on a guard counts. */
 const SURE_TICKS = 80n;
 

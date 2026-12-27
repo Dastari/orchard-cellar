@@ -11,7 +11,7 @@ type Who = Context['sender'];
 type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 const KINDS = ['burning', 'poisoned', 'chilled', 'slowed', 'rooted', 'afraid'] as const satisfies readonly CombatStatusKind[];
 
-interface Status { readonly kind: CombatStatusKind; readonly ticks: number }
+interface Status { readonly kind: CombatStatusKind; readonly ticks: number; readonly amount?: number }
 interface Bringer { readonly from: CombatPoint; /** The whole blow it came with. */ readonly blowCenti: number; readonly owner: Who; readonly tick: bigint;
   /** What the player's clothes take off, in basis points. Absent: nothing. */ readonly resistBp?: (against: Resistance) => number }
 const AGAINST: Partial<Readonly<Record<CombatStatusKind, Resistance>>> = { burning: 'heatResist', chilled: 'coldResist', poisoned: 'poisonResist' };
@@ -33,6 +33,7 @@ function put(ctx: Context, subject: string, spaceId: number, kind: CombatStatusK
 /** THE place where a player gets a status. What gear, food and potions take off belongs into `eased`. */
 export function givePlayerStatus(ctx: Context, registry: ContentRegistry, player: CombatPoint & { readonly identity: Who; readonly spaceId: number }, status: Status, by: Bringer): boolean {
   const subject = playerSubject(player.identity), { kind } = status;
+  if (kind === 'poisoned' && spellState(ctx.db, subject, 'antidote', by.tick)) return false;
   const { ticks, amount } = eased(status, amountOf(registry, kind, player, by), by);
   if (ticks <= 0) return false;
   if (holdsFeet(kind)) {
@@ -52,8 +53,24 @@ function eased({ kind, ticks }: Status, amount: number, { resistBp }: Bringer): 
 export function giveEnemyStatus(ctx: Context, registry: ContentRegistry, npc: Npc, authored: Pick<HearthEnemyProfile, 'resist' | 'rank' | 'strong' | 'behavior'>, status: Status, by: Bringer): boolean {
   const { kind } = status, ticks = Math.round(status.ticks * (1000 - (authored.resist?.[kind] ?? 0)) / 1000);
   if (ticks <= 0 || holdsFeet(kind) && rankOf(authored) === 'boss') return false;
-  put(ctx, npcSubject(npc.id), npc.spaceId, kind, amountOf(registry, kind, npc, by), ticks, by);
+  put(ctx, npcSubject(npc.id), npc.spaceId, kind, status.amount ?? amountOf(registry, kind, npc, by), ticks, by);
   return true;
+}
+
+/** The remedy belongs to the person helped. A second one cannot extend the guard while it is active. */
+export function giveAntidote(ctx: Context, identity: Who, spaceId: number, tick: bigint): boolean {
+  const subject = playerSubject(identity);
+  const kinds = ['poisoned', 'slowed', 'asleep', 'burning'] as const;
+  const guarded = spellState(ctx.db, subject, 'antidote', tick) !== null;
+  let helped = false;
+  for (const kind of kinds) {
+    const id = `${subject}|${kind}`, row = ctx.db.spell_state.id.find(id);
+    if (!row || row.until <= tick) continue;
+    ctx.db.spell_state.id.delete(id);
+    helped = true;
+  }
+  if (!guarded) setSpellState(ctx.db, { subject, kind: 'antidote', spaceId, owner: identity, since: tick, until: tick + 200n, amount: 0 });
+  return helped || !guarded;
 }
 
 /** What somebody has now, in the place where it was given: whoever has gone elsewhere left it behind. */

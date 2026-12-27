@@ -257,6 +257,12 @@
       },
       {
         "item": "item:clear_spirit_leaflet"
+      },
+      {
+        "item": "item:wine_yeast_leaflet"
+      },
+      {
+        "item": "item:animal_tonic_leaflet"
       }
     ],
     "currency": {
@@ -495,6 +501,9 @@
       },
       {
         "item": "item:cool_head_leaflet"
+      },
+      {
+        "item": "item:poison_flask_leaflet"
       }
     ],
     "currency": {
@@ -604,6 +613,9 @@
       },
       {
         "item": "item:clear_waters_book"
+      },
+      {
+        "item": "item:herbal"
       }
     ],
     "currency": {

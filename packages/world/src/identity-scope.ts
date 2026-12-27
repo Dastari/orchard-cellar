@@ -129,6 +129,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   workshop_stroke: { account: 'account' },
   hot_work: { identity: 'character' },
   alchemy_lore: { updatedBy: 'account' },
+  blade_coating: { identity: 'character' },
   player_alchemy: { identity: 'character' },
   // Ends when the character leaves the world, so none is left when it is deleted.
   bench_work: { identity: 'character' },
