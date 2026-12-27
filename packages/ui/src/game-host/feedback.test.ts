@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { drawPixelText, measurePixelText, setPixelTextDensity } from '../pixel-ui.js';
-import { balancedToastWidth, GameFeedback, GAME_TOAST_MAX_LINES, type GameFeedbackModel } from './feedback.js';
+import { balancedToastWidth, GameFeedback, GAME_SIDE_TOAST_WIDTH, GAME_TOAST_MAX_LINES, type GameFeedbackModel } from './feedback.js';
 import { uiTextLines } from '../kit/components/text.js';
 import { UI_TEXT_METRICS } from '../kit/tokens.js';
 import { uiTestArt, uiTestAsset } from '../kit/lab/testing/art.js';
@@ -50,6 +50,14 @@ async function fixture() {
   return { host, callbacks, art, node, point };
 }
 describe('production feedback compositions', () => {
+  it('stands a message at the side: its corner is where it is told, narrow, with room for more lines', async () => {
+    const f = await fixture(), m = model(), text = 'You have not got enough vigour left for that. Sit down for a while or eat something.';
+    f.host.update({ ...m, hud: { prompt: m.hud.prompt, toast: { text, side: 'right', anchor: { x: 296, y: 150 } }, tooltip: null, notice: null } });
+    for (const root of Object.values(f.host.roots)) root.arrange();
+    const frame = Object.values(f.host.roots).flatMap(root => root.entries()).find(row => row.element.id === 'game.feedback.toast.text')!.element.parent!;
+    let box: UiElement = frame; while (box.parent && box.parent.rect.width <= GAME_SIDE_TOAST_WIDTH) box = box.parent;
+    expect(box.rect.x + box.rect.width).toBe(296); expect(box.rect.y + box.rect.height).toBe(150); expect(box.rect.width).toBeLessThanOrEqual(GAME_SIDE_TOAST_WIDTH);
+  });
   it('paints quest indicators behind a hover hint but damage above it, with speech last', async () => {
     const f = await fixture(), m = model();
     f.host.update({ ...m, world: { ...m.world, nameplates: [], fishing: null,

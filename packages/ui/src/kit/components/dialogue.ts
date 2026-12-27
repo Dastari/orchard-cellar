@@ -4,12 +4,10 @@ import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
-import { uiKitIcon } from './parts.js';
 import { uiWindow } from './window.js';
 import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
-import { uiFlex, uiStack } from './layout.js';
+import { uiFlex } from './layout.js';
 import { uiRichText, uiText } from './text.js';
-import { uiSprite } from './media.js';
 import { uiTooltip } from './tooltip.js';
 export interface UiDialogueChoice {
     readonly id: string;
@@ -157,23 +155,18 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         for (const [index, choice] of next.choices.entries()) {
             // A choice with a note may need a second line for it.
             const tall = wrap || choice.note !== undefined, layout: UiStyle = tall ? { width: 'grow', shrink: 0, minHeight: height } : rowLayout;
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker || choice.completed ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
+            const mark = choice.completed ? 'check' as const : choice.marker;
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, mark, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
             if (choice.note === undefined) button.label = choice.label;
-            // A quest marker stands at the choice's right end.
-            const marker = choice.completed ? uiKitIcon('check', { label: 'Done', layout: {
-                position: 'absolute', inset: { right: 6, top: options.touch ? uiFixed(10) : 4 },
-            } }) : choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
-                layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
-            const row = marker ? uiStack(layout, [button, marker]) : button;
             if (options.touch) {
-                choices.append(row);
+                choices.append(button);
                 if (choice.tooltip)
                     choices.append(uiText(choice.tooltip, { wrap: true, layout: { width: 'grow', shrink: 0 } }));
                 continue;
             }
             // The hint lies over the next answer, so it only says what the row itself does not.
-            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, choice.marker || choice.completed ? 24 : 8);
-            choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
+            const said = (): boolean => tall || button.rect.width === 0 || uiChoiceFits(choice.label, button.rect.width, mark !== undefined);
+            choices.append(uiTooltip(() => [said() ? null : choice.label, choice.tooltip].filter(Boolean).join('\n'), button, layout));
         }
     };
     const handleDialogueKey = (code: string) => {

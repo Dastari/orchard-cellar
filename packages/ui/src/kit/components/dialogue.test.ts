@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { uiDialogue } from './dialogue.js';
+import { uiChoiceFits } from './social.js';
 import type { UiElement } from '../runtime/element.js';
 import { UiRoot } from '../runtime/root.js';
 it('uses current choices for numbered and focused activation and preserves close behavior', () => {
@@ -122,4 +123,14 @@ it('gives a chosen row no hint that only says the same again, because it would l
     expect(hint('Hand it in', '1 gold')).toBe('1 gold');
     const long = 'A very long answer that does not have the room it needs in one line of this small window, however hard it tries';
     expect(hint(long)).toBe(long);
+});
+it('keeps an answer with a mark as high as the others, and leaves the mark its room', () => {
+    const root = new UiRoot({ scale: 1 }); root.resize(600, 400);
+    const model = { id: 'talk', speaker: 'Marlow', body: 'Good morning.', choices: [{ id: 'ask', label: 'What needs doing?', completed: true }, { id: 'leave', label: 'Goodbye' }] };
+    root.mount(uiDialogue({ model, choose: vi.fn(), onClose: vi.fn() })); root.arrange();
+    const answer = (id: string) => root.entries().find(row => row.element.id === `dialogue:${id}`)!.element;
+    expect(answer('ask').rect).toMatchObject({ x: answer('leave').rect.x, width: answer('leave').rect.width, height: answer('leave').rect.height });
+    const label = 'What needs doing?', width = Array.from({ length: 400 }, (_, at) => at).find(at => uiChoiceFits(label, at))!;
+    expect(uiChoiceFits(label, width, true)).toBe(false); expect(uiChoiceFits(label, width + 13, true)).toBe(true);
+    root.dispose();
 });

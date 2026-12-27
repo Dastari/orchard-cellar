@@ -439,6 +439,16 @@ export class GameHud {
     const { x, y, width } = this.effectViewport.rect, reaches = this.model.touchControls?.enabled !== true && this.model.effects.length > 0 && x + width > this.width / 2 - MESSAGE_WIDTH / 2;
     return (reaches ? y : this.player.rect.y) - 4;
   }
+  /** Bottom right corner for messages that ask for nothing: at the right edge, above the purse, and beside a long list of
+   * followed quests. Null on touch, where the thumbs are there, and while the bar is not shown. */
+  noticeCorner(width: number): UiPoint | null {
+    const { model } = this; if (!model?.player || model.touchControls?.enabled === true || this.compactTouchLayout || !this.isVisible('hotbarVitals')) return null;
+    const { bars, target, rest } = this.places, quests = (model.trackedQuestCount ?? 0) > 0 ? model.questsAt ?? this.questTrackerRegion : undefined, room = 60;
+    const above = (right: number): number => Math.min(this.height, ...[bars, target, ...rest].filter((box): box is UiRect => box !== null && box.y > this.height / 2 && box.x < right && right - width < box.x + box.width).map(box => box.y)) - 6;
+    const right = this.width - 4, y = above(right);
+    if (quests === undefined || quests.x >= right || quests.y + quests.height + room <= y) return { x: right, y };
+    return { x: quests.x - 6, y: above(quests.x - 6) };
+  }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
   private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.mapCrowded || (this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed); }
   private get mapSize(): UiRoundMapSize {

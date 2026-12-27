@@ -235,7 +235,7 @@ export class ChatOverlay {
         this.dragOrigin ??= { x: this.view.toggle.rect.x, y: this.view.toggle.rect.y };
         this.anchor = { x: this.dragOrigin.x + delta.x, y: this.dragOrigin.y + delta.y }; this.sync();
       },
-      onMoveEnd: () => { this.dragOrigin = null; if (this.anchor) this.write(CHAT_POSITION_STORAGE_KEY, JSON.stringify(this.anchor)); },
+      onMoveEnd: () => { this.dragOrigin = null; this.releaseToggle(); if (this.anchor) this.anchor = { x: this.view.rect.x, y: this.view.rect.y }; if (this.anchor) this.write(CHAT_POSITION_STORAGE_KEY, JSON.stringify(this.anchor)); },
       onMoveCancel: () => { this.dragOrigin = null; },
     });
     this.root.mount(this.view); this.sync();
@@ -291,8 +291,10 @@ export class ChatOverlay {
   blurInput(): void { if (this.model.touchControls !== true) this.dismiss(); }
   /** A phone has no Enter key to start typing, and faded lines take no taps: there the icon opens chat, and puts it away again. */
   private toggle(): void {
-    if (this.model.touchControls === true && !this.openValue) this.open(); else this.setCollapsed(!this.collapsedValue);
+    if (this.model.touchControls === true && !this.openValue) this.open(); else { this.setCollapsed(!this.collapsedValue); this.releaseToggle(); }
   }
+  /** The icon does not keep the keyboard, or the next Enter would press it again instead of opening the chat. */
+  private releaseToggle(): void { if (!this.openValue) this.root.focus.set(null); }
   private setCollapsed(value: boolean): void {
     if (value === this.collapsedValue) return;
     if (value) this.dismiss();
@@ -342,11 +344,12 @@ export class ChatOverlay {
     const keyboardTop = keyboardInset > 0 ? this.model.height - keyboardInset - 5 : this.model.height - 4;
     const bottom = Math.max(28, Math.min(this.model.height - 4, keyboardTop,
       Math.max(4 + minimumHeight, base.input.y + base.input.height)));
+    // Where the player moved it, it may go down to the edge of the screen.
+    const lowest = this.anchor ? Math.max(bottom, Math.min(this.model.height - 4, keyboardTop)) : bottom;
     const height = Math.min(170, Math.max(24, bottom - 4));
     const width = Math.max(24, Math.min(base.history.width, this.model.width - 8));
     const x = Math.max(4, Math.min(this.model.width - 4 - width, this.anchor?.x ?? 5));
-    const y = Math.max(4, Math.min(bottom - height, this.anchor?.y ?? bottom - height));
-    if (this.anchor) this.anchor = { x, y };
+    const y = Math.max(4, Math.min(lowest - (this.collapsedValue ? 24 : height), this.anchor?.y ?? bottom - height));
     this.view.setStyle({ position: 'absolute', inset: { left: uiFixed(x), top: uiFixed(y) }, width: uiFixed(width), height: uiFixed(this.collapsedValue ? 24 : height) });
     this.root.arrange();
   }

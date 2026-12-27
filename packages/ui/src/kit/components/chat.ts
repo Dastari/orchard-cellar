@@ -63,11 +63,14 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     selectionChrome: false, onSelect: () => { if (historyClickAllowed) activateHistory(); }, onActivate: activateHistory,
     layout: { width: 'grow', height: 'grow', minHeight: uiFixed(0) },
     onArrange(element) {
-      const width = Math.max(1, element.contentRect.width - 12), key = `${width}:${lineKey}`;
+      const width = Math.max(1, element.contentRect.width - 12), rows = Math.floor(element.contentRect.height / 10), key = `${width}:${rows}:${lineKey}`;
       if (key !== wrappedKey) {
         wrappedKey = key;
-        element.setProps({ items: model.lines.flatMap(line => uiTextLines(line.text, width, 'body', true)
-          .map((text, index) => ({ ...line, id: `${line.id}.${index}`, text }))) });
+        const lines = model.lines.flatMap(line => uiTextLines(line.text, width, 'body', true)
+          .map((text, index) => ({ ...line, id: `${line.id}.${index}`, text })));
+        // The newest line stands at the bottom, however few there are.
+        const blank = lines.length ? Array.from({ length: Math.max(0, rows - lines.length) }, (_, at): UiChatLine => ({ id: `blank.${at}`, text: '', arrivedAt: -Infinity })) : [];
+        element.setProps({ items: [...blank, ...lines] });
       }
       if (followEnd) {
         followEnd = false;

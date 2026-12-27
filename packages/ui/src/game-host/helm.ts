@@ -55,11 +55,11 @@ export class GameHelm {
   /** Where it is now, for what has to keep clear of it. */
   get bounds(): UiRect | null { return this.place; }
   /** Lifts the prompt and the notice over the helm, at their usual distance from each other. In a far corner it is not in their way. */
-  keepClear<Label extends { readonly anchor: { readonly x: number; readonly y: number } }, Hud extends { readonly prompt: Label | null; readonly toast: Label | null }>(hud: Hud): Hud {
-    const lowest = hud.prompt ?? hud.toast, lift = this.place === null || lowest === null || Math.abs(this.place.x + this.place.width / 2 - lowest.anchor.x) > this.place.width / 2 + PROMPT ? 0 : Math.max(0, lowest.anchor.y - this.place.y + 4);
+  keepClear<Label extends { readonly side?: 'right'; readonly anchor: { readonly x: number; readonly y: number } }, Hud extends { readonly prompt: Label | null; readonly toast: Label | null }>(hud: Hud): Hud {
+    const lowest = hud.prompt ?? (hud.toast?.side === undefined ? hud.toast : null), lift = this.place === null || lowest === null || Math.abs(this.place.x + this.place.width / 2 - lowest.anchor.x) > this.place.width / 2 + PROMPT ? 0 : Math.max(0, lowest.anchor.y - this.place.y + 4);
     if (lift === 0) return hud;
     const lifted = (label: Label | null): Label | null => label === null ? null : { ...label, anchor: { ...label.anchor, y: label.anchor.y - lift } };
-    return { ...hud, prompt: lifted(hud.prompt), toast: lifted(hud.toast) };
+    return { ...hud, prompt: lifted(hud.prompt), toast: hud.toast?.side === undefined ? lifted(hud.toast) : hud.toast };
   }
   update(model: UiHelmModel | null, screen: GameHelmScreen): void {
     const roomy = model === null || screen.touch ? null : gameHelmPlace(screen), slim = roomy === null;
