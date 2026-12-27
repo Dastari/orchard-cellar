@@ -179,15 +179,17 @@ describe('content publication contracts', () => {
       const id = `item:${slug}`;
       return { id, kind: 'item', json: JSON.stringify({ ...source, id, displayName: `Load Fixture ${index}` }) };
     });
-    const startedAt = cpuMs();
-    const plan = planContentPublication(base, 2n, input({
-      clientMutationId: 'studio-load-500',
-      upserts: JSON.stringify(upserts),
-    }));
-    const elapsedMs = cpuMs() - startedAt;
-    expect(plan.definitionCount).toBe(base.length + 500);
-    // Detects an accidentally quadratic or unbounded publication planner.
-    expect(elapsedMs).toBeLessThan(1_000);
+    const timed = (rows: typeof upserts) => {
+      const startedAt = cpuMs();
+      const plan = planContentPublication(base, 2n, input({ clientMutationId: `studio-load-${rows.length}`, upserts: JSON.stringify(rows) }));
+      return { plan, ms: cpuMs() - startedAt };
+    };
+    timed(upserts.slice(0, 1)); // the first one also warms the code up
+    const one = Math.min(...[0, 1, 2].map(() => timed(upserts.slice(0, 1)).ms)), all = [0, 1].map(() => timed(upserts));
+    expect(all[0]!.plan.definitionCount).toBe(base.length + 500);
+    // A publication builds the registry once, however many rows it brings. A build for each row, or for each
+    // handful, takes many times as long. Measured against one row on the same machine: the pack keeps growing.
+    expect(Math.min(...all.map(({ ms }) => ms))).toBeLessThan(one * 3);
   });
 
   it('takes the whole pack of the game in one publication, with room to grow, and not without end', () => {
