@@ -23,7 +23,8 @@ export interface TownGood {
   /** So many pixels above that foot it stands. */
   readonly up: number;
   readonly size: TownGoodSize;
-  readonly owner: `npc:${string}`;
+  /** Without somebody it is food on a table that is laid for whoever is hungry. */
+  readonly owner?: `npc:${string}`;
   /** Without one it is nothing that anybody collects. */
   readonly trade?: TownTrade;
   /** Behind this lock. It cannot be seen, and it comes out when the lock opens. */
@@ -80,7 +81,7 @@ export interface TownFence {
   readonly afterPermille: number;
 }
 /** What the town itself can come to know. A law may name others beside them. */
-export const CRIME_KINDS = ['would_not_leave', 'took_small', 'took_hand', 'took_large', 'took_heavy', 'picked_iron', 'picked_brass', 'picked_steel', 'broke_iron', 'broke_brass', 'broke_steel', 'ran_away', 'broke_out', 'struck_guard'] as const;
+export const CRIME_KINDS = ['would_not_leave', 'took_food', 'took_small', 'took_hand', 'took_large', 'took_heavy', 'picked_iron', 'picked_brass', 'picked_steel', 'broke_iron', 'broke_brass', 'broke_steel', 'ran_away', 'broke_out', 'struck_guard'] as const;
 export type CrimeKind = (typeof CRIME_KINDS)[number];
 /** The fixed price of one deed: in money, or in time. */
 export interface TownCrime {
@@ -211,7 +212,7 @@ export interface TownLawDefinition {
   readonly locked: readonly TownLock[];
 }
 /** Who says what, one of them at a time. */
-export const TOWN_WORDS = ['wonder', 'notice', 'call', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'closed', 'leave', 'intruder', 'throwOut', 'leadOut'] as const;
+export const TOWN_WORDS = ['wonder', 'notice', 'call', 'meal', 'hold', 'moveOn', 'search', 'giveUp', 'thanks', 'seated', 'closing', 'closed', 'leave', 'intruder', 'throwOut', 'leadOut'] as const;
 export type TownWord = (typeof TOWN_WORDS)[number];
 
 const fail = (path: string, message: string): never => { throw new ContentParseError('invalid_type', path, message); };
@@ -275,6 +276,14 @@ function fromBeforePrices(json: unknown): unknown {
   return { ...law, noise: law['noise'] ?? current.noise, crimes: current.crimes, settle: { bronzeAMinute, mostSeconds, room: settle['room'], out: settle['out'] }, memory: { warnedMinutes, dearerPermille, manyADay } };
 }
 
+/** A law from before food lay on tables knows neither its price nor what is said about it. It has no such food either, until the new content is published. */
+function fromBeforeFood(json: unknown): unknown {
+  if (typeof json !== 'object' || json === null || (json as Source)['kind'] !== 'town_law') return json;
+  const law = json as Source, crimes = law['crimes'], words = law['words'], current = townLaws.find(row => row.id === law['id']) ?? townLaws[0]!;
+  if (typeof crimes !== 'object' || crimes === null || typeof words !== 'object' || words === null) return json;
+  return { ...law, crimes: { took_food: current.crimes.took_food, ...crimes }, words: { meal: current.words.meal, ...words } };
+}
+
 const standingLimits = { known: 10000, friend: 10000, ours: 10000, daily: 1000, recovery: 100, floorDepth: 1000,
   quest: 100, order: 100, work: 100, help: 100, giftBronze: 1000000, friendDiscount: 50, oursDiscount: 50 };
 export interface StandingRule extends Readonly<Record<keyof typeof standingLimits, number>> {
@@ -318,7 +327,7 @@ function parseStanding(value: unknown): StandingRule[] {
 export function parseTownLawDefinition(value: string | unknown): TownLawDefinition {
   let json: unknown = value;
   if (typeof value === 'string') try { json = JSON.parse(value) as unknown; } catch { throw new ContentParseError('invalid_json', '$', 'invalid town law JSON'); }
-  json = fromBeforePrices(fromBeforeAreas(json));
+  json = fromBeforeFood(fromBeforePrices(fromBeforeAreas(json)));
   const source = record(json, 'town_law', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'edge', 'senses', 'noise', 'taking', 'guards', 'visits', 'chase', 'standing', 'crimes', 'settle', 'memory', 'trespass', 'buyer', 'fences', 'words', 'goods', 'picking', 'locked']);
   if (source['kind'] !== 'town_law') throw new ContentParseError('kind_mismatch', 'kind', 'expected town_law');
   if (source['schemaVersion'] !== 1) throw new ContentParseError('unsupported_schema_version', 'schemaVersion', 'expected 1');
@@ -340,8 +349,9 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
     const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner', 'trade', 'inside', 'opens']), id = text(good['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
+    if (good['owner'] === undefined && (good['trade'] ?? good['inside'] ?? good['opens']) !== undefined) fail(`${path}.owner`, 'only food on a laid table belongs to nobody');
     return { id, item: reference(good['item'], `${path}.item`, 'item'), space: reference(good['space'], `${path}.space`, 'space'), x: whole(good, path, 'x', 0, 4_095), y: whole(good, path, 'y', 0, 4_095),
-      up: whole(good, path, 'up', 0, 64), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), owner: reference(good['owner'], `${path}.owner`, 'npc'), ...(good['trade'] === undefined ? {} : { trade: trade(good['trade'], `${path}.trade`) }),
+      up: whole(good, path, 'up', 0, 64), size: TOWN_GOOD_SIZES.find(size => size === good['size']) ?? fail(`${path}.size`, `expected ${TOWN_GOOD_SIZES.join(', ')}`), ...(good['owner'] === undefined ? {} : { owner: reference(good['owner'], `${path}.owner`, 'npc') }), ...(good['trade'] === undefined ? {} : { trade: trade(good['trade'], `${path}.trade`) }),
       ...(good['inside'] === undefined ? {} : { inside: text(good['inside'], `${path}.inside`, 40) }), ...(good['opens'] === undefined ? {} : { opens: text(good['opens'], `${path}.opens`, 40) }) };
   });
   const fences = list(source['fences'], 'fences', 0).map((entry, index): TownFence => {
@@ -437,7 +447,8 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
       needs(`standing[${at}].icon`, rule.icon);
       for (const key of ['people', 'quests', 'orders', 'shops', 'concerns'] as const) for (const id of rule[key]) needs(`standing[${at}].${key}`, id);
     });
-    law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
+    law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner);
+      if (good.owner === undefined && (there.get(good.item) as { readonly food?: unknown } | undefined)?.food === undefined) found.push({ id: law.id, path: `goods[${at}].owner`, message: 'only food may belong to nobody' }); });
     law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); needs(`locked[${at}].key`, lock.key); });
     law.picking.picks?.forEach((pick, at) => needs(`picking.picks[${at}].item`, pick.item)); needs('picking.oil.item', law.picking.oil?.item);
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });

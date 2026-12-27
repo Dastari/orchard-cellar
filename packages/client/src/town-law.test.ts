@@ -18,7 +18,7 @@ const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER 
 function screen(first?: TownRecord, signed = false) {
   let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
   let own = first;
-  const calls = { standing: vi.fn<() => { holder: string; word: string }[]>(() => []), own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
+  const calls = { standing: vi.fn<() => { holder: string; word: string }[]>(() => []), own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), food: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
   const client = new TownLawClient({ calls, tell, sound, lockWindow, suspend: vi.fn(), signed: () => signed });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
   return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, offers, set: (next: TownRecord | undefined) => { own = next; } };
@@ -48,6 +48,30 @@ describe('taking', () => {
   it('tells once what has happened, and nothing about what was so before', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.client.update(view(), [], null); expect(it.tell).not.toHaveBeenCalled();
     it.set(record({ handStage: 'warned' })); it.client.update(view(), [], null); it.client.update(view(), [], null); expect(it.tell).toHaveBeenCalledOnce(); expect(it.sound).toHaveBeenCalledExactlyOnceWith('seen');
+  });
+});
+
+describe('food on a table', () => {
+  const at = (id: string) => { const food = townGood(law, id)!; return { here: view({ spaceId: registry.spaces.get(food.space)!.spaceId }), who: { position: { x: food.x * TILE / 16, y: food.y * TILE / 16 + TILE / 2 }, low: false } }; };
+  const open = (it: ReturnType<typeof screen>, id: string) => { const { here, who } = at(id); it.client.interactions(here, who, []).find(({ stableId }) => stableId === `town_food:${id}`)!.activate(); return it.client.talk!.talk.page!; };
+  it('is offered to everybody, upright too, and asks what to do with it', () => {
+    const it = screen(), page = open(it, 'hall_bread');
+    expect(page.answers.map(({ id }) => id)).toEqual(['food:eat', 'food:take', 'food:leave']); expect(page.item).toBe('bread');
+    it.client.answer('food:eat'); expect(it.calls.food).toHaveBeenCalledExactlyOnceWith('hall_bread', true); expect(it.client.talk).toBeNull();
+    open(it, 'hall_pear'); it.client.answer('food:leave'); expect(it.calls.food).toHaveBeenCalledOnce();
+  });
+  it('says whose it is and what it costs to be seen', () => {
+    expect(open(screen(), 'inn_bread').body).toMatch(/^This belongs to .+ If somebody sees you take it, it costs you 40 bronze\.$/u);
+  });
+  it('is gone for the day once it is had, and a laid table gives no second piece', () => {
+    const it = screen(record({ takenGoods: ['hall_bread'], takenDays: [DAY] })), { here, who } = at('hall_bread');
+    expect(it.client.interactions(here, who, []).some(({ stableId }) => stableId === 'town_food:hall_bread')).toBe(false);
+    expect(open(it, 'hall_chicken').answers.map(({ id }) => id)).toEqual(['food:leave']);
+  });
+  it('closes when one steps away from the table', () => {
+    const it = screen(), { here, who } = at('hall_bread'); open(it, 'hall_bread');
+    it.client.update(here, [], who.position); expect(it.client.talk).not.toBeNull();
+    it.client.update(here, [], { x: 0, y: 0 }); expect(it.client.talk).toBeNull();
   });
 });
 

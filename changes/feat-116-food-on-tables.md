@@ -1,0 +1,3 @@
+- Food lies on some tables. Step up, press E, and eat it there or take it along; it is back the next day.
+- The long table of the Farmers' Union is laid for whoever is hungry, one piece a day for everybody.
+- The food at the inn belongs to somebody. If you are seen taking it, you pay a little and give back what it was worth. If nobody sees you, nothing happens.

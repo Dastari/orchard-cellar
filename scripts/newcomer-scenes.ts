@@ -122,11 +122,21 @@ await who.key('Digit7'); let done = false, tries = 0;
   /** The hearths of the union and of the inn: a key opens them, and raw meat and wood go on. */
   async hearths(stage) {
     const who = await stage.join(`Hea${tag}`); await who.look(4); await hour(stage, 14);
-    for (const [name, space, x, y] of [['union', 'space:farmers_union_hall', 21, 13], ['inn', 'space:willow_inn', 19, 20]] as const) {
+    for (const [name, space, x, y] of [['bob', 'space:bob_farmhouse', 9, 6], ['union', 'space:farmers_union_hall', 21, 13], ['inn', 'space:willow_inn', 19, 20]] as const) {
       await who.lever('bag', 'raw_pork', 4, 0); await who.lever('bag', 'wood', 4, 1); await who.lever('space', space, x, y); await who.settle(2500); await who.key('KeyW', 200); await who.settle(600); await who.key('KeyE'); await who.settle(900); await who.shot(`hearth-${name}-0`);
       const [load, fuel] = (process.env['HEARTH_CLICKS'] ?? '670,203;258,608').split(';').map(at => at.split(',').map(Number));
       await who.page.mouse.click(load![0]!, load![1]!); await who.settle(900); await who.page.mouse.click(fuel![0]!, fuel![1]!); await who.settle(1500); await who.shot(`hearth-${name}-1`);
       await stage.sleep(4000); say({ name, bag: (await look(who)).cells }); await who.shot(`hearth-${name}-2`); await who.key('Escape');
+    }
+  },
+  /** Food on the tables of the inn and of the union. */
+  async food(stage) {
+    const who = await stage.join(`Foo${tag}`); await who.look(4); await hour(stage, 14); await stage.sleep(6500);
+    for (const [name, space, x, y] of [['union', 'space:farmers_union_hall', 15, 15], ['inn', 'space:willow_inn', 20, 27]] as const) {
+      await who.lever('space', space, x, y); await who.settle(3000); await who.key('KeyW', 200); await who.settle(500); await who.shot(`food-${name}-0`);
+      await who.key('KeyE'); await who.settle(500); await who.key('Enter'); await who.settle(500); await who.shot(`food-${name}-1-asked`); await who.key(name === 'union' ? 'Digit1' : 'Digit2'); await who.settle(900); await who.shot(`food-${name}-2-had`);
+      say({ name, bag: (await look(who)).cells }); await who.settle(5000); await who.shot(`food-${name}-3-after`);
+      if (name === 'union') { await who.key('KeyE'); await who.settle(500); await who.key('Enter'); await who.settle(500); await who.shot(`food-${name}-4-second`); await who.key('Escape'); await who.settle(400); }
     }
   },
   /** Over the ground of an older farm, which used to stop everybody. */

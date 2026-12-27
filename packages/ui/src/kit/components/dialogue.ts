@@ -6,6 +6,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { uiWindow } from './window.js';
 import { uiChoiceButton, uiChoiceFits, uiPortraitWell } from './social.js';
+import { uiSlot } from './inventory.js';
 import { uiFlex } from './layout.js';
 import { uiRichText, uiText } from './text.js';
 import { uiTooltip } from './tooltip.js';
@@ -28,6 +29,8 @@ export interface UiDialogueTime {
 export interface UiDialogueModel {
     readonly id: string;
     readonly speaker: string;
+    /** What the talk is about, when it is with nobody: this item stands in its slot where a face would be. */
+    readonly item?: string;
     readonly standing?: string;
     readonly body: string;
     readonly choices: readonly UiDialogueChoice[];
@@ -45,6 +48,7 @@ export interface UiDialogueOptions {
     readonly onClose: () => void;
     readonly onLink?: (target: UiTextLinkTarget) => void;
     readonly portrait?: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
+    readonly artwork?: Readonly<Record<string, LoadedAsset>>;
     readonly layout?: UiStyle;
 }
 export interface UiDialogueElement extends UiElement {
@@ -89,9 +93,23 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     // Dialogue is a conversation, not a menu (owner item 10): the speech and the numbered replies keep their
     // authored case inside the caps window.
     const clock = dialogueTimeLine();
+    const face = uiFlex({ shrink: 0 });
+    let faceKey: string | undefined;
+    const updateFace = () => {
+        const key = model.item ?? '';
+        if (key === faceKey) return;
+        faceKey = key;
+        for (const child of [...face.children]) child.dispose();
+        if (model.item !== undefined) {
+            const slot = uiSlot({ label: model.speaker, stack: { itemKind: model.item, quantity: 1 }, ...(options.artwork ? { artwork: options.artwork } : {}) });
+            slot.focusable = false; slot.pointerMode = 'passthrough';
+            face.append(slot);
+        } else if (options.portrait) face.append(uiPortraitWell({ label: model.speaker, paint: options.portrait }));
+        face.setStyle({ display: face.children.length > 0 ? 'flex' : 'none' });
+    };
     const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
-            ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), words,
+            face, words,
         ]), clock, choices,
     ]);
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
@@ -109,6 +127,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         const scopeChanged = next.id !== model.id;
         model = next;
         frame.setWindowTitle(model.speaker);
+        updateFace();
         const standing = model.standing ?? '';
         if (mark.label !== standing || mark.style.display === undefined) {
             mark.label = standing;

@@ -7,10 +7,14 @@ const deed = (kind: string, more: Partial<KnownDeed> = {}): KnownDeed => ({ kind
 describe('the price list', () => {
   it('is the one the owner decided', () => {
     expect(CRIME_KINDS.map(kind => [kind, law.crimes[kind].bronze, law.crimes[kind].seconds / 60, law.crimes[kind].remembersMinutes / 60])).toEqual([
-      ['would_not_leave', 50, .5, 1], ['took_small', 100, 1, 24], ['took_hand', 200, 1, 24], ['took_large', 300, 1.5, 24], ['took_heavy', 500, 2, 24],
+      ['would_not_leave', 50, .5, 1], ['took_food', 25, .5, 1], ['took_small', 100, 1, 24], ['took_hand', 200, 1, 24], ['took_large', 300, 1.5, 24], ['took_heavy', 500, 2, 24],
       ['picked_iron', 50, .5, 24], ['picked_brass', 150, 1, 24], ['picked_steel', 400, 1.5, 24], ['broke_iron', 100, 1, 24], ['broke_brass', 300, 1.5, 24], ['broke_steel', 800, 2.5, 24],
       ['ran_away', 200, 1, 24], ['broke_out', 300, 1, 24], ['struck_guard', 1_500, 5, 168],
     ]);
+  });
+  it('takes the price of food from today for a law from before food lay on tables', () => {
+    const { took_food: price, ...crimes } = law.crimes, { meal, ...words } = law.words, old = parseTownLawDefinition({ ...law, crimes, words });
+    expect(old.crimes.took_food).toEqual(price); expect(old.words.meal).toEqual(meal);
   });
   it('needs a price for every deed the town can know, and takes others beside them', () => {
     const less = Object.fromEntries(Object.entries(law.crimes).filter(([kind]) => kind !== 'struck_guard')), sung = { bronze: 5, seconds: 10, remembersMinutes: 10, says: 'Sang at night' };
