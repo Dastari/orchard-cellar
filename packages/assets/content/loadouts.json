@@ -40,6 +40,16 @@
         "item": "item:camp_pack",
         "quantity": 1,
         "slot": 6
+      },
+      {
+        "item": "item:apple",
+        "quantity": 3,
+        "slot": 7
+      },
+      {
+        "item": "item:bread",
+        "quantity": 1,
+        "slot": 8
       }
     ],
     "recipes": [

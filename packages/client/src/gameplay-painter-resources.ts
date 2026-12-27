@@ -14,7 +14,7 @@ import { cropGrowthAt, winterCover } from '@orchard/sim/crops';
 import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, hearthResourceVisualAsset, natureDecorationFrame } from '@orchard/engine/overworld-art';
 import { treeVariantFrame } from '@orchard/engine/tree-art';
 import { vineLook, vineRowEnds } from '@orchard/sim/vines';
 import { pickedFruitAt, pickedLeaves } from './fruit-picking.js';
@@ -270,6 +270,14 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           return;
         }
         if (definition.interaction.mode === 'gather') {
+          const plant = definition.wild === undefined ? undefined : hearthResourceVisualAsset(art, resolvedVisual.asset);
+          if (plant !== undefined) {
+            // A bush stays when its berries are picked, a mushroom is gone.
+            const draw = (look: string, frame = 0): boolean => drawAuthoredOverworldObject(context, plant, look, frame, resourceX, resourceY, cameraX, cameraY, scale * visualScale);
+            if (resource.depleted) draw('picked');
+            else if (!draw('ripe')) draw('sway', natureDecorationFrame('nature_wild', visualTickClock.renderTick, Number(resource.id % 96n), renderWeather.wind));
+            return;
+          }
           if (resource.depleted) return;
           if (definition.wild !== undefined) {
             // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.

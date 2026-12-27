@@ -1,0 +1,66 @@
+{
+  "name": "icon_wild_mushroom",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00000000....",
+        "...0222211330...",
+        "..0222221aa330..",
+        ".0122a221a33550.",
+        ".01122211133550.",
+        "01111111113355b0",
+        ".011144444455b0.",
+        "..07499d99d470..",
+        "....770cc077....",
+        "......0680......",
+        ".....0e680......",
+        "......0660......",
+        "......06680.....",
+        "......06880.....",
+        ".......000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#341c1c",
+    "1": "#ca9e6a",
+    "2": "#ecca98",
+    "3": "#ac784c",
+    "4": "#7a4636",
+    "5": "#865438",
+    "6": "#d8c8a8",
+    "7": "#4e2a2a",
+    "8": "#b8a48c",
+    "9": "#b5805a",
+    "a": "#f8e6c8",
+    "b": "#5a3428",
+    "c": "#5a4640",
+    "d": "#f5d6a8",
+    "e": "#f4ead4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_wild_mushroom.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wild_mushroom.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

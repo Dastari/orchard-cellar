@@ -10142,6 +10142,27 @@
     ]
   },
   {
+    "id": "loot:resource_wild_berries",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "wild_berries",
+            "weight": 1,
+            "target": {
+              "item": "item:wild_berries",
+              "min": 3,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:resource_wild_fireleaf",
     "kind": "loot",
     "schemaVersion": 1,
@@ -10198,6 +10219,27 @@
               "item": "item:moonwort",
               "min": 3,
               "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_wild_mushroom",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "wild_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:wild_mushroom",
+              "min": 2,
+              "max": 2
             }
           }
         ]

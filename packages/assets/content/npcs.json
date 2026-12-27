@@ -4063,11 +4063,7 @@
         }
       },
       {
-        "say": "I light the fire in the evening. Somebody has to sit beside it, too.",
-        "hours": {
-          "from": 18,
-          "to": 0
-        }
+        "say": "The fire does not go out here. Somebody has to sit beside it, too."
       },
       {
         "say": "My first bottle from your cellar. I kept the cork. It asked for less room.",

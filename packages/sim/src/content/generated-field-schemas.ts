@@ -1416,7 +1416,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1410": {"type":"object","fields":{"kind":{"schema":"s1411"},"decorationKind":{"schema":"s1"},"tileX":{"schema":"s9"},"tileY":{"schema":"s9"},"variant":{"schema":"s9","optional":true},"animationOffset":{"schema":"s9","optional":true},"idOffset":{"schema":"s9","optional":true},"roles":{"schema":"s10","optional":true},"placeable":{"schema":"s1412","optional":true},"layer":{"schema":"s1414","optional":true},"role":{"schema":"s1418","optional":true}}},
     "s1411": {"type":"literal","value":"point"},
     "s1412": {"type":"object","fields":{"runtimeId":{"schema":"s1"},"object":{"schema":"s392"},"automation":{"schema":"s1413","optional":true}}},
-    "s1413": {"type":"object","fields":{"actor":{"schema":"s651"},"lightMinute":{"schema":"s9"},"extinguishMinute":{"schema":"s9"},"jitterMinutes":{"schema":"s9"},"lightSalt":{"schema":"s1"},"extinguishSalt":{"schema":"s1"}}},
+    "s1413": {"type":"object","fields":{"actor":{"schema":"s651"},"lightMinute":{"schema":"s9"},"extinguishMinute":{"schema":"s9"},"jitterMinutes":{"schema":"s9"},"lightSalt":{"schema":"s1"},"extinguishSalt":{"schema":"s1"},"allDay":{"schema":"s72","optional":true,"help":"The fire burns by day as well, and its keeper lights it again when somebody has put it out."}}},
     "s1414": {"type":"union","options":["s405","s1415","s1416","s1417"]},
     "s1415": {"type":"literal","value":"objects"},
     "s1416": {"type":"literal","value":"gameplay"},

@@ -27,6 +27,8 @@ it('uses active landmark lifecycle authority for materialization, targeting, ren
   expect(world).toContain('runtimeLandmarkCampfirePlans(contentRegistry(ctx))');
   expect(world).toContain('ensureLandmarkCampfireStates(ctx');
   expect(world).toContain('ensureLandmarkPlaceables(ctx');
+  // A fire that burns all day is lit again even after a player has put it out.
+  expect(world).toContain('(!marlowFire.manualOverride || automatedLandmark?.automation?.allDay === true)');
   expect(main).toContain('runtimeLandmarkCampfirePlans(snapshot.content.registry)');
   expect(painter).toContain('cachedLandmarkPlaceables(snapshot.content.registry, activeSpaceDefinition.spaceId)');
   expect(painter).toContain('runtimeLandmarkPlaceablePlans(registry)');

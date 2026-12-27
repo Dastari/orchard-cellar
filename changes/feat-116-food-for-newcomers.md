@@ -1,0 +1,4 @@
+- A new character starts with three apples and a loaf of bread.
+- Brown mushrooms and wild berries grow around the first camp. Pick them and eat them raw; they come back after a while.
+- Marlow's fire burns all day, so there is always a place to cook. If somebody puts it out, Marlow lights it again.
+- The first time you get hungry, the game tells you where the nearest fire is.

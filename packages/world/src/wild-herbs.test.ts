@@ -18,10 +18,17 @@ function island() {
 }
 
 describe('wild herbs', () => {
-  it('has twelve places of each herb, each with an id and a tile of its own', () => {
-    expect(sites).toHaveLength(36);
-    expect(new Set(sites.map(({ id }) => id)).size).toBe(36);
-    expect(new Set(sites.map(({ tileX, tileY }) => `${tileX}:${tileY}`)).size).toBe(36);
+  it('has twelve places of each herb and food near the first camp, each with an id and a tile of its own', () => {
+    const count = (kind: string) => sites.filter(({ definition }) => definition.runtimeKind === kind).length;
+    expect(['wild_fireleaf', 'wild_moonwort', 'wild_graveroot', 'wild_mushroom', 'wild_berries'].map(count)).toEqual([12, 12, 12, 12, 10]);
+    expect(sites).toHaveLength(58);
+    expect(new Set(sites.map(({ id }) => id)).size).toBe(58);
+    expect(new Set(sites.map(({ tileX, tileY }) => `${tileX}:${tileY}`)).size).toBe(58);
+    const { tileX: startX, tileY: startY } = registry.places.get('place:first_steps')!.at as { tileX: number; tileY: number };
+    for (const { tileX, tileY, definition } of sites) if (definition.tags.includes('resource.wild_food')) {
+      expect(Math.hypot(tileX - startX, tileY - startY), definition.id).toBeLessThan(24);
+      expect(registry.items.get(`item:${definition.runtimeKind}`)?.food?.restoreCenti).toBeGreaterThan(0);
+    }
     // The rebuild of the generated resources must leave these rows alone.
     expect(sites.every(({ id }) => isAuthoredHearthResourceSiteId(registry, id))).toBe(true);
     expect(runtimeResourcePickupPresentation(registry, 'wild_moonwort')).toEqual({ promptLabel: 'Moonwort', feedbackLabel: 'Moonwort', itemId: 'item:moonwort' });
@@ -31,9 +38,9 @@ describe('wild herbs', () => {
     land.ground.blocked[closed.tileY * 832 + closed.tileX] = 1;
     stepWildPlants({} as never, 100n, undefined, registry, (() => { throw new Error('unused'); }) as never);
     land.step(101n); expect(land.rows.size).toBe(0);
-    land.step(200n); expect(land.rows.size).toBe(35); expect(land.rows.has(closed.id)).toBe(false);
+    land.step(200n); expect(land.rows.size).toBe(sites.length - 1); expect(land.rows.has(closed.id)).toBe(false);
     land.ground.blocked[sites[0]!.tileY * 832 + sites[0]!.tileX] = 1;
-    land.step(300n); expect(land.rows.size).toBe(34);
+    land.step(300n); expect(land.rows.size).toBe(sites.length - 2);
   });
   it('brings a picked herb back after its time, unless something stands there', () => {
     const land = island(); land.step(100n);
