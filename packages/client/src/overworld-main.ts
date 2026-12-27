@@ -228,7 +228,7 @@ import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { KnownRecipesMemo } from './content/known-recipes.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlocked, collisionTileIsBlockedAtPlane, AUTHORITY_TICKS_PER_DAY, shiftAuthorityDay, simTickOfDayAtAuthorityTick, launchBerth, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildBedAt, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot, HUNTERS_STRIDE_PERCENT, footPermille, horsePermille, mountedPermille, pacedShip, pathfinderPermille, travelPace, strawRefusal, winterCover } from '@orchard/sim';
+import { levelBalance, stepWithStatus, zoneAt, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, affordableBowCharge, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlocked, collisionTileIsBlockedAtPlane, AUTHORITY_TICKS_PER_DAY, shiftAuthorityDay, simTickOfDayAtAuthorityTick, launchBerth, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildBedAt, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot, HUNTERS_STRIDE_PERCENT, footPermille, horsePermille, mountedPermille, pacedShip, pathfinderPermille, travelPace, strawRefusal, winterCover } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -413,6 +413,7 @@ import {
   type OverworldUiTargetVitals,
 } from '@orchard/ui';
 import { HeldLightHint } from './held-light-hint.js';
+import { KNOCKED_OUT_WORDS, KnockedOut } from './knocked-out.js';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
 import { ChatOverlay, type ChatOverlayModel } from '@orchard/ui';
 import { parseChatSubmission, sentenceCase, skillTrackName } from '@orchard/ui';
@@ -1425,6 +1426,7 @@ travel.stage.sound = (name, x, y) => {
 };
 /** Scenes that only this player sees. */
 const sceneScreenPainter = new SceneScreenPainter();
+const knockedOut = new KnockedOut();
 const sceneSkip = new GameSceneSkip(kitArt, () => {
   network.skipScene().catch((error: unknown) => {
     if (!String(error).includes('scene_not_playing') && !String(error).includes('scene_cannot_skip')) setFailureToast(error);
@@ -3798,7 +3800,8 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
   );
   obstacles.push(...interiorFixtureObstacles(activeSpaceDefinition.generator));
   for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
-    obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, target.interior));
+    // Everybody may walk over a farm on the island, one from before the land farms too. Only the tent inside it stands in the way.
+    if (target.interior) obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, true));
   }
   if (activeSpaceDefinition.generator === 'homestead') {
     obstacles.push(...boundaryObstacles(homesteadBoundaryTiles(activeSpaceDefinition.sizeTiles),
@@ -4909,15 +4912,7 @@ function resolvedBowChargeCostCenti(chargeMs: number): number {
 }
 
 function affordableBowChargeMs(availableVigourCenti: number): number {
-  if (availableVigourCenti < resolvedBowChargeCostCenti(0)) return 0;
-  let low = 0;
-  let high = BOW_MAX_CHARGE_MS;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (resolvedBowChargeCostCenti(middle) <= availableVigourCenti) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  return affordableBowCharge(BOW_MAX_CHARGE_MS, (chargeMs) => resolvedBowChargeCostCenti(chargeMs) <= availableVigourCenti);
 }
 
 function currentBowChargeMs(nowMs = performance.now()): number {
@@ -9384,6 +9379,11 @@ function renderFrame(alpha = 1): void {
   }
   const veil = travel.veil(performance.now());
   if (veil > 0) drawTravelVeil(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, veil);
+  const fall = knockedOut.look({ defence: snapshot.combatState ?? null, winded: [...snapshot.effects].some(({ effectKind }) => effectKind === 'winded') }, renderStarted);
+  if (fall !== null) {
+    sceneScreenPainter.draw(uiContext, { x: 0, y: 0, width: uiContext.canvas.width, height: uiContext.canvas.height }, worldZoom * canvasDpr, { cover: { way: 'fade', colour: 'black', level: fall.dark } });
+    drawSceneWords(uiContext, kitArt.pixel, canvasUiWidth, canvasUiHeight, KNOCKED_OUT_WORDS, fall.words);
+  }
   worldGate.fade(uiContext);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
@@ -9587,6 +9587,8 @@ function releaseBowShot(): void {
       phase: 'fire', aimX, aimY, chargeMs, ...(special ? { actionId: 'special' } : {}),
     })).catch((error: unknown) => {
       localProjectiles.reject(token);
+      // The world keeps the bow drawn when it refuses a shot, and Vigour does not come back meanwhile.
+      if (bowChargeStartedAtMs === null) void settleCanceledBowCharge(startPromise, chargeMs);
       throw error;
     }).finally(() => { optimisticVigourCenti = null; }),
     `${selectedAmmunitionLabel()} loosed`,

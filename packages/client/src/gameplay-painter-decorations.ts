@@ -445,7 +445,8 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       const y = (tileY + 1) * 16;
       if (farm !== null) {
         enqueueWorldDepth(x, y, {
-          footY: overworldPoiDecorationDepthY('homestead_tent_marker', y),
+          // A picture on the ground: whoever walks over it is seen on it, from its upper edge on.
+          footY: y + farm.top,
           tie: `homestead:${target.spaceId}`,
           draw: () => drawFarmMiniature(context, farm, x, y, cameraX, cameraY, scale),
         }, y, 'flat');

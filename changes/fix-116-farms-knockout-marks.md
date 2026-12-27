@@ -1,0 +1,6 @@
+- Whoever is knocked out sees it: the screen goes dark and says so, before they come round a little way off. (BUG-292)
+- The older farms on the island no longer block the way. (BUG-293)
+- A bow drawn with too little Vigour looses a weaker shot. Before, the shot was refused, the bow stayed drawn and Vigour did not come back. (BUG-294)
+- Blows reach animals, foes and people who stand right at a bank, a wall or an edge. The same holds for blows against you, and for dodging there. (BUG-295)
+- In a talk, every answer that leads to a quest has the yellow mark.
+- Foes who wonder what they heard have a thought bubble over their heads. It looked like the mark of a finished quest.

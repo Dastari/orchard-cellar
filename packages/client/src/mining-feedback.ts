@@ -1,5 +1,5 @@
 import {
-  combatSegmentObstructed, playerInteractionOrigin, runtimeResourceDefinition, runtimeResourceTargetVector,
+  bodySegmentObstructed, playerInteractionOrigin, runtimeResourceDefinition, runtimeResourceTargetVector,
   runtimeResourceToolAllowed, runtimeToolCanMineResource, runtimeToolDefinition, toolSwingContains, TILE_SIZE_FIXED,
   type CollisionMap, type ContentRegistry, type Direction, type Vec2Fixed,
 } from '@orchard/sim';
@@ -51,7 +51,7 @@ export function glancingSwingNodes<R extends MiningFeedbackResource>(
     if (terrain === undefined) return true;
     const point = { x: origin.x + vector.x, y: origin.y + vector.y };
     return elevationAt(terrain, position.x, position.y) === elevationAt(terrain, point.x, point.y)
-      && !combatSegmentObstructed(position, point, terrain);
+      && !bodySegmentObstructed(position, point, terrain, point);
   });
   if (struck.some((resource) => toolCanMine(registry, itemKind, resource))) return [];
   return struck.filter((resource) => !toolCanMine(registry, itemKind, resource));

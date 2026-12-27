@@ -173,6 +173,27 @@ describe('equipment authority transitions',()=>{
     expect(f.stats.identity.find()!.vigourCenti).toBe(0);
     expect(f.bow.identity.find()).toBeNull();
   });
+  it('looses a weaker shot when the Vigour ran out while the bow was drawn, and the bow is free again (BUG-294)',()=>{
+    const f=fixture();f.api.applyBowBeginLifecycle(f.ctx);f.clock.authorityTick+=40n;
+    const full=sim.runtimeVigourDefinition(sim.bootstrapContentRegistry(),'hearth_rare_bow')!.costCenti,left=Math.floor(full/3);
+    f.stats.identity.update({...f.stats.identity.find()!,vigourCenti:left});
+    f.api.applyBowFireLifecycle(f.ctx,64,0,sim.BOW_MAX_CHARGE_MS);
+    expect(f.state.projectiles).toHaveLength(1);
+    expect(f.state.charges[0]!.chargeMs).toBeGreaterThan(200);
+    expect(f.state.charges[0]!.chargeMs).toBeLessThan(400);
+    expect(f.stats.identity.find()!.vigourCenti).toBeGreaterThanOrEqual(0);
+    expect(f.stats.identity.find()!.vigourCenti).toBeLessThan(left);
+    expect(f.bow.identity.find()).toBeNull();
+  });
+  it('draws anew when an earlier draw was left behind, from the start and with its own time (BUG-294)',()=>{
+    const f=fixture();f.api.applyBowBeginLifecycle(f.ctx);
+    f.clock.authorityTick+=200n;
+    f.api.applyBowBeginLifecycle(f.ctx);
+    expect(f.bow.identity.find()).toMatchObject({startedTick:f.clock.authorityTick,itemKind:'hearth_rare_bow'});
+    f.api.applyBowFireLifecycle(f.ctx,64,0,0);
+    expect(f.state.projectiles).toHaveLength(1);
+    expect(f.bow.identity.find()).toBeNull();
+  });
   it('dropping a drawn Main Hand preserves exact custody and restores the off-hand',()=>{
     const f=fixture();f.api.applyBowBeginLifecycle(f.ctx);f.clock.authorityTick+=20n;
     f.api.dropSelected(f.ctx);
@@ -263,7 +284,8 @@ describe('committed Delve attacks through production authority',()=>{
   it.each(['sidestep','wall','elevation','stale'] as const)('does not hit after %s invalidates a commitment',mode=>{
     const f=setup('pulse');const initial=f.stats.identity.find()!.healthCenti;
     if(mode==='sidestep')f.position.identity.update({...f.position.identity.find()!,y:sim.TILE_SIZE_FIXED*5});
-    if(mode==='wall')f.collision.blocked[3*32+3] = 1;
+    // Where the victim's feet are: the anchor, a little below them, already lies on the next tile.
+    if(mode==='wall')f.collision.blocked[2*32+3] = 1;
     if(mode==='elevation')f.collision.elevations[3*32+3]=1;
     if(mode==='stale')f.step(114n);
     else for(let tick=101n;tick<=114n;tick++)f.step(tick);

@@ -1,5 +1,7 @@
 import {describe,expect,it} from 'vitest';
-import {commitEnemyAttack,enemyAttackPhaseAt,enemyAttackSegmentAt,combatPointWithinSegment,dodgeInvulnerable,frontalBlockApplies,resolveHeldBlock} from './combat-actions.js';
+import {bodySegmentObstructed,combatSegmentObstructed,commitEnemyAttack,enemyAttackPhaseAt,enemyAttackSegmentAt,combatPointWithinSegment,dodgeInvulnerable,frontalBlockApplies,resolveHeldBlock} from './combat-actions.js';
+import {positionCollides} from './movement.js';
+import type {CollisionMap} from './state.js';
 
 describe('committed enemy attack timeline',()=>{
   it('keeps tell, active and recovery disjoint at exact tick boundaries',()=>{
@@ -45,5 +47,32 @@ describe('dodge and held frontal block',()=>{
     expect(resolveHeldBlock(1199,1000,800)).toEqual({vigourCenti:0,damageCenti:800,guardBroken:true});
     expect(resolveHeldBlock(1200,1000,800)).toEqual({vigourCenti:0,damageCenti:280,guardBroken:false});
     expect(resolveHeldBlock(1200,10,0).damageCenti).toBe(0);
+  });
+});
+
+describe('a blow between two who stand at an edge (BUG-295)',()=>{
+  const T=256,SIZE=16;
+  /** Water from the tenth row down. Whoever stands on the bank has their shoes on the ninth row and their anchor over the water. */
+  const bank=(fill:number):CollisionMap=>({width:SIZE,height:SIZE,blocked:Uint8Array.from({length:SIZE*SIZE},(_,cell)=>cell>=10*SIZE?fill:0)});
+  const pig={x:8*T,y:10*T+40},player={x:8*T,y:9*T+60};
+  it('reaches whoever stands right at the water, from every side of the land',()=>{
+    expect(positionCollides(pig,bank(1))).toBe(false);
+    expect(combatSegmentObstructed(player,pig,bank(1))).toBe(true);
+    for(const from of [player,{x:7*T,y:pig.y},{x:9*T,y:pig.y}]){
+      expect(bodySegmentObstructed(from,pig,bank(1))).toBe(false);
+      expect(bodySegmentObstructed(pig,from,bank(1))).toBe(false);
+    }
+  });
+  it('still ends at a wall between them, at a thin one, and at the height of a cliff',()=>{
+    const walled=bank(0);walled.blocked[8*SIZE+8]=1;
+    const north={x:8.5*T,y:7.9*T},south={x:8.5*T,y:10*T};
+    expect(bodySegmentObstructed(north,south,walled)).toBe(true);
+    expect(bodySegmentObstructed(north,south,{...bank(0),obstacles:[{left:8*T,right:9*T,top:8.6*T,bottom:8.7*T}]})).toBe(true);
+    expect(bodySegmentObstructed(south,north,{...bank(0),elevations:Uint8Array.from({length:SIZE*SIZE},(_,cell)=>cell<9*SIZE?3:0)})).toBe(true);
+    expect(bodySegmentObstructed(north,south,bank(0))).toBe(false);
+  });
+  it('goes to the place itself for what is no body',()=>{
+    expect(bodySegmentObstructed(player,pig,bank(1),pig)).toBe(true);
+    expect(bodySegmentObstructed(pig,player,bank(1),{x:8*T,y:9*T})).toBe(false);
   });
 });

@@ -49,7 +49,7 @@ function fixture(kind = 'axe') {
     requireAuthorizedSender: vi.fn(), requireUsableTool: vi.fn(), handsOccupiedFor: () => false,
     mountedNpcFor: () => null, greatFoeBody: () => undefined, contentRegistry: () => registry,
     collisionForSpace: () => ({ obstacles: [] }), liveIslandCollisionRuntime: () => null, publishedRuntime: () => null, combatElevationAt: () => 0,
-    combatSegmentObstructed: (_a: unknown, point: { y: number }) => point.y < position.y,
+    bodySegmentObstructed: (_a: unknown, point: { y: number }) => point.y < position.y,
     validateToolVigourSpend: vi.fn(), spendToolVigour: spend, wearInventoryTool: wear,
     nextActionStartedTick: (_old: bigint, tick: bigint) => tick, recordPlayerStatistic: vi.fn(),
     applySwordMeleeLifecycle: (_ctx: unknown, target: { id: bigint }, write: boolean, contact: unknown) => {
@@ -151,7 +151,7 @@ describe('production server swing discovery', () => {
       runtimeResourceDefinition: () => ({}), liveMapRuntimeResourceSuppressed: () => false,
       // One tile straight up, as measured from the interaction origin.
       runtimeResourceTargetVector: () => ({ x: 0, y: -sim.TILE_SIZE_FIXED }),
-      combatSegmentObstructed: () => false,
+      bodySegmentObstructed: () => false,
       applyHarvestResourceLifecycle: (_ctx: unknown, id: bigint, write: boolean) => { if (write) mined.push(id); },
     })(ctx);
     expect(mined).toEqual([7n]);
@@ -159,7 +159,7 @@ describe('production server swing discovery', () => {
   });
   it('strikes the shape of a blow of the weapon kind, the nearest first, and pays for a flurry once', () => {
     const f = fixture('hunting_spear'), blows = sim.weaponBlows(registry, 'hunting_spear')!, contacts: unknown[] = [], after = vi.fn();
-    const dependencies = { ...f.dependencies, combatSegmentObstructed: () => false, afterBlow: after, playerSkillRanks: () => ({}),
+    const dependencies = { ...f.dependencies, bodySegmentObstructed: () => false, afterBlow: after, playerSkillRanks: () => ({}),
       applySwordMeleeLifecycle: (_ctx: unknown, target: { id: bigint }, write: boolean, contact: unknown) => { if (write) { f.hits.push(target.id); contacts.push(contact); } } };
     // The fixture finds its enemies by id too, for the distance.
     const npcs = f.ctx.db.world_npc.by_chunk.filter() as { id: bigint; x: number; y: number }[];

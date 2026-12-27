@@ -1,5 +1,5 @@
 import { mapBetween, type Standing } from './deck.js';
-import { firstProjectileTerrainHit } from './ranged.js';
+import { firstProjectileTerrainHit, groundContact } from './ranged.js';
 import type { CollisionMap } from './state.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 
@@ -92,7 +92,16 @@ export function resolveHeldBlock(vigourCenti:number,rawDamageCenti:number,mitiga
  * The player arrow helper checks terrain only, so it cannot be used alone here. */
 export function combatSegmentObstructed(from:Standing,to:Standing,ground:CollisionMap):boolean {
   const collision=mapBetween(from,to,ground);
-  if(collision===null)return true;
+  return collision===null||lineObstructed(from,to,collision);
+}
+/** The same for somebody who stands there and whoever or whatever they reach for, by where their shoes meet the ground. The anchor lies a little below
+ * the shoes: at the edge of water, of a wall or of a cliff it is already on the next tile, and a line from anchor to anchor would end there. `end`: the
+ * place itself, for what is no body. */
+export function bodySegmentObstructed(from:Standing,to:Standing,ground:CollisionMap,end:CombatPoint=groundContact(to)):boolean {
+  const collision=mapBetween(from,to,ground);
+  return collision===null||lineObstructed(groundContact(from),end,collision);
+}
+function lineObstructed(from:CombatPoint,to:CombatPoint,collision:CollisionMap):boolean {
   if(firstProjectileTerrainHit(from,to,collision)!==null)return true;
   for(const bounds of collision.obstacles??[]) {
     let entry=0,exit=1;

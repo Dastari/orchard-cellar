@@ -183,8 +183,9 @@ describe('32 training-target combat foundation', () => {
     const begin = source.slice(beginStart, cancelStart);
     expect(begin.indexOf('requireAuthorizedSender(')).toBeLessThan(begin.indexOf('player_position.identity.find'));
     expect(begin).toContain('bow_charge.identity.find(ctx.sender)');
-    expect(begin).toContain("throw new SenderError('bow_already_charging')");
-    expect(begin).toContain('ctx.db.bow_charge.insert({');
+    expect(begin).toContain('ctx.db.bow_charge.insert(draw)');
+    // A draw left behind by a refused shot is replaced, or nobody could draw again (BUG-294).
+    expect(begin).toContain('ctx.db.bow_charge.identity.update(draw)');
     expect(begin).toContain('startedTick: clock.authorityTick');
     expect(begin).toContain('actionKind: ranged.avatarAction');
     expect(begin).toContain('itemKind: selected.itemKind');

@@ -218,6 +218,17 @@ export function bowChargeVigourCostCenti(
   );
 }
 
+/** How far a bow asked to be drawn this far may be drawn for the Vigour there is: a weaker shot in place of none. */
+export function affordableBowCharge(askedMs: number, affords: (chargeMs: number) => boolean): number {
+  let low = 0, high = Math.max(0, Math.floor(askedMs));
+  if (affords(high)) return high;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (affords(middle)) low = middle; else high = middle - 1;
+  }
+  return low;
+}
+
 /** Scales already-resolved bow damage by the same base draw fraction used for
  * Vigour pricing. A tap therefore deals only 1/30 of a full draw instead of
  * granting full damage for the one-Vigour floor. Keep a single centi-point so
