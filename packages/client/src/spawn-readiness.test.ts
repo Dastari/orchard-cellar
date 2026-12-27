@@ -6,8 +6,8 @@ import { chunkSpawnReadiness, groundSpaceOf, SPAWN_READINESS_TIMEOUT_MS, SpawnRe
 /** A 13 x 13 chunk topside manifest; `resident` and `pinned` are chunk keys. */
 function store(resident: Iterable<string>, pinned: Iterable<string>): SpawnReadinessStore {
   const chunks = Array.from({ length: 169 }, (_, index) => ({ cx: index % 13, cy: Math.floor(index / 13), contentHash: `h${index}`, byteLength: 1 }));
-  const present = new Set(resident);
-  return { manifest: { chunks } as unknown as WorldChunkManifest, pinnedKeys: [...pinned],
+  const present = new Set(resident), pins = new Set(pinned);
+  return { manifest: { chunks } as unknown as WorldChunkManifest, isPinned: key => pins.has(key),
     peekChunk: (cx, cy) => present.has(`${cx}:${cy}`) ? {} : undefined };
 }
 const window = (cx: number, cy: number) => Array.from({ length: 25 }, (_, index) => `${cx - 2 + index % 5}:${cy - 2 + Math.floor(index / 5)}`);
@@ -16,6 +16,14 @@ const on = (overrides: Partial<SpawnReadinessInput> = {}): SpawnReadinessInput =
   ({ mode: 'on', state: 'on', store: store(ring(6, 6), window(6, 6)), spaceId: TOPSIDE_SPACE_ID, tileX: 6 * 64 + 10, tileY: 6 * 64 + 10, ...overrides });
 
 describe('spawn readiness (static world S4f)', () => {
+  it('goes through the land once, however often it is asked (BUG-285)', () => {
+    const real = store(ring(6, 6), window(6, 6)); let walks = 0, asked = 0;
+    const chunks = new Proxy(real.manifest.chunks as object[], { get: (target, key, self) => { if (key === 'map' || key === Symbol.iterator || key === 'some' || key === 'filter') walks += 1; return Reflect.get(target, key, self) as unknown; } });
+    const counted: SpawnReadinessStore = { manifest: { chunks } as unknown as WorldChunkManifest, isPinned: real.isPinned, peekChunk: (cx, cy) => { asked += 1; return real.peekChunk(cx, cy); } };
+    for (let time = 0; time < 100; time += 1) expect(chunkSpawnReadiness(on({ store: counted }))).toMatchObject({ ready: true, reason: 'resident' });
+    expect(walks).toBe(1); expect(asked).toBe(900);
+  });
+
   it('waits ("world updating") on topside without an `on` runtime, never in other spaces or without a position (S6)', () => {
     for (const mode of ['off', 'shadow', undefined] as const) {
       expect(chunkSpawnReadiness(on({ mode, store: undefined, state: 'loading' }))).toEqual({ ready: false, reason: 'world_updating', missing: 0 });

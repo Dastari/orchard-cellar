@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  drawPixelPanel,
   fitPixelText,
   fontMetrics,
   layoutPixelTextInRect,
@@ -71,5 +72,23 @@ describe('pixel UI authored metadata', () => {
     expect(layout.overflowed).toBe(true);
     expect(layout.renderedWidth).toBe(measurePixelText(layout.text));
     expect(measurePixelText(layout.text)).toBeLessThanOrEqual(layout.content.width);
+  });
+});
+
+describe('a panel with its background', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('is laid from its tiles once for each size, then drawn as one picture (BUG-285)', () => {
+    const made: { width: number; height: number; draws: number }[] = [];
+    const painter = (count: () => void) => ({ imageSmoothingEnabled: true, scale: () => undefined, save: () => undefined, restore: () => undefined, fillRect: count, drawImage: count, translate: () => undefined,
+      createPattern: () => null, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }) as unknown as CanvasRenderingContext2D;
+    vi.stubGlobal('document', { createElement: () => { const canvas = { width: 0, height: 0, draws: 0, getContext: () => painter(() => { canvas.draws += 1; }) }; made.push(canvas); return canvas; } });
+    let shown = 0; const context = painter(() => { shown += 1; });
+    const image = { width: 16, height: 16 } as unknown as HTMLImageElement;
+    const ui = { panel: { image, slice: [4, 4, 4, 4], metadata: { image: 'panel.png', animations: { base: [{ x: 0, y: 0, width: 16, height: 16, durationTicks: 1 }] } } } } as unknown as PixelUi;
+    drawPixelPanel(context, ui, 4, 4, 200, 120); const after = made.length;
+    expect(shown).toBe(1);
+    for (let frame = 0; frame < 20; frame += 1) drawPixelPanel(context, ui, 4, 4, 200, 120);
+    expect(shown).toBe(21); expect(made.length).toBe(after);
+    drawPixelPanel(context, ui, 4, 4, 210, 120); expect(made.some(({ width }) => width === 210)).toBe(true);
   });
 });

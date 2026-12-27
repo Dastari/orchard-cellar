@@ -487,7 +487,7 @@ setLoadingScreenStage({
 // The pictures of the windows and the way to the world do not wait for each other.
 const interfacePictures = Promise.all([loadOverworldArt(), loadUiKitArt()]);
 const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidcSession()?.subject ?? 'Farmer';
-/** The answer to `worldClientReady` while the interface of one frame is laid out and drawn: every window asks for it, several times over. */
+/** The answer to `worldClientReady` while the interface of one frame is laid out and drawn, or while one move of the mouse is handled: every window asks for it, several times over. */
 let frameReady: boolean | undefined;
 // Skills and gear are asked for many times in a frame and change once in minutes.
 const ranksOfNodes = rememberRows<OverworldView['skillNodes'] extends Iterable<infer Row> ? Row : never, Readonly<Record<string, number>>>(
@@ -10577,6 +10577,11 @@ function releaseSpyglass(event: PointerEvent): void {
 }
 for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(end, releaseSpyglass);
 canvas.addEventListener('pointermove', (event) => {
+  // Every window is offered the move and asks whether the world is ready. That cannot change while one move is handled.
+  frameReady = worldIsReady();
+  try { pointerMoved(event); } finally { frameReady = undefined; }
+});
+function pointerMoved(event: PointerEvent): void {
   if (event.pointerId === spyglassPointer) pullSpyglass(event);
   touchControls.notePointerType(event.pointerType);
   syncTouchControls();
@@ -10608,8 +10613,8 @@ canvas.addEventListener('pointermove', (event) => {
   if (overworldUi.openWindow === null && !chatOverlay.isHovered && retainedPointers.dispatch('move', event, 'quest-tracker')) return;
   if (retainedPointers.dispatch('move', event, 'farm-deed') || retainedPointers.dispatch('move', event, 'delve-run')) return;
   if (retainedPointers.dispatch('move', event, 'hud-zoneMinimap') || retainedPointers.dispatch('move', event, 'hud-hotbarVitals') || retainedPointers.dispatch('move', event, 'hud-targetEffects')) return;
-  if (retainedPointers.dispatch('move', event, 'touch-controls')) return;
-});
+  retainedPointers.dispatch('move', event, 'touch-controls');
+}
 canvas.addEventListener('pointerleave', (event) => {
   industry.leave();
   // A captured retained gesture can finish outside the canvas. Legacy leave
