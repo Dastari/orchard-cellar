@@ -2679,7 +2679,57 @@
     "dialogue": "dialogue:delve_quartermaster",
     "shop": "shop:delve_supplies",
     "questGiver": [],
-    "health": 100
+    "health": 100,
+    "remarks": [
+      {
+        "say": "Count your arrows here. Counting them down there is bad for the mood."
+      },
+      {
+        "say": "Take the lamp. Everybody leaves the lamp and takes a second sword."
+      },
+      {
+        "say": "The stone has time. Borrow some."
+      },
+      {
+        "say": "Eat now. You will not want to later, and you will need it."
+      },
+      {
+        "say": "Boots tied? Tie them again. I have a reason."
+      },
+      {
+        "say": "Wet up here, dry down there. That is all the good I can say of it.",
+        "weather": "rain"
+      },
+      {
+        "say": "People like to go in at night. It is just as dark at noon.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "Early. You will have the stairs to yourself. Nearly.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "You come up with fewer arrows and more stories. That is the right way round.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 20
+        }
+      },
+      {
+        "say": "They had to carry you once. No shame in it. Turn round one room earlier.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 1
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:farmer_bob",
@@ -2729,7 +2779,55 @@
         "until": 1,
         "playedMinutes": 120
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Jane says the third row is crooked. I say it is the field."
+      },
+      {
+        "say": "I talk to the cows. They are good at not interrupting."
+      },
+      {
+        "say": "Now where did I put... it is in my hand. Do not tell Jane."
+      },
+      {
+        "say": "There is a right way to lean on a fence. I have been at it for forty years."
+      },
+      {
+        "say": "Good rain, that. Jane would have the buckets out by now.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind like this takes the hat first and the roof after. I hold on to the hat.",
+        "weather": "windy"
+      },
+      {
+        "say": "Up before the birds. Somebody has to tell them.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "Sun is going. One more walk around, and then I will have lost my pipe again.",
+        "hours": {
+          "from": 17,
+          "to": 21
+        }
+      },
+      {
+        "say": "You are quick with strawberries. Jane would say too quick. She counts them.",
+        "quest": "quest:farmer_bob_fast_strawberries"
+      },
+      {
+        "say": "A hundred things out of the ground and you still walk straight. Give it time.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 100
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:ferryman",
@@ -3040,7 +3138,55 @@
         "until": 1,
         "playedMinutes": 120
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Slowly. The lake hears feet."
+      },
+      {
+        "say": "The big one is under the dock. It has been there longer than the dock."
+      },
+      {
+        "say": "I am not waiting for a fish. I am sitting here, and sometimes there is a fish."
+      },
+      {
+        "say": "Three knots I trust. Everything else is decoration."
+      },
+      {
+        "say": "Rain breaks up the surface. They cannot see me. We are even.",
+        "weather": "rain"
+      },
+      {
+        "say": "Too much wind. Today the lake is talking to itself.",
+        "weather": "windy"
+      },
+      {
+        "say": "This hour belongs to the lake. We are visiting.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "Lamp low, please. They come to look at it, and then nobody moves.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "Your first one. I still see your face. The fish looked surprised, too.",
+        "quest": "quest:fisherman_first_catch"
+      },
+      {
+        "say": "You have learned to be quiet. It took fifty fish. Some people need more.",
+        "statistic": {
+          "kind": "fish_caught",
+          "atLeast": 50
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:fishing_smack",
@@ -3887,7 +4033,55 @@
         "until": 1,
         "playedMinutes": 120
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "I was about to fetch water. Then you came, and now I would be rude to leave."
+      },
+      {
+        "say": "This is not a tent. It is a shop with a relaxed roof."
+      },
+      {
+        "say": "I carried a barrel down this hill once. It has been told as two barrels, and I have let it."
+      },
+      {
+        "say": "Something behind you needs doing. I can see it from here, which is my part of it."
+      },
+      {
+        "say": "Rain. I shall look after the inside of the tent, then.",
+        "weather": "rain"
+      },
+      {
+        "say": "Hold your hat. I am holding mine, and that is all I can take on today.",
+        "weather": "windy"
+      },
+      {
+        "say": "Morning is a good time to plan. I plan until lunch.",
+        "hours": {
+          "from": 5,
+          "to": 11
+        }
+      },
+      {
+        "say": "I light the fire in the evening. Somebody has to sit beside it, too.",
+        "hours": {
+          "from": 18,
+          "to": 0
+        }
+      },
+      {
+        "say": "My first bottle from your cellar. I kept the cork. It asked for less room.",
+        "quest": "quest:marlow_first_bottle"
+      },
+      {
+        "say": "You have cut down a good many trees. I felt tired for you.",
+        "statistic": {
+          "kind": "trees_cut_down",
+          "atLeast": 30
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:marsh_herbalist",
@@ -6886,7 +7080,57 @@
           "Which plan could not wait? No, do not tell me. A quarter more at night."
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Before you go anywhere, write down where you think you are going. It is good for a laugh later."
+      },
+      {
+        "say": "A map is a list of questions somebody stopped asking."
+      },
+      {
+        "say": "Clean hands? Then you may touch the green one. Only the green one."
+      },
+      {
+        "say": "I have three books on that. They do not agree, which is why I have three."
+      },
+      {
+        "say": "Damp is the enemy. Shut the door, and then shut it properly.",
+        "weather": "rain"
+      },
+      {
+        "say": "Somebody has put a slice of ham in the atlas. As a bookmark, I hope."
+      },
+      {
+        "say": "I read best before anybody can ask me anything. Good morning.",
+        "hours": {
+          "from": 6,
+          "to": 9
+        }
+      },
+      {
+        "say": "The lamp is good for one more chapter. So am I.",
+        "hours": {
+          "from": 19,
+          "to": 0
+        }
+      },
+      {
+        "say": "You have been down there and back. Sit. Start with what you did not expect.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 30
+        }
+      },
+      {
+        "say": "They carried you home, I heard. Next time, take a rope and one more question.",
+        "statistic": {
+          "kind": "times_knocked_out",
+          "atLeast": 1
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_carpenter",
@@ -6950,7 +7194,55 @@
           "I had put the plane away. For a quarter more I take it out again."
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Measure twice. Then have a cup of tea and measure again."
+      },
+      {
+        "say": "Oak forgives. Pine forgets. Ash does neither."
+      },
+      {
+        "say": "A door that sticks is only telling you about the weather."
+      },
+      {
+        "say": "If it wobbles, it is the floor. It is always the floor."
+      },
+      {
+        "say": "No glue today. It never dries right in the wet, and neither do I.",
+        "weather": "rain"
+      },
+      {
+        "say": "Sawdust goes where the wind likes. Today it likes the bakery.",
+        "weather": "windy"
+      },
+      {
+        "say": "Early light is honest. It shows every crooked line I drew last night.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "Listen to a house at night. Every creak is a joint settling in.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "How is the table holding? Lean on it for me. No, lean properly.",
+        "quest": "quest:hearth_meet_carpenter"
+      },
+      {
+        "say": "You bring down a tree cleanly. Leave the stump a little higher, it rots slower.",
+        "statistic": {
+          "kind": "trees_cut_down",
+          "atLeast": 20
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_cook",
@@ -7004,7 +7296,58 @@
           "sortOrder": 5
         }
       ]
-    }
+    },
+    "remarks": [
+      {
+        "say": "Have you eaten? That was not a real question. Sit down."
+      },
+      {
+        "say": "Onions first. Whatever it is, onions first."
+      },
+      {
+        "say": "A pot tells you when it is ready. People keep lifting the lid to argue."
+      },
+      {
+        "say": "I salt with my left hand. The right one is too generous."
+      },
+      {
+        "say": "Soup weather. I say that in every weather, but today I am right.",
+        "weather": "rain"
+      },
+      {
+        "say": "Cold out? Hold this spoon. It is warm at one end.",
+        "season": "winter"
+      },
+      {
+        "say": "Bread at six, porridge at seven, complaints from eight.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "Evening is five pans and two hands. Stand there and be tall, please.",
+        "hours": {
+          "from": 17,
+          "to": 21
+        }
+      },
+      {
+        "say": "You cook! Burn anything yet? Good. Now you will be careful.",
+        "statistic": {
+          "kind": "food_cooked",
+          "atLeast": 1
+        }
+      },
+      {
+        "say": "You smell of smoke, the right kind. Come and steal my stove some day.",
+        "statistic": {
+          "kind": "food_cooked",
+          "atLeast": 20
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_councillor",
@@ -7139,7 +7482,52 @@
           "Come in, and speak softly. At night I ask a quarter more."
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "A room with one chair is waiting for somebody. Give it two."
+      },
+      {
+        "say": "Put the lamp low. High lamps make everybody look guilty."
+      },
+      {
+        "say": "That coat hangs well on you. The left sleeve disagrees."
+      },
+      {
+        "say": "People buy a bed for the wood. They keep it for the dent."
+      },
+      {
+        "say": "Good rain. I can hear who has curtains and who has not.",
+        "weather": "rain"
+      },
+      {
+        "say": "I sew by the window while the sun is there. After that I sew by guessing.",
+        "weather": "clear"
+      },
+      {
+        "say": "New cloth in the morning, before my hands have opinions.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "Look at the windows now. You can tell every house by its colour.",
+        "hours": {
+          "from": 18,
+          "to": 23
+        }
+      },
+      {
+        "say": "You have furnished a corner. Now leave it alone for a week and see what moves.",
+        "quest": "quest:hearth_furnish_room"
+      },
+      {
+        "say": "Wool is sulking today. It feels winter coming before we do.",
+        "season": "autumn"
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_harbour_guide",
@@ -7283,7 +7671,55 @@
           "I heard the bell. Something warm?"
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "The gull with one grey stocking has had breakfast. It is here to ask about breakfast."
+      },
+      {
+        "say": "Sit where you like. The chair by the stairs talks back, but it means well."
+      },
+      {
+        "say": "I know a guest by the way they put down a cup."
+      },
+      {
+        "say": "Boots on the mat, please. The mat has had a hard week."
+      },
+      {
+        "say": "Come in, come in. You can drip over there with the others.",
+        "weather": "rain"
+      },
+      {
+        "say": "The sign swings when the wind is in the east. I sleep better when it squeaks.",
+        "weather": "windy"
+      },
+      {
+        "say": "First pot is on. Speak softly, the big table was up late.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "A full house. Listen to that. No, do not listen to the words.",
+        "hours": {
+          "from": 18,
+          "to": 0
+        }
+      },
+      {
+        "say": "You came over the water, then. The first night everybody sleeps like a sack.",
+        "quest": "quest:hearth_willowharbour_arrival"
+      },
+      {
+        "say": "Fish on your sleeves again. The gull has started to respect you.",
+        "statistic": {
+          "kind": "fish_caught",
+          "atLeast": 10
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_midwife",
@@ -7377,7 +7813,55 @@
     "dialogue": "dialogue:willow_resident_farmer",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "willow_resident_farmer"
+    "runtimeKind": "willow_resident_farmer",
+    "remarks": [
+      {
+        "say": "I mended the gate. Now the fence looks bad."
+      },
+      {
+        "say": "I came out here for a reason. It had a handle."
+      },
+      {
+        "say": "If the hens are quiet, count the hens."
+      },
+      {
+        "say": "Sitting down is a job as well. I will get to it."
+      },
+      {
+        "say": "Good for the field, bad for the hay, and the hay is where I sit.",
+        "weather": "rain"
+      },
+      {
+        "say": "Everything I own is on its way to the neighbours.",
+        "weather": "windy"
+      },
+      {
+        "say": "The cow says it is five. She is never wrong and never sorry.",
+        "hours": {
+          "from": 4,
+          "to": 8
+        }
+      },
+      {
+        "say": "Dark already? I had one more thing. I had four more things.",
+        "hours": {
+          "from": 19,
+          "to": 0
+        }
+      },
+      {
+        "say": "Harvest. If you see me standing still, hold a mirror to my mouth.",
+        "season": "autumn"
+      },
+      {
+        "say": "You have dirt under your nails. Finally, somebody to talk to.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 20
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_resident_gardener",
@@ -7402,7 +7886,56 @@
     "dialogue": "dialogue:willow_resident_gardener",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "willow_resident_gardener"
+    "runtimeKind": "willow_resident_gardener",
+    "remarks": [
+      {
+        "say": "Mind the small ones. They were here before the path."
+      },
+      {
+        "say": "Weeds are only flowers with bad timing. I still pull them."
+      },
+      {
+        "say": "The snails and I have an agreement. They have not read it."
+      },
+      {
+        "say": "Talk to the beans if you like. Not the peas. The peas get ideas.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 5
+        }
+      },
+      {
+        "say": "Listen to them drink. That is the sound of me not carrying water.",
+        "weather": "rain"
+      },
+      {
+        "say": "I tied up the tall ones this morning. The wind took it as a challenge.",
+        "weather": "windy"
+      },
+      {
+        "say": "Water early, before the sun has its hands on everything.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "Some of them only open at night. I bring a stool.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "Everything at once! Do not ask me anything until summer.",
+        "season": "spring"
+      },
+      {
+        "say": "Winter gardening is mostly remembering where things are.",
+        "season": "winter"
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_resident_orchard",
@@ -7426,7 +7959,53 @@
     "dialogue": "dialogue:willow_resident_orchard",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "willow_resident_orchard"
+    "runtimeKind": "willow_resident_orchard",
+    "remarks": [
+      {
+        "say": "One season, I said. The trees did not hear me."
+      },
+      {
+        "say": "Tap an apple before you eat it. A ripe one answers."
+      },
+      {
+        "say": "This tree gives every second year. I respect that."
+      },
+      {
+        "say": "Ladders are easy. It is the last step that has a sense of humour.",
+        "hours": {
+          "from": 6,
+          "to": 19
+        }
+      },
+      {
+        "say": "They hold the rain for an hour after it stops. Do not stand there. I warned you.",
+        "weather": "rain"
+      },
+      {
+        "say": "That thud? Supper, if the wasps let us.",
+        "weather": "windy"
+      },
+      {
+        "say": "Blossom. For two weeks nobody in town gets anything done, and quite right.",
+        "season": "spring"
+      },
+      {
+        "say": "Baskets, baskets, baskets. Ask me again when the leaves are down.",
+        "season": "autumn"
+      },
+      {
+        "say": "Winter is for cutting. It looks cruel, and in May they thank you.",
+        "season": "winter"
+      },
+      {
+        "say": "So it was you who cut all that wood. The apple trees have asked me to stand here.",
+        "statistic": {
+          "kind": "trees_cut_down",
+          "atLeast": 30
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_resident_reader",
@@ -7450,7 +8029,55 @@
     "dialogue": "dialogue:willow_resident_reader",
     "questGiver": [],
     "health": 100,
-    "runtimeKind": "willow_resident_reader"
+    "runtimeKind": "willow_resident_reader",
+    "remarks": [
+      {
+        "say": "One more page. I have been saying that since the last book."
+      },
+      {
+        "say": "Do not tell me how it ends. I have guessed, and I would like to be wrong in peace."
+      },
+      {
+        "say": "There is a tea ring on page forty. It was there before me. Nearly."
+      },
+      {
+        "say": "I walked into the pump. In my defence, somebody had just drawn a sword."
+      },
+      {
+        "say": "Rain is a very good excuse. I do not even need to finish the sentence.",
+        "weather": "rain"
+      },
+      {
+        "say": "The wind turned four pages for me. I think I prefer it that way.",
+        "weather": "windy"
+      },
+      {
+        "say": "Is it morning? Which one?",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "The candle and I are having a race.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "The hero in this one never eats. I do not trust the author.",
+        "act": "eat"
+      },
+      {
+        "say": "You have done half of what is in here, and you have better boots.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 30
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_rope_maker",
@@ -7577,7 +8204,58 @@
           "Iron, at this hour? Then it is a quarter more, and no hammering."
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Do not touch that. It looks cold. They all look cold."
+      },
+      {
+        "say": "Good steel is quiet. Bad steel sings, and then it snaps."
+      },
+      {
+        "say": "Everybody wants an edge. Nobody asks for a handle."
+      },
+      {
+        "say": "I can fix most things. Bring it before you hit it with a stone, not after."
+      },
+      {
+        "say": "Rain on a hot roof. That hiss is the best music in town.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind feeds the fire. Today I do half the work and take all the credit.",
+        "weather": "windy"
+      },
+      {
+        "say": "The fire is up before I am. That is the whole trick.",
+        "hours": {
+          "from": 5,
+          "to": 9
+        }
+      },
+      {
+        "say": "Hammer is down for the night. The neighbours drew up a paper.",
+        "hours": {
+          "from": 20,
+          "to": 0
+        }
+      },
+      {
+        "say": "You swing from the elbow. I can hear it in your blade. Use the hip.",
+        "statistic": {
+          "kind": "enemies_defeated",
+          "atLeast": 10
+        }
+      },
+      {
+        "say": "You mine your own ore. I can tell by the shoulders.",
+        "statistic": {
+          "kind": "ore_nodes_depleted",
+          "atLeast": 10
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:willow_storekeeper",
@@ -7663,7 +8341,55 @@
           "A quarter more after one. And shut the door, the night comes in."
         ]
       }
-    }
+    },
+    "remarks": [
+      {
+        "say": "Rope, seeds, string. You will be back for the string."
+      },
+      {
+        "say": "I count the shelves every evening. The shelves always win."
+      },
+      {
+        "say": "Nobody loses a spoon. Spoons leave."
+      },
+      {
+        "say": "I had one of those yesterday. I had eleven of them the day before."
+      },
+      {
+        "say": "Hats go fast in the rain. I raise my eyebrows, not the price.",
+        "weather": "rain"
+      },
+      {
+        "say": "Close the door! There goes the paper, and there goes the order of the paper.",
+        "weather": "windy"
+      },
+      {
+        "say": "Early customers know what they want. Late ones know what they forgot.",
+        "hours": {
+          "from": 6,
+          "to": 10
+        }
+      },
+      {
+        "say": "One more look around, and then I put the bar across the door.",
+        "hours": {
+          "from": 18,
+          "to": 21
+        }
+      },
+      {
+        "say": "Spring. Everybody wants seeds by Tuesday, and nobody knows what for.",
+        "season": "spring"
+      },
+      {
+        "say": "You grow more than I can sell. I mean that as praise and as a warning.",
+        "statistic": {
+          "kind": "crops_harvested",
+          "atLeast": 100
+        }
+      }
+    ],
+    "keepsOpening": true
   },
   {
     "id": "npc:wreck_salvager",
