@@ -1,0 +1,1 @@
+- Walking near woods reuses the list of visible scenery until the opening or the scenery changes.
