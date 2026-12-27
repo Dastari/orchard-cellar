@@ -38,12 +38,12 @@ describe('what somebody sees of a dark house', () => {
     sight.update(frame({ x: 140, now: 2450 })); expect(draw(sight, 2450)).toEqual([1]); expect(open.appeared(150, 100)).toBe(1);
     const calm = sight.update(frame({ x: 240, now: 3000, calm: true }))!; expect(draw(sight, 3000)).toEqual([1]); expect(calm.appeared(240, 100)).toBe(1);
   });
-  it('opens each room once, including when arrival and memory arrive together', () => {
-    const houseRooms = [...known.spaces.values()].filter(space => space.id.startsWith('space:country_house_'));
-    expect(houseRooms).toHaveLength(6);
-    for (const space of houseRooms) {
-      const sight = new RoomSight(), [tx, ty] = space.roomPlan!.arrival;
-      const x = tx * 16 + 8, y = ty * 16 + 8, remembered = [{ spaceId: space.spaceId, rooms: [space.roomPlan!.rooms[0]!.id] }];
+  it('opens each room of the country house once, including when arrival and memory arrive together', () => {
+    const space = known.spaces.get('space:country_house')!;
+    expect(space.roomPlan!.rooms).toHaveLength(6);
+    for (const { id, shapes } of space.roomPlan!.rooms) {
+      const sight = new RoomSight(), [left, top, right, bottom] = shapes[0] as readonly [number, number, number, number];
+      const x = (left + right) / 2, y = (top + bottom) / 2, tx = Math.floor(x / 16), ty = Math.floor(y / 16), remembered = [{ spaceId: space.spaceId, rooms: [id] }];
       const inside = frame({ registry: known, spaceId: space.spaceId, x, y, remembered });
       sight.update(frame({ registry: known, spaceId: 0 }));
       const opened = sight.update(inside)!;

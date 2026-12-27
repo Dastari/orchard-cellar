@@ -1,0 +1,1 @@
+- The Country House is one house now: walk through open doorways from room to room. Rooms you have not been in stay dark until you step inside.

@@ -129,6 +129,18 @@ await who.key('Digit7'); let done = false, tries = 0;
       await stage.sleep(4000); say({ name, bag: (await look(who)).cells }); await who.shot(`hearth-${name}-2`); await who.key('Escape');
     }
   },
+  /** Through the country house on foot: each open doorway once, so that every room comes out of the dark. */
+  async house(stage) {
+    const who = await stage.join(`Hou${tag}`); await who.look(3); await hour(stage, 14); await stage.sleep(6500);
+    await who.lever('space', 'space:country_house', 26, 33); await who.settle(3000); await who.shot('house-0-entrance');
+    const steps: readonly (readonly [string, number, number, string, number])[] = [
+      ['1-great-hall', 22, 30, 'KeyA', 1800], ['2-library', 7, 25, 'KeyW', 2200], ['3-dining', 31, 31, 'KeyD', 1800], ['4-music', 40, 31, 'KeyD', 1800], ['5-winter-garden', 45, 28, 'KeyW', 2200],
+    ];
+    for (const [name, x, y, key, ms] of steps) {
+      await who.lever('space', 'space:country_house', x, y); await who.settle(900); await who.shot(`house-${name}-door`); await who.key(key, ms); await who.settle(900); await who.shot(`house-${name}`);
+      say({ name, at: await who.page.evaluate(`(() => { const p = window.__orchardOverworld.snapshot().player; return p && [p.spaceId, p.x / 256, p.y / 256]; })()`) });
+    }
+  },
   /** Food on the tables of the inn and of the union. */
   async food(stage) {
     const who = await stage.join(`Foo${tag}`); await who.look(4); await hour(stage, 14); await stage.sleep(6500);
