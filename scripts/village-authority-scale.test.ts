@@ -5,7 +5,7 @@ import { serialize, deserialize } from 'node:v8';
 import { expect, it, vi } from 'vitest';
 import {
   AUTHORITY_HZ,
-  AUTHORITY_TICKS_PER_DAY, PUBLIC_TOOLS, placedObjectObstacles, publicToolId,
+  AUTHORITY_TICKS_PER_DAY, PUBLIC_TOOLS, placedObjectObstacles, publicToolId, publicToolSpace,
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision, roomPlanCollisionForSpace,
@@ -330,13 +330,13 @@ it.each(evening ? [500] : bench ? [30, 36, 50, 100, 250, 500] : [30, 36, 50])(
   evening ? 360000 : bench ? 120000 : undefined,
 );
 
-// The 27 actual loan sites on the island fixture, keyed by permanent slot.
+// The 29 actual loan sites on the island fixture, keyed by permanent slot.
 // Include them in the same obstacle pass that stepWorld uses, even at the doors.
 it('leaves all thirty daily rounds open with every workshop lending tools', () => {
   const rooms = new Map<number, CollisionMap>();
   const furnished = new Map<number, CollisionMap>();
   for (const [slot, name, kind, tileX, tileY, where] of PUBLIC_TOOLS) {
-    const space = where === 'outside' ? 0 : content.spaces.get(`space:${name}`)!.spaceId;
+    const space = where === 'outside' ? 0 : content.spaces.get(publicToolSpace(name))!.spaceId;
     if (space !== 0 && !rooms.has(space)) rooms.set(space, roomPlanCollisionForSpace(content, space)!);
     const map = furnished.get(space) ?? rooms.get(space) ?? street;
     const [feet] = placedObjectObstacles(content, [{ tileX, tileY, id: publicToolId(slot), kind, definitionId: 'object:' + kind, open: false }]);
