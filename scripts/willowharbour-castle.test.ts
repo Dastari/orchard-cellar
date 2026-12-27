@@ -161,7 +161,7 @@ describe('the castle in the north of Willowharbour', () => {
     expect([terrainPlacementRefusal(base, built.document), terrainPlacementRefusal(built.document, back)]).toEqual([null, null]);
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(built.document, createMapDocumentDelta(built.document, back))))).toBe(mapDocumentSemanticHash(back));
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset as string)); expect(CASTLE_PIECES.filter(name => !known.has(name))).toEqual([]);
-    expect(RELEASE_STEPS).toContain('castle');
+    expect(RELEASE_STEPS).not.toContain('castle'); // Live since map 31.
   });
 
   it('keeps the side door on foot when the map goes back, with its stair, and forgives nothing else', () => {

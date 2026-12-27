@@ -6,8 +6,8 @@ import { MAIN_PLACE } from '../main-island/ground.js';
 import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 
 export const LANES = [
-  // The steps of 0.112 (Mill Bridge, homes, houses, hatches of the drains, three bridge decks) are live since map 30.
-  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-tide-house', 'willow-field-deck', 'village-mill-water', 'castle'] },
+  // The steps of 0.112 (Mill Bridge, homes, houses, hatches of the drains, three bridge decks) are live since map 30,
+  // those of 0.113 (Tide House, deck of the field bridge, water at the mill, castle) since map 31. 0.114 had none.
   { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-anvil'] },
   { island: 'Main island', place: MAIN_PLACE, steps: ['hidden-forest-paths', 'yarrow-fold'] },
 ] as const;
