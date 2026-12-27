@@ -49,3 +49,15 @@ export function cellarProcessorRemainingTicks(
   const elapsed = authorityTick > processStartTick ? authorityTick - processStartTick : 0n;
   return elapsed >= duration ? 0n : duration - elapsed;
 }
+
+/** A flask belongs to this cycle of this cask. If the must is replaced the next cycle starts without it. */
+export function wineYeastActive(cask: { readonly stateJson: string; readonly processStartTick?: bigint | undefined }): boolean {
+  if (cask.processStartTick === undefined || !cask.stateJson?.includes('"yeastStart"')) return false;
+  try {
+    const state = JSON.parse(cask.stateJson) as { yeastStart?: string } | null;
+    return state?.yeastStart === String(cask.processStartTick);
+  } catch { return false; }
+}
+
+/** Credit a quarter of one cycle. Never change the fruit, its label, or the price of the wine. */
+export const wineYeastCredit = (duration: bigint): bigint => duration / 4n;

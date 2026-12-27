@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1663,
+    "bootstrapItemCount": 1673,
     "lifecycleRevision": 51,
     "lifecycleBundleSha256": "378457dccf7c50fdb4176fb39d631a0af7d12ef8fe06ed0307ca21c73d9491af",
     "authoredCallbackCount": 356,
-    "inertItemCount": 472,
-    "dataGraphItemCount": 276,
+    "inertItemCount": 479,
+    "dataGraphItemCount": 279,
     "transactionItemCount": 559
   },
   "reattestation": {
@@ -420,9 +420,7 @@
         "item:dart_plain",
         "item:dart_poison",
         "item:dart_sleep",
-        "item:sleeping_cloth",
-        "item:vial_poison",
-        "item:vial_sleep"
+        "item:sleeping_cloth"
       ]
     },
     {
@@ -771,6 +769,41 @@
       "reason": "Bed straw goes over the bed of a growing crop; the action for that bed owns it.",
       "itemIds": [
         "item:bed_straw"
+      ]
+    },
+    {
+      "classification": "alchemy_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Used by the mixture reducer, with a target and checks for the work in hand.",
+      "itemIds": [
+        "item:animal_tonic",
+        "item:plant_feed",
+        "item:vial_antidote",
+        "item:vial_numbing",
+        "item:vial_poison",
+        "item:vial_sleep",
+        "item:wine_yeast"
+      ]
+    },
+    {
+      "classification": "alchemy_herbal",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [
+        "tag:item.document"
+      ],
+      "reason": "Read by the study action at the Alchemy Bench.",
+      "itemIds": [
+        "item:herbal"
+      ]
+    },
+    {
+      "classification": "quiet_ammunition",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Loaded as ammunition for the blowpipe.",
+      "itemIds": [
+        "item:dart_numbing"
       ]
     }
   ]

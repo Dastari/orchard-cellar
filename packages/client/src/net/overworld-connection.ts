@@ -1603,6 +1603,10 @@ export class OverworldConnection {
   layHide(placeableId: bigint): Promise<void> { return this.reducer((connection) => connection.reducers.layHide({ placeableId })); }
   takeHide(placeableId: bigint, place: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeHide({ placeableId, place })); }
   /** The Alchemy Bench (wiki: Roadmap/Chemistry). */
+  useMixture(itemKind: string, tileX: number, tileY: number, friend: boolean): Promise<void> {
+    return this.reducer((connection) => connection.reducers.useMixture({ itemKind, tileX, tileY, friend }));
+  }
+  studyAlchemy(itemKind: string): Promise<void> { return this.reducer((connection) => connection.reducers.studyAlchemy({ itemKind })); }
   beginAlchemy(batch: { readonly first: string; readonly firstWay: string; readonly second: string; readonly secondWay: string; readonly base: string; readonly size: number; readonly again: boolean }): Promise<void> { return this.reducer((connection) => connection.reducers.beginAlchemy(batch)); }
   handAlchemy(act: string, at: number): Promise<void> { return this.reducer((connection) => connection.reducers.handAlchemy({ act, at })); }
   fillAlchemyVials(): Promise<void> { return this.reducer((connection) => connection.reducers.fillAlchemyVials({})); }

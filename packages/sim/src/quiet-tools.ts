@@ -44,8 +44,8 @@ export const QUIET_TOOLS: Readonly<Record<string, QuietTool>> = { blowpipe: 'pip
 export const QUIET_TICKS: Readonly<Record<QuietTool, number>> = { pipe: AUTHORITY_HZ, cosh: 0, cloth: AUTHORITY_HZ, line: 2 * AUTHORITY_HZ };
 /** A waxed dart wants a longer look along the pipe. */
 export const quietTicks = (tool: QuietTool, dart: Dart | null): number => QUIET_TICKS[tool] + (dart === 'waxed' ? AUTHORITY_HZ : 0);
-export type Dart = 'plain' | 'sleep' | 'poison' | 'waxed';
-export const DARTS: Readonly<Record<string, Dart>> = { dart_plain: 'plain', dart_sleep: 'sleep', dart_poison: 'poison', dart_waxed: 'waxed' };
+export type Dart = 'plain' | 'sleep' | 'poison' | 'waxed' | 'numbing';
+export const DARTS: Readonly<Record<string, Dart>> = { dart_plain: 'plain', dart_sleep: 'sleep', dart_poison: 'poison', dart_numbing: 'numbing', dart_waxed: 'waxed' };
 
 /** Bones and spirits: daylight hurts them, and they neither breathe nor bleed. */
 export const isUndead = (kind: string): boolean => /^(?:rogue_)?skeleton|skull|ghost|wraith/u.test(kind);
@@ -75,6 +75,7 @@ export function quietOutcome(tool: QuietTool, dart: Dart | null, target: ToolTar
   }
   if (tool === 'pipe' && dart !== 'sleep') {
     if (dart === null || nature === 'guard') return null;
+    if (dart === 'numbing') return nature === 'lifeless' ? null : 'slowed';
     return dart === 'plain' ? 'hurt' : nature === 'lifeless' ? null : 'poisoned';
   }
   // Only people lie down.

@@ -1,9 +1,10 @@
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import {
   ALCHEMY_BASES, ALCHEMY_DREGS, ALCHEMY_VIAL, ALCHEMY_WAYS, alchemyBaseAmount, alchemyPortion, alchemyRepeat, alchemyStepsOf, alchemyYield, cookedBy, endMixing, fireAt, HAND_TICKS, isCooked, mixtureOf, MIX_MARK, pairKey, runAt, SCALD_TICKS, SETTLE_MARK, settledAt, SETTLE_TICKS, slipsOf, traitKey, TURN_TICKS,
-  type AlchemyBase, type AlchemyGoods, type AlchemyMark, type AlchemyMixture, type AlchemySize, type AlchemyTrait, type AlchemyWay, type AlchemyWork,
+  type AlchemyBase, type AlchemyProperty, type AlchemyGoods, type AlchemyMark, type AlchemyMixture, type AlchemySize, type AlchemyTrait, type AlchemyWay, type AlchemyWork,
 } from '@orchard/sim/alchemy';
 import { isUntouched, type OwnAlchemy } from '@orchard/sim/alchemy-desk';
+import type { NotebookModel } from '../kit/components/alchemy-notebook.js';
 import type { UiAlchemyAction, UiAlchemyChoosing, UiAlchemyGoods, UiAlchemyModel, UiAlchemyMotion, UiAlchemyOption, UiAlchemyWorking } from '../kit/components/alchemy-bench.js';
 import type { UiAlchemyPicture } from '../kit/skin/alchemy-pictures.js';
 import { sentenceCase } from '../wording.js';
@@ -15,6 +16,7 @@ export interface AlchemyFacts {
   readonly count: (itemKind: string) => number; readonly carried: readonly ItemStack[]; readonly level: (track: string) => number;
 }
 export interface AlchemyCommands {
+  readonly study?: (itemKind: string) => void;
   readonly begin: (batch: { readonly first: string; readonly firstWay: string; readonly second: string; readonly secondWay: string; readonly base: string; readonly size: number; readonly again: boolean }) => void;
   readonly hand: (act: string, at: number) => void; readonly fill: () => void; readonly take: () => void; readonly putAway: () => void;
 }
@@ -81,6 +83,41 @@ export class AlchemyBench {
     return needs;
   }
   private missing(needs: ReadonlyMap<string, number>): string | null { for (const [itemKind, count] of needs) { const short = count - this.facts!.count(itemKind); if (short > 0) return `Missing ${short} ${this.nameOf(itemKind)}`; } return null; }
+
+  notebook(): NotebookModel | null {
+    const facts = this.facts, known = facts?.alchemy?.known;
+    if (!facts || !known) return null;
+    const numb = (known.tasteTick ?? 0n) > this.tick();
+    const properties = (itemKind: string) => ALCHEMY_WAYS.map((way) => known.traits[traitKey(itemKind, way)]?.property ?? null);
+    const plants = [...new Set(Object.keys(known.traits).map((key) => key.split(':')[0]!))].map((itemKind) => ({
+      itemKind, name: this.nameOf(itemKind), properties: properties(itemKind),
+    }));
+    const mixtures = known.mixtures.map(({ outputs, pair, bases, clean }) => ({
+      itemKind: outputs[0]!, name: this.nameOf(outputs[0]!), pair, clean, bases: bases.map((base) => this.nameOf(base)).join(' / '),
+    }));
+    const trials = known.barren.map((entry) => {
+      const [pair, base] = entry.split('@') as [string, string];
+      return { pair: pair.split('+') as AlchemyProperty[], base: this.nameOf(base), wrongBase: known.wrongBase?.includes(entry) ?? false };
+    });
+    const studies: NotebookModel['studies'][number][] = [];
+    for (const { itemKind, quantity } of facts.carried) {
+      const tags = facts.registry.items.get(`item:${itemKind}`)?.tags ?? [];
+      const info = { itemKind, quantity, name: this.nameOf(itemKind) };
+      if (itemKind === 'herbal') studies.push({ ...info, kind: 'book', gifts: [], done: known.herbalComplete === true });
+      else if (tags.includes(ALCHEMY_INGREDIENT)) {
+        const gifts = properties(itemKind);
+        studies.push({ ...info, kind: 'taste', gifts, done: gifts[0] !== null });
+      } else if (tags.includes('alchemy.mixture') || tags.includes('alchemy.vial')) {
+        const learnt = known.mixtures.find((one) => one.outputs.some((output) => output === itemKind || `long_${output}` === itemKind));
+        studies.push({ ...info, kind: 'vial', gifts: learnt?.pair ?? [], done: !!learnt });
+      }
+    }
+    studies.sort((a, b) => Number(a.done) - Number(b.done));
+    const coating = facts.alchemy?.coating;
+    return { plants, mixtures, trials, studies, numb, stirs: known.stirs, ...(coating ? {
+      coating: `${this.nameOf(coating.weapon)} · ${this.nameOf(coating.item)} · ${coating.left} hits left`,
+    } : {}) };
+  }
 
   model(): UiAlchemyModel {
     const facts = this.facts!, own = facts.alchemy, head = { id: 'alchemy', title: facts.title };

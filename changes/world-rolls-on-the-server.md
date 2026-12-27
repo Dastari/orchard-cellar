@@ -1,1 +1,0 @@
-- The world now rolls for damage, finds and fishing. Your odds stay the same.

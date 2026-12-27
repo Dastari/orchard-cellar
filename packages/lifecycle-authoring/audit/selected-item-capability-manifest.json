@@ -12,7 +12,8 @@
     "empty",
     "field_map",
     "sea_chart",
-    "treasure_map"
+    "treasure_map",
+    "vial_antidote"
   ],
   "derivedCapabilityRules": [
     {
@@ -37,6 +38,22 @@
     }
   ],
   "selectedItemBranches": [
+    {
+      "id": "use-alchemy-mixture",
+      "anchor": "network.useMixture(selectedUseKind, target.tileX, target.tileY, event.shiftKey)",
+      "selectedKinds": [
+        "animal_tonic",
+        "plant_feed",
+        "vial_antidote",
+        "vial_numbing",
+        "vial_poison",
+        "vial_sleep",
+        "wine_yeast"
+      ],
+      "classification": "object-tile-entity-owned-lifecycle",
+      "status": "keep",
+      "reason": "The world checks the selected flask and resolves the blade, friend, animal, cask or planting bed before spending it."
+    },
     {
       "id": "hotbar-selection-and-empty-sentinel",
       "anchor": "function selectedItem(snapshot: OverworldView)",

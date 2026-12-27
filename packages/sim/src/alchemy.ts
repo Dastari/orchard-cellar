@@ -273,6 +273,10 @@ export interface AlchemyNotes {
   /** Mixtures once made by hand without a slip. */ readonly clean: readonly string[];
   /** Pairs that do nothing in a base, as `pair@base`. */ readonly barren: readonly string[];
   /** Properties of which one knows that they do something with another. */ readonly stirs: readonly AlchemyProperty[];
+  /** A taste briefly numbs the tongue. It never changes combat stats. */
+  readonly tasteTick?: bigint;
+  /** A pair that would hold in another base. No hint about which one. */
+  readonly wrongBase?: readonly string[];
   /** Healing batches made by hand. */ readonly healed: number;
 }
 export const EMPTY_ALCHEMY_NOTES: AlchemyNotes = Object.freeze({ traits: [], mixtures: [], clean: [], barren: [], stirs: [], healed: 0 });
@@ -286,11 +290,13 @@ export function notesAfter(notes: AlchemyNotes, lore: AlchemyLore, work: Pick<Al
   if (mixture !== null) return { ...learnMixtures(known, mixture.id), clean: slips === 0 ? add(known.clean, mixture.id) : known.clean };
   const properties = keys.map((key) => lore.traits[key]!.property);
   if (properties.length < 2) return known;
-  return { ...known, barren: add(known.barren, `${pairKey(properties[0]!, properties[1]!)}@${work.base}`), stirs: add(known.stirs, ...properties.filter((property) => lore.mixtures.some(({ pair }) => pair.includes(property)))) };
+  const pair = pairKey(properties[0]!, properties[1]!), attempt = `${pair}@${work.base}`;
+  const elsewhere = lore.mixtures.some((one) => pairKey(...one.pair) === pair && !one.bases.includes(work.base));
+  return { ...known, barren: add(known.barren, attempt), ...(elsewhere ? { wrongBase: add(known.wrongBase ?? [], attempt) } : {}), stirs: add(known.stirs, ...properties.filter((property) => lore.mixtures.some(({ pair }) => pair.includes(property)))) };
 }
 /** Mixtures that a leaflet, a book or a lesson may teach, for content to name as `mixture:<id>`. Only the name is public:
  * what goes into one is told by the world to whoever has learnt it. Not here means that nothing teaches it, not that there is none. */
-export const TAUGHT_MIXTURES: readonly string[] = ['slow_mending', 'mana', 'warming', 'cooling', 'spirit'];
+export const TAUGHT_MIXTURES: readonly string[] = ['slow_mending', 'mana', 'warming', 'cooling', 'spirit', 'antidote', 'yeast', 'tonic', 'poison'];
 export const isTaughtMixture = (reference: string): boolean => reference.startsWith('mixture:') && TAUGHT_MIXTURES.includes(reference.slice('mixture:'.length));
 /** Which mixtures one can make: the first ones, and those one has found or been taught. */
 export const knowsMixture = (notes: Pick<AlchemyNotes, 'mixtures'>, mixture: Pick<AlchemyMixture, 'id' | 'first'>): boolean => mixture.first === true || notes.mixtures.includes(mixture.id);
@@ -299,6 +305,7 @@ export const knowsMixture = (notes: Pick<AlchemyNotes, 'mixtures'>, mixture: Pic
 export interface AlchemyKnown {
   readonly traits: Readonly<Record<string, AlchemyTrait>>;
   readonly mixtures: readonly (AlchemyMixture & { readonly clean: boolean })[];
+  readonly wrongBase?: readonly string[]; readonly tasteTick?: bigint; readonly herbalComplete?: boolean;
   readonly barren: readonly string[]; readonly stirs: readonly AlchemyProperty[];
   /** Which of the goods one knows keep their gift in oil. Empty until one can make something in oil. */ readonly oilGoods: readonly string[];
 }
@@ -306,7 +313,9 @@ export const EMPTY_ALCHEMY_KNOWN: AlchemyKnown = Object.freeze({ traits: {}, mix
 export function knownLore(notes: AlchemyNotes, lore: AlchemyLore): AlchemyKnown {
   const mixtures = lore.mixtures.filter((mixture) => knowsMixture(notes, mixture)).map((mixture) => ({ ...mixture, clean: notes.clean.includes(mixture.id) }));
   return {
+    ...(Object.keys(lore.traits).every((key) => notes.traits.includes(key)) ? { herbalComplete: true } : {}),
     traits: Object.fromEntries(notes.traits.flatMap((key) => lore.traits[key] === undefined ? [] : [[key, lore.traits[key]]])),
+    ...(notes.wrongBase ? { wrongBase: notes.wrongBase } : {}), ...(notes.tasteTick !== undefined ? { tasteTick: notes.tasteTick } : {}),
     mixtures, barren: notes.barren, stirs: notes.stirs,
     oilGoods: mixtures.some(({ bases }) => bases.includes('sunflower_oil')) ? lore.oilGoods.filter((itemKind) => notes.traits.some((key) => key.startsWith(`${itemKind}:`))) : [],
   };

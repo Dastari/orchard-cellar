@@ -6,6 +6,76 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.114.0 / Game 0.86.0 / World 0.61.0 / Sim 0.64.0 / Engine 0.55.0 / Assets 0.53.0 / UI 0.78.0 / Studio 0.40.0 — Alchemy, found recipes, keys and picks, and a town that hears
+
+### Alchemy
+
+- Build an Alchemy Bench at a workbench or borrow the herbalist’s bench. Grind, heat and distil your ingredients, then leave the jars to settle while you’re away. Two people can share a bench and keep their own batches.
+- Try a pair of ingredients or learn a mixture from a leaflet. Once you make a clean batch, choose “As last time” to repeat it. Four lots of Dregs make Compost.
+- Brew potions for health, mana and vigour, or make a draught to help with heat or cold. Clear Spirit makes a draught last longer.
+- Open the notebook at an Alchemy Bench to taste ingredients, read a Herbal or take a vial apart. It remembers your discoveries and the pairs that left only Dregs.
+- Wine Yeast helps a bottle mature a quarter sooner. Plant Feed tends a three-by-three bed, and Animal Tonic gives one extra item at each of the next three gatherings.
+- Coat a blade or make darts from flasks. An Antidote helps you or a friend and keeps poison away for ten seconds.
+
+### Found recipes
+
+- Look for drawings in wild chests, at sea and among the spoils from a camp. Read a drawing to learn the recipe, give it away or sell it. The workbench shows where to look.
+- Making something by hand gives you a chance to learn a similar recipe. Your first piece gives you the best chance.
+- When nothing you know matches the goods on your workbench, press Try it. A successful try gives you the piece and its recipe. Otherwise you keep your goods.
+
+### Keys, picks, darts and sleepers
+
+- Find keys in wild chests. Keep up to 24 on a Key Ring and open a chest straight from the ring. Picked-up keys slip onto it by themselves.
+- The smith sells The Locksmith's Handbook. A Thief's Roll holds picks and tension irons. Try a Fork Pick for a steadier hand, a Lock Rake for speed or a Whisper Pick for quiet. Oil keeps a lock quiet for a quarter of an hour.
+- Learn the blowpipe from the Trapper. Stand still to aim, then watch the dart fly. Plain darts hurt, poison lasts four seconds and sleep darts put unsuspecting robbers and wreckers to sleep for a minute.
+- Creep up behind someone with a cosh or a sleeping cloth. Drag a sleeper out of sight before a friend wakes them.
+- Press twice to strike a guard. Another guard can spot the sleeper from two tiles away even in the dark and ring the town bell. The same guard cannot be put to sleep again for half an hour.
+- Take a pry bar to an old chest in the wild. Each pull takes two seconds and costs 15 Vigour. You can open an iron lock with your starting Strength. Brass takes 13 and steel takes 16.
+- Two old chests now stand closer to camp. A hammer can give you away there. Look for the drag marks in the ash.
+- Pebbles sound different on stone, boards and grass. Listen for muffled footsteps, splitting wood and the strain of the bar.
+
+### What others hear and see
+
+- You can hear nearby players walk, ride and fight. Walk low to soften your steps. Smoked Glass shows how well you are hidden and how far the sound carries.
+- Enemies and shy animals hear fights, spells, doors, ropes and work at a lock, an anvil or a saw. Walls and rain muffle the sound.
+- Hold a pebble and press F or click to throw it. The dots show where it will land. A watcher may go to look, but the same trick wears thin.
+- Beside an old chest in the wild, press F with a great hammer for each blow. You need Strength 12 for iron, 15 for brass and 18 for steel. Each blow costs Vigour and can bring company.
+- Willowharbour hears you now. A loud noise, such as a shout or a hook thrown at a wall, makes heads turn, and one of the guards comes to have a look round. By night a guard in the street turns for a door as well.
+- Whoever sleeps close by wakes from a loud noise, sits up for a while and lies down again. Children sleep on.
+- A noise is never a crime. What counts is what they see when they look.
+- A pebble works in town too. The guard who hears it goes and looks. The second one at the same place only turns heads, and after the third they look to where it came from.
+- Some doors have a thread in the frame. Go low, stand still beside the door for a moment and you find it. Then step over it low. Whoever walks through it calls a guard, who comes and has a look.
+- You can throw a pebble in the smithy and other public rooms. On a farm, the throw appears only when you have permission.
+
+### Caught and settled
+
+- The guards of Willowharbour keep a list of what somebody saw you do. Each deed has a fixed price, in money or in minutes, and when a guard holds you the whole list is settled at once. What nobody saw is not on it.
+- What you took goes back. If you have sold it, its worth is due in money. Whoever has too little pays what they have and sits for the rest, never longer than ten minutes.
+- If you say nothing to a guard, you sit. "Give it back" is no answer of its own any more, and no price depends on your purse.
+- The first time you would not leave a private place, a guard only shows you the door.
+- A guard takes the short way through the streets. They look around an empty shop for twenty seconds, stop chasing after a minute out of sight and spend at most three minutes looking for you.
+- The guard speaks to you like the other townspeople. Ask to see the watch book for the full list and its prices. The time to answer keeps running while you read.
+- Pay and stay where you are, or sit behind the bars of the watch room. The clock keeps going while you are away.
+- You can try the brass lock with a pick. Get out early and the old list comes back. Anyone who sees you go adds another entry.
+- Talk to the Night Buyer and choose whether to sell something or pay to keep it. Prices appear in the shop window.
+
+### The village
+
+- Villagers can stop for a chat at a stall during a break or meet at the Willow Lantern after work, then walk home to bed.
+- After supper, the inn household shares fish that nobody has bought: the last one or two portions if none sold since the previous closing, a whole batch after a full day. The kitchen can then order more fish.
+- In winter, one helping of hay now lasts an animal the whole day, even on longer days. Villagers who urgently need food or water can have a plain meal or drink when neither they nor a neighbour can pay.
+
+### Light and music
+
+- At night, you can just make out the paving in the shadows between the market lamps.
+- The nylon guitar on the title screen, the long camp theme and the cavern guardian fight now play in short recorded phrases. If they cannot load, the original recordings take over.
+
+### Fair rolls, and faster
+
+- The world now rolls for damage, finds and fishing. Your odds stay the same.
+- In the Delve, the world rolls for enemies when each wave begins and for boons when they are offered. The rooms and prices stay the same.
+- The browser can check map pieces in the background, leaving more time to draw the island as you arrive.
+
 ## Root 0.113.0 / Game 0.85.0 / World 0.60.0 / Sim 0.63.0 / Engine 0.54.0 / Assets 0.52.0 / UI 0.77.0 / Studio 0.39.0 — A castle, private places, rain and a new hotbar
 
 ### A castle over Willowharbour

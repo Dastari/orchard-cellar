@@ -1773,6 +1773,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     take: (place) => { const bench = latestSnapshot.activePlaceable; if (bench !== null) showResult(network.takeHide(bench.id, place), null, undefined, BENCH_FAILURES); },
   },
   alchemy: {
+    study: (itemKind) => showResult(network.studyAlchemy(itemKind), null, undefined, ALCHEMY_FAILURES),
     begin: (batch) => showResult(network.beginAlchemy(batch), null, undefined, ALCHEMY_FAILURES),
     // A press that came a moment too early is nobody's mistake: the next one does it.
     hand: (act, at) => showResult(network.handAlchemy(act, at).catch((error: unknown) => { if (!String(error).includes('hands_are_busy')) throw error; }), null, undefined, ALCHEMY_FAILURES),
@@ -9905,6 +9906,14 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
+    if (selectedUseDefinition?.tags.includes('alchemy.use')) {
+      const target = selectedUseKind.startsWith('vial_') && !(selectedUseKind === 'vial_antidote' && event.shiftKey)
+        ? { tileX: 0, tileY: 0 } : targetInteractionTile();
+      if (!target) { setToast('Point to a place within reach', 'info'); return; }
+      const coating = selectedUseKind.startsWith('vial_') && selectedUseKind !== 'vial_antidote';
+      showResult(network.useMixture(selectedUseKind, target.tileX, target.tileY, event.shiftKey), coating ? 'Stand still for two seconds to coat your blade' : `${selectedUseDefinition.displayName} used`, undefined, ALCHEMY_FAILURES);
+      event.preventDefault(); return;
+    }
     if (selectedUseKind === 'sea_chart') { readSeaChart(); event.preventDefault(); return; }
     if (shipPartOf(selectedUseKind) !== null) { fitPart(snapshot, selectedUseKind); event.preventDefault(); return; }
     if (selectedUseKind === 'field_map') {

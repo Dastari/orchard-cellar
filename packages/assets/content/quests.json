@@ -16791,6 +16791,10 @@
             "mixture": "spirit"
           },
           {
+            "kind": "learnMixture",
+            "mixture": "yeast"
+          },
+          {
             "kind": "learnRecipe",
             "recipe": "recipe:unpack_apple_crate"
           },
@@ -17167,6 +17171,10 @@
             "kind": "setGuildRank",
             "guild": "guild:farmers",
             "rank": "steward"
+          },
+          {
+            "kind": "learnMixture",
+            "mixture": "tonic"
           },
           {
             "kind": "learnRecipe",

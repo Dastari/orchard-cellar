@@ -296,6 +296,12 @@
       },
       {
         "item": "item:trade_book_sheds_barns_and_glasshouses"
+      },
+      {
+        "item": "item:wine_yeast_leaflet"
+      },
+      {
+        "item": "item:animal_tonic_leaflet"
       }
     ],
     "currency": {
@@ -583,6 +589,9 @@
       },
       {
         "item": "item:trade_book_first_things_in_silver_and_stone"
+      },
+      {
+        "item": "item:poison_flask_leaflet"
       }
     ],
     "currency": {
@@ -743,6 +752,9 @@
       },
       {
         "item": "item:trade_book_good_jewellery"
+      },
+      {
+        "item": "item:herbal"
       }
     ],
     "currency": {

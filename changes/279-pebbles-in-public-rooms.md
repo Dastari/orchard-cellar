@@ -1,1 +1,0 @@
-- You can throw a pebble in the smithy and other public rooms. On a farm, the throw appears only when you have permission.

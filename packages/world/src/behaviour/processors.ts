@@ -1,6 +1,6 @@
 import { chance, type ChanceDb } from '../chance.js';
 import {
-  barrelCellarBatchCapacity,
+  barrelCellarBatchCapacity, wineYeastActive, wineYeastCredit,
   contentsOf,
   stationLabel,
   cleanPourPercent,
@@ -332,15 +332,20 @@ export function settleProcessorPlaceableBehaviour(
     : before[topology.inputSlots[0]!])?.itemKind;
   const fireRow = topology.fuelSlots.length === 0 ? null : ctx.db.station_fire.placeableId.find(placeable.id);
   const fireBefore = stationFireState(fireRow);
-  const settled = settleProcess(definitions, adapter, {
+  const options = processorOptions(ctx, placeable, adapter, inputKind, topology,
+    runtime.object.components.processor!, definitions, dependencies);
+  // Move the clock forward once, then put the next boundary back on the real clock. This also
+  // handles several bottles settling during an absence, and worlds younger than a quarter-cycle.
+  const credit = adapter === 'fermentation' && wineYeastActive(placeable) && 'ticksPerUnit' in options && options.ticksPerUnit !== undefined
+    ? wineYeastCredit(options.ticksPerUnit) : 0n;
+  const advanced = settleProcess(definitions, adapter, {
     slots: before,
     fire: fireBefore,
     startTick: startTickFor(placeable, adapter),
     lit: placeable.lit,
-  }, authorityTick, processorOptions(
-    ctx, placeable, adapter, inputKind, topology,
-    runtime.object.components.processor!, definitions, dependencies,
-  ));
+  }, authorityTick + credit, options);
+  const settled = credit > 0n && advanced.completed > 0 && advanced.startTick !== undefined
+    ? { ...advanced, startTick: advanced.startTick - credit } : advanced;
 
   // A matured invalid barrel was deliberately left sealed by the legacy world
   // adapter. It must not partially write slots or clear ownership metadata.
