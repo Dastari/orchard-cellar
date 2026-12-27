@@ -198,7 +198,7 @@ describe('inventory preservation on reconnect', () => {
     expect(secondConnectWrites).toEqual([]);
   });
 
-  it('preserves the six starter slots and adds the camp pack once', () => {
+  it('preserves the six starter slots and adds the camp pack and some food once', () => {
     const plan = planNewPlayerLoadout(bootstrapContentRegistry(), {
       existingCharacter: false, containerCapacity: inventoryContainerSlotCount,
     });
@@ -208,11 +208,11 @@ describe('inventory preservation on reconnect', () => {
     expect(knownRecipes).toHaveLength(8);
     expect(secondConnectWrites).toEqual([]);
     expect(survival).toMatchObject({ selectedSlot: 0 });
-    // Legacy slots 0–5, followed by the pack.
+    // Legacy slots 0–5, followed by the pack and something to eat.
     expect(rows.map((row) => `${row['slot']}=${row['container']}:${row['index']}:${row['itemKind']}x${row['quantity']}d${row['durability']}:${row['lit']}`)).toEqual([
       '0=hotbar:0:axex1d200:true', '1=hotbar:1:pickaxex1d250:true', '2=hotbar:2:hoex1d180:true',
       '3=hotbar:3:watering_canx1d160:true', '4=hotbar:4:bowx1d180:true', '5=hotbar:5:arrowx32d0:true',
-      '6=hotbar:6:camp_packx1d0:true',
+      '6=hotbar:6:camp_packx1d0:true', '7=hotbar:7:applex3d0:true', '8=hotbar:8:breadx1d0:true',
     ]);
   });
 
