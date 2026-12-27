@@ -154,9 +154,13 @@ export function drawFightingPerson(context: CanvasRenderingContext2D, person: Fi
   } finally { if (flash) context.filter = filter; }
 }
 
-/** What they say when they come for somebody, and when they give up. Each once, for as long as other words stand. */
+/**
+ * What they say when they come for somebody, and when they give up. Each once, for as long as other words stand. When a
+ * whole camp comes, one of them speaks for all: the next first words are heard a while after the last ones.
+ */
 export class FightVoices {
   readonly #said = new Map<bigint, { readonly line: string; readonly since: number }>();
+  #lastEntrance = -Infinity;
   observe(people: Iterable<{ readonly id: bigint; readonly health: number; readonly wanderDirection: string; readonly voice: HearthEnemyProfile['voice'] }>, now: number): ReadonlyMap<bigint, string> {
     const words = new Map<bigint, string>(), here = new Set<bigint>();
     for (const { id, health, wanderDirection: activity, voice } of people) {
@@ -164,7 +168,12 @@ export class FightVoices {
       const calm = health > 0 && (activity === 'idle' || activity === 'returning' || activity === 'dormant' || activity === 'asleep' || CALM_ACTIVITIES.has(activity));
       const line = calm ? undefined : health > 0 ? voice.entrance : activity === GIVES_UP ? voice.givesUp : undefined;
       if (line === undefined) { if (calm) this.#said.delete(id); continue; }
-      let said = this.#said.get(id); if (said?.line !== line) this.#said.set(id, said = { line, since: now });
+      let said = this.#said.get(id);
+      if (said?.line !== line) {
+        const unheard = health > 0 && now - this.#lastEntrance < ENTRANCE_REST_MS;
+        if (health > 0 && !unheard) this.#lastEntrance = now;
+        this.#said.set(id, said = { line, since: unheard ? -Infinity : now });
+      }
       if (now - said.since < SAID_MS) words.set(id, line);
     }
     for (const id of this.#said.keys()) if (!here.has(id)) this.#said.delete(id);
@@ -172,8 +181,11 @@ export class FightVoices {
   }
 }
 export const SAID_MS = 4_000;
-/** One bubble a head: whoever speaks a line of their own does not also call out what every watcher calls (`watch-call:`). */
-export function ownLineFirst(bubbles: { readonly id: string }[], id: bigint): void {
-  const call = bubbles.findIndex(bubble => bubble.id === `watch-call:${id}`);
-  if (call >= 0) bubbles.splice(call, 1);
+export const ENTRANCE_REST_MS = 8_000;
+/** While one of a band speaks a line of their own, none of the band calls out what every watcher calls (`watch-call:`). */
+export function ownLineFirst(bubbles: { readonly id: string }[], band: Iterable<bigint>): void {
+  for (const id of band) {
+    const call = bubbles.findIndex(bubble => bubble.id === `watch-call:${id}`);
+    if (call >= 0) bubbles.splice(call, 1);
+  }
 }

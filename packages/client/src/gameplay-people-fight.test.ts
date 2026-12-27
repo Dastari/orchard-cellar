@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { actorPose, outfitLook, WardrobeArt } from '@orchard/ui/wardrobe';
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, ownLineFirst, personEnemyLook, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
+import { attackMoment, fightClip, fightFrame, fightOver, FightVoices, ENTRANCE_REST_MS, ownLineFirst, personEnemyLook, SAID_MS, weaponSwing, type FightMoment } from './gameplay-people-fight.js';
 
 const wardrobe = await new WardrobeArt(await repositoryWardrobe()).load();
 const swing = { kind: 'swing_axe', frames: 6 } as const;
@@ -70,11 +70,20 @@ it('speaks once when it comes and once when it gives up', () => {
   expect(voices.observe(who('tell'), 10 + SAID_MS).size).toBe(0);
   expect(voices.observe(who('gives_up', 0), 20 + SAID_MS).get(1n)).toBe('Enough.');
   expect(voices.observe(who('idle'), 30 + SAID_MS).size).toBe(0);
-  expect(voices.observe(who('alert'), 40 + SAID_MS).get(1n)).toBe('Halt.');
+  expect(voices.observe(who('alert'), 10 + ENTRANCE_REST_MS).get(1n)).toBe('Halt.');
+});
+
+it('lets one speak for the whole camp, and everybody who gives up for themselves', () => {
+  const voices = new FightVoices(), camp = (awake: number, health = 5) => [1n, 2n, 3n, 4n].map((id, index) => ({ id, health, wanderDirection: health === 0 ? 'gives_up' : index < awake ? 'alert' : 'idle', voice: { entrance: `Halt ${id}.`, givesUp: `Enough ${id}.` } }));
+  const heard = (awake: number, now: number, health?: number) => [...voices.observe(camp(awake, health), now).values()];
+  expect([heard(0, 0), heard(3, 100), heard(3, 100 + SAID_MS)]).toEqual([[], ['Halt 1.'], []]);
+  // Whoever comes later is heard again, and who kept silent does not make up for it.
+  expect(heard(4, 100 + ENTRANCE_REST_MS)).toEqual(['Halt 4.']);
+  expect(heard(4, 200 + ENTRANCE_REST_MS, 0)).toHaveLength(4);
 });
 
 it('leaves one bubble over a head: their own line goes before the call of a watcher', () => {
   const bubbles = [{ id: 'watch-call:7' }, { id: 'watch-call:8' }, { id: 'aside:7' }];
-  ownLineFirst(bubbles, 7n); ownLineFirst(bubbles, 9n);
+  ownLineFirst(bubbles, [7n, 9n]);
   expect(bubbles.map(({ id }) => id)).toEqual(['watch-call:8', 'aside:7']);
 });
