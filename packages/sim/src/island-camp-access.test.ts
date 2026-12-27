@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   besideLoan, bootstrapContentRegistry, campAccess, outdoorSeats, pitchOnPlayer, pitchPieces, placedObjectObstacles,
-  placeableWorkedAt, planOutdoorSeating, positionCollides, PUBLIC_TOOLS, publicToolId, roomPlanCollisionForSpace, runtimeObjectFootprintTiles,
+  placeableWorkedAt, planOutdoorSeating, positionCollides, PUBLIC_TOOLS, publicToolId, publicToolSpace, roomPlanCollisionForSpace, runtimeObjectFootprintTiles,
   FIXED_UNITS_PER_PIXEL as pixel, movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_FIXED as T, type CollisionMap, type Direction,
 } from './index.js';
 import type { FarmGround } from './farm-land-chunks.js';
@@ -69,7 +69,7 @@ describe('working around solid loans', () => {
   });
   it('can walk from each public entrance to the tools and face them', () => {
     for (const name of new Set(PUBLIC_TOOLS.map(tool => tool[1]))) {
-      const room = registry.spaces.get(`space:${name}`)!;
+      const room = registry.spaces.get(publicToolSpace(name))!;
       const rows = PUBLIC_TOOLS.filter(tool => tool[1] === name && tool[5] !== 'outside')
         .map(([slot, , kind, tileX, tileY]) => ({ tileX, tileY, kind, definitionId: 'object:' + kind, id: publicToolId(slot), open: false }));
       const base = roomPlanCollisionForSpace(registry, room.spaceId)!;

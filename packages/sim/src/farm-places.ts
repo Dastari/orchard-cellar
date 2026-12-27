@@ -8,7 +8,7 @@ import { wildPlantSites } from './wild-plants.js';
 
 export interface FarmPortal { readonly kind?: string; readonly fromSpace: number; readonly fromTileX: number; readonly fromTileY: number; readonly toSpace?: number; readonly toTileX?: number; readonly toTileY?: number }
 
-export function farmKeepsOff(registry: ContentRegistry, portals: Iterable<FarmPortal>): readonly IslandTile[] {
+function doorTiles(portals: Iterable<FarmPortal>): IslandTile[] {
   const tiles: IslandTile[] = [];
   for (const { kind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY } of portals) {
     // Other farms are asked for as plots.
@@ -16,6 +16,16 @@ export function farmKeepsOff(registry: ContentRegistry, portals: Iterable<FarmPo
     if (fromSpace === TOPSIDE_SPACE_ID) tiles.push({ tileX: fromTileX, tileY: fromTileY });
     if (toSpace === TOPSIDE_SPACE_ID && toTileX !== undefined && toTileY !== undefined) tiles.push({ tileX: toTileX, tileY: toTileY });
   }
-  for (const list of [wildPlantSites(registry), activeHearthResourceSites(registry), activeHearthEncounterDefinitions(registry)]) for (const { tileX, tileY } of list) tiles.push({ tileX, tileY });
   return tiles;
+}
+const written = (lists: readonly Iterable<IslandTile>[]): IslandTile[] => lists.flatMap(list => [...list].map(({ tileX, tileY }) => ({ tileX, tileY })));
+
+export function farmKeepsOff(registry: ContentRegistry, portals: Iterable<FarmPortal>): readonly IslandTile[] {
+  return [...doorTiles(portals), ...written([wildPlantSites(registry), activeHearthResourceSites(registry), activeHearthEncounterDefinitions(registry)])];
+}
+
+/** A camp for the night keeps three tiles from doors and from the places of foes. Of a plant or an ore it only leaves the tile
+ * free, also while there is nothing to pick: the plants round the first camp would close the whole meadow otherwise (BUG-297). */
+export function campKeepsOff(registry: ContentRegistry, portals: Iterable<FarmPortal>): { readonly doors: readonly IslandTile[]; readonly plants: readonly IslandTile[] } {
+  return { doors: [...doorTiles(portals), ...written([activeHearthEncounterDefinitions(registry)])], plants: written([wildPlantSites(registry), activeHearthResourceSites(registry)]) };
 }

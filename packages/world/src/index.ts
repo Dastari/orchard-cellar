@@ -73,7 +73,7 @@ import { rememberInteraction } from './town-social.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
-import { isAwaited, residentAttending, residentStreetRows, residentStride } from './residents.js';
+import { isAwaited, residentAtPost, residentAttending, residentStreetRows, residentStride } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { houseDoors, seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
@@ -33080,7 +33080,7 @@ export const stepWorld = spacetimedb.reducer(
       const definition = authoredNpcsByRuntimeId.get(String(id));
       if (!definition || (definition.ai.kind !== 'fishing_cycle'
         && !automatedLandmarks.some(plan => plan.automation?.actor === definition.id))) continue;
-      if (!residentAttending(ctx, activeContentRegistry, id, calendarTick)) continue;
+      if (definition.ai.kind === 'fishing_cycle' ? !residentAttending(ctx, activeContentRegistry, id, calendarTick) : !residentAtPost(ctx, activeContentRegistry, id)) continue;
       const worker = ctx.db.world_npc.id.find(id);
       if (worker && worker.rider === undefined) authoredDuty(worker, true);
     }

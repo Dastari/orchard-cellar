@@ -5,7 +5,7 @@ import {
 } from '@orchard/sim';
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import type { IslandTile } from '@orchard/sim/farm-land-plots';
-import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { campKeepsOff } from '@orchard/sim/farm-places';
 import { farmPlotRound } from './farm-deed-preview.js';
 import type { OverworldView } from './net/overworld-connection.js';
 
@@ -54,7 +54,9 @@ export class CampPreview {
     if (!ground) return 'camp_needs_ground';
     this.#last = stamp;
     const near = (x: number, y: number, r: number) => Math.abs(x - tileX) <= r && Math.abs(y - tileY) <= r;
-    if (farmKeepsOff(registry, view.portals).some(p => near(p.tileX, p.tileY, 3))) return this.#reason = 'camp_door';
+    const off = campKeepsOff(registry, view.portals);
+    if (off.doors.some(p => near(p.tileX, p.tileY, 3))) return this.#reason = 'camp_door';
+    if (off.plants.some(p => inPitch(tile, p.tileX, p.tileY))) return this.#reason = 'camp_occupied';
     if (villageBoards(registry).some(({ fields }) => inPitch(tile, fields.tileX, fields.tileY))) return this.#reason = 'camp_board';
     for (const npc of view.npcs) if (inPitch(tile, Math.floor(npc.x / TILE_SIZE_FIXED), Math.floor(npc.y / TILE_SIZE_FIXED))
       && runtimeNpcDefinition(registry, npc)) return this.#reason = 'camp_person';
@@ -83,8 +85,9 @@ export class CampPreview {
     if (this.#reason) return this.#reason;
     for (const tree of view.resources) {
       if (tree.depleted) continue;
-      if (inPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_occupied';
-      if (treeOverPitch(tile, tree.tileX, tree.tileY) && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') return this.#reason = 'camp_tree';
+      if (runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') {
+        if (treeOverPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_tree';
+      } else if (inPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_occupied';
     }
     const neighbours = [...view.placeables].filter(row => row.carriedBy === undefined && near(row.tileX, row.tileY, 9)
       && !(isCampPiece(row.id) && row.placedBy.toHexString() === view.identityHex));

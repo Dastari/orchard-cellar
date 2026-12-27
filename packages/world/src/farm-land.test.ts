@@ -3,7 +3,7 @@ import { bootstrapContentRegistry, FISH_POOL_RESOURCE_ID_BASE, isPlantedFruitTre
 import { farmLevelAt, type FarmIsland } from '@orchard/sim/farm-land';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
-import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { campKeepsOff, farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmHouseCovers, farmPlotOfMarker, planFarm, type FarmPlan } from '@orchard/sim/farm-site';
 import { farmShutsIn, farmStairRefusal } from '@orchard/sim/farm-stairs';
 import { FARM_LAND_TIER } from '@orchard/sim/spaces';
@@ -100,6 +100,12 @@ describe('a farm on the land of the island, in the world', () => {
     expect(places.slice(0, 2)).toEqual([{ tileX: 5, tileY: 6 }, { tileX: 7, tileY: 8 }]);
     expect(places).not.toContainEqual({ tileX: 50, tileY: 60 });
     expect(places.length).toBeGreaterThan(5);
+  });
+  it('keeps a camp away from doors and foes, and only off the very tile of a plant', () => {
+    const { doors, plants } = campKeepsOff(registry, [{ kind: 'shop', fromSpace: 0, fromTileX: 5, fromTileY: 6, toSpace: 9, toTileX: 1, toTileY: 1 }]), [mushroom] = registry.resources.get('resource:wild_mushroom')!.wild!.sites;
+    expect(doors[0]).toEqual({ tileX: 5, tileY: 6 }); expect(doors.length).toBeGreaterThan(1);
+    const place = { tileX: mushroom![1], tileY: mushroom![2] };
+    expect(plants).toContainEqual(place); expect(doors).not.toContainEqual(place);
   });
 });
 
