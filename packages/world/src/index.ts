@@ -2050,6 +2050,8 @@ const rogue_run_member = table(
     savedVigourRemainder: t.u32(),
     savedHungerCenti: t.u16(),
     joinedTick: t.u64(),
+    /** New solo runs draw a layout at each door. Saved runs keep their original layout sequence. */
+    perRoom: t.bool().default(false),
   },
 );
 
@@ -11337,6 +11339,7 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
     savedVigourRemainder: stats.vigourRemainder,
     savedHungerCenti: settledSurvival.hungerCenti,
     joinedTick: clock.authorityTick,
+    perRoom: joining === null && roomKind === 'combat',
   });
   // Hunger is run-local and is restored byte-for-byte on every exit path.
   ctx.db.player_survival.identity.update({
@@ -11448,6 +11451,9 @@ export const chooseRogueDoor = spacetimedb.reducer(
     if (nextRoomNumber >= ROGUE_RUN_ROOM_COUNT) throw new SenderError('descent_complete');
     const nextBase: RogueRunRow = {
       ...run,
+      seed: ctx.db.rogue_run_member.identity.find(ctx.sender)?.perRoom
+        ? chanceNumber(ctx.db, ['solo.room', run.id, nextRoomNumber])
+        : run.seed,
       roomNumber: nextRoomNumber,
       roomKind: rogueRoomKindFor(nextRoomNumber, exit.destinationKind),
       theme: rogueThemeForRoom(nextRoomNumber),
