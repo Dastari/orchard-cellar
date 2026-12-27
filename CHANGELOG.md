@@ -6,6 +6,11 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.115.2 / Game 0.87.2 / UI 0.79.2 — The mouse no longer slows the game
+
+- Moving the mouse no longer slows the game down. Every movement made the game look through the whole map many times over, on fast computers too.
+- The panel with the measurements (F3) hardly costs any frame rate itself any more.
+
 ## Root 0.115.1 / Game 0.87.1 / Engine 0.56.1 / UI 0.79.1 — A lighter interface
 
 - The interface takes about half as long to draw, and no longer gets slower the longer you play.
