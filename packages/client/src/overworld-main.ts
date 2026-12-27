@@ -16,6 +16,7 @@ import { openSeaChart } from './sea-chart.js';
 import { SeaChartNews } from './sea-chart-news.js';
 import { seaKnown, type SeaKnown } from '@orchard/sim/sea-chart';
 import { RegionWalk } from './region-walk.js';
+import { rememberLast, rememberRows } from './remember-last.js';
 import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
 import { QUIET_FAILURES, QuietTools } from './quiet-tools.js';
@@ -410,7 +411,7 @@ import {
   type OverworldUiTargetVitals,
 } from '@orchard/ui';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
-import { ChatOverlay } from '@orchard/ui';
+import { ChatOverlay, type ChatOverlayModel } from '@orchard/ui';
 import { parseChatSubmission, sentenceCase, skillTrackName } from '@orchard/ui';
 import {
   edgeSpeechAnchor,
@@ -486,6 +487,19 @@ setLoadingScreenStage({
 // The pictures of the windows and the way to the world do not wait for each other.
 const interfacePictures = Promise.all([loadOverworldArt(), loadUiKitArt()]);
 const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidcSession()?.subject ?? 'Farmer';
+/** The answer to `worldClientReady` while the interface of one frame is laid out and drawn: every window asks for it, several times over. */
+let frameReady: boolean | undefined;
+// Skills and gear are asked for many times in a frame and change once in minutes.
+const ranksOfNodes = rememberRows<OverworldView['skillNodes'] extends Iterable<infer Row> ? Row : never, Readonly<Record<string, number>>>(
+  rows => Object.fromEntries([...rows].map(({ nodeId, rank }) => [nodeId, rank])));
+const farmingEffects = rememberLast(farmingSkillEffects), combatEffects = rememberLast(combatSkillEffects), explorerEffects = rememberLast(explorerSkillEffects);
+const sailingEffects = rememberLast(sailingSkillEffects), industryEffects = rememberLast(industrySkillEffects), skillCapabilitiesOf = rememberLast(runtimeSkillCapabilities);
+const NO_SKILL_PRIORITY: readonly string[] = [];
+const loadoutOf = rememberLast((registry: OverworldView['content']['registry'], inventory: ReturnType<OverworldView['playerCells']['carried']>, selectedSlot: number,
+  skillPriority: readonly string[], trainedRanks: Readonly<Record<string, number>>, bowDrawn: boolean) => (
+  compileEquipmentLoadout({ registry, inventory, selectedSlot, skillPriority, trainedRanks, bowDrawn })));
+const ranksKey = rememberLast((ranks: Readonly<Record<string, number>>) => Object.entries(ranks).sort(([a], [b]) => a.localeCompare(b)).map(([id, rank]) => `${id}=${rank}`).join(':'));
+const perceptionOf = rememberLast(runtimeResourcePerception), NO_RANKS: Readonly<Record<string, number>> = {};
 let networkDirty = true;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
 network.onSentToCamp = () => returnToCamp('elsewhere');
@@ -915,7 +929,7 @@ function readSeaChart(): void {
   seaSheet = { memory, scope: onlinePlayersScope(), ...openSeaChart({
     fonts: art.ui, title: liveItemDefinition(latestSnapshot, 'sea_chart')?.displayName ?? 'Sea Chart', memory, waters: CHART_WATERS, regions: landRegions, known: () => knownSea(latestSnapshot),
     place: () => ({ x: (predicted?.position.x ?? 0) / TILE_SIZE_FIXED, y: (predicted?.position.y ?? 0) / TILE_SIZE_FIXED }),
-    marked: () => runtimeSkillCapabilities(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).minimapPlayerTracking,
+    marked: () => skillCapabilitiesOf(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).minimapPlayerTracking,
   }, () => { seaSheet = undefined; canvas.focus(); }) };
 }
 /** Nothing that was pressed or held goes on under an open map. */
@@ -992,7 +1006,61 @@ synchronizeContentArt();
 let npcArtContentHash = "";
 const fishingReelGate = new FishingReelGate();
 
-function latestIncomingWhisper(snapshot: OverworldView): ChatMessage | null {
+// The chat only grows while somebody plays, and it is asked for in every frame: it is put together again when something was said.
+const chatKey = (snapshot: OverworldView): readonly unknown[] => [snapshot.identityHex, snapshot.motd,
+  ...[snapshot.chatMessages, snapshot.sessionChatNotices, snapshot.operationalChatNotices, snapshot.chatChannels, snapshot.profiles].flatMap(rows => [rows, rows.revision ?? NaN])];
+function perChat<Answer>(work: (snapshot: OverworldView) => Answer): (snapshot: OverworldView) => Answer {
+  let last: { readonly key: readonly unknown[]; readonly answer: Answer } | undefined;
+  return snapshot => {
+    const key = chatKey(snapshot);
+    if (last === undefined || key.some((part, index) => part !== last!.key[index])) last = { key, answer: work(snapshot) };
+    return last.answer;
+  };
+}
+const chatSaid = perChat((snapshot): ChatOverlayModel['messages'] => {
+  const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
+  return [
+    ...(snapshot.motd === null ? [] : [{
+      id: -2n,
+      channelName: 'MOTD',
+      senderDisplayName: 'World',
+      kind: 'motd',
+      body: snapshot.motd,
+      itemLinksJson: '[]',
+    }]),
+    ...[...snapshot.sessionChatNotices].map((notice) => ({
+      id: chatTimelineId(notice.issuedAt.microsSinceUnixEpoch, notice.id, 1n),
+      channelName: notice.kind === 'last' ? 'Last' : notice.kind === 'baltop' ? 'Balance' : 'World',
+      senderDisplayName: 'World',
+      kind: 'system',
+      body: notice.body,
+      itemLinksJson: '[]',
+    })),
+    ...[...snapshot.operationalChatNotices].map((notice) => ({
+      id: chatTimelineId(notice.issuedAtMicros, notice.id, 1n),
+      channelName: notice.kind === 'last' ? 'Last' : 'Balance',
+      senderDisplayName: 'World',
+      kind: 'system',
+      body: notice.body,
+      itemLinksJson: '[]',
+    })),
+    ...[...snapshot.chatMessages].map((message) => ({
+      id: chatTimelineId(message.sentAt.microsSinceUnixEpoch, message.id, 0n),
+      channelName: channelNames.get(message.channelId) ?? (message.kind === 'whisper' ? 'Whisper' : 'Channel'),
+      senderDisplayName: message.kind === 'whisper'
+        && message.sender.toHexString() === snapshot.identityHex
+        && message.recipient !== undefined
+        ? profileName(snapshot.profiles, message.recipient.toHexString())
+        : message.senderDisplayName,
+      kind: message.kind === 'whisper' && message.sender.toHexString() === snapshot.identityHex
+        ? 'whisper_outgoing'
+        : message.kind,
+      body: message.body,
+      itemLinksJson: message.itemLinksJson,
+    })),
+  ];
+});
+const latestIncomingWhisper = perChat((snapshot): ChatMessage | null => {
   if (snapshot.identityHex === null) return null;
   let latest: ChatMessage | null = null;
   for (const message of snapshot.chatMessages) {
@@ -1002,7 +1070,7 @@ function latestIncomingWhisper(snapshot: OverworldView): ChatMessage | null {
     if (latest === null || message.id > latest.id) latest = message;
   }
   return latest;
-}
+});
 
 function chatTimelineId(issuedAtMicros: bigint, rowId: bigint, lane: 0n | 1n): bigint {
   return (issuedAtMicros << 65n) + (rowId << 1n) + lane;
@@ -2573,6 +2641,18 @@ function questStageOf(snapshot: OverworldView, questId: string): string | undefi
   return undefined;
 }
 
+const questsKnown = new WeakMap<OverworldView['content']['registry'], Map<string, QuestDefinition | null>>();
+/** A quest as its stage has it. Reading it from the quest's own graph is work, and the list of quests asks in every frame. */
+function questNow(registry: OverworldView['content']['registry'], questId: string, stage: string | undefined): QuestDefinition | null {
+  let known = questsKnown.get(registry);
+  if (known === undefined) questsKnown.set(registry, known = new Map());
+  const key = `${questId}:${stage ?? ''}`, before = known.get(key);
+  if (before !== undefined) return before;
+  const definition = runtimeQuestDefinition(registry, questId, stage);
+  known.set(key, definition);
+  return definition;
+}
+
 let countedItems: { readonly key: readonly unknown[]; readonly counts: ReadonlyMap<string, number> } | undefined;
 /** How many of each kind the player has with them, pouches included. Every person with a quest asks for it in every frame. */
 function itemsWithMe(snapshot: OverworldView): ReadonlyMap<string, number> {
@@ -2595,7 +2675,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
     itemCount: (itemKind: string) => itemCounts.get(itemKind) ?? 0,
   };
   const entries = [...snapshot.quests].filter((row) => row.state !== 'turned_in').flatMap((row): QuestLogEntry[] => {
-    const definition = runtimeQuestDefinition(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId));
+    const definition = questNow(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId));
     if (definition === null) return [];
     const baselines = Object.fromEntries([...snapshot.questBaselines]
       .filter((baseline) => baseline.questId === row.questId)
@@ -2661,7 +2741,7 @@ let finished: { readonly key: readonly unknown[]; readonly entries: readonly Que
 function finishedQuests(snapshot: OverworldView): readonly QuestLogEntry[] {
   const { registry } = snapshot.content, now = snapshot.clock?.authorityTick ?? 0n, key = [registry, snapshot.quests, snapshot.quests.revision, now / BigInt(AUTHORITY_HZ * 60)];
   if (finished === undefined || key.some((part, index) => part !== finished!.key[index])) finished = { key, entries: [...snapshot.quests].filter((row) => row.state === 'turned_in').sort((a, b) => Number((b.turnedInTick ?? 0n) - (a.turnedInTick ?? 0n))).flatMap((row): QuestLogEntry[] => {
-    const definition = runtimeQuestDefinition(registry, row.questId, questStageOf(snapshot, row.questId)); if (definition === null) return [];
+    const definition = questNow(registry, row.questId, questStageOf(snapshot, row.questId)); if (definition === null) return [];
     return [{ id: row.questId, title: definition.title, summary: definition.summary, state: 'done', pinned: false, objectives: definition.objectives.map(({ label }) => ({ label, complete: true })), rewards: questRewards(snapshot, definition),
       ...questGiver(snapshot, definition), ...(row.turnedInTick === undefined ? {} : { when: agoWords(Number(now - row.turnedInTick) / AUTHORITY_HZ) }) }];
   }) };
@@ -2682,7 +2762,7 @@ function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEnt
 const homeMemory = new HomeMemory(explorationWorld, () => localStorage);
 /** Where a followed quest goes on, as far as the game knows. */
 function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPlace | null {
-  const { registry } = snapshot.content, definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
+  const { registry } = snapshot.content, definition = questNow(registry, quest.id, questStageOf(snapshot, quest.id));
   return definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, (id: bigint) => {
     const at = (row: typeof snapshot.ownShown[number]): { spaceId: number; x: number; y: number } => ({ spaceId: row.spaceId, x: row.tileX * TILE_SIZE_FIXED, y: row.tileY * TILE_SIZE_FIXED });
     // Somebody or something of the quest's own. What lies hidden stays hidden.
@@ -2710,7 +2790,7 @@ function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry
 function personalQuestResource(snapshot: OverworldView): WorldResource | null {
   for (const quest of snapshot.quests) {
     if (quest.state !== 'active') continue;
-    const definition = runtimeQuestDefinition(snapshot.content.registry, quest.questId, questStageOf(snapshot, quest.questId));
+    const definition = questNow(snapshot.content.registry, quest.questId, questStageOf(snapshot, quest.questId));
     if (definition === null) continue;
     const authored = definition.world?.personalResource;
     if (authored === undefined) continue;
@@ -2858,7 +2938,7 @@ let blowKind = '', lastBlow: { readonly move: string; readonly readyTick: bigint
 const blowClock = (now = performance.now()): bigint => BigInt(Math.floor(now / AUTHORITY_TICK_MS));
 const shieldKind = (): string => latestSnapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX })?.itemKind ?? '';
 const blocking = (): boolean => latestSnapshot.combatState?.kind === 'block';
-const weaponArts = (): boolean => combatSkillEffects(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).weaponArts;
+const weaponArts = (): boolean => combatSkills(latestSnapshot).weaponArts;
 function blowBook(): BlowBook {
   const registry = latestSnapshot.content.registry, kind = selectedItem(latestSnapshot), blows = weaponBlows(registry, kind);
   return { next: nextLightMove(lastBlow, blowClock(), blows?.follow ?? 0), blow: move => move === 'push' ? shieldGuard(registry, shieldKind())?.push ?? null : blows?.[move] ?? null };
@@ -3573,7 +3653,7 @@ function spaceTerrainForSnapshot(snapshot: OverworldView): TerrainArray {
 
 function resourcePerceptionForSnapshot(snapshot: OverworldView) {
   const player = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
-  const ranks = Object.fromEntries([...snapshot.skillNodes].map(({ nodeId, rank }) => [nodeId, rank]));
+  const ranks = ranksOfNodes(snapshot.skillNodes);
   return resourcePerceptionCache.project({
     seed: snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED,
     spaceId: activeSpaceDefinition.spaceId,
@@ -3583,9 +3663,9 @@ function resourcePerceptionForSnapshot(snapshot: OverworldView) {
     terrain: renderTerrainFor(snapshot),
     revision: [snapshot.content.registry.contentHash, network.resourceRevision,
       network.cellarExcavationRevision, network.chunkRuntimeStatus?.servingRevision ?? '',
-      ...Object.entries(ranks).sort(([a], [b]) => a.localeCompare(b)).map(([id, rank]) => `${id}=${rank}`),
+      ranksKey(ranks),
     ].join(':'),
-    capabilities: runtimeResourcePerception(snapshot.content.registry, player === undefined ? {} : ranks),
+    capabilities: perceptionOf(snapshot.content.registry, player === undefined ? NO_RANKS : ranks),
     registry: snapshot.content.registry,
     resources: snapshot.resources,
     resourceVisible: (id) => !liveMapSuppressesGeneratedResource(snapshot, id),
@@ -4546,16 +4626,17 @@ function equippedLightRow(snapshot: OverworldView) {
     : null;
 }
 
+/** The same object until a skill changes, so what is worked out of it can be remembered too. */
 function trainedSkillRanks(snapshot: OverworldView): Readonly<Record<string, number>> {
-  return Object.fromEntries([...snapshot.skillNodes].map(({ nodeId, rank }) => [nodeId, rank]));
+  return ranksOfNodes(snapshot.skillNodes);
 }
 
 function fishingBiteTicks(snapshot: OverworldView): bigint {
-  return fishingCastTicks(farmingSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot)).masterAngler);
+  return fishingCastTicks(farmingEffects(snapshot.content.registry, trainedSkillRanks(snapshot)).masterAngler);
 }
 
 function combatSkills(snapshot: OverworldView) {
-  return combatSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+  return combatEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 /** A ship as the world sails it: with its parts, at the pace of the content. */
@@ -4565,7 +4646,7 @@ function shipShown(snapshot: OverworldView, boat: { readonly id: bigint; readonl
 }
 
 function explorerSkills(snapshot: OverworldView) {
-  return explorerSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+  return explorerEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 /** The land one climbs on; rooms and caves have no such walls. */
@@ -4575,15 +4656,15 @@ function climbStrength(snapshot: OverworldView): ClimbStrength | null {
   if (vitals === null || usual === undefined) return null;
   const balance = climbingBalance(registry);
   return { throwSteps: throwSteps(balance, vitals.attributes.dex), stepCostCenti: climbStepCostCenti(balance, vitals.attributes, usual),
-    vigourCenti: vitals.vigour, skill: runtimeSkillCapabilities(registry, trainedSkillRanks(snapshot)).maximumFootCliffLevels };
+    vigourCenti: vitals.vigour, skill: skillCapabilitiesOf(registry, trainedSkillRanks(snapshot)).maximumFootCliffLevels };
 }
 
 function sailingSkills(snapshot: OverworldView) {
-  return sailingSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+  return sailingEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 function ownIndustrySkills(snapshot: OverworldView) {
-  return industrySkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+  return industryEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 /** Barrels and presses on an estate work with the skills of its owner, also for a guest who looks at them. */
@@ -4603,14 +4684,10 @@ function snapshotEffectModifiers(snapshot: OverworldView) {
   ), snapshot.rogueRun === null ? 1 : DELVE_COURSE_SHARE);
 }
 
+/** Asked for many times in a frame. A changed cell, skill, slot or drawn bow each give another input, and so a new answer. */
 function snapshotLoadout(snapshot: OverworldView) {
-  return compileEquipmentLoadout({
-    registry:snapshot.content.registry, inventory:snapshot.playerCells.carried(),
-    selectedSlot:optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
-    skillPriority:snapshot.equipmentSkillPriority??[],
-    trainedRanks:Object.fromEntries([...snapshot.skillNodes].map(({nodeId,rank})=>[nodeId,rank])),
-    bowDrawn:bowChargeStartedAtMs !== null,
-  });
+  return loadoutOf(snapshot.content.registry, snapshot.playerCells.carried(), optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
+    snapshot.equipmentSkillPriority ?? NO_SKILL_PRIORITY, trainedSkillRanks(snapshot), bowChargeStartedAtMs !== null);
 }
 
 function rangerStanding(snapshot: OverworldView) {
@@ -7026,8 +7103,10 @@ function lightingPlace(): string {
   return `${worldZoom} ${observedSpaceId} ${Math.floor(x / part)},${Math.floor(y / part)} ${hour}`;
 }
 function render(alpha = 1): void {
-  renderWithGameplayLightingFallback(alpha, renderFrame, () => lightingEffectsDisabled,
-    (reason) => { lightingFailure = reason; });
+  try {
+    renderWithGameplayLightingFallback(alpha, renderFrame, () => lightingEffectsDisabled,
+      (reason) => { lightingFailure = reason; });
+  } finally { frameReady = undefined; }
 }
 
 /** Shoulder buttons page an open window's inventory (Uncapped Storage step 2). */
@@ -7976,7 +8055,7 @@ function renderFrame(alpha = 1): void {
   if (!interfaceHidden && !debugEntitiesHidden && far === null) {
     const guarded = performance.now() < perfectGuardUntilMs;
     const glint = guarded ? 5 : liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.melee_weapon') !== true ? null
-      : powerSwingGlintSize(combatSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot)).powerSwing,
+      : powerSwingGlintSize(combatSkills(snapshot).powerSwing,
         snapshot.stats?.lastSwingTick ?? 0n, presentationAuthorityTick(snapshot.clock?.authorityTick, latestPositionAuthorityTick));
     if (glint !== null) {
       drawSkillGlint(context, (localX + 7 - cameraX) * scale,
@@ -8060,6 +8139,7 @@ function renderFrame(alpha = 1): void {
   renderItems += 1;
 
   const uiModelStartedAt = performance.now();
+  frameReady = undefined; frameReady = worldClientReady();
   const canvasUiWidth = renderer.cssWidth / uiScale;
   const canvasUiHeight = renderer.cssHeight / uiScale;
   const uiWidth = hudViewport.width / uiScale;
@@ -8272,8 +8352,8 @@ function renderFrame(alpha = 1): void {
   const calendar = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK);
   const weatherMode = worldWeatherMode();
   const onlinePlayers = onlinePlayerEntries(snapshot);
-  // Use one projection for this frame. No equipment, draw or slot state is
-  // retained across predictions or authoritative inventory changes.
+  // Use one projection for this frame. A prediction or an authoritative
+  // inventory change gives another one.
   const playerLoadout = snapshotLoadout(snapshot);
   const playerVitals = resolvedPlayerVitals(snapshot, playerLoadout);
   const ownProfile = snapshot.identityHex === null ? undefined : snapshot.profiles.get(snapshot.identityHex);
@@ -8293,9 +8373,9 @@ function renderFrame(alpha = 1): void {
   const skillRanks = [...snapshot.skillNodes]
     .filter((row) => isSkillTrack(row.track))
     .map((row) => ({ nodeId: row.nodeId, rank: row.rank }));
-  const trainedRanks = Object.fromEntries(skillRanks.map(({ nodeId, rank }) => [nodeId, rank]));
-  const personalFarmingSkills = farmingSkillEffects(snapshot.content.registry, trainedRanks);
-  const skillCapabilities = runtimeSkillCapabilities(snapshot.content.registry, trainedRanks);
+  const trainedRanks = trainedSkillRanks(snapshot);
+  const personalFarmingSkills = farmingEffects(snapshot.content.registry, trainedRanks);
+  const skillCapabilities = skillCapabilitiesOf(snapshot.content.registry, trainedRanks);
   const targetVitals = selectedTargetVitals(snapshot);
   if (selectedEntityTarget !== null && targetVitals === undefined) selectedEntityTarget = null;
   // Keep the authored dialogue and the E/F action labels intact. Selection
@@ -8751,7 +8831,6 @@ function renderFrame(alpha = 1): void {
   tellFishNews();
   tellCompanyNews(); if (companyOpen || company.open) updateCompany();
   if (FARM_LAND_OPEN) farmDeed.update(farmDeedAim?.deed ?? null, { width: uiWidth, height: uiHeight, scale: uiScale, dpr: renderer.dpr, touch: touchControls.available, ...hudObstacles(uiWidth, uiHeight) }, performance.now());
-  const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
   const chatWasActive = chatOverlay.active;
   chatOverlay.update({
     sessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
@@ -8765,46 +8844,7 @@ function renderFrame(alpha = 1): void {
     keyboardInset: softwareKeyboardInset(uiScale),
     framesTop: overworldUi.touchFramesTop, twoBars: overworldUi.twoBars,
     interactionBlocked: chatInteractionBlocked(),
-    messages: [
-      ...(snapshot.motd === null ? [] : [{
-        id: -2n,
-        channelName: 'MOTD',
-        senderDisplayName: 'World',
-        kind: 'motd',
-        body: snapshot.motd,
-        itemLinksJson: '[]',
-      }]),
-      ...[...snapshot.sessionChatNotices].map((notice) => ({
-        id: chatTimelineId(notice.issuedAt.microsSinceUnixEpoch, notice.id, 1n),
-        channelName: notice.kind === 'last' ? 'Last' : notice.kind === 'baltop' ? 'Balance' : 'World',
-        senderDisplayName: 'World',
-        kind: 'system',
-        body: notice.body,
-        itemLinksJson: '[]',
-      })),
-      ...[...snapshot.operationalChatNotices].map((notice) => ({
-        id: chatTimelineId(notice.issuedAtMicros, notice.id, 1n),
-        channelName: notice.kind === 'last' ? 'Last' : 'Balance',
-        senderDisplayName: 'World',
-        kind: 'system',
-        body: notice.body,
-        itemLinksJson: '[]',
-      })),
-      ...[...snapshot.chatMessages].map((message) => ({
-        id: chatTimelineId(message.sentAt.microsSinceUnixEpoch, message.id, 0n),
-        channelName: channelNames.get(message.channelId) ?? (message.kind === 'whisper' ? 'Whisper' : 'Channel'),
-        senderDisplayName: message.kind === 'whisper'
-          && message.sender.toHexString() === snapshot.identityHex
-          && message.recipient !== undefined
-          ? profileName(snapshot.profiles, message.recipient.toHexString())
-          : message.senderDisplayName,
-        kind: message.kind === 'whisper' && message.sender.toHexString() === snapshot.identityHex
-          ? 'whisper_outgoing'
-          : message.kind,
-        body: message.body,
-        itemLinksJson: message.itemLinksJson,
-      })),
-    ],
+    messages: chatSaid(snapshot),
   });
   if (!chatWasActive && chatOverlay.active && chatOverlay.isOpen) { chatOverlay.open(); retainedUi.focus('chat'); }
   characterNamePrompt.update(
@@ -9628,6 +9668,9 @@ function currentWorldLoadingStage(): ReturnType<typeof worldLoadingStage> {
 }
 
 function worldClientReady(): boolean {
+  return frameReady ?? worldIsReady();
+}
+function worldIsReady(): boolean {
   return network.gameplayReady && currentWorldLoadingStage().ready === true && worldArtSettled;
 }
 

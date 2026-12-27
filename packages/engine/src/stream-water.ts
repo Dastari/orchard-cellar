@@ -73,13 +73,16 @@ export function streamMark(kind: StreamMark['kind'], cellX: number, cellY: numbe
 }
 
 const KEPT = 6_000;
+/** All pictures together would take 130 MB. What was not drawn for longest goes first; a view needs a small part of this. */
+const MOST_BYTES = 48 * 1024 * 1024;
 export class StreamWater {
   readonly #marks = new Map<string, StreamMark | null>();
   readonly #pictures = new Map<string, Picture | null>();
   #streams: readonly SeaStream[] | null = null;
   #wind = 0;
   constructor(private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
-  get bytes(): number { let sum = 0; for (const picture of this.#pictures.values()) if (picture !== null) sum += (picture.half * 2) ** 2 * 4; return sum; }
+  #bytes = 0;
+  get bytes(): number { return this.#bytes; }
 
   /** Streams at `streams`, asked by `at` with map tiles. `dayWind` is a heading. `still`: for people who want less movement. Returns the number of pictures drawn. */
   draw(context: CanvasRenderingContext2D, streams: readonly SeaStream[], at: (tileX: number, tileY: number) => Pick<StreamHere, 'heading' | 'part'> | null, dayWind: number,
@@ -105,8 +108,13 @@ export class StreamWater {
           if (made >= 6) continue;
           made += 1;
           picture = this.#make(kind === 'streak' ? streakPicture(mark.turn, mark.size, pose) : kind === 'chop' ? chopPicture(mark.turn, mark.size === 1, pose) : patchPicture(mark.turn, mark.size));
-          this.#pictures.set(name, picture);
-        }
+          this.#bytes += picture === null ? 0 : (picture.half * 2) ** 2 * 4;
+          for (const [oldest, one] of this.#pictures) {
+            if (this.#bytes <= MOST_BYTES) break;
+            this.#pictures.delete(oldest); this.#bytes -= one === null ? 0 : (one.half * 2) ** 2 * 4;
+          }
+        } else this.#pictures.delete(name);
+        this.#pictures.set(name, picture);
         if (picture === null) continue;
         const half = picture.half / DENSE, x = mark.x + Math.cos(angle) * run - half, y = mark.y + Math.sin(angle) * SLANT * run - half;
         if (x > cameraX + viewportWidth || y > cameraY + viewportHeight || x + half * 2 < cameraX || y + half * 2 < cameraY) continue;

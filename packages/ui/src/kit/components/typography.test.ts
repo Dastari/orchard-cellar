@@ -23,7 +23,10 @@ it('measures and draws every text role in its own face', () => {
     root.draw(context as unknown as CanvasRenderingContext2D, 0);
     const metrics = UI_TEXT_METRICS[role];
     expect(node.measured.preferred).toEqual({ width: measurePixelText('Harvest', 1, metrics.font), height: metrics.lineHeight });
-    expect(lettersOf(draw), role).toEqual(Array.from('Harvest', () => faces[role]));
+    // Letter by letter the first time, then as one kept line.
+    const letters = lettersOf(draw);
+    expect([1, 'Harvest'.length], role).toContain(letters.length);
+    expect(new Set(letters), role).toEqual(new Set([faces[role]]));
     expect(metrics.glyphHeight).toBe(fontMetrics(metrics.font).glyphHeight);
     root.dispose();
   }

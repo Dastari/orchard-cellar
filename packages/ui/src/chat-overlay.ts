@@ -251,15 +251,26 @@ export class ChatOverlay {
       this.generation++; this.root.input.cancelPointers(); this.root.focus.set(null); this.dismiss();
       this.arrivals.clear(); this.messagesInitialized = false; this.unreadValue = false; this.error = null; this.editor.setValue('');
     }
+    // The same list means that nothing was said since the last frame.
+    const said = model.messages !== this.model.messages || !this.messagesInitialized;
     this.model = model; this.now = now;
     if (!this.active) { this.root.input.cancelPointers(); this.root.input.clearHover(); this.root.focus.set(null); this.hovered = false; }
+    if (said) this.noteArrivals();
+    this.sync();
+  }
+  private noteArrivals(): void {
+    const { model, now } = this;
     if (this.messagesInitialized && this.collapsedValue && hasUnseenChatMessage(new Set(this.arrivals.keys()), model.messages)) this.unreadValue = true;
     const current = new Set(model.messages.map(message => message.id));
     for (const message of model.messages) if (!this.arrivals.has(message.id)) this.arrivals.set(message.id, now);
     for (const id of this.arrivals.keys()) if (!current.has(id)) this.arrivals.delete(id);
     this.messagesInitialized = true;
-    this.sync();
+    this.lines = [...model.messages].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(message => {
+      const { text, color } = chatMessagePresentation(message);
+      return { id: message.id.toString(), text, color, arrivedAt: this.arrivals.get(message.id) ?? now };
+    });
   }
+  private lines: readonly UiChatLine[] = [];
   handleGlobalKeyDown(event: Pick<KeyboardEvent, 'key' | 'repeat'> & Partial<Pick<KeyboardEvent, 'isComposing' | 'ctrlKey' | 'metaKey' | 'altKey'>>): boolean {
     if (!this.active || this.openValue || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !['Enter', '/'].includes(event.key)) return false;
     this.open(event.key === '/' ? '/' : ''); return true;
@@ -312,11 +323,8 @@ export class ChatOverlay {
   }
   private suggestions() { return chatCommandSuggestions(this.editor.snapshot().value, this.model.onlinePlayerNames, this.model.canAdministerWorld, this.model.replyPlayerName); }
   private presentation() {
-    const lines: UiChatLine[] = [...this.model.messages].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(message => {
-      const { text, color } = chatMessagePresentation(message);
-      return { id: message.id.toString(), text, color, arrivedAt: this.arrivals.get(message.id) ?? this.now };
-    });
-    if (this.error && this.now - this.error.arrivedAt < CHAT_FADE_DELAY_MS + CHAT_FADE_DURATION_MS) lines.push({ id: 'local-error', text: `[Chat] ${this.error.text}`, color: '#ffb09b', arrivedAt: this.error.arrivedAt });
+    const lines = this.error && this.now - this.error.arrivedAt < CHAT_FADE_DELAY_MS + CHAT_FADE_DURATION_MS
+      ? [...this.lines, { id: 'local-error', text: `[Chat] ${this.error.text}`, color: '#ffb09b', arrivedAt: this.error.arrivedAt }] : this.lines;
     const suggestions = this.editor && this.openValue ? this.suggestions() : [];
     this.suggestionIndex = Math.min(this.suggestionIndex, Math.max(0, suggestions.length - 1));
     return { open: this.openValue, collapsed: this.collapsedValue, unread: this.unreadValue, hovered: this.hovered,

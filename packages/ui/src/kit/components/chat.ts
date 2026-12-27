@@ -54,6 +54,7 @@ export function paintUiChatGhostGlyph(context: CanvasRenderingContext2D, art: Ui
 }
 /** Chat paints and hits one retained composition; hosts own transport and session preferences. */
 export function uiChat(options: UiChatOptions): UiChatElement {
+  let keyedLines: readonly UiChatLine[] | null = null;
   let model = options.model, lineKey = '', wrappedKey = '', suggestionsKey = '', followEnd = false;
   let historyNavigation = false, previousDraft = '', historyClickAllowed = false, revealSuggestion = true;
   const activateHistory = () => { options.onOpen?.(); historyNavigation = true; };
@@ -79,7 +80,10 @@ export function uiChat(options: UiChatOptions): UiChatElement {
       const text = uiText(line.text, { outline: true, layout: { width: 'grow' } });
       return new UiElement({ ...text.hooks, id: `chat.message.${line.id}`, animated: true,
         paint(element, state) {
-          const expanded = uiChatHistoryExpanded(model.touch, model.open, model.hovered); state.context.globalAlpha *= uiChatLineAlpha(state.now - line.arrivedAt, expanded);
+          const expanded = uiChatHistoryExpanded(model.touch, model.open, model.hovered), alpha = uiChatLineAlpha(state.now - line.arrivedAt, expanded);
+          // A line that has faded away costs nothing: there are ever more of them.
+          if (alpha <= 0) return;
+          state.context.globalAlpha *= alpha;
           if (line.color && state.art) {
             drawPixelText(state.context, state.art.pixel, line.text, element.rect.x + 1, element.rect.y + 1, { color: '#251b18' });
             drawPixelText(state.context, state.art.pixel, line.text, element.rect.x, element.rect.y, { color: line.color });
@@ -222,7 +226,8 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     toggle.setProps({ tone: model.unread ? 'success' : 'primary' });
     panel.setStyle({ visible: !model.collapsed }); input.setStyle({ visible: model.open && !model.collapsed }); inputPanel.setStyle({ visible: model.open && !model.collapsed });
     suggestions.setStyle({ visible: model.open && !model.collapsed && model.suggestions.length > 0 });
-    const key = model.lines.map(line => `${line.id}:${line.arrivedAt}:${line.tone}:${line.color}:${line.text}`).join('\u0000');
+    const key = model.lines === keyedLines ? lineKey : model.lines.map(line => `${line.id}:${line.arrivedAt}:${line.tone}:${line.color}:${line.text}`).join('\u0000');
+    keyedLines = model.lines;
     if (key !== lineKey) {
       lineKey = key;
       history.invalidate();

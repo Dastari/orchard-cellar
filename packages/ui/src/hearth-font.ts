@@ -304,6 +304,56 @@ function placeOf(name: HearthFace, character: string): number {
   return known.get(letterOf(known, character))!;
 }
 
+/** Calls `draw` for each letter that shows: its place on the sheet, how wide it is with its rim, and where it starts. */
+function drawLetters(text: string, name: HearthFace, pens: readonly number[], draw: (place: number, shown: number, left: number) => void): void {
+  const face = faceOf(name);
+  let index = 0;
+  for (const character of text) {
+    const glyph = glyphOf(face, character), pen = pens[index]!; index += 1;
+    if (glyph.rows.length > 0) draw(placeOf(name, character), glyph.width + 2, pen + glyph.left - 1);
+  }
+}
+
+/** Between two pixels each letter finds its own way, and one picture of the whole line would look a little different. */
+function standsOnPixels(context: CanvasRenderingContext2D, x: number, y: number): boolean {
+  if (typeof context.getTransform !== 'function') return false;
+  const { a, b, c, d, e, f } = context.getTransform(), left = x * a + e, top = y * d + f;
+  return b === 0 && c === 0 && Math.abs(left - Math.round(left)) < .01 && Math.abs(top - Math.round(top)) < .01;
+}
+
+interface KeptLine { readonly image: HTMLCanvasElement; readonly left: number; readonly width: number }
+const MOST_LINES = 600, LONGEST_LINE = 2048;
+/** Whole lines as one picture each, per sheet: the interface says nearly the same words in every frame. */
+const lines = new WeakMap<HearthSheet, Map<string, KeptLine | null>>();
+/** The picture of a line, from the second time it is drawn: a number that runs is not worth keeping. */
+function keptLine(text: string, name: HearthFace, pens: readonly number[], sheet: HearthSheet): KeptLine | null {
+  let known = lines.get(sheet);
+  if (known === undefined) lines.set(sheet, known = new Map());
+  const before = known.get(text);
+  if (before) return before;
+  if (before === undefined) {
+    if (known.size >= MOST_LINES) known.clear();
+    known.set(text, null);
+    return null;
+  }
+  const { width, height } = cell(faceOf(name)), { zoom } = sheet;
+  let left = Infinity, right = -Infinity;
+  drawLetters(text, name, pens, (_place, shown, at) => { left = Math.min(left, at); right = Math.max(right, at + shown); });
+  if (!Number.isInteger(left) || !Number.isInteger(right) || (right - left) * zoom > LONGEST_LINE) return null;
+  const image = document.createElement('canvas');
+  image.width = (right - left) * zoom; image.height = height * zoom;
+  const context = image.getContext('2d');
+  if (context === null) return null;
+  drawLetters(text, name, pens, (place, shown, at) => {
+    context.drawImage(sheet.image, place % COLUMNS * width * zoom, Math.floor(place / COLUMNS) * height * zoom, shown * zoom, height * zoom,
+      (at - left) * zoom, 0, shown * zoom, height * zoom);
+  });
+  sheetFaces.set(image, name);
+  const line = { image, left, width: right - left };
+  known.set(text, line);
+  return line;
+}
+
 /** Draws one line. `x` is the pen's start, `y` the top of the capitals, `size` the length of a letter pixel, all in the
  * context's units. `screen` is how many real pixels a letter pixel covers: whole numbers stay sharp, others are smoothed. */
 export function drawHearthLine(
@@ -319,15 +369,18 @@ export function drawHearthLine(
   const face = faceOf(name), { width, height } = cell(face), pens = hearthPens(text, name);
   const smoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = !whole;
-  let index = 0;
   // The line stands on the screen's pixels as one piece; letters moved one by one would stand unevenly.
-  withFreePixels(context, () => { for (const character of text) {
-    const glyph = glyphOf(face, character), pen = pens[index]!; index += 1;
-    if (glyph.rows.length === 0) continue;
-    const place = placeOf(name, character), shown = glyph.width + 2;
-    context.drawImage(sheet.image, place % COLUMNS * width * sheet.zoom, Math.floor(place / COLUMNS) * height * sheet.zoom,
-      shown * sheet.zoom, height * sheet.zoom,
-      x + (pen + glyph.left - 1) * size, y + (face.above - 1) * size, shown * size, height * size);
-  } });
+  withFreePixels(context, () => {
+    const kept = whole && standsOnPixels(context, x, y) ? keptLine(text, name, pens, sheet) : null;
+    if (kept !== null) {
+      context.drawImage(kept.image, x + kept.left * size, y + (face.above - 1) * size, kept.width * size, height * size);
+      return;
+    }
+    drawLetters(text, name, pens, (place, shown, left) => {
+      context.drawImage(sheet.image, place % COLUMNS * width * sheet.zoom, Math.floor(place / COLUMNS) * height * sheet.zoom,
+        shown * sheet.zoom, height * sheet.zoom,
+        x + left * size, y + (face.above - 1) * size, shown * size, height * size);
+    });
+  });
   context.imageSmoothingEnabled = smoothing;
 }
