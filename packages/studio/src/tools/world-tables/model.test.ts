@@ -28,6 +28,19 @@ describe('WorldAuthoringModel', () => {
     expect(WORLD_TABLE_KINDS).toContain('land_rules');
     expect(model.browser('land_rules').map(row => row.id)).toEqual(['land_rules:friends', 'land_rules:open']);
   });
+  it('counts the other definitions that name a row, also after a change and its undo', () => {
+    const definitions = bootstrapContentDefinitions(), model = createWorldAuthoringModel({ access: 'write' });
+    const rows = model.browser(undefined, '', true), named = rows.filter(row => row.referencedBy > 0);
+    const naming = (id: string) => definitions.filter(other => other.id !== id && JSON.stringify(other).includes(`"${id}"`)).length;
+    expect(named.length).toBeGreaterThan(20);
+    for (const row of named.slice(0, 20)) expect(row.referencedBy, row.id).toBe(naming(row.id));
+    const row = named.find(({ kind }) => kind === 'effect' || kind === 'frame' || kind === 'loot') ?? named[0]!;
+    const user = definitions.find(other => other.id !== row.id && JSON.stringify(other).includes(`"${row.id}"`))!;
+    model.delete(user.id);
+    expect(model.browser(undefined, '', true).find(({ id }) => id === row.id)!.referencedBy).toBe(row.referencedBy - 1);
+    model.undo();
+    expect(model.browser(undefined, '', true).find(({ id }) => id === row.id)!.referencedBy).toBe(row.referencedBy);
+  });
   it('shares deterministic browser, validation, history, diff, undo, and CAS publish state', async () => {
     const publishContentChangeSet = vi.fn(async () => undefined);
     const definitions = bootstrapContentDefinitions();
