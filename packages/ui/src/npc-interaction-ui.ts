@@ -5,6 +5,7 @@ import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.j
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
 import { askedPrice, paidPrice } from '@orchard/sim/town-law';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
+import { shelfOffers, type ShelfPiece } from '@orchard/sim/shop-shelf';
 import { plainestFirst, STARS_MAXIMUM, starredSale } from '@orchard/sim/stars';
 import { villageOrderDefinition } from '@orchard/sim/village-orders';
 import { ITEM_ECONOMY, merchantOffers, coinPurseFromBronze } from '@orchard/sim/commerce';
@@ -59,6 +60,8 @@ export interface NpcInteractionModel {
     readonly nightDearerPermille?: number;
     /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
     readonly shopSale?: ShopSaleState;
+    /** Furniture other players sold here. */
+    readonly shelf?: readonly ShelfPiece[];
     /** The guilds the player has to do with, and the real time their dues are counted by. */
     readonly guilds?: readonly GuildStanding[];
     readonly realMicros?: bigint;
@@ -706,7 +709,11 @@ export class NpcInteractionUi {
                 if (shop === undefined || shop.retired === true)
                     return [];
                 const shelves = openShelves(registry, this.model.guilds ?? [], this.model.realMicros ?? 0n), npcId = this.model.npcId, rank = this.unionRank();
-                return shop.offers.flatMap(({ item, membersOf }): ShopRow[] => {
+                const asked = (itemKind: string, price: number) => memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(price, (this.model?.dearerPermille ?? 0) + (this.model?.nightDearerPermille ?? 0)));
+                const shelf = shelfOffers(registry, shopId, this.model.shelf ?? []).map(({ itemKind, quantity, price }): ShopRow => ({
+                    itemKind, name: `${registry.items.get(`item:${itemKind}`)!.displayName} (${quantity} left)`, unitPrice: asked(itemKind, price), maximumQuantity: quantity,
+                }));
+                return [...shop.offers.flatMap(({ item, membersOf }): ShopRow[] => {
                     if (membersOf !== undefined && !shelves.includes(membersOf))
                         return [];
                     const itemKind = item.slice('item:'.length);
@@ -716,10 +723,10 @@ export class NpcInteractionUi {
                     return [{
                             itemKind,
                             name: definition.displayName,
-                            unitPrice: memberBuyPrice(registry, itemKind, npcId, rank, askedPrice(definition.economy.buy, (this.model?.dearerPermille ?? 0) + (this.model?.nightDearerPermille ?? 0))),
+                            unitPrice: asked(itemKind, definition.economy.buy),
                             maximumQuantity: definition.maxStack,
                         }];
-                });
+                }), ...shelf];
             }
             return merchantOffers(shopId).flatMap((itemKind): ShopRow[] => {
                 const economy = ITEM_ECONOMY[itemKind as keyof typeof ITEM_ECONOMY];

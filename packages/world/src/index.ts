@@ -123,6 +123,7 @@ import { town_heard } from './town-hearing.js';
 import { door_thread } from './door-threads.js';
 import { known_crime, town_deed } from './known-crimes.js';
 import { area_welcome, comesBackInside, ownPrivateAreasRow, ownPrivateAreasRows, trespass } from './private-areas.js';
+import { putOnShelf, shelfOf, shop_shelf, takeFromShelf } from './shop-shelf.js';
 import { callShopkeeper, isCalledUp, letInBy, night_guest, ownNightShopRow, ownNightShopRows, tickNightShops, wasJustServed, type NightShopServices } from './night-shops.js';
 import { leaveShelf, gameHour, askForGood, clearGood, guardLamps, letGoOfGood, owesTown, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
 import { lock_crack, ownLockCrackRow, ownLockCrackRows, strikeLock as strikeLockAt, type ForceServices } from './lock-force.js';
@@ -425,6 +426,8 @@ import {
   itemContainerContentResolver,
   runtimeRecipeMatchesGrid,
   runtimeMerchantOffers,
+  shelfOffers,
+  shelfPrice,
   runtimeMaxStack,
   planNewPlayerLoadout,
   runtimeNormalizeDurability,
@@ -4090,6 +4093,7 @@ const spacetimedb = schema({
   player_effect,
   shop_hunger,
   shop_spared,
+  shop_shelf,
   board_order,
   village_store,
   board_done,
@@ -9704,6 +9708,17 @@ export const ownShopHunger = spacetimedb.view(
   { name: 'own_shop_hunger', public: true },
   t.array(shop_hunger.rowType),
   (ctx) => [...ctx.db.shop_hunger.by_account.filter(accountOf(ctx.sender))],
+);
+
+/** Furniture that stands for sale at the shop one is talking to. */
+export const ownShopShelf = spacetimedb.view(
+  { name: 'own_shop_shelf', public: true },
+  t.array(shop_shelf.rowType),
+  (ctx) => {
+    const active = ctx.db.active_dialogue.identity.find(ctx.sender);
+    const merchant = active === null ? null : ctx.db.world_merchant.npcId.find(active.npcId);
+    return merchant === null ? [] : shelfOf(ctx.db as unknown as WorldReducerContext['db'], merchant.shopId);
+  },
 );
 
 export const ownShopSpared = spacetimedb.view(
@@ -25643,7 +25658,10 @@ function merchantCartLines(itemKinds: readonly string[], quantities: readonly nu
 function merchantContent(ctx: WorldReducerContext, dearer = 0): MerchantContentResolver {
   const registry = contentRegistry(ctx);
   return {
-    economyFor: (itemKind) => townPrices(runtimeItemEconomy(registry, itemKind), dearer),
+    economyFor: (itemKind) => {
+      const economy = runtimeItemEconomy(registry, itemKind);
+      return townPrices(economy && { ...economy, buyPriceBronze: shelfPrice(registry, itemKind) }, dearer);
+    },
     maxStackFor: (itemKind) => runtimeMaxStack(registry, itemKind),
     initialDurabilityFor: (itemKind) => runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? null,
     hasTag: (itemKind, tag) => runtimeItemHasTag(registry, itemKind, tag),
@@ -25715,7 +25733,8 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
   const { merchant, active, seen } = activeMerchantSession(ctx, true);
   const registry = contentRegistry(ctx);
   const buyer = buyerOf(ctx, registry);
-  const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId, buyer.shelves));
+  const stockedItems = new Set<string>([...runtimeMerchantOffers(registry, merchant.shopId, buyer.shelves),
+    ...shelfOffers(registry, merchant.shopId, shelfOf(ctx.db, merchant.shopId)).map(({ itemKind }) => itemKind)]);
   if (lines.some((line) => !stockedItems.has(line.itemKind))) {
     throw new SenderError('merchant_item_not_stocked');
   }
@@ -25749,6 +25768,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
   if (wallet === null) throw new SenderError('wallet_not_ready');
   if (wallet.balanceBronze < planned.totalBronze) throw new SenderError('insufficient_funds');
+  takeFromShelf(ctx.db, registry, merchant.shopId, lines);
   writePlayerInventory(ctx, inventory, inventory.containers, planned.containers);
   ctx.db.player_wallet.identity.update({
     ...wallet,
@@ -25772,7 +25792,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
  * backpack snapshot before paying anything. Moving or dropping an item before
  * this reducer executes therefore rejects the whole stale cart. */
 function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { active, seen } = activeMerchantSession(ctx, true);
+  const { active, merchant, seen } = activeMerchantSession(ctx, true);
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   const planned = planMerchantSale(
     inventory.containers, lines, merchantContent(ctx), inventory.containers.backpack!.capacity,
@@ -25806,6 +25826,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   writePlayerInventory(ctx, inventory, inventory.containers, planned.containers);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalance });
   storeShopSale(ctx, registry, account, sale);
+  putOnShelf(ctx.db, registry, merchant.shopId, lines);
   if (rank > 0) countDelivery(ctx, registry, active.npcId, lines);
   updateEquippedFromInventory(ctx, planned.containers);
   refreshSenderQuestsFromInventory(ctx);

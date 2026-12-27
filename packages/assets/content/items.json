@@ -759,7 +759,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -5618,7 +5619,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -7988,7 +7990,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -8119,7 +8122,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -14510,7 +14514,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -14566,7 +14571,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 140,
@@ -14622,7 +14628,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 100,
@@ -14679,7 +14686,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -14755,7 +14763,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -14811,7 +14820,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -14847,7 +14857,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -14903,7 +14914,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -14960,7 +14972,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -15016,7 +15029,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -15072,7 +15086,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -15128,7 +15143,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 180,
@@ -15185,7 +15201,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 130,
@@ -15241,7 +15258,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -15297,7 +15315,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 20,
@@ -15353,7 +15372,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -15409,7 +15429,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -15465,7 +15486,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -15521,7 +15543,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -15577,7 +15600,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 230,
@@ -15633,7 +15657,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -15689,7 +15714,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -15745,7 +15771,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -15801,7 +15828,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 100,
@@ -15857,7 +15885,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -15913,7 +15942,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -15969,7 +15999,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -16025,7 +16056,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -16081,7 +16113,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -16137,7 +16170,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 170,
@@ -16193,7 +16227,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 150,
@@ -16249,7 +16284,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -16305,7 +16341,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -16361,7 +16398,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -16417,7 +16455,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -16473,7 +16512,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -16529,7 +16569,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -16585,7 +16626,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -16641,7 +16683,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -16697,7 +16740,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -16753,7 +16797,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -16809,7 +16854,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -16865,7 +16911,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 20,
@@ -16921,7 +16968,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -16977,7 +17025,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -17033,7 +17082,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -17089,7 +17139,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 20,
@@ -17145,7 +17196,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -17201,7 +17253,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -17257,7 +17310,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -20378,7 +20432,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 100,
@@ -20434,7 +20489,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 210,
@@ -20490,7 +20546,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 230,
@@ -20546,7 +20603,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 120,
@@ -20603,7 +20661,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 140,
@@ -20660,7 +20719,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 150,
@@ -20716,7 +20776,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -20772,7 +20833,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 130,
@@ -20828,7 +20890,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 100,
@@ -20884,7 +20947,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -20960,7 +21024,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -20996,7 +21061,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -21052,7 +21118,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -21108,7 +21175,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 240,
@@ -21164,7 +21232,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 150,
@@ -21220,7 +21289,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -21276,7 +21346,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 120,
@@ -21332,7 +21403,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -21388,7 +21460,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -21444,7 +21517,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 160,
@@ -21500,7 +21574,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 190,
@@ -21556,7 +21631,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 150,
@@ -21612,7 +21688,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -21668,7 +21745,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 120,
@@ -21724,7 +21802,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 390,
@@ -21780,7 +21859,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 70,
@@ -21836,7 +21916,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 60,
@@ -21892,7 +21973,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -21968,7 +22050,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -22004,7 +22087,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -22060,7 +22144,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -22116,7 +22201,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 240,
@@ -22172,7 +22258,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -22228,7 +22315,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 150,
@@ -22284,7 +22372,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -22340,7 +22429,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 120,
@@ -22396,7 +22486,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 90,
@@ -22452,7 +22543,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -22508,7 +22600,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -22564,7 +22657,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 100,
@@ -22620,7 +22714,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -22676,7 +22771,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 40,
@@ -22732,7 +22828,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -22788,7 +22885,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -22844,7 +22942,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 50,
@@ -22900,7 +22999,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 80,
@@ -22956,7 +23056,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 130,
@@ -23012,7 +23113,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 30,
@@ -23068,7 +23170,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 110,
@@ -23125,7 +23228,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 180,
@@ -23181,7 +23285,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 140,
@@ -24219,7 +24324,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 400,
@@ -29922,7 +30028,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -30617,7 +30724,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -32698,7 +32806,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -34734,7 +34843,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -34775,7 +34885,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 700,
@@ -34819,7 +34930,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 900,
@@ -34882,7 +34994,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 500,
@@ -34932,7 +35045,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 500,
@@ -34977,7 +35091,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 700,
@@ -39854,7 +39969,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -40013,7 +40129,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -41199,7 +41316,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -41878,7 +41996,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 400,
@@ -43050,7 +43169,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -43528,7 +43648,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -45145,7 +45266,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -46113,7 +46235,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -46414,7 +46537,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 400,
@@ -46567,7 +46691,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -46994,7 +47119,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 900,
@@ -47040,7 +47166,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 900,
@@ -47079,7 +47206,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 400,
@@ -47119,7 +47247,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 800,
@@ -47166,7 +47295,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 700,
@@ -47212,7 +47342,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 900,
@@ -47252,7 +47383,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 900,
@@ -47305,7 +47437,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 500,
@@ -50094,7 +50227,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 190,
@@ -50685,7 +50819,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
@@ -50980,7 +51115,8 @@
     "maxStack": 1,
     "tags": [
       "item.document",
-      "furniture.plan"
+      "furniture.plan",
+      "trade.unsellable"
     ],
     "economy": {
       "buy": 450,
