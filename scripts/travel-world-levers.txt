@@ -139,6 +139,19 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     }
     ctx.db.world_npc.id.update(npc);
   }
+  // How hungry and how tired somebody is, how much Health is left; a wild plant ripe again; a fire of the land out, by hand.
+  else if (what === 'hunger') { const own = ctx.db.player_survival.identity.find(identity)!; ctx.db.player_survival.identity.update({ ...own, hungerCenti: count, hungerUpdatedTick: ctx.db.world_clock.id.find(0)!.authorityTick }); }
+  else if (what === 'vigour') { const own = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...own, vigourCenti: count }); }
+  else if (what === 'ripen') { const row = ctx.db.world_resource.id.find(BigInt(kind))!; ctx.db.world_resource.id.update({ ...row, respawnAtTick: ctx.db.world_clock.id.find(0)!.authorityTick + 20n }); }
+  else if (what === 'fire-out') { for (const fire of [...ctx.db.world_campfire_state.iter()]) if (fire.spaceId === 0 && Math.abs(fire.tileX - count) < 12 && Math.abs(fire.tileY - slot) < 12) { ctx.db.world_campfire_state.id.update({ ...fire, lit: false, manualOverride: true }); const own = ctx.db.world_placeable.id.find(fire.id); if (own !== null) ctx.db.world_placeable.id.update({ ...own, lit: false }); } }
+  // Where a camp can be pitched round a tile: every second tile, one letter each. The answer is an error, so that nothing stays.
+  else if (what === 'pitches') {
+    const own = Object.assign(Object.create(Object.getPrototypeOf(ctx)), ctx, { sender: identity }) as typeof ctx, rows: string[] = [], why: Record<string, number> = {};
+    for (let y = slot - 40; y <= slot + 40; y += 2) { let row = ''; for (let x = count - 50; x <= count + 50; x += 2) {
+      let word = 'free'; try { changeCamp(own, campServices, false, { tileX: x, tileY: y }); changeCamp(own, campServices, true); } catch (error) { word = String((error as Error).message); }
+      why[word] = (why[word] ?? 0) + 1; row += word === 'free' ? '#' : word === 'camp_road' ? '-' : word === 'camp_tree' ? 't' : word === 'camp_cover' ? 'c' : word === 'camp_private_place' ? 'p' : word === 'camp_occupied' ? 'o' : word === 'camp_ground' ? '~' : '.'; } rows.push(row); }
+    throw new SenderError(JSON.stringify(why) + '\n' + rows.join('\n'));
+  }
   // Full Health.
   else if (what === 'heal') { const stats = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...stats, healthCenti: resolvedStatsForRow(ctx, stats, identity, stats.regenTick).maxHealthCenti }); }
   // Into the party of the one whose identity `kind` is, who gets one if they have none.

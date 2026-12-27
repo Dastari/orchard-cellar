@@ -1,5 +1,5 @@
 import type { RoomPlan, RoomBox } from './room-plan.js';
-import { isCampPiece, publicToolFitting } from './island-camp.js';
+import { isCampPiece, publicToolFitting, publicToolSpace } from './island-camp.js';
 /** Where drawn objects stand on the ground.
  *
  * `packages/assets/content/object-bounds.json` states, for each drawing, the
@@ -300,7 +300,7 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
     // Use the actual feet of the room fitting, not a second, differently sized base.
     const fitting = row.id === undefined ? undefined : publicToolFitting(row.id);
     if (fitting && row.tileX === fitting[3] && row.tileY === fitting[4]) {
-      const plan = registry.spaces.get(`space:${fitting[1]}`)?.roomPlan;
+      const plan = registry.spaces.get(publicToolSpace(fitting[1]))?.roomPlan;
       if (plan) {
         const unit = FIXED_UNITS_PER_PIXEL;
         return roomThingBoxes(registry, { ...plan, things: plan.things?.filter(t => t.object === fitting[5]) ?? [] })

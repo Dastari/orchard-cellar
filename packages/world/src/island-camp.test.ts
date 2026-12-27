@@ -5,7 +5,7 @@ vi.mock('spacetimedb/server', () => {
 });
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
-import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeLandmarkPlaceablePlans, runtimeSpacePortalPlans, PUBLIC_TOOLS, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
+import { activeSurvivalLandmarks, survivalLandmarkRoleReservedAt, runtimeLandmarkPlaceablePlans, runtimeSpacePortalPlans, PUBLIC_TOOLS, publicToolSpace, bootstrapContentRegistry, CAMP_OFFLINE_MICROS, CAMP_PIECES, campPieceId, publicToolId, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED } from '@orchard/sim';
 import { memoryTable } from './memory-table.fixture.js';
 import { campSoilAllowed, changeCamp, expireLoans, lendTools, mayWorkHere, questGround, requireLoanAccess, requireStationWork, reserveBatch, shopToolOpen, type CampServices } from './island-camp.js';
 
@@ -80,7 +80,7 @@ describe('island loans', () => {
     expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
   });
 
-  it('lends four tools outside and 23 indoors, reusing the rope wheel and leaving existing work alone', () => {
+  it('lends four tools outside and 25 indoors, reusing the rope wheel and leaving existing work alone', () => {
     const { db, as, services } = world();
     for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
       db.space_portal.insert({ kind: portal.portalKind, fromSpace: 0, toSpace: portal.toSpaceId, fromTileX: portal.fromTileX, fromTileY: portal.fromTileY });
@@ -90,9 +90,11 @@ describe('island loans', () => {
     lendTools(as(), services);
     const before = db.world_placeable.all();
     for (const [slot, name, kind, tileX, tileY, where] of PUBLIC_TOOLS) {
-      const spaceId = where === 'outside' ? 0 : registry.spaces.get(`space:${name}`)!.spaceId;
+      const spaceId = where === 'outside' ? 0 : registry.spaces.get(publicToolSpace(name))!.spaceId;
       expect(db.world_placeable.id.find(publicToolId(slot)), kind).toMatchObject({ kind, spaceId, tileX, tileY });
       if (spaceId !== 0) expect(shopToolOpen(registry, { spaceId, tileX, tileY }, 12), kind).toBe(true);
+      // Nobody who borrows a hearth can light it.
+      if (kind === 'cooking_fire') expect(db.world_placeable.id.find(publicToolId(slot)), name).toMatchObject({ lit: true });
     }
     const saw = db.world_placeable.id.find(publicToolId(2))! as never;
     const open = (hour: number) => () => shopToolOpen(registry, saw, hour);

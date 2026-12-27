@@ -15,7 +15,7 @@ describe('working before the first deed', () => {
     const doors = runtimeSpacePortalPlans(registry);
     for (const [, name] of PUBLIC_TOOLS) expect(doors.some(d => d.portalKind === name + '_enter'), name).toBe(true);
     expect(PUBLIC_TOOLS.filter(tool => tool[5] === 'outside').map(tool => tool[2])).toEqual(['workbench', 'bread_oven', 'anvil', 'furnace']);
-    expect(stands).toHaveLength(27);
+    expect(stands).toHaveLength(29);
     const loans = [...pitches, ...stands];
     expect(new Set(loans.map(row => row.id)).size).toBe(loans.length);
     for (const row of loans) {
@@ -82,12 +82,18 @@ describe('working before the first deed', () => {
     for (const road of ['dirt_terrace', 'paving', 'path:green.trodden']) {
       expect(pitchRefusal(centre, { ...plain, kind: (x, y) => x === 6 && y === 5 ? road : 'meadow' }, () => null)).toBe('camp_road');
     }
-    expect(treeOverPitch(centre, 6, 7)).toBe(true);
-    expect(treeOverPitch(centre, 6, 9)).toBe(true); // crown above the seat
-    expect(treeOverPitch(centre, 6, 10)).toBe(true); // the third vegetable bed
-    expect(treeOverPitch(centre, 6, 11)).toBe(false);
+    expect(treeOverPitch(centre, 6, 5)).toBe(true);
+    expect(treeOverPitch(centre, 6, 6)).toBe(true); // right in front of the third vegetable bed
+    // A crown may lean over the camp from further away (BUG-297).
+    for (const y of [7, 8, 9, 10]) expect(treeOverPitch(centre, 4, y), String(y)).toBe(false);
     expect(pitchRefusal(centre, { ...plain, cover: [{ tileX: 6, tileY: 6 }] }, () => null)).toBe('camp_cover');
-    expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');
+    expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 6 ? 'tree_spruce' : null }, () => null)).toBe('camp_tree');
+    expect(pitchRefusal(centre, { ...plain, tree: (x,y) => x === 6 && y === 7 ? 'tree_spruce' : null }, () => null)).toBeNull();
+    // Behind the tent it hides nothing.
+    for (const x of [2, 4, 6]) expect(pitchRefusal(centre, { ...plain, tree: (tx, ty) => tx === x && ty === 1 ? 'tree_oak' : null }, () => null), String(x)).toBeNull();
+    // A small bush is in the way where the bench would stand, not on a tile that stays empty.
+    expect(pitchRefusal(centre, { ...plain, cover: [{ tileX: 2, tileY: 3, low: true }] }, () => null)).toBe('camp_cover');
+    expect(pitchRefusal(centre, { ...plain, cover: [{ tileX: 2, tileY: 1, low: true }, { tileX: 6, tileY: 6, low: true }] }, () => null)).toBeNull();
     for (let i = 2; i <= 6; i++) for (let j = 1; j <= 5; j++) {
       const there = (x: number, y: number) => x === i && y === j;
       expect(pitchRefusal(centre, plain, (x,y) => there(x,y) ? 'camp_occupied' : null)).toBe('camp_occupied');

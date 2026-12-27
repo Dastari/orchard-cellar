@@ -48,15 +48,21 @@ export const PITCH_WORDS = {
 } as const;
 export type PitchRefusal = keyof typeof PITCH_WORDS;
 
-/** Mature trees have crowns several tiles above the trunk. Include the strip south of
- * the pitch and the shoulders of the trees immediately to either side. */
-export function treeOverPitch(centre: IslandTile, x: number, y: number): boolean {
-  if (inPitch(centre, x, y)) return true;
-  const above = (dx: number, dy: number) => {
-    const rise = y - centre.tileY - dy;
-    return rise > 0 && rise <= 5 && Math.abs(x - centre.tileX - dx) <= (rise >= 4 ? 1 : 2);
-  };
-  return CAMP_PIECES.some(([, dx, dy]) => above(dx, dy)) || CAMP_BEDS.some(dx => above(dx, 2));
+const WORKING = CAMP_PIECES.filter(([kind]) => ['campfire', 'chest', 'workbench', 'furnace'].includes(kind));
+/** The tiles something of the camp stands on. The tent is three tiles wide. */
+const USED = [...CAMP_PIECES.map(([, dx, dy]) => [dx, dy] as const), ...CAMP_BEDS.map(dx => [dx, 2] as const), [-1, -1] as const, [1, -1] as const];
+
+/** Whether a tree, or anything else of its height, is in the way: inside the pitch in front of the tent's back row, or with its trunk right in front of a
+ * piece or a bed, two tiles for the fire, the chest and the benches. A crown may lean over the camp from further away, for it
+ * opens to whoever stands under it. A free sky above every piece left hardly a place in the meadows (BUG-297). Low scenery,
+ * a bush or a rock, is in the way only where a piece would stand on it. */
+export function treeOverPitch(centre: IslandTile, x: number, y: number, low = false): boolean {
+  const tx = x - centre.tileX, ty = y - centre.tileY;
+  if (low) return USED.some(([dx, dy]) => tx === dx && ty === dy);
+  // Behind the tent and beside its back corners it hides nothing.
+  if (ty === -2 || (ty === -1 && Math.abs(tx) === 2)) return false;
+  return inPitch(centre, x, y) || USED.some(([dx, dy]) => ty - dy === 1 && Math.abs(tx - dx) <= 1)
+    || WORKING.some(([, dx, dy]) => ty - dy === 2 && Math.abs(tx - dx) <= 1);
 }
 
 export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (x: number, y: number) => PitchRefusal | null): PitchRefusal | null {
@@ -69,7 +75,7 @@ export function pitchRefusal(centre: IslandTile, ground: FarmGround, reserved: (
     const kind = ground.kind(x, y);
     if (kind === 'dirt_terrace' || farmLandRule(kind)?.over === 'road') return 'camp_road';
   }
-  if (ground.cover?.some(p => treeOverPitch(centre, p.tileX, p.tileY))) return 'camp_cover';
+  if (ground.cover?.some(p => treeOverPitch(centre, p.tileX, p.tileY, p.low))) return 'camp_cover';
   if (ground.places.some(p => inPitch(centre, p.tileX, p.tileY))) return 'camp_private_place';
   for (let x = tileX - 4; x <= tileX + 4; x++) for (let y = tileY - 2; y <= tileY + 7; y++) {
     if (ground.tree(x, y) !== null && treeOverPitch(centre, x, y)) return 'camp_tree';
@@ -117,7 +123,11 @@ export const PUBLIC_TOOLS = [
   [25, 'willow_inn', 'cauldron', 17, 19, 'inside'],
   [26, 'willow_barn', 'fruit_press', 19, 23, 'inside'],
   [27, 'marlow_tent', 'fermentation_cask', 3, 11, 'object:furniture_camp_barrel'],
+  [28, 'farmers_union', 'cooking_fire', 21, 12, 'object:farmers_union_hearth'],
+  [29, 'willow_inn', 'cooking_fire', 19, 19, 'object:furniture_inn_hearth'],
 ] as const;
 
+/** The room a tool stands in. It is named after its door, and the hall of the union is the one room that is called something else. */
+export const publicToolSpace = (name: string): string => `space:${name === 'farmers_union' ? 'farmers_union_hall' : name}`;
 const fittings = new Map(PUBLIC_TOOLS.filter(tool => tool[5].startsWith('object:')).map(tool => [publicToolId(tool[0]), tool]));
 export const publicToolFitting = (id: bigint) => fittings.get(id);

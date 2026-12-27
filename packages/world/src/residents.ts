@@ -171,6 +171,8 @@ type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'>
   /** Goes to bed later than the village tonight. */
   bedtime?: number;
   trail?: readonly Site[];
+  /** Somebody new waits to meet them: no nap and no break today. */
+  expected?: true;
   /** Got up for a customer, and goes to the counter whatever they need themselves. */
   called?: true;
 };
@@ -182,6 +184,11 @@ export function isAwaited<Id>(
   statistic: (who: Id, kind: string, subject: string) => bigint,
 ) {
   return here.some((who) => statistic(who, 'time_played', '') < playedTicks && statistic(who, 'quest_npc_talks', String(npcId)) === 0n);
+}
+/** The hours away from their place in the middle of the day are left out while somebody new still has to meet them. */
+export function atHand(plan: Plan, time: number, awaited: ResidentHooks['awaited']): Plan {
+  const played = plan.late?.playedTicks;
+  return played === undefined || !onBreak(plan, time) || !awaited?.(plan.id, played) ? plan : { ...plan, pause: day, expected: true };
 }
 /** The same day with a longer evening: always, or while somebody new still has to meet them. The wages stay those of the shift. */
 export function lateEvening(plan: Plan, time: number, awaited: ResidentHooks['awaited']): Plan {
@@ -424,7 +431,7 @@ export function residentStep(
   // The calendar wraps at 06:00. Leave ~2 real minutes before dawn (05:00 on the 46-minute day, matching the
   // legacy 2,250-tick commute window) so Marlow reaches the fire before 06:06 without running down real-time needs.
   const early = tendsFire(plan) && time >= at(5);
-  const night = (time >= (plan.bedtime ?? at(22)) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
+  const night = (time >= (plan.bedtime ?? at(22)) && !early) || (tendsFire(plan) && !plan.expected && time >= at(11) && time < at(13));
   const p = state.person;
   const a = (state.autonomy ??= createAutonomy(p.seed));
   const pause = onBreak(plan, time);
@@ -741,16 +748,23 @@ export function residentAttending(
   cover?: ResidentHooks['cover'],
 ) {
   const p = residentRoster(registry, cover).find((p) => p.id === npcId);
-  const npc = ctx.db.world_npc.id.find(npcId);
+  return !!p && atPost(ctx, p) && onShift(p, Number(calendarTick % BigInt(day)));
+}
+/** At work at their own place, also in the hours they only stay on for somebody new. Wages go by the shift, a fire does not. */
+export function residentAtPost(ctx: WorldReducerContext, registry: ContentRegistry, npcId: bigint) {
+  const p = residentRoster(registry).find((p) => p.id === npcId);
+  return !!p && atPost(ctx, p);
+}
+function atPost(ctx: WorldReducerContext, p: Plan) {
+  const npc = ctx.db.world_npc.id.find(p.id);
   return !!(
-    p?.home &&
+    p.home &&
     npc &&
     npc.health &&
     !npc.moving &&
     (npc.wanderDirection === 'working' || fishing(p, npc.wanderDirection)) &&
     present(npc, p.post) &&
-    onShift(p, Number(calendarTick % BigInt(day))) &&
-    ![...ctx.db.active_dialogue.by_npc.filter(npcId)].length
+    ![...ctx.db.active_dialogue.by_npc.filter(p.id)].length
   );
 }
 

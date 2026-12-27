@@ -8,7 +8,7 @@ import {
 } from '@orchard/sim';
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { openQuestScene, openQuestShown, type QuestWords } from '@orchard/sim/quest-engine';
-import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { campKeepsOff } from '@orchard/sim/farm-places';
 import { type IslandTile } from '@orchard/sim/farm-land-plots';
 import { stationFireRow } from './behaviour/processors.js';
 import { campThingRow } from './camp-things.js';
@@ -132,11 +132,13 @@ function put(ctx: Context, registry: ContentRegistry, owner: Identity, id: bigin
   const object = `object:${kind}` as const, definition = registry.objects.get(object);
   if (!definition || definition.retired) throw new SenderError('placeable_definition_unavailable');
   const state = Object.fromEntries(Object.entries(definition.components.states ?? {}).map(([key, declaration]) => [key, declaration.default]));
-  ctx.db.world_placeable.insert({ ...campThingRow({ id, object, definition, spaceId, tileX, tileY, lit: kind === 'campfire' }, owner),
+  // Who borrows a hearth may use it but not light it, so it has to stand there burning.
+  const hearth = kind === 'campfire' || kind === 'cooking_fire';
+  ctx.db.world_placeable.insert({ ...campThingRow({ id, object, definition, spaceId, tileX, tileY, lit: hearth }, owner),
     stateJson: JSON.stringify(state) });
   // A free loan cannot supply a fresh log every time somebody moves camp.
-  if (kind === 'campfire') ctx.db.station_fire.insert(stationFireRow(id, 'needs_input',
-    newStationFire('campfire', ctx.db.world_clock.id.find(0)!.authorityTick, false)));
+  if (hearth) ctx.db.station_fire.insert(stationFireRow(id, 'needs_input',
+    newStationFire('campfire', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, false)));
 }
 
 function occupied(ctx: Context, registry: ContentRegistry, corner: IslandTile, side: number, spaceId = TOPSIDE_SPACE_ID): Set<string> {
@@ -198,8 +200,9 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   if (!ground) throw new SenderError('camp_needs_ground');
   const regions = services.regions(ctx), taken = occupied(ctx, registry, corner, 5);
   const quest = questGround(registry, services.words(ctx));
-  const off = farmKeepsOff(registry, ctx.db.space_portal.iter());
-  if (off.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)) throw new SenderError('camp_door');
+  const off = campKeepsOff(registry, ctx.db.space_portal.iter());
+  if (off.doors.some(p => Math.abs(p.tileX - tileX) <= 3 && Math.abs(p.tileY - tileY) <= 3)) throw new SenderError('camp_door');
+  if (off.plants.some(p => inPitch(centre, p.tileX, p.tileY))) throw new SenderError('camp_occupied');
   if (villageBoards(registry).some(({ fields }) => inPitch(centre, fields.tileX, fields.tileY))) throw new SenderError('camp_board');
   if ([...ctx.db.island_camp.iter()].some(p => Math.abs(p.tileX - tileX) <= 4 && Math.abs(p.tileY - tileY) <= 4)) throw new SenderError('camp_occupied');
   const refusal = pitchRefusal(centre, ground, (x, y) =>
@@ -218,9 +221,10 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
       if (object.carriedBy === undefined && treeOverPitch(centre, object.tileX, object.tileY)) throw new SenderError('camp_cover');
     }
     for (const tree of ctx.db.world_resource.by_chunk.filter([...chunk])) {
-      if (!tree.depleted && inPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_occupied');
-      if (!tree.depleted && treeOverPitch(centre, tree.tileX, tree.tileY)
-        && runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') throw new SenderError('camp_tree');
+      if (tree.depleted) continue;
+      if (runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') {
+        if (treeOverPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_tree');
+      } else if (inPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_occupied');
     }
   }
   const neighbours: Place[] = [];

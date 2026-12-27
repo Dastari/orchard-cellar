@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, dayProgressAtClockTime, hearthInteriorCollision, roomPlanCollisionForSpace, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
 import { villageHousing } from '@orchard/sim/living/harbour';
 import { requireHomes, settlePeople } from './content/people-places.js';
-import { calledUp, isAwaited, lateEvening, newRoutine, residentRoster, residentStep } from './residents.js';
+import { atHand, calledUp, isAwaited, lateEvening, newRoutine, residentRoster, residentStep } from './residents.js';
 import { present, site } from './resident-route.js';
 import { rentalFerry } from './resident-housing.js';
 
@@ -155,6 +155,20 @@ describe('the people of the first quests', () => {
     }
     const smith = planOf(registry, 'npc:willow_smith');
     expect(lateEvening(smith, smith.end, yes)).toBe(smith);
+  });
+  it('take no break and no nap while somebody new has not met them', () => {
+    const plan = planOf(registry, 'npc:marlow'), smith = planOf(registry, 'npc:willow_smith');
+    for (const hour of [9, 11, 12, 14]) {
+      expect(atHand(plan, at(hour), yes), String(hour)).toMatchObject({ expected: true, start: plan.start, end: plan.end });
+      for (const awaited of [no, undefined]) expect(atHand(plan, at(hour), awaited)).toBe(plan);
+      const there = (awaited: () => boolean): number => {
+        const state = newRoutine(plan.id); let npc = standing(plan.id, plan.post), works = 0;
+        for (let tick = 0; tick < 600; tick += 1) { npc = { ...npc, ...residentStep(atHand(plan, at(hour) + tick, awaited), npc, state, at(hour) + tick, at(hour) + tick, false, lookup, collision, () => true) }; if (npc.wanderDirection === 'working') works += 1; }
+        return works;
+      };
+      expect(there(yes), String(hour)).toBeGreaterThan(500); expect(there(no), String(hour)).toBeLessThan(100);
+    }
+    expect(atHand(plan, at(8), yes)).toBe(plan); expect(atHand(smith, smith.pause, yes)).toBe(smith);
   });
   it('wait for the new only, and only for those who never spoke to them', () => {
     const here = { new: { time_played: 10n, 'quest_npc_talks/2': 0n }, met: { time_played: 10n, 'quest_npc_talks/2': 1n }, old: { time_played: 144_000n, 'quest_npc_talks/2': 0n } } as const;

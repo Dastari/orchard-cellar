@@ -16,6 +16,7 @@ import { calendarStepsBetween, type CalendarLead } from '@orchard/sim/calendar-p
 import {
   bodySteps,
   calledUp,
+  atHand,
   lateEvening,
   residentRoster,
   residentCue,
@@ -385,7 +386,7 @@ function defaultRoster(
   return base.map((p) => ({
     member: { town: 'willowharbour', id: p.id, legacyRole: p.role },
     // Whoever has other work now, or none, does that.
-    plan: plans.get(p.id) === p ? calledUp(lateEvening(p, time, awaited), time, called) : plans.get(p.id)!,
+    plan: plans.get(p.id) === p ? calledUp(atHand(lateEvening(p, time, awaited), time, awaited), time, called) : plans.get(p.id)!,
     job: null,
     household: '',
   }));
