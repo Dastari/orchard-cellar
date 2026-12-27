@@ -352,6 +352,8 @@ describe('production retained chat adapter', () => {
     f.overlay.root.pointer({ type: 'down', point: from, pointerId: 1, button: 0 });
     for (const type of ['move', 'up'] as const) f.overlay.root.pointer({ type, point: { x: from.x, y: from.y + 900 }, pointerId: 1, button: 0 });
     expect(bottom()).toBeGreaterThan(usual); expect(bottom()).toBeLessThanOrEqual(height - 4); expect(bottom()).toBeGreaterThan(height - 40);
+    // Enter then opens the chat; it used to press the icon once more, which put the chat away.
+    expect(f.overlay.root.focus.current).toBeNull();
     const saved = JSON.parse(f.prefs.get('orchard:chat-anchor')!) as { y: number }; expect(saved.y).toBeLessThan(height);
     expect(retainedFixture(undefined, chatModel(), f.prefs).node('chat.toggle').rect).toEqual(f.node('chat.toggle').rect);
   });
