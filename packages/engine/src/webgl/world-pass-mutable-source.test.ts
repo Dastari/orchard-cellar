@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { worldPassLayout } from '../renderer.js';
 vi.mock('./shaders.js', async (original) => ({ ...await original<object>(), createWorldProgram: () => ({ program: {} }) }));
+import { handOverArt } from '@orchard/ui';
 import { markCanvasRevision } from './hooks.js';
 import { WebGLWorldPassBackend } from './world-pass-webgl.js';
 
@@ -104,5 +105,22 @@ describe('mutable world source submission', () => {
       draw(); c.globalCompositeOperation = 'multiply'; draw(); c.beginPath(); c.rect(0, 0, 9, 9); c.clip(); draw(); backend.flush();
       expect(backend.diagnostics.drawCalls).toBe(4);
     } finally { backend.dispose(); }
+  });
+});
+
+describe('pictures that have just come', () => {
+  it('go over a few in each frame, before they count as loaded', () => {
+    let now = 0; vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const backend = begin(), loaded: number[] = [], upload = gl.texImage2D;
+    gl.texImage2D = (...args: unknown[]) => { upload(...args); if (args.length <= 6) now += 2; };
+    try {
+      for (let index = 0; index < 5; index += 1) handOverArt(new TestCanvas() as unknown as CanvasImageSource, () => { loaded.push(index); });
+      expect(loaded).toEqual([]);
+      const frame = () => { backend.begin(worldPassLayout(64, 32, 1, 1, '1x')); return loaded.length; };
+      // Two milliseconds each, and three to spend: two in a frame.
+      expect([frame(), frame()]).toEqual([2, 4]);
+      backend.dispose(); expect(loaded).toEqual([0, 1, 2, 3, 4]);
+      const later = vi.fn(); handOverArt(new TestCanvas() as unknown as CanvasImageSource, later); expect(later).toHaveBeenCalledTimes(1);
+    } finally { gl.texImage2D = upload; vi.mocked(performance.now).mockRestore(); }
   });
 });
