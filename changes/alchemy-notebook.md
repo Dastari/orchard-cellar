@@ -1,3 +1,0 @@
-- Open the notebook at an Alchemy Bench to taste ingredients, read a Herbal or take a vial apart. It remembers your discoveries and the pairs that left only Dregs.
-- Wine Yeast helps a bottle mature a quarter sooner. Plant Feed tends a three-by-three bed, and Animal Tonic gives one extra item at each of the next three gatherings.
-- Coat a blade or make darts from flasks. An Antidote helps you or a friend and keeps poison away for ten seconds.
