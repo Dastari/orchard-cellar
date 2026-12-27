@@ -11,7 +11,7 @@ import type { OverworldUiItemArt } from './overworld-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiKitArt } from './kit/components/art.js';
 import type { UiElementKey } from './kit/runtime/element.js';
-import { contractNote, NpcInteractionUi, dialogueChoiceIsAvailable, dialogueChoiceRewardTooltip, npcInteractionFrame, type NpcInteractionModel, type NpcInteractionCallbacks } from './npc-interaction-ui.js';
+import { contractNote, NpcInteractionUi, dialogueChoiceIsAvailable, dialogueChoiceRewardTooltip, dialogueChoiceSign, npcInteractionFrame, type NpcInteractionModel, type NpcInteractionCallbacks } from './npc-interaction-ui.js';
 const registry = bootstrapContentRegistry();
 let art: UiKitArt;
 const itemArt: Record<string, LoadedAsset> = {};
@@ -544,4 +544,31 @@ it('reads a letter on paper and closes it by key without choosing a dialogue ans
     ui.root.key({ key: 'Escape' });
     expect(callbacks.closeDialogue).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+});
+
+describe('the quest mark on answers', () => {
+    const talk = dialogueDefinition('farmer_bob')!, signs = (nodeId: string, quests: Parameters<typeof dialogueChoiceSign>[2]) => {
+        const at = dialogueNode(talk, nodeId);
+        return at?.mode !== 'dialogue' ? [] : at.choices.map((choice) => [choice, dialogueChoiceSign(talk, choice, quests, registry)] as const);
+    };
+    it('marks the answer that takes a quest and every answer on the way there, and no other', () => {
+        const seen = signs('strawberry_request', []), takes = seen.filter(([choice]) => choice.quest?.action === 'accept');
+        expect(takes.length).toBeGreaterThan(0);
+        expect(takes.every(([, sign]) => sign === 'offer')).toBe(true);
+        const ways = seen.filter(([choice]) => choice.quest === undefined && choice.nextNodeId !== null
+            && dialogueNode(talk, choice.nextNodeId)?.mode === 'dialogue');
+        for (const [choice, sign] of ways) {
+            const next = dialogueNode(talk, choice.nextNodeId!)!;
+            const leads = next.mode === 'dialogue' && next.choices.some((then) => then.quest?.action === 'accept' && dialogueChoiceIsAvailable(then, [], registry));
+            if (leads) expect(sign, choice.label).toBe('offer');
+        }
+        expect(seen.filter(([choice]) => choice.nextNodeId === null && choice.quest === undefined).every(([, sign]) => sign === undefined)).toBe(true);
+    });
+    it('keeps a written mark, never goes back through the first words, and has none for a quest that is under way', () => {
+        const [first] = signs('strawberry_request', []).filter(([choice]) => choice.quest?.action === 'accept').map(([choice]) => choice);
+        expect(dialogueChoiceSign(talk, { ...first!, questMarker: 'complete' }, [], registry)).toBe('complete');
+        expect(dialogueChoiceSign(talk, { id: 'back', label: 'Something else', nextNodeId: talk.initialNodeId }, [], registry)).toBeUndefined();
+        const active = [{ questId: first!.quest!.questId, state: 'active' }] as unknown as Parameters<typeof dialogueChoiceSign>[2];
+        expect(dialogueChoiceSign(talk, first!, active, registry)).toBeUndefined();
+    });
 });
