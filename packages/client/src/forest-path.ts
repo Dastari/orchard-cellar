@@ -105,17 +105,31 @@ function stampTile(edges: Uint8Array, light: Uint8Array, width: number, base: nu
   }
 }
 
-function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCanvasElement, mask: HTMLCanvasElement): Patch {
+function maskBuffers(painter: CanvasRenderingContext2D, width: number, height: number) {
+  return {
+    edge: new Uint8Array(width * height), light: new Uint8Array(width * height),
+    cut: painter.createImageData(width, height), tint: painter.createImageData(width, height),
+  };
+}
+
+interface OpeningMask {
+  canvas: HTMLCanvasElement;
+  buffers: ReturnType<typeof maskBuffers> | undefined;
+}
+
+function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCanvasElement, scratch: OpeningMask): Patch {
   const tiles = [...sight.open].map(key => {
     const x = key % 65536, y = Math.floor(key / 65536);
     return { x, y, row: y - terrainElevationAt(terrain, x, y), steps: sight.distance.get(key)! };
   });
   const xs = tiles.map(t => t.x), ys = tiles.map(t => t.row), left = Math.min(...xs) - 2, top = Math.min(...ys) - 3;
   const width = (Math.max(...xs) - left + 3) * 16, height = (Math.max(...ys) - top + 3) * 16;
-  // Assign both dimensions even on a same-size step to clear pixels and reset the drawing state.
-  canvas.width = width * 2;
-  canvas.height = height * 2;
+  // Resizing clears the canvas. Otherwise erase the previous trail before copying transparent pieces.
+  const sameSize = canvas.width === width * 2 && canvas.height === height * 2;
+  if (canvas.width !== width * 2) canvas.width = width * 2;
+  if (canvas.height !== height * 2) canvas.height = height * 2;
   const ctx = canvas.getContext('2d')!;
+  if (sameSize) ctx.clearRect(0, 0, canvas.width, canvas.height);
   // Copy whole pieces across square boundaries, so roots and leaves stay together.
   for (let sy = top >> 4; sy <= (top + height / 16 - 1) >> 4; sy++) {
     for (let sx = left >> 4; sx <= (left + width / 16 - 1) >> 4; sx++) {
@@ -129,7 +143,17 @@ function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCan
       }
     }
   }
-  const edge = new Uint8Array(width * height).fill(32), light = new Uint8Array(width * height);
+  // Both fading pictures share one scratch mask. Each putImageData replaces every pixel.
+  const mask = scratch.canvas;
+  if (mask.width !== width) mask.width = width;
+  if (mask.height !== height) mask.height = height;
+  const painter = mask.getContext('2d')!;
+  if (scratch.buffers?.cut.width !== width || scratch.buffers.cut.height !== height) {
+    scratch.buffers = maskBuffers(painter, width, height);
+  }
+  const { edge, light, cut, tint } = scratch.buffers;
+  edge.fill(32);
+  light.fill(0);
   for (const { x, y, row, steps } of tiles) {
     const base = (row - top) * 16 * width + (x - left) * 16;
     const known = sight.known(x, y), reach = known ? Math.max(sight.reach, 5) : sight.reach;
@@ -146,8 +170,6 @@ function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCan
     }
   }
   // Both masks are computed from the walk. No canvas or world pixels need to be read.
-  mask.width = width; mask.height = height;
-  const painter = mask.getContext('2d')!, cut = painter.createImageData(width, height), tint = painter.createImageData(width, height);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = y * width + x, e = edge[i]!, k = light[i]! / 255;
     const rim = e < 1 ? 16 : e < 4 ? 11 : e < 7 ? 6 : e < 10 ? 2 : 0;
@@ -178,7 +200,7 @@ export class ForestOpening {
   private start = 0;
   private version = -1;
   private readonly canvases: HTMLCanvasElement[] = [];
-  private mask?: HTMLCanvasElement;
+  private mask: OpeningMask | undefined;
   private revision = 0;
   active(sight: ForestSight | undefined, now: number): boolean {
     return !!sight && (!!sight.open.size || !!this.current || (!!this.before && now - this.start < 250));
@@ -188,6 +210,7 @@ export class ForestOpening {
     const next = sight?.open.size ? sight : undefined;
     if (this.current !== next) {
       this.before = sight ? this.patch : undefined;
+      if (!next && this.mask) this.mask.buffers = undefined;
       this.patch = undefined; this.current = next; this.start = now;
     }
     if (next && (!this.patch || this.version !== groundPicturesVersion())) {
@@ -195,7 +218,7 @@ export class ForestOpening {
       // Reuse the other texture and upload it only when its pixels change.
       const slot = this.before && this.before.canvas === this.canvases[0] ? 1 : 0;
       const canvas = this.canvases[slot] ??= document.createElement('canvas');
-      this.mask ??= document.createElement('canvas');
+      this.mask ??= { canvas: document.createElement('canvas'), buffers: undefined };
       this.patch = paintOpening(terrain, next, canvas, this.mask);
       markCanvasRevision(canvas, ++this.revision);
       this.version = groundPicturesVersion();
