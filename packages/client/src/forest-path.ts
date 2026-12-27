@@ -23,6 +23,12 @@ export const forestAllows = (forest: ForestSight | undefined, x: number, y: numb
 export const forestMarker = (forest: ForestSight | undefined, x: number, y: number) =>
   !forest || (!forest.open.size && !forest.covered(Math.floor(x), Math.floor(y)));
 
+function rememberedTiles(memory: ForestMemory | undefined): ForestTest {
+  const pages = new Map<number, ArrayLike<number>>();
+  for (const row of memory?.squares ?? []) pages.set(row.square, row.bits);
+  return (x, y) => marked(pages.get(forestSquare(x, y)), forestBit(x, y));
+}
+
 /** The streamed window is unchanged. Only a step or a change in sight can start another walk. */
 export class ForestPaths {
   private terrain?: TerrainArray;
@@ -49,9 +55,10 @@ export class ForestPaths {
     const at = forestTile(x, y), steps = memory?.steps ?? 3, reach = dark ? -steps : steps;
     // Acknowledging the step underfoot must not extend sight while standing still.
     if (this.last?.open.size && this.at === at && this.reach === reach && who === this.who && !!memory === !!this.memory) return this.last;
+    // A retraced step changes the opening but keeps the same immutable memory snapshot.
+    const known = this.last?.open.size && who === this.who && memory === this.memory
+      ? this.last.known : rememberedTiles(memory);
     this.at = at; this.reach = reach; this.who = who; this.memory = memory;
-    const pages = new Map(memory?.squares.map(row => [row.square, row.bits]));
-    const known = (x: number, y: number) => marked(pages.get(forestSquare(x, y)), forestBit(x, y));
     const distance = new Map<number, number>();
     const open = openForest(x, y, outside.covered, known, steps, dark, distance);
     return this.last = { ...outside, known, open, distance, reach: dark ? Math.floor(steps * 2 / 3) : steps, dark };
