@@ -205,8 +205,8 @@ export class CampScene {
       }
       const person = others[n - 1] ?? null;
       // with all six there the last one steps out from behind the list
-      const x = state.shape === 'desk' && n === 5 && person !== null ? place.x + 15 : place.x;
-      return { place: { ...place, x }, person, seat: `seat${n}` };
+      const aside = state.shape === 'desk' && n === 5 && person !== null;
+      return { place: aside ? { ...place, x: place.x + 27, y: place.y - 22 } : place, person, seat: `seat${n}` };
     });
   }
 

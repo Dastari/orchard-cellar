@@ -6,7 +6,8 @@ const STATIC_PATH_PREFIXES = ['/assets/', '/generated/', '/pwa/', '/ui/'];
  * revision in the emitted source makes the browser discover every deployment,
  * even while package.json remains on the same development version. */
 export function createPwaServiceWorker(buildId: string): string {
-  return `const CACHE_NAME = ${JSON.stringify(`orchard-${buildId}`)};
+  return `const BUILD_ID = ${JSON.stringify(buildId)};
+const CACHE_NAME = ${JSON.stringify(`orchard-${buildId}`)};
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/pwa/icons/icon-192.png', '/pwa/icons/icon-512.png'];
 const STATIC_PATH_PREFIXES = ${JSON.stringify(STATIC_PATH_PREFIXES)};
 ${IMMUTABLE_ASSET_CACHE_SOURCE}
@@ -17,6 +18,8 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+  // A page asks whether this worker is the one of the version it already shows.
+  else if (event.data?.type === 'BUILD') event.ports?.[0]?.postMessage(BUILD_ID);
 });
 
 self.addEventListener('activate', (event) => {

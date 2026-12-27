@@ -6,7 +6,7 @@ import {
 } from '@orchard/ui';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
 import {
-  PWA_TAKEOVER_PATIENCE_MS,
+  PWA_BUILD_ANSWER_MS, PWA_TAKEOVER_PATIENCE_MS,
   PWA_UPDATE_CHECK_INTERVAL_MS,
   PwaClient,
   pwaUpdateLabel,
@@ -78,8 +78,8 @@ describe('PWA update presentation', () => {
   });
 
   /** A page under an old worker, with a new one that waits. */
-  const page = async (stored: Map<string, string>) => {
-    const worker = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn() });
+  const page = async (stored: Map<string, string>, answer?: (message: { type: string }, ports?: MessagePort[]) => void) => {
+    const worker = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn(answer) });
     const registration = Object.assign(new EventTarget(), { waiting: worker as typeof worker | null, installing: null, update: vi.fn(async () => undefined) });
     const serviceWorker = Object.assign(new EventTarget(), { controller: {} as object, register: vi.fn(async () => registration) });
     const reload = vi.fn();
@@ -110,6 +110,26 @@ describe('PWA update presentation', () => {
     await after.client.checkForUpdate(); expect(after.client.status).toBe('available');
     // So is one that waits when a page opens without having asked for it.
     expect((await page(stored)).client.status).toBe('available');
+  });
+
+  it('says nothing when the waiting worker is the one of the version the page already shows', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const answers = (build: string | null) => (message: { type: string }, ports?: MessagePort[]) => { if (message.type === 'BUILD' && build !== null) ports?.[0]?.postMessage(build); };
+    vi.stubEnv('VITE_PWA_BUILD_ID', '0.116.0-new');
+    const own = await page(new Map(), answers('0.116.0-new')), seen: string[] = [];
+    own.client.subscribe(status => { seen.push(status); });
+    await vi.waitFor(() => expect(own.client.status).toBe('current'));
+    expect(seen).not.toContain('available'); expect(own.worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    own.takeOver(); await own.client.checkForUpdate();
+    expect(own.client.status).toBe('current'); expect(own.reload).not.toHaveBeenCalled();
+    // A worker of another version is offered, and it is not told to take over.
+    const other = await page(new Map(), answers('0.117.0-next'));
+    await vi.waitFor(() => expect(other.client.status).toBe('available'));
+    expect(other.worker.postMessage).not.toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    // So is one from before workers could answer.
+    const silent = await page(new Map(), answers(null));
+    expect(silent.client.status).toBe('checking');
+    await vi.advanceTimersByTimeAsync(PWA_BUILD_ANSWER_MS); expect(silent.client.status).toBe('available');
   });
 
   it('never reloads by itself after "Later", also when the new worker takes over', async () => {

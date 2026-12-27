@@ -6,6 +6,8 @@ export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui/pwa-update';
 export const PWA_UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1_000;
 /** How long "Load it" waits for the new worker before the page reloads without it. */
 export const PWA_TAKEOVER_PATIENCE_MS = 4_000;
+/** How long a waiting worker may take to say which version it belongs to. Workers from before 0.116 never answer. */
+export const PWA_BUILD_ANSWER_MS = 1_500;
 const PWA_LOADED_KEY = 'orchard-pwa-loaded-without-worker';
 const PWA_HISTORY_GUARD_KEY = '__orchardPwaHistoryGuard';
 
@@ -86,6 +88,17 @@ function takeLoadedMark(): boolean {
   } catch { return false; }
 }
 
+/** Which version a worker belongs to, or null when it does not say. */
+function buildOf(worker: ServiceWorker): Promise<string | null> {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const done = (build: string | null): void => { clearTimeout(patience); port1.close(); resolve(build); };
+    const patience = setTimeout(() => done(null), PWA_BUILD_ANSWER_MS);
+    port1.onmessage = (event: MessageEvent<unknown>) => done(typeof event.data === 'string' ? event.data : null);
+    try { worker.postMessage({ type: 'BUILD' }, [port2]); } catch { done(null); }
+  });
+}
+
 /** Owns the service-worker update handshake. A downloaded worker remains in
  * the browser's waiting state until the player explicitly presses UPDATE, so
  * a live session is never replaced halfway through an action. */
@@ -97,6 +110,9 @@ export class PwaClient {
   private patience: ReturnType<typeof setTimeout> | undefined;
   /** The worker of the version this page already shows. It may still wait for the old one to finish. */
   private ownWorker: ServiceWorker | null = null;
+  /** Workers that said they belong to another version, or did not answer. */
+  private readonly otherWorkers = new WeakSet<ServiceWorker>();
+  private asking: ServiceWorker | null = null;
   private activatedUpdate = false;
   private starting: Promise<void> | null = null;
   private resumeListenersInstalled = false;
@@ -137,10 +153,7 @@ export class PwaClient {
       this.observeRegistration(registration);
       this.registration = registration;
       const controllerAtStart = navigator.serviceWorker.controller;
-      if (takeLoadedMark() && registration.waiting !== null) {
-        this.ownWorker = registration.waiting;
-        this.ownWorker.postMessage({ type: 'SKIP_WAITING' });
-      }
+      if (takeLoadedMark() && registration.waiting !== null) this.adopt(registration.waiting);
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (this.reloadForUpdate) {
           this.forgetReload();
@@ -171,7 +184,7 @@ export class PwaClient {
     }
     if (this.updateStatus === 'updating') return;
     if (this.activatedUpdate || (this.registration.waiting !== null && this.registration.waiting !== this.ownWorker)) {
-      this.setStatus('available');
+      this.refreshStatus();
       return;
     }
     this.setStatus('checking');
@@ -240,10 +253,32 @@ export class PwaClient {
     const waiting = this.registration?.waiting ?? null, { controller } = navigator.serviceWorker;
     // The first worker of all takes charge at once and for a moment is still listed as waiting: it is no update to itself.
     if (waiting !== null && controller !== null && controller !== waiting && waiting !== this.ownWorker) {
-      this.setStatus('available');
+      this.offer(waiting);
       return;
     }
     this.setStatus('current');
+  }
+
+  /** The page comes from the network first, so it can already be the new version while the new worker still waits. */
+  private offer(waiting: ServiceWorker): void {
+    const own: unknown = import.meta.env.VITE_PWA_BUILD_ID;
+    if (typeof own !== 'string' || this.otherWorkers.has(waiting)) {
+      this.setStatus('available');
+      return;
+    }
+    if (this.asking === waiting) return;
+    this.asking = waiting;
+    void buildOf(waiting).then(build => {
+      if (this.asking === waiting) this.asking = null;
+      if (build === own) this.adopt(waiting); else this.otherWorkers.add(waiting);
+      if (this.updateStatus !== 'updating') this.refreshStatus();
+    });
+  }
+
+  /** This worker belongs to the version the page already shows: it takes over without a word. */
+  private adopt(worker: ServiceWorker): void {
+    this.ownWorker = worker;
+    worker.postMessage({ type: 'SKIP_WAITING' });
   }
 
   private setStatus(status: PwaUpdateStatus): void {
