@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -92,6 +92,7 @@
     "./live-island-map-id": "./src/live-island-map-id.ts",
     "./wildlife-species": "./src/wildlife-species.ts",
     "./spaces": "./src/spaces.ts",
+    "./cellar-production": "./src/cellar-production.ts",
     "./cellar-excavation": "./src/cellar-excavation.ts",
     "./cave-autotile": "./src/cave-autotile.ts",
     "./cave-systems": "./src/cave-systems.ts",

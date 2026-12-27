@@ -1,1 +1,0 @@
-- Some doors have a thread in the frame. Go low, stand still beside the door for a moment and you find it. Then step over it low. Whoever walks through it calls a guard, who comes and has a look.

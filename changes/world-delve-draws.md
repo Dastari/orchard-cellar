@@ -1,1 +1,0 @@
-- In the Delve, the world rolls for enemies when each wave begins and for boons when they are offered. The rooms and prices stay the same.

@@ -5,7 +5,8 @@ vi.mock('spacetimedb/server', () => {
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
 import { memoryTable, type Row } from './memory-table.fixture.js';
-import { beginDrag, beginQuiet, dragsSomebody, endQuiet, stepQuietTools, type QuietServices } from './quiet-tools.js';
+import { startCoating } from './blade-flasks.js';
+import { beginDrag, beginQuiet, coatedBlow, dragsSomebody, endQuiet, stepQuietTools, type QuietServices } from './quiet-tools.js';
 import { launchDart, nearDartRows } from './quiet-darts.js';
 import { stepStatuses } from './combat-status.js';
 import { endSpellStates, enemyHeld, isAsleep, rouse } from './spell-state.js';
@@ -15,6 +16,7 @@ const registry = bootstrapContentRegistry(), T = TILE_SIZE_FIXED, GUARD = BigInt
 function camp() {
   const db = {
     quiet_dart: memoryTable('id', { by_space: row => row['spaceId'] }), quiet_source: memoryTable('id'),
+    blade_coating: memoryTable('identity'),
     player_position: memoryTable('identity'), world_clock: memoryTable('id'), world_npc: memoryTable('id'), spell_state: memoryTable('id', { by_space: row => row['spaceId'] }), npc_doubt: memoryTable('npcId'), enemy_alarm: memoryTable('npcId'),
     outdoor_enemy_profile: memoryTable('npcId', { by_encounter: row => row['encounterId'] }), quiet_work: memoryTable('identity'), quiet_rest: memoryTable('identity'), town_guard: memoryTable('npcId'), town_deed: memoryTable('id'),
   };
@@ -28,6 +30,7 @@ function camp() {
   db.world_clock.insert({ id: 0, authorityTick: tick });
   db.player_position.insert({ identity: me, spaceId: 0, x: 10 * T, y: 9 * T, deck: false, low: true, moving: false, facing: 'down', actionKind: 'none', actionStartedTick: 0n });
   const services: QuietServices = {
+    blade: () => 'broadsword',
     registry: () => registry, requireReady: () => undefined, inHand: () => hand, has: (_ctx, _who, item) => bag.includes(item), spend: (_ctx, _who, item) => { bag.splice(bag.indexOf(item), 1); },
     mayFight: () => true, clear: () => true, hurt: (_ctx, _npc, _who, centi) => { hurt.push(centi); }, fell: (_ctx, npc) => { fallen.push(npc.id); }, intelligence: () => 10, mayLie: (_ctx, _npc, to) => to.x < 14 * T, write: (_ctx, npc) => { db.world_npc.id.update(npc as never); }, launch: (_ctx, _from, _to, item, _tick, ticks) => { launched.push({ item, ticks }); },
   };
@@ -41,6 +44,23 @@ function camp() {
   return { db, ctx, services, bag, hurt, launched, fallen, step, player, npc, move, hold: (item: string) => { hand = item; }, see: (on: boolean) => { sees = on; }, now: () => tick,
     use: (id = 1n, item = '', knows?: () => boolean) => beginQuiet(ctx, services, id, item, knows), drag: (id = 1n) => beginDrag(ctx, services, id), letGo: () => endQuiet(ctx, me as never), asleep: (id = 1n) => isAsleep(db as never, id, tick), drags: () => dragsSomebody(db as never, me as never) };
 }
+
+describe('blade flasks', () => {
+  it('keeps the vial on interruption and spends the coating on exactly twenty eligible hits', () => {
+    const f = camp();
+    f.bag.push('vial_numbing');
+    const coat = () => startCoating(f.ctx, registry, f.player() as never, 'vial_numbing', [{ itemKind: 'broadsword' }], f.now());
+    coat(); f.step(39); f.move({ moving: true }); f.step();
+    expect(f.bag).toEqual(['vial_numbing']);
+    f.move({ moving: false }); coat(); f.step(40);
+    expect(f.bag).toEqual([]);
+    const hit = (id: bigint) => coatedBlow(f.ctx, f.services, registry, f.player() as never, 'broadsword', id, f.now());
+    expect(hit(GUARD)).toBeNull();
+    for (let i = 0; i < 20; i++) hit(1n)!();
+    expect(hit(1n)).toBeNull();
+    expect(f.db.spell_state.id.find('npc:1|slowed')).toMatchObject({ amount: 40, until: f.now() + 80n });
+  });
+});
 
 describe('the cosh', () => {
   it('puts somebody to sleep for a minute, and they look round when they wake', () => {

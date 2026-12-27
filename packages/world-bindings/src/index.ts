@@ -320,6 +320,7 @@ import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import StrikeLockReducer from "./strike_lock_reducer";
+import StudyAlchemyReducer from "./study_alchemy_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeAlchemyReducer from "./take_alchemy_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
@@ -348,6 +349,7 @@ import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertAlchemyLoreReducer from "./upsert_alchemy_lore_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UseDelveFixtureReducer from "./use_delve_fixture_reducer";
+import UseMixtureReducer from "./use_mixture_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseQuietToolReducer from "./use_quiet_tool_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
@@ -3033,6 +3035,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("strike_lock", StrikeLockReducer),
+  __reducerSchema("study_alchemy", StudyAlchemyReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_alchemy", TakeAlchemyReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
@@ -3061,6 +3064,7 @@ const reducersSchema = __reducers(
   __reducerSchema("upsert_alchemy_lore", UpsertAlchemyLoreReducer),
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_delve_fixture", UseDelveFixtureReducer),
+  __reducerSchema("use_mixture", UseMixtureReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_quiet_tool", UseQuietToolReducer),
   __reducerSchema("use_selected", UseSelectedReducer),

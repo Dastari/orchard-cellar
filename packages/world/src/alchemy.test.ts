@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, knownLore, parseAlchemyLore, type AlchemyTrack, type CarriedContainers, type ContentRegistry, type OwnAlchemy, type RecipeDefinition } from '@orchard/sim';
 
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
-import { beginAtBench, fillVials, handAtBench, HEALING_HAND, knowsMixtures, ownAlchemyRows, putAway, takeRepeated, teachMixtures, upsertAlchemyLore, type AlchemyBegin, type AlchemyDependencies } from './alchemy.js';
+import { beginAtBench, fillVials, handAtBench, HEALING_HAND, knowsMixtures, studyAtBench, teachObservation, ownAlchemyRows, putAway, takeRepeated, teachMixtures, upsertAlchemyLore, type AlchemyBegin, type AlchemyDependencies } from './alchemy.js';
 import type { WorldReducerContext } from './index.js';
 import type { Identity } from 'spacetimedb';
 import { alice, storageWorld } from './storage-world.fixture.js';
@@ -23,6 +23,7 @@ function bench(goods: readonly (readonly [string, number])[], lore: unknown = LO
   const rows = { lore: null as { loreJson: string } | null, own: null as { deskJson: string; notesJson: string } | null }, credit = vi.fn<(ctx: WorldReducerContext, recipe: RecipeDefinition, quantity: number, track: AlchemyTrack) => void>();
   const world = { tick: 1_000n, near: true, level: 1, guild: false, bag: { hotbar: { id: 'hotbar', capacity: 1, slots: [null] }, backpack: { id: 'backpack', capacity: 12, slots: Array.from({ length: 12 }, (_, at) => goods[at] ? { itemKind: goods[at][0], quantity: goods[at][1] } : null) } } as CarriedContainers };
   const ctx = { sender: me, timestamp: { microsSinceUnixEpoch: 0n }, db: {
+    blade_coating: { identity: { find: () => null } },
     alchemy_lore: { id: { find: () => rows.lore, update: (row: { loreJson: string }) => { rows.lore = row; } }, insert: (row: { loreJson: string }) => { rows.lore = row; } },
     player_alchemy: { identity: { find: () => rows.own, update: (row: typeof rows.own) => { rows.own = row; } }, insert: (row: typeof rows.own) => { rows.own = row; } },
     player_guild: { id: { find: () => world.guild ? { state: 'member' } : null } },
@@ -158,6 +159,33 @@ describe('the Alchemy Bench on the server', () => {
     const { begin, world, does, deps, ctx } = bench([['parsley', 90], ['garlic', 90], ['water', 9]]); world.near = false; expect(() => { begin(); }).toThrow('station_required'); world.near = true; begin();
     does('stroke', 3); does('ground'); does('stroke', 3); does('ground'); world.tick += 4_000n; does('draw'); does('pour', 6); expect(() => { fillVials(deps, ctx); }).toThrow('alchemy_glass_missing');
     const bare = bench(RICH, null); expect(() => { bare.begin(); }).toThrow('alchemy_not_ready'); expect(ownAlchemyRows(bare.ctx.db, me)).toEqual([]);
+  });
+  it('keeps tasting, reading, listening and taking apart in the same private notebook', () => {
+    const { begin, ctx, deps, count, world, seen } = bench([...RICH, ['herbal', 1], ['compost', 2]]);
+    begin();
+    const study = (kind: string) => studyAtBench(deps, ctx, kind);
+    const before = count('parsley');
+    study('parsley');
+    expect(count('parsley')).toBe(before - 1);
+    expect(Object.keys(seen().known.traits)).toEqual(['parsley:ground']);
+    expect(() => study('garlic')).toThrow('alchemy_numb');
+    world.tick += 100n;
+    expect(() => study('parsley')).toThrow('alchemy_already_studied');
+    expect(count('parsley')).toBe(before - 1);
+    teachObservation(ctx, me);
+    expect(Object.keys(seen().known.traits)).toHaveLength(2);
+    expect(seen().known.herbalComplete).toBeUndefined();
+    study('herbal');
+    expect(seen().known.herbalComplete).toBe(true);
+    expect(count('herbal')).toBe(0);
+    expect(Object.keys(seen().known.traits)).toHaveLength(4);
+    study('compost');
+    expect(seen().known.mixtures.map(({ id }) => id)).toEqual(['lab_one', 'lab_two']);
+    expect(() => study('compost')).toThrow('mixture_known');
+    expect(count('compost')).toBe(1);
+    expect(seen().desk.work).not.toBeNull();
+    world.near = false;
+    expect(() => study('garlic')).toThrow('station_required');
   });
   it('refuses a lore with goods that do not exist', () => { expect(() => bench(RICH, { ...LORE, mixtures: [{ ...LORE.mixtures[1], outputs: ['no_such_thing'] }] })).toThrow('no such item: no_such_thing'); });
 });

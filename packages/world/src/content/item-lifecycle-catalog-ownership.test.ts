@@ -117,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(51);
-    expect(items).toHaveLength(1663);
+    expect(items).toHaveLength(1673);
     expect(callbackIds).toHaveLength(356);
-    expect(inertIds).toHaveLength(472);
+    expect(inertIds).toHaveLength(479);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1663,
-      dataGraphItemCount: 276,
+      bootstrapItemCount: 1673,
+      dataGraphItemCount: 279,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 51,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 356,
-      inertItemCount: 472,
+      inertItemCount: 479,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(276);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(279);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(526);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains, the houses of the village, the bakery and the school, and the family beds teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
@@ -217,8 +217,8 @@ it('proves the additional action owners against the actual registry and resolved
     }));
     // A potion or a draught from the Alchemy Bench: its effect, one vial less, one more in the count.
     if(item.tags.includes('item.potion')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'potions_drunk',subject:kind}}]}); continue; }
-    // A leaflet of alchemy names one mixture, and a book is used up.
-    if(item.tags.includes('alchemy.leaflet')){ expect(result,id).toEqual({effects:[{learnRecipes:[expect.stringMatching(/^mixture:/u)]},{consumeSelected:1}]}); continue; }
+    // Each leaflet teaches its mixture. The herbalist’s notes teach two.
+    if(item.tags.includes('alchemy.leaflet')){ expect(result,id).toEqual({effects:[{learnRecipes:Array.from({length:id==='item:herbalist_notes'?2:1},()=>expect.stringMatching(/^mixture:/u))},{consumeSelected:1}]}); continue; }
     // A glass of wine: its effect, one bottle less, one more in the count of drunk wines.
     if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
     // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
@@ -239,7 +239,7 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   // Every piece of the sets, of the garden, of the island homes, of the sunken court, of the wood lodge and of the old drains can be learned, from one book only. So can the tools for locks and the blowpipe.
-  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18 + 30 + 6 + 50 + 10 + 15 + 13 + 11 + 30 + 9 + 4 + 5);
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12 + 34 + 18 + 30 + 6 + 50 + 10 + 15 + 13 + 11 + 30 + 9 + 4 + 6);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone', 'claimSpellPage', 'startPageMend', 'startChapterBind', 'collectBookbindingJob']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
