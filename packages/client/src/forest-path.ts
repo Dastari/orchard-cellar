@@ -105,11 +105,49 @@ function stampTile(edges: Uint8Array, light: Uint8Array, width: number, base: nu
   }
 }
 
+interface MaskStamp {
+  readonly base: number;
+  readonly fringe: Uint8Array;
+  readonly brightness: number;
+}
+
 function maskBuffers(painter: CanvasRenderingContext2D, width: number, height: number) {
   return {
+    stamps: [] as readonly MaskStamp[], dark: false,
     edge: new Uint8Array(width * height), light: new Uint8Array(width * height),
     cut: painter.createImageData(width, height), tint: painter.createImageData(width, height),
   };
+}
+
+// The masks depend only on the stamps in canvas coordinates. A step can move
+// the trail under an identical opening, so keep drawing the trail separately.
+function updateMasks(buffers: ReturnType<typeof maskBuffers>, stamps: readonly MaskStamp[], dark: boolean) {
+  const { width, height } = buffers.cut;
+  const { edge, light, cut, tint, stamps: previous } = buffers;
+  if (buffers.dark === dark && previous.length === stamps.length && stamps.every(({ base, fringe, brightness }, i) => {
+    const prior = previous[i]!;
+    return prior.base === base && prior.fringe === fringe && prior.brightness === brightness;
+  })) return;
+
+  edge.fill(32);
+  light.fill(0);
+  for (const { base, fringe, brightness } of stamps) stampTile(edge, light, width, base, fringe, brightness);
+  // Both masks are computed from the walk. No canvas or world pixels need to be read.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x, e = edge[i]!, k = light[i]! / 255;
+    const rim = e < 1 ? 16 : e < 4 ? 11 : e < 7 ? 6 : e < 10 ? 2 : 0;
+    const on = stipple[(y & 3) * 4 + (x & 3)]! < rim * Math.min(1, k * 2);
+    const dim = dark ? shade : Math.min(shade, 60 + 5 * e);
+    const level = Math.max(dark ? .84 : .36, k);
+    const q = i * 4;
+    cut.data[q + 3] = on ? 255 : 0;
+    tint.data[q] = 6;
+    tint.data[q + 1] = 10;
+    tint.data[q + 2] = 26;
+    tint.data[q + 3] = on ? (1 - level) * 255 : dim;
+  }
+  buffers.stamps = stamps;
+  buffers.dark = dark;
 }
 
 interface OpeningMask {
@@ -120,7 +158,11 @@ interface OpeningMask {
 function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCanvasElement, scratch: OpeningMask): Patch {
   const tiles = [...sight.open].map(key => {
     const x = key % 65536, y = Math.floor(key / 65536);
-    return { x, y, row: y - terrainElevationAt(terrain, x, y), steps: sight.distance.get(key)! };
+    const known = sight.known(x, y), reach = known ? Math.max(sight.reach, 5) : sight.reach;
+    const brightness = Math.round(255 - 158 * sight.distance.get(key)! / (reach + .5));
+    // Six pixels join successive rows under the overlapping boughs. Only the trees need the tall strip.
+    const fringe = sight.covered(x, y - 1) ? pathBehind : treesBehind;
+    return { x, y, row: y - terrainElevationAt(terrain, x, y), known, brightness, fringe, base: 0 };
   });
   const xs = tiles.map(t => t.x), ys = tiles.map(t => t.row), left = Math.min(...xs) - 2, top = Math.min(...ys) - 3;
   const width = (Math.max(...xs) - left + 3) * 16, height = (Math.max(...ys) - top + 3) * 16;
@@ -151,15 +193,10 @@ function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCan
   if (scratch.buffers?.cut.width !== width || scratch.buffers.cut.height !== height) {
     scratch.buffers = maskBuffers(painter, width, height);
   }
-  const { edge, light, cut, tint } = scratch.buffers;
-  edge.fill(32);
-  light.fill(0);
-  for (const { x, y, row, steps } of tiles) {
-    const base = (row - top) * 16 * width + (x - left) * 16;
-    const known = sight.known(x, y), reach = known ? Math.max(sight.reach, 5) : sight.reach;
-    const brightness = Math.round(255 - 158 * steps / (reach + .5));
-    // Six pixels join successive rows under the overlapping boughs. Only the trees need the tall strip.
-    stampTile(edge, light, width, base - 48 * width - 32, sight.covered(x, y - 1) ? pathBehind : treesBehind, brightness);
+  const { cut, tint } = scratch.buffers;
+  for (const tile of tiles) {
+    const { x, y, row, known } = tile;
+    tile.base = ((row - top) * 16 - 48) * width + (x - left) * 16 - 32;
     if (known) {
       ctx.fillStyle = 'rgba(231,194,117,.13)';
       let seed = forestTile(x, y);
@@ -169,20 +206,7 @@ function paintOpening(terrain: TerrainArray, sight: ForestSight, canvas: HTMLCan
       }
     }
   }
-  // Both masks are computed from the walk. No canvas or world pixels need to be read.
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = y * width + x, e = edge[i]!, k = light[i]! / 255;
-    const rim = e < 1 ? 16 : e < 4 ? 11 : e < 7 ? 6 : e < 10 ? 2 : 0;
-    const on = stipple[(y & 3) * 4 + (x & 3)]! < rim * Math.min(1, k * 2);
-    const dim = sight.dark ? shade : Math.min(shade, 60 + 5 * e);
-    const level = Math.max(sight.dark ? .84 : .36, k);
-    const q = i * 4;
-    cut.data[q + 3] = on ? 255 : 0;
-    tint.data[q] = 6;
-    tint.data[q + 1] = 10;
-    tint.data[q + 2] = 26;
-    tint.data[q + 3] = on ? (1 - level) * 255 : dim;
-  }
+  updateMasks(scratch.buffers, tiles, sight.dark);
   ctx.imageSmoothingEnabled = false;
   painter.putImageData(cut, 0, 0);
   ctx.globalCompositeOperation = 'destination-in';
