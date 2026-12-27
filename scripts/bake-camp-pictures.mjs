@@ -35,7 +35,7 @@ if (wanted[0] === 'join') {
 
 await load('login/stage.mjs');
 const { LAYOUTS, HOURS, paint, prop, front } = await load('camp/scene.mjs');
-const { image, put, bounds, crop, strip } = await load('camp/light.mjs');
+const { image, put, bounds, crop, strip, hex } = await load('camp/light.mjs');
 const B = await load('camp/backdrop.mjs'), P = await load('camp/pieces.mjs');
 const { PAD } = B, REACH = [1, .985, 1.0, 1.03];
 for (const [name, moon] of Object.entries(MOON)) LAYOUTS[name] = { ...LAYOUTS[name], moon };
@@ -45,7 +45,7 @@ const move = (L, dx, dy) => {
   const point = a => a && [a[0] + dx, a[1] + dy, ...a.slice(2)], points = list => list.map(point);
   const rooted = list => list.map(([kind, ...rest]) => [kind, ...point(rest)]);
   return { ...L, horizon: L.horizon + dy, moon: point(L.moon), farm: point(L.farm), path: [L.path[0] + dx, L.path[1]], fire: point(L.fire),
-    clouds: points(L.clouds), moonlight: points(L.moonlight), lamps: points(L.lamps), far: rooted(L.far), mid: rooted(L.mid), near: rooted(L.near),
+    clouds: points(L.clouds), moonlight: points(L.moonlight), lamps: points(L.lamps), bare: points(L.bare ?? []), stands: points(L.stands ?? []), far: rooted(L.far), mid: rooted(L.mid), near: rooted(L.near),
     wisps: points(L.wisps), mists: L.mists.map(([y, ...rest]) => [y + dy, ...rest]), places: L.places.map(q => ({ ...q, x: q.x + dx, y: q.y + dy })),
     props: L.props.map(([n, x, y, z]) => [n, x + dx, y + dy, ...(z ? [z + dy] : [])]), fireflies: points(L.fireflies), stars: points(L.stars),
     ferns: points(L.ferns), tufts: points(L.tufts) };
@@ -75,6 +75,14 @@ const LOW = .62;
 const opaque = img => { const [a, b, c, d] = bounds(img); return { ...crop(img, a, b, c - a, d - b), x: a, y: b }; };
 /** The picture without its spare edge. */
 const trimmed = (img, L) => crop(img, PAD, PAD, L.W, L.H);
+/** How broad a thing is where it throws its shadow: a tent without its ropes. */
+const broad = kind => { const thing = P[kind.split(':')[0]](); return thing.base ?? thing.width; };
+/** A bedroll with the dark line of its own shadow under it; a log stands on its stones. */
+const lying = (thing, [, dark]) => {
+  const { width: w, height: h } = thing, out = image(w, h + 2), tone = hex(dark);
+  for (let y = h - 3; y < h + 2; y += 1) for (let x = 0; x < w; x += 1) if (Math.hypot((x + .5 - w / 2) / (w / 2 - 1), (y - h + 1.5) / 3.5) < 1) out.data.set([...tone, 255], (y * w + x) * 4);
+  return put(out, thing, 0, 0);
+};
 const plants = (L, part) => ({ ...L, ferns: L.ferns.filter(part), tufts: L.tufts.filter(part) });
 
 function scene(name, hour) {
@@ -89,7 +97,7 @@ function scene(name, hour) {
   // the mist drifts and comes back at the other end, so it keeps its full width
   for (const layer of ['mist0', 'mist1']) { const cut = opaque(S[layer]), full = crop(S[layer], 0, cut.y, S[layer].width, cut.height); sprites[layer] = full; info[layer] = { x: -PAD, y: cut.y - PAD }; }
   add('mid', trimmed(S.mid, L)); add('wisps', trimmed(S.wisps, L)); add('near', trimmed(S.near, L));
-  const casters = L.props.filter(q => !q[3]).map(([n, x, y]) => [x, y - 3, P[n.split(':')[0]]().width * .42, 60]);
+  const casters = L.props.filter(q => !q[3]).map(([n, x, y]) => [x, y - 3, broad(n) * .42, 60]);
   const grounds = glow => (night ? REACH : [1]).map(reach => { const g = B.ground(glow ? { ...L, glow: L.glow * glow } : L, C, hour, { reach, casters, spot: L.places[0] }); return trimmed(put(g, S.verge, 0, 0), L); });
   const flicker = (key, frames) => {
     add(key, frames[0]);
@@ -103,7 +111,7 @@ function scene(name, hour) {
     const count = kind.startsWith('tent') && night ? 4 : 1, key = `prop_${kind.split(':')[0]}`, frames = Array.from({ length: count }, (_, i) => prop(L, kind, x, y, hour, i));
     sprites[key] = strip(frames); things.push({ key, x: x - Math.round(frames[0].width / 2), y: y - frames[0].height, z, frames: count });
   }
-  L.places.forEach((p, n) => { if (n === 0) return; const img = prop(L, p.seat, p.x, p.y, hour); sprites[`seat${n}`] = img; info[`seat${n}`] = { x: p.x - Math.round(img.width / 2), y: p.y - img.height }; });
+  L.places.forEach((p, n) => { if (n === 0) return; const bare = prop(L, p.seat, p.x, p.y, hour), img = p.seat.startsWith('bedroll') ? lying(bare, C.dirt[0]) : bare; sprites[`seat${n}`] = img; info[`seat${n}`] = { x: p.x - Math.round(img.width / 2), y: p.y - bare.height }; });
   // plants close to us stand in the two lower corners of the window, so each corner is a picture of its own
   for (const [side, part] of [['left', q => q[0] < L.W / 2], ['right', q => q[0] >= L.W / 2]]) {
     const P4 = [0, 1, 2, 3].map(i => trimmed(front({ ...plants(L, part), name: `${L.name}${side}` }, hour, i), L)), boxes = P4.map(bounds);
@@ -120,7 +128,7 @@ function scene(name, hour) {
 }
 /** Only the ground of a camp whose fire burns low. */
 function embers(name) {
-  const L = SCENES[name], S = { verge: B.verge(L, HOURS.night) }, casters = L.props.filter(q => !q[3]).map(([n, x, y]) => [x, y - 3, P[n.split(':')[0]]().width * .42, 60]);
+  const L = SCENES[name], S = { verge: B.verge(L, HOURS.night) }, casters = L.props.filter(q => !q[3]).map(([n, x, y]) => [x, y - 3, broad(n) * .42, 60]);
   const img = trimmed(put(B.ground({ ...L, glow: L.glow * LOW }, HOURS.night, 'night', { casters, spot: L.places[0] }), S.verge, 0, 0), L), cut = opaque(img);
   return { sprites: { ground: cut }, info: { ground: { x: cut.x, y: cut.y } }, scene: { width: L.W, height: L.H } };
 }
