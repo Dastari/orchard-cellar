@@ -69,6 +69,21 @@ it('reuses a stationary opening across acknowledgements and puts people above th
   expect(forestLayers([actor, tree])).toEqual({ under: [tree], over: [actor] });
 });
 
+it('indexes remembered ground once per snapshot and keeps the previous sight intact', () => {
+  const paths = new ForestPaths();
+  const read = vi.fn(() => 0);
+  const memory = { steps: 3, squares: [{ get square() { return read(); }, bits: new Uint8Array(32).fill(255) }] };
+  const first = paths.update(terrain, 'me', 6, 8, memory, false)!;
+  const second = paths.update(terrain, 'me', 7, 8, memory, true)!;
+  expect(second.open).toEqual(new ForestPaths().update(terrain, 'me', 7, 8,
+    { steps: 3, squares: [{ square: 0, bits: memory.squares[0]!.bits }] }, true)!.open);
+  expect(read).toHaveBeenCalledTimes(1);
+  const fresh = { steps: 3, squares: [] };
+  expect(paths.update(terrain, 'me', 7, 8, fresh, true)).toBe(second);
+  expect(paths.update(terrain, 'me', 8, 8, fresh, true)!.known(8, 8)).toBe(false);
+  expect(first.known(8, 8)).toBe(true);
+});
+
 it('tells the party only that a member is in the forest', () => {
   const party = [{ identity: id('friend'), name: 'Friend', online: true, leads: true, inForest: true }];
   const groups = companyGroups({ me: 'me', nowTick: 0n, party, players: [], invites: [], friends: [], mostInParty: 5 });
