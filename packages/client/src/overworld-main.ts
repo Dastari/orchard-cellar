@@ -390,6 +390,7 @@ import { cropStars, farmStars, prunedNow, treeStars, type StarForecast } from '@
 import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { CampPreview, campPackAction, needsCampHint } from './island-camp.js';
+import { hungerHint, needsHungerHint } from './hunger-hint.js';
 import { SITE_REACH_FIXED } from '@orchard/sim/tile-targeting';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { PITCH_WORDS, type PitchRefusal } from '@orchard/sim';
@@ -833,6 +834,7 @@ const chatOverlay = new ChatOverlay(
 );
 
 let campHintSeen = false;
+let hungerHintSeen = false;
 async function submitChatInput(body: string): Promise<void> {
   const line = body.trim().toLowerCase();
   if (line === '/camp help') {
@@ -8821,6 +8823,10 @@ function renderFrame(alpha = 1): void {
       [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex!)))) {
       setToast('Select your Camp Pack and press F in a clearing for a bed, fire and tools.', 'info', 420);
     }
+  }
+  if (!hungerHintSeen && snapshot.connected && snapshot.survival !== null && predicted !== null && worldClientReady() && needsHungerHint(hunger, snapshot.playerStatistics)) {
+    hungerHintSeen = true;
+    setToast(hungerHint(snapshot.content.registry, activeSpaceDefinition.spaceId, predicted.position), 'info', 480);
   }
   const unionWords = snapshot.connected ? unionReminder.observe(snapshot.content.registry, snapshot.identityHex === null ? null : `${snapshot.identityHex}:${network.sessionGeneration}`, ownGuilds(snapshot), BigInt(Date.now()) * 1_000n) : null;
   if (unionWords !== null) setToast(unionWords, 'info', 300);

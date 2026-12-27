@@ -117,12 +117,12 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(51);
-    expect(items).toHaveLength(1673);
+    expect(items).toHaveLength(1675);
     expect(callbackIds).toHaveLength(356);
     expect(inertIds).toHaveLength(479);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1673,
-      dataGraphItemCount: 279,
+      bootstrapItemCount: 1675,
+      dataGraphItemCount: 281,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 51,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(279);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(281);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(526);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains, the houses of the village, the bakery and the school, and the family beds teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};

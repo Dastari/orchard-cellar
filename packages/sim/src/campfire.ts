@@ -38,6 +38,7 @@ export function authoredCampfireShouldBeLit(
   calendarTick: bigint,
   automation: LandmarkAutomationDefinition,
 ): boolean {
+  if (automation.allDay === true) return true;
   const schedule = authoredCampfireSchedule(authorityDayIndex(calendarTick), automation);
   const minute = clockMinutesAtDayProgress(authorityDayProgress(calendarTick));
   const light = ((schedule.lightMinute % 1440) + 1440) % 1440;

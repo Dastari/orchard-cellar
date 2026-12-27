@@ -50482,6 +50482,92 @@
     }
   },
   {
+    "id": "item:wild_berries",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wild Berries",
+    "icon": {
+      "asset": "icon_wild_berries"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.food",
+      "food.wild"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    },
+    "food": {
+      "restoreCenti": 300
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT WILD BERRIES",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 300
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "wild_berries"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:wild_mushroom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brown Mushroom",
+    "icon": {
+      "asset": "icon_wild_mushroom"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.food",
+      "food.wild"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    },
+    "food": {
+      "restoreCenti": 400
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT BROWN MUSHROOM",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 400
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "wild_mushroom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:wine_yeast",
     "kind": "item",
     "schemaVersion": 1,

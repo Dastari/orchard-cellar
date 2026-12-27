@@ -354,6 +354,8 @@ export interface LandmarkAutomationDefinition {
   readonly jitterMinutes: number;
   readonly lightSalt: string;
   readonly extinguishSalt: string;
+  /** The fire burns by day as well, and its keeper lights it again when somebody has put it out. */
+  readonly allDay?: true;
 }
 
 export type LandmarkDecorationLayer = 'ground' | 'objects' | 'gameplay' | 'canopy';
@@ -1036,6 +1038,7 @@ const decorationRule = (value: unknown, path: string): LandmarkDecorationRule =>
       let automation: LandmarkAutomationDefinition | undefined;
       if (source.automation !== undefined) {
         const schedule = object(source.automation, `${path}.placeable.automation`);
+        if (schedule.allDay !== undefined && schedule.allDay !== true) throw new ContentParseError('invalid_type', `${path}.placeable.automation.allDay`, 'is true or not there');
         automation = {
           actor: reference(schedule.actor, 'npc', `${path}.placeable.automation.actor`),
           lightMinute: integer(schedule.lightMinute, `${path}.placeable.automation.lightMinute`),
@@ -1043,6 +1046,7 @@ const decorationRule = (value: unknown, path: string): LandmarkDecorationRule =>
           jitterMinutes: integer(schedule.jitterMinutes, `${path}.placeable.automation.jitterMinutes`),
           lightSalt: string(schedule.lightSalt, `${path}.placeable.automation.lightSalt`),
           extinguishSalt: string(schedule.extinguishSalt, `${path}.placeable.automation.extinguishSalt`),
+          ...(schedule.allDay === undefined ? {} : { allDay: true as const }),
         };
       }
       placeable = {

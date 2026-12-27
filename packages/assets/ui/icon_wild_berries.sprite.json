@@ -1,0 +1,65 @@
+{
+  "name": "icon_wild_berries",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...222..........",
+        "..254422..8822..",
+        "...255d48844442.",
+        "...24999bc555552",
+        "..24444b9821222.",
+        ".255522293301...",
+        "..1211.13a0001..",
+        "..133011300061..",
+        ".13a0001100761..",
+        ".1300733377331..",
+        "..1003aa0073001.",
+        "...173a00060001.",
+        "....13000660061.",
+        ".....1006670761.",
+        ".....116611111..",
+        ".......11......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#4c54b4",
+    "1": "#14123a",
+    "2": "#0b2532",
+    "3": "#8088dc",
+    "4": "#86d64c",
+    "5": "#1f8449",
+    "6": "#30338a",
+    "7": "#1a1a48",
+    "8": "#241022",
+    "9": "#0d3340",
+    "a": "#dfe4ff",
+    "b": "#42b045",
+    "c": "#30162a",
+    "d": "#cdf27a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_wild_berries.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wild_berries.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

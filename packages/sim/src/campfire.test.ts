@@ -31,10 +31,15 @@ describe('Marlow campfire schedule', () => {
     }
   });
 
-  it('keeps the fire off by day and lit through the night', () => {
-    expect(authoredCampfireShouldBeLit(tickAt(3n, 12),automated.automation!)).toBe(false);
-    expect(authoredCampfireShouldBeLit(tickAt(3n, 22),automated.automation!)).toBe(true);
-    expect(authoredCampfireShouldBeLit(tickAt(3n, 2),automated.automation!)).toBe(true);
+  it('burns all day, so that a newcomer can cook at any hour', () => {
+    for (let hour = 0; hour < 24; hour += 1) expect(authoredCampfireShouldBeLit(tickAt(3n, hour),automated.automation!)).toBe(true);
+  });
+  it('would be off by day and lit through the night without that', () => {
+    const { allDay, ...evening } = automated.automation!;
+    expect(allDay).toBe(true);
+    expect(authoredCampfireShouldBeLit(tickAt(3n, 12),evening)).toBe(false);
+    expect(authoredCampfireShouldBeLit(tickAt(3n, 22),evening)).toBe(true);
+    expect(authoredCampfireShouldBeLit(tickAt(3n, 2),evening)).toBe(true);
   });
 
   it('resolves both canonical landmark fires through active object lifecycle capabilities',()=>{

@@ -33048,8 +33048,9 @@ export const stepWorld = spacetimedb.reducer(
         ? null : ctx.db.world_placeable.id.find(automatedLandmark.runtimeId);
       const marlowDesiredFireLit = automatedLandmark?.automation === undefined ? false
         : authoredCampfireShouldBeLit(calendarTick, automatedLandmark.automation);
+      // A fire that burns all day is lit again by its keeper. Any other fire stays as a player left it.
       const marlowReturningToFire = marlowFire !== null
-        && !marlowFire.manualOverride
+        && (!marlowFire.manualOverride || automatedLandmark?.automation?.allDay === true)
         && (marlowFire.lit !== marlowDesiredFireLit
           || marlowCookingFire?.lit !== marlowDesiredFireLit);
       const marlowTarget = {
@@ -33063,6 +33064,7 @@ export const stepWorld = spacetimedb.reducer(
           if (marlowFire.lit !== marlowDesiredFireLit) ctx.db.world_campfire_state.id.update({
             ...marlowFire,
             lit: marlowDesiredFireLit,
+            manualOverride: false,
           });
           if (marlowCookingFire !== null && marlowCookingFire.lit !== marlowDesiredFireLit) {
             ctx.db.world_placeable.id.update({ ...marlowCookingFire, lit: marlowDesiredFireLit });

@@ -12461,7 +12461,8 @@
                 "extinguishMinute": 390,
                 "jitterMinutes": 24,
                 "lightSalt": "19777",
-                "extinguishSalt": "21068"
+                "extinguishSalt": "21068",
+                "allDay": true
               }
             }
           },
