@@ -1,6 +1,6 @@
 import type { ActorShadowStamp } from '../actor-shadow-stamps.js';
 import type { GroundSpriteBasis } from '../ground-light-source.js';
-import { onWorldArtDropped, worldArt, type AssetFrameSource } from '@orchard/ui';
+import { artHost, onWorldArtDropped, takeArt, worldArt, type AssetFrameSource } from '@orchard/ui';
 import type { WorldPassBackend, WorldPassImage, WorldPassSprite, WorldSpriteVariant } from '../world-pass-backend.js';
 import type { WorldPassLayout } from '../renderer.js';
 import type { RgbColor } from '../lighting.js';
@@ -44,6 +44,10 @@ const IDENTITY = [1, 0, 0, 1, 0, 0] as const;
 const targetState = (composite: GlobalCompositeOperation): CanvasState => ({ matrix: IDENTITY, alpha: 1, composite, smooth: false,
   fill: '#000000', clip: null, filter: null, filterText: 'none', vector: DEFAULT_VECTOR_STYLE });
 const COPY = targetState('copy'), MULTIPLY = targetState('multiply');
+/** New pictures go over in advance for this long in each frame, but always one. */
+const HANDOVER_MS = 3;
+/** What the pictures may take on the card. A screen needs about half of the smaller number; the rest saves handing them over again on the way back. */
+const textureBudget = (): number => { const host = artHost(); return (host.coarse || (host.deviceMemory ?? 8) <= 4 ? 192 : 256) * 1024 * 1024; };
 /** `getError` waits for the GPU process, so healthy frames are only sampled. */
 const ERROR_CHECK_FRAMES = 240, ERROR_CHECK_WARMUP = 4;
 
@@ -58,6 +62,8 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
   private readonly present: CanvasWorldPresent;
   private readonly textures: WorldTextures;
   private readonly stopDropped: () => void;
+  private readonly stopTaking: () => void;
+  private readonly arriving: { readonly image: CanvasImageSource; readonly done: () => void }[] = [];
   private readonly lights: LightTargets;
   private geometry: WorldGeometry;
   private readonly gpuTimer: WebGLGpuTimer;
@@ -93,8 +99,9 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
       options.requireHardware === true ? 'webgl2_hardware_unavailable' : 'webgl2_unavailable');
       this.present = new CanvasWorldPresent(); cleanup.push(() => this.present.dispose());
       const beforeWrite = (entry: TextureEntry): void => { if (entry.batch === this.batch) this.flush(); };
-      this.textures = new WorldTextures(gl, beforeWrite); cleanup.push(() => this.textures.dispose());
+      this.textures = new WorldTextures(gl, beforeWrite, textureBudget()); cleanup.push(() => this.textures.dispose());
       this.stopDropped = onWorldArtDropped((image) => { if (!this.disposed && !this.lost) this.textures.release(image); }); cleanup.push(() => this.stopDropped());
+      this.stopTaking = takeArt((image, done) => { this.arriving.push({ image, done }); }); cleanup.push(() => this.stopTaking());
       this.lights = new LightTargets(gl, { beforeWrite,
         open: (framebuffer, width, height) => this.openTarget(framebuffer, width, height), close: () => this.closeTarget(),
         draw: (entry, x, y, width, height, sourceWidth, sourceHeight, multiply) =>
@@ -150,8 +157,19 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
     this.nextBatch(); this.blend = null; this.filter = null;
     this.units.fill(null);
     for (let unit = 0; unit < this.units.length; unit++) this.bind(unit, this.white);
+    this.takeArrivals();
     this.geometry.begin(this.width, this.height); this.lights.begin(); this.gpuTimer.begin();
     this.gl.disable(this.gl.SCISSOR_TEST); this.gl.clearColor(0, 0, 0, 1); this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+  }
+  /** Whatever goes wrong here goes wrong again, and is reported, when the picture is drawn. */
+  private takeArrivals(): void {
+    const started = performance.now();
+    while (this.arriving.length > 0) {
+      const { image, done } = this.arriving.shift()!;
+      try { this.textures.page(image); } catch { /* See above. */ }
+      done();
+      if (performance.now() - started >= HANDOVER_MS) break;
+    }
   }
   associateSource(source: AssetFrameSource, options: WebGLSourceOptions): AssetFrameSource {
     const previous = this.pending;
@@ -366,7 +384,7 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
     if (this.disposed) return;
     this.disposed = true; this.layout = null; this.pending = null; this.presentation = undefined;
     cleanupWebGL([
-      () => this.stopDropped(),
+      () => this.stopDropped(), () => this.stopTaking(), () => { for (const { done } of this.arriving.splice(0)) done(); },
       () => unregisterWebGLWorldBackend(this.context),
       () => this.canvas.removeEventListener('webglcontextlost', this.onLost),
       () => this.canvas.removeEventListener('webglcontextrestored', this.onRestored),

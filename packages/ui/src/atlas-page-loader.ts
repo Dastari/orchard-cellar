@@ -1,3 +1,4 @@
+import { handOverArt } from './art-handover.js';
 import { loadArtImage } from './art-image.js';
 import { assertAtlasPageDescriptor, assertAtlasPageImage, type AtlasPageDescriptor } from './atlas-page-format.js';
 
@@ -35,6 +36,7 @@ export async function loadAtlasPage(filename: string, revision: string, page?: A
     const started = performance.now();
     const image = await loadArtImage(url, `atlas image ${filename}`);
     validatePageImage(image, filename, page);
+    await new Promise<void>(ready => { handOverArt(image, ready); });
     pages.set(url, { width: image.naturalWidth, height: image.naturalHeight, readyMs: performance.now() - started });
     return image;
   })();

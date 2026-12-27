@@ -5,6 +5,7 @@
  * layout; `drawArt` (interface) and `worldArt` (world pass) pick the copy that suits the size on screen. An image
  * without a denser copy, or one whose copy has not arrived yet, draws as it always did.
  */
+import { handOverArt } from './art-handover.js';
 import { onWholePixels } from './device-pixels.js';
 
 export type ArtDensity = 2 | 4;
@@ -80,10 +81,13 @@ function request({ band }: ArtLevel): Promise<CanvasImageSource> {
   if (band.loading !== undefined) return band.loading;
   const loading = band.loading = band.load();
   loading.then(image => {
-    if (band.loading !== loading) return;
-    band.image = image; worldArtChanged();
-    // The world repaints every frame; only the interface has surfaces to refresh.
-    if (band.held) announceArt();
+    const ready = (): void => {
+      if (band.loading !== loading) return;
+      band.image = image; worldArtChanged();
+      // The world repaints every frame; only the interface has surfaces to refresh.
+      if (band.held) announceArt();
+    };
+    if (band.held) ready(); else handOverArt(image, ready);
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
   return loading;
 }
