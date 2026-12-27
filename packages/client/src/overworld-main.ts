@@ -184,7 +184,7 @@ import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { escortScreen, SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { OwnFollowers } from './own-followers.js';
-import { drawItemPortrait, drawOwnGlints, drawOwnThing, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { drawOwnGlints, drawOwnThing, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { FootPuffs, type FootPuffScene, type Walker } from './foot-puffs.js';
 import { shroudStepOf } from '@orchard/engine/shroud';
@@ -2105,7 +2105,6 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const standsIn = latestSnapshot.questTalk?.standIn !== undefined;
-  if (townLaw.thing !== null) { drawItemPortrait(context, art, townLaw.thing, rect); return; }
   const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
   if (own?.kind === 'thing') { drawOwnThing(context, own, latestSnapshot.content, art, objectPresentations, rect); return; }
   if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }

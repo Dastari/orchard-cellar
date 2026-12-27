@@ -56,8 +56,8 @@ describe('food on a table', () => {
   const open = (it: ReturnType<typeof screen>, id: string) => { const { here, who } = at(id); it.client.interactions(here, who, []).find(({ stableId }) => stableId === `town_food:${id}`)!.activate(); return it.client.talk!.talk.page!; };
   it('is offered to everybody, upright too, and asks what to do with it', () => {
     const it = screen(), page = open(it, 'hall_bread');
-    expect(page.answers.map(({ id }) => id)).toEqual(['food:eat', 'food:take', 'food:leave']); expect(it.client.thing).toBe('bread');
-    it.client.answer('food:eat'); expect(it.calls.food).toHaveBeenCalledExactlyOnceWith('hall_bread', true); expect(it.client.talk).toBeNull(); expect(it.client.thing).toBeNull();
+    expect(page.answers.map(({ id }) => id)).toEqual(['food:eat', 'food:take', 'food:leave']); expect(page.item).toBe('bread');
+    it.client.answer('food:eat'); expect(it.calls.food).toHaveBeenCalledExactlyOnceWith('hall_bread', true); expect(it.client.talk).toBeNull();
     open(it, 'hall_pear'); it.client.answer('food:leave'); expect(it.calls.food).toHaveBeenCalledOnce();
   });
   it('says whose it is and what it costs to be seen', () => {

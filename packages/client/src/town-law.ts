@@ -148,7 +148,7 @@ export function foodTalk(law: TownLawDefinition, record: TownRecord | undefined,
   const name = view.itemName(kindOf(good)), had = oneHelping(law, good).some(one => today(record, one.id, realDay(view.micros))), price = (law.crimes['took_food']?.bronze ?? 0) + honestWorth(view.registry, good.item);
   const body = good.owner !== undefined ? `This belongs to ${ownerOf(view, good.owner)}. If somebody sees you take it, it costs you ${money(price)}.`
     : had ? 'The table is laid for whoever is hungry, one piece a day for everybody. You have had yours. Tomorrow there is more.' : 'The table is laid for whoever is hungry. Help yourself, one piece a day for everybody.';
-  return { nodeId: `food:${good.id}`, menu: [], page: { speaker: name, body, answers: [
+  return { nodeId: `food:${good.id}`, menu: [], page: { speaker: name, item: kindOf(good), body, answers: [
     ...had ? [] : [{ id: 'food:eat', label: 'Eat it here.', final: false }, { id: 'food:take', label: 'Take it along.', final: false }],
     { id: 'food:leave', label: 'Leave it.', final: false },
   ] } };
@@ -231,9 +231,8 @@ export class TownLawClient {
   private before: { readonly stage: string; readonly good: string; readonly due: bigint; readonly carried: number; readonly sought: string } | undefined;
   private arrival = 0n;
   private open: 'guard' | 'buyer' | 'notice' | 'shelf' | 'food' | null = null;
-  /** The piece of food the window is about. It has no face, so its picture stands there. */
+  /** The piece of food the window is about. */
   private meal: TownGood | null = null;
-  get thing(): string | null { return this.open === 'food' && this.meal !== null ? kindOf(this.meal) : null; }
   talk: { readonly npcId: bigint; readonly talk: NpcQuestTalk } | null = null;
   private buyerPage: BuyerPage = 'hello';
   private afterHours = false;
