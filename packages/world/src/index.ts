@@ -1,7 +1,7 @@
 import { besideLoan, isCampPiece, isLoan, isPublicTool, runtimeLandRules } from '@orchard/sim';
 import {
   blocked_tool, borrowed_station, camp_history, island_camp, campSoil, campSoilAllowed, changeCamp, expireLoans, lendTools,
-  mayWorkHere, requireLoanAccess, reserveBatch, shopToolOpen, type CampServices,
+  mayWorkHere, requireLoanAccess, requireStationWork, reserveBatch, shopToolOpen, type CampServices,
 } from './island-camp.js';
 import { catchUpPatterns, defeatedPattern, firstFind, sheetFor, teachPatterns } from './recipe-finds.js';
 import { drawingNearby, SKILL_PATTERNS } from '@orchard/sim';
@@ -27264,10 +27264,11 @@ export const useMixture = spacetimedb.reducer(
       } else if (!species || !runtimeCreatureDefinition(registry, species)?.husbandry?.produce) throw new SenderError('tonic_select_animal');
       offerTonic(ctx, npc.id);
     } else if (itemKind === 'wine_yeast') {
-      requireWorldModificationAuthorized(ctx, position);
-      reachFarmTarget(ctx, position, x, y);
       const cask = [...ctx.db.world_placeable.by_chunk.filter(chunk)].find((row) => row.tileX === tileX && row.tileY === tileY
         && row.carriedBy === undefined && cellarInterfaceForPlaceable(ctx, row) === 'fermentation');
+      requireStationWork(ctx, cask, publicWorkshopOpen, {
+        ready: () => requireWorldModificationReady(ctx, position), own: () => requireWorldModificationAuthorized(ctx, position) });
+      reachFarmTarget(ctx, position, x, y);
       if (!cask) throw new SenderError('yeast_select_cask');
       const current = settleProcessorPlaceable(ctx, cask);
       if (current.processStartTick === undefined || wineYeastActive(current)) throw new SenderError('yeast_select_cask');
