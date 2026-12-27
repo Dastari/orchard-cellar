@@ -25,9 +25,12 @@ export function parseAtlasDetail(value: unknown): AtlasDetailManifest {
   return manifest;
 }
 let pending: Promise<AtlasDetailManifest | null> | null = null;
+// Many assets share a page. Claim it before awaiting the index, including pages with no detail.
+const attached = new WeakSet<HTMLImageElement>();
 /** Attaches the denser copies of a loaded page. Never delays or fails the page itself. */
 export function attachAtlasDetail(image: HTMLImageElement, filename: string, indexUrl: string): void {
-  if (typeof document === 'undefined' || new URLSearchParams(globalThis.location?.search ?? '').get('artDetail') === '0') return;
+  if (attached.has(image) || typeof document === 'undefined' || new URLSearchParams(globalThis.location?.search ?? '').get('artDetail') === '0') return;
+  attached.add(image);
   pending ??= loadArtFile(indexUrl, async response => response.ok ? parseAtlasDetail(await response.json()) : null).catch((error: unknown) => { console.warn('Detail art index is unavailable; using native art', error); return null; });
   expectArtDetail(image);
   void pending.then(manifest => {
