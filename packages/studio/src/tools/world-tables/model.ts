@@ -182,6 +182,13 @@ export function serializeWorldPack(definitions: readonly SupportedContentDefinit
   return `${JSON.stringify({ manifest: worldPackManifest(state.definitions, engineVersion), definitions: state.definitions }, null, 2)}\n`;
 }
 
+/** How many other definitions name each id. Counted once for a pack, because the tables ask for every row on every paint. */
+const referenceCounts = onceFor((definitions: readonly SupportedContentDefinition[]): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const definition of definitions) for (const id of referencedIds(definition)) if (id !== definition.id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+});
+
 export class WorldAuthoringModel {
   readonly #access: WorldAuthoringAccess;
   readonly #publisher: ItemsPublishAdapter | null;
@@ -234,14 +241,14 @@ export class WorldAuthoringModel {
   }
 
   browser(kind?: WorldTableKind, query = '', includeRetired = false): readonly WorldTableBrowserEntry[] {
-    const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+    const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean), counts = referenceCounts(this.#present);
     return this.snapshot().definitions.filter((definition) => WORLD_KIND_SET.has(definition.kind))
       .filter((definition) => kind === undefined || definition.kind === kind)
       .filter((definition) => includeRetired || definition.retired !== true)
       .filter((definition) => terms.every((term) => `${definition.id} ${label(definition)} ${JSON.stringify(definition)}`.toLocaleLowerCase().includes(term)))
       .map((definition) => ({ id: definition.id, kind: definition.kind, label: label(definition),
         retired: definition.retired === true,
-        referencedBy: this.#present.filter((candidate) => candidate.id !== definition.id && referencedIds(candidate).has(definition.id)).length }));
+        referencedBy: counts.get(definition.id) ?? 0 }));
   }
 
   definition(id: string): SupportedContentDefinition | null { return this.#present.find((definition) => definition.id === id) ?? null; }
