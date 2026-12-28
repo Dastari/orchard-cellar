@@ -6,6 +6,7 @@ import { barnDoor } from '@orchard/sim/livestock';
 import { aboutRealTime, DAY_MINUTES } from '@orchard/sim/calendar-pace';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
 import { actorPose, facesLeft, wardrobeArt, type ActorMotion, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { forkMotion } from './gameplay-people-life.js';
 import type { WorldInteraction } from './world-interactions.js';
 
 /** The hired hands of a farm on the screen: who they are, how they work, and what E offers at their hut. */
@@ -47,7 +48,7 @@ export function farmhandMotion(activity: string, facing: Direction, moving: bool
   if (moving || !activity.startsWith('work_')) return plain;
   const work = activity.slice('work_'.length);
   if (work === 'water') return { ...plain, action: { kind: 'water', frame: frame % 6 } };
-  if (work === 'hay' || work === 'rack') return { ...plain, hold: 'ready', action: { kind: 'swing_hoe', frame: frame % 6 } };
+  if (work === 'hay' || work === 'rack') return forkMotion(plain, frame);
   if (work === 'tree') return { ...plain, cast: { gesture: frame % 6 < 4 ? 'call' : 'thrust', released: false } };
   return { ...plain, low: true, frame: Math.floor(frame / 2) };
 }

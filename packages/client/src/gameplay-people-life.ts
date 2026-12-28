@@ -19,6 +19,10 @@ const R = -1;
 const STRIKE = [0, 0, 0, 1, 2, 3, 3, 4, R, R, R, R] as const;
 /** Four blows and a breath, so that nobody works like a mill. */
 const BLOWS = [...STRIKE, ...STRIKE, ...STRIKE, ...STRIKE, R, R, R, R, R, R, R, R, R, R, R, R] as const;
+/** The fork goes low into the hay, comes up with a load and lets it fall. The wind-up of the hoe is left out: it holds a long fork
+ * sideways behind the head, with no hand on it, so from the front it seemed to grow out of the hair. */
+const FORK_LOAD = [1, 1, 1, 2, 3, 3, 3, 3, 2, 1] as const;
+const FORK = [...FORK_LOAD, ...FORK_LOAD, ...FORK_LOAD, R, R, R, R, R, R, R, R, R, R] as const;
 /** The arm goes round, or along a line, between the first and the last frame of the pouring pose, where it is low; at rest in between. */
 const ROUND = [0, 0, R, R, 5, 5, R, R] as const, STILL = [R, R, R, R, R, R, R, R] as const;
 const STIR = [...ROUND, ...ROUND, ...ROUND, ...ROUND, ...STILL] as const, WRITE = [...ROUND, ...ROUND, ...ROUND, ...STILL, ...STILL] as const;
@@ -28,8 +32,13 @@ const FEED = [0, 0, 0, 1, 1, 1, R, R, R, 0, 0, 0, 1, 1, 1, R, R, R, R, R, R, R, 
 const CAST = 40, WAIT = 72, REEL = 8, REST = 24;
 const DRAW = 6, AIM = 10, LOOSE = 3, NOCK = 13;
 const TALK = [2, 2, 2, 2, R, R, R, R, R, R, 1, 1, 1, R, R, R, R, R, R, R, R, R, R, R, R, R] as const;
-const BLOW_OF: Readonly<Partial<Record<PersonWork, string>>> = { hammer: 'swing_axe', chop: 'swing_axe', dig: 'swing_pickaxe', fork: 'swing_hoe' };
+const BLOW_OF: Readonly<Partial<Record<PersonWork, string>>> = { hammer: 'swing_axe', chop: 'swing_axe', dig: 'swing_pickaxe' };
 const at = <T>(loop: readonly T[], clock: number): T => loop[((clock % loop.length) + loop.length) % loop.length]!;
+/** Haying, for everybody who does it: the people of the village and the hired hands of a farm. */
+export function forkMotion(base: ActorMotion, clock: number): ActorMotion {
+  const frame = at(FORK, clock);
+  return { ...base, hold: 'ready', ...(frame === R ? {} : { action: { kind: 'swing_hoe', frame } }) };
+}
 
 function workMotion(work: PersonWork, base: ActorMotion, clock: number, blow: { readonly kind: string; readonly frames: number }, shoots: boolean): ActorMotion {
   const swing = (kind: string, frame: number): ActorMotion => frame === R ? { ...base, hold: 'ready' } : { ...base, hold: 'ready', action: { kind, frame } };
@@ -46,6 +55,7 @@ function workMotion(work: PersonWork, base: ActorMotion, clock: number, blow: { 
     if (step < CAST + WAIT) return { ...base, hold: 'ready', action: { kind: 'fish_cast', frame: Math.min(CAST - 1, step) } };
     return step < CAST + WAIT + REEL ? { ...base, hold: 'ready', action: { kind: 'fish_reel', frame: step - CAST - WAIT } } : { ...base, hold: 'ready' };
   }
+  if (work === 'fork') return forkMotion(base, clock);
   const kind = BLOW_OF[work];
   // Carrying and standing guard: the thing is in the hands, and they breathe.
   return kind === undefined ? { ...base, hold: 'ready' } : swing(kind, at(BLOWS, clock));
