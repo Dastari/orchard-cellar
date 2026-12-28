@@ -14,7 +14,11 @@ import { CHUNK_RUNTIME_ACTIVATION_RELEASE, CHUNK_RUNTIME_BUILD_MODES, validChunk
 const HOST = 'http://127.0.0.1:3000';
 const DATABASE = 'orchard-cellar-world';
 const DATABASE_IDENTITY = 'c200af6ca3e4663bde9be65c18114d5d296f4b811bf0fa35d3771f8fdba89c21';
-const MAX_RESPONSE = 40 * 1024 * 1024;
+/**
+ * Keeps a wrong answer from filling the memory. The live module comes as hexadecimal text, so twice its size: 31 MB in December 2026.
+ * No rule for the size of the module, which the host sets itself.
+ */
+export const MAX_RESPONSE = 256 * 1024 * 1024;
 
 /** SQL U256 is numeric big endian; SpacetimeDB Hash stores Keccak bytes little endian. */
 export function programHashFromSql(value: unknown): string {
@@ -201,13 +205,13 @@ export function expectedContentSnapshot(
   };
 }
 
-async function boundedJson(response: Response): Promise<unknown> {
+export async function boundedJson(response: Response, most = MAX_RESPONSE): Promise<unknown> {
   if (!response.ok || response.body === null) throw new Error(`routine_http_failed:${response.status}`);
   const chunks: Uint8Array[] = [];
   let length = 0;
   for await (const chunk of response.body) {
     length += chunk.length;
-    if (length > MAX_RESPONSE) throw new Error('routine_response_too_large');
+    if (length > most) throw new Error('routine_response_too_large');
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
