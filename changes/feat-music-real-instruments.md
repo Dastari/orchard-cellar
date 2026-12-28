@@ -1,0 +1,1 @@
+- Music authors can compare alternate instrument recordings on the same score before changing what players hear.
