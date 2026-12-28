@@ -61,6 +61,8 @@ export interface HealthBarScene {
   readonly speciesOf: (npcId: bigint) => string | undefined;
   readonly huntedHealth: (npcId: bigint) => number | undefined;
   readonly players: ShownPlayers;
+  /** Whoever is pointed at or selected. */
+  readonly looked: readonly (SelectedEntityTarget | null)[];
 }
 
 const PERSON_HEAD = 27, NARROW = 16, WIDE = 32, LARGE_BODY = 20, OVER_HEAD = 2;
@@ -69,7 +71,8 @@ const BAR_HEIGHT = 4;
 /** A head that bobs does not take the bar along: it sinks this many pixels a second at most. */
 const SINKS = 4;
 
-/** Who gets a bar over the head: a foe always, a villager or an animal only while hurt, another player always. */
+/** Who gets a bar over the head: a foe always, a villager or an animal only while hurt,
+ * another player while Health or Mana is not full, and when pointed at or selected. */
 export class HealthBars {
   private readonly heights = new Map<bigint, { readonly height: number; readonly at: number }>();
 
@@ -96,7 +99,9 @@ export class HealthBars {
       bars.push({ id: `npc:${npc.id}`, x: Math.abs(x - feet.x) <= 4 ? feet.x : x, y: feet.y - head - OVER_HEAD, width: halfWidth > LARGE_BODY ? WIDE : NARROW,
         part: Math.min(1, npc.health / whole), star: isElite(snapshot, npc.id), skull: plateLevel(snapshot, npc.id, now)?.band === 'skull' });
     }
-    for (const [id, { x, y, healthStep, manaStep }] of scene.players) if (healthStep > 0) {
+    for (const [id, { x, y, healthStep, manaStep }] of scene.players) {
+      const whole = healthStep >= VITAL_STEPS && manaStep >= VITAL_STEPS;
+      if (healthStep <= 0 || (whole && !scene.looked.some(one => one !== null && sameEntityTarget(one, { kind: 'player', id })))) continue;
       bars.push({ id: `player:${id}`, x, y: y - PERSON_HEAD - OVER_HEAD, width: NARROW, part: healthStep / VITAL_STEPS, mana: manaStep / VITAL_STEPS, star: false, skull: false });
     }
     for (const [id, { at }] of this.heights) if (now - at > 1_000) this.heights.delete(id);

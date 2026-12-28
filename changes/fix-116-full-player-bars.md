@@ -1,0 +1,1 @@
+- The bars of other players stay hidden while both are full, until you point at or select them.
