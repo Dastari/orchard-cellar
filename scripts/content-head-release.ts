@@ -7,6 +7,7 @@ import {
   buildContentRegistry,
   contentDefinitionsHash,
   contentDefinitionRowsHash,
+  type ContentRegistry,
 } from '../packages/sim/src/content/registry.js';
 import { bootstrapContentDefinitions } from '../packages/sim/src/content/bootstrap-registry.js';
 import { serializeContentDefinitionForTransport } from '../packages/sim/src/content/definitions.js';
@@ -230,6 +231,16 @@ function requireUnchanged(going: readonly string[], live: ById, base: ById): voi
   if (changed.length > 0) fail(`content_release_custom_conflict:${changed.join(',')}`);
 }
 
+/** A door that two places own leads into one of them only, and which one is chance: a place that stayed behind must not hold the door of the one that took its place. */
+function requireDoorsOnce(registry: ContentRegistry): void {
+  const owner = new Map<number, string>();
+  for (const space of registry.spaces.values()) for (const { runtimeId } of space.portals ?? []) {
+    const id = Number(runtimeId), other = owner.get(id);
+    if (other !== undefined) fail(`content_release_door_owned_twice:${[other, space.id].sort().join(',')}`);
+    owner.set(id, space.id);
+  }
+}
+
 function targetWithRevision(definition: ReleaseDefinition, revision: string): ReleaseDefinition {
   return { ...definition, revision };
 }
@@ -318,6 +329,7 @@ export function prepareContentHeadCandidate(args: {
   const resultingRegistry = buildContentRegistry(resultDefinitions);
   if (!resultingRegistry.report.valid) fail('content_release_registry_invalid');
   assertCookingRegistryCompatibility(resultingRegistry.registry);
+  requireDoorsOnce(resultingRegistry.registry);
   const resultHash = definitionsHash(resultDefinitions);
   const targetHash = definitionsHash(target);
   const mutationSuffix = `${args.capture.head.revision}.${targetHash}`;
