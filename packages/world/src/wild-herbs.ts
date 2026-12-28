@@ -1,4 +1,5 @@
 import { AUTHORITY_HZ, TOPSIDE_SPACE_ID, wildPlantSites, type CollisionMap, type ContentRegistry, type GeneratedSurvivalResource } from '@orchard/sim';
+import { farmPlotOver, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import type { WorldReducerContext as Context } from './index.js';
 
 /** Wild plants stand at written places (`wild` of a resource) and come back by themselves some time after they were picked. */
@@ -20,14 +21,16 @@ function somethingStands(ctx: Context, row: ResourceRow): boolean {
 
 export function stepWildPlants(ctx: Context, tick: bigint, ground: CollisionMap | undefined, registry: ContentRegistry,
   freshRow: (resource: GeneratedSurvivalResource, registry: ContentRegistry) => ResourceRow,
-  /** Whether the tile lies under a farm. */ farmed: (tileX: number, tileY: number) => boolean): void {
+  farmPlots: (ctx: Context) => readonly FarmPlotPlace[]): void {
   // Without a verified island nothing is known about the ground.
   if (ground === undefined) return;
   const sites = wildPlantSites(registry);
+  // Only read plots for open ground. Keep them for this tick so the next tick sees farm changes.
+  let plots: readonly FarmPlotPlace[] | undefined;
   for (let n = Number(tick % BigInt(WILD_SWEEP_TICKS)); n < sites.length; n += WILD_SWEEP_TICKS) {
     const { id, tileX, tileY, definition } = sites[n]!;
     const row = ctx.db.world_resource.id.find(id);
-    const open = openGround(ground, tileX, tileY) && !farmed(tileX, tileY);
+    const open = openGround(ground, tileX, tileY) && farmPlotOver(plots ??= farmPlots(ctx), tileX, tileY) === null;
     if (row !== null && (!open || row.tileX !== tileX || row.tileY !== tileY || row.definitionId !== definition.id)) {
       ctx.db.world_resource.id.delete(id);
     } else if (row !== null) {

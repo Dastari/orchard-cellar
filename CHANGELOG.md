@@ -6,6 +6,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.116.1 / World 0.63.1 — Less work for the world
+
+- The world looks up the farms once for all wild plants of a moment, not once for every plant. Herbs, berries and mushrooms grow in the same places as before.
+
 ## Root 0.116.0 / Game 0.88.0 / World 0.63.0 / Sim 0.66.0 / Engine 0.57.0 / Assets 0.55.0 / UI 0.80.0 / Studio 0.42.0 — Food for newcomers, small bars above heads and one Country House
 
 ### Something to eat

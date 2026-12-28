@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { bootstrapContentRegistry, isAuthoredHearthResourceSiteId, resourceIsOpen, runtimeResourcePickupPresentation, wildPlantSites, type CollisionMap } from '@orchard/sim';
-import { describe, expect, it } from 'vitest';
+import { FARM_PLOT, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
+import { farmPlotOfMarker } from '@orchard/sim/farm-site';
+import { describe, expect, it, vi } from 'vitest';
 import { isScattered } from '@orchard/sim/wild-plants';
 import { stepWildPlants, WILD_SWEEP_TICKS } from './wild-herbs.js';
 
@@ -8,17 +10,18 @@ const registry = bootstrapContentRegistry(), sites = wildPlantSites(registry);
 type Row = Record<string, unknown> & { id: bigint; tileX: number; tileY: number; depleted: boolean; respawnAtTick: bigint; activationOrdinal: number };
 
 function island() {
-  const rows = new Map<bigint, Row>(), things: { tileX: number; tileY: number }[] = [], farms = new Set<string>();
+  const rows = new Map<bigint, Row>(), things: { tileX: number; tileY: number }[] = [], farms: FarmPlotPlace[] = [];
+  const farmPlots = vi.fn(() => farms.slice());
   const ground = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) } as unknown as CollisionMap;
   const ctx = { db: {
     world_resource: { insert: (row: Row) => rows.set(row.id, row), id: { find: (id: bigint) => rows.get(id) ?? null, delete: (id: bigint) => rows.delete(id), update: (row: Row) => rows.set(row.id, row) } },
     world_placeable: { by_chunk: { filter: () => things } }, world_chest: { by_chunk: { filter: () => [] } } } };
   const fresh = (resource: { id: number; kind: string; tileX: number; tileY: number }) => ({ ...resource, id: BigInt(resource.id), definitionId: `resource:${resource.kind}`,
     chunkX: 0, chunkY: 0, health: 1, depleted: false, respawnAtTick: 0n, activationOrdinal: 0 });
-  const step = (tick: bigint) => stepWildPlants(ctx as never, tick, ground, registry, fresh as never, (x, y) => farms.has(`${x}:${y}`));
+  const step = (tick: bigint) => stepWildPlants(ctx as never, tick, ground, registry, fresh as never, farmPlots);
   /** Every place gets its turn once. */
   const round = (from: bigint) => { for (let i = 0n; i < BigInt(WILD_SWEEP_TICKS); i += 1n) step(from + i); };
-  return { rows, things, farms, ground, step, round };
+  return { rows, things, farms, farmPlots, ground, step, round };
 }
 
 describe('wild herbs', () => {
@@ -56,7 +59,7 @@ describe('wild herbs', () => {
   it('grows them once the island is known, and only on open ground', () => {
     const land = island(), closed = sites[3]!;
     land.ground.blocked[closed.tileY * 832 + closed.tileX] = 1;
-    stepWildPlants({} as never, 100n, undefined, registry, (() => { throw new Error('unused'); }) as never, () => false);
+    stepWildPlants({} as never, 100n, undefined, registry, (() => { throw new Error('unused'); }) as never, () => []);
     land.round(200n); expect(land.rows.size).toBe(sites.length - 1); expect(land.rows.has(closed.id)).toBe(false);
     land.ground.blocked[sites[0]!.tileY * 832 + sites[0]!.tileX] = 1;
     land.round(300n); expect(land.rows.size).toBe(sites.length - 2);
@@ -65,6 +68,14 @@ describe('wild herbs', () => {
     const land = island(); land.step(100n);
     expect(land.rows.size).toBe(Math.ceil(sites.length / WILD_SWEEP_TICKS)); expect(land.rows.size).toBeLessThan(10);
     land.step(101n); expect(land.rows.has(sites[1]!.id)).toBe(true); expect(land.rows.has(sites[2]!.id)).toBe(false);
+  });
+  it('reads the farm plots once per tick with open ground and skips them on blocked ground', () => {
+    const land = island();
+    land.step(100n);
+    expect(land.farmPlots).toHaveBeenCalledTimes(1);
+    land.ground.blocked.fill(1);
+    land.step(101n);
+    expect(land.farmPlots).toHaveBeenCalledTimes(1);
   });
   it('brings a picked herb back after its time, unless something stands there', () => {
     const land = island(); land.round(100n);
@@ -78,8 +89,15 @@ describe('wild herbs', () => {
   it('gives way to a farm and comes back when it is gone', () => {
     const land = island(); land.round(100n);
     const { id, tileX, tileY } = sites.find(({ definition }) => isScattered(definition))!;
-    land.farms.add(`${tileX}:${tileY}`); land.round(200n); expect(land.rows.has(id)).toBe(false); expect(land.rows.size).toBe(sites.length - 1);
-    land.farms.clear(); land.round(300n); expect(land.rows.get(id)).toMatchObject({ depleted: false, health: 1 });
+    land.farms.push(farmPlotOfMarker({ overworldTileX: tileX, overworldTileY: tileY }));
+    land.round(200n);
+    const radius = FARM_PLOT >> 1;
+    const covered = sites.filter(site => Math.abs(site.tileX - tileX) <= radius && Math.abs(site.tileY - tileY) <= radius);
+    expect(sites.filter(site => !land.rows.has(site.id))).toEqual(covered);
+    land.farms.pop();
+    land.round(300n);
+    expect(land.rows.size).toBe(sites.length);
+    expect(land.rows.get(id)).toMatchObject({ depleted: false, health: 1 });
   });
   it('closes Moonwort and Graveroot by day', () => {
     const open = (kind: string, tick: bigint) => resourceIsOpen(registry, { kind, definitionId: `resource:${kind}` }, tick);
