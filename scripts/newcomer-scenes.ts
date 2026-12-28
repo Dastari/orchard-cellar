@@ -59,6 +59,31 @@ export const NEWCOMER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
     await who.lever('hotbar', 'red_mushroom', 2, 0); await who.key('Digit1'); await who.settle(500); await who.shot('mush-eat-0'); await who.key('KeyF'); await who.settle(1500); await who.shot('mush-eat-1'); say({ left: (await look(who)).cells['red_mushroom'] });
     await who.key('KeyI'); await who.settle(900); await who.shot('mush-bag'); await who.key('Escape');
   },
+  /** What is over heads: bars and the name under the pointer, bars and names, nothing. At a robber camp, in the town and at Marlow's fire. */
+  async heads(stage) {
+    const who = await stage.join(`Hed${tag}`); await who.look(4); await hour(stage, Number(process.env['NEWCOMER_HOUR'] ?? 14));
+    const beings = (): Promise<{ id: string; name: string; x: number; y: number; health: number; foe: { level: number; elite: string; whole: number } | null; at: [number, number] }[]> => who.page.evaluate(`(() => { const o = window.__orchardOverworld, s = o.snapshot(), all = rows => [...(rows ?? [])].map(row => Array.isArray(row) ? row[1] : row), p = s.players.find(row => row.identity.toHexString() === s.identityHex), foes = new Map(all(s.outdoorEnemyProfiles).map(row => [row.npcId, row]));
+      return all(s.npcs).filter(n => n.spaceId === p.spaceId && Math.hypot(n.x - p.x, n.y - p.y) < 9 * 256).map(n => { const foe = foes.get(n.id); return { id: String(n.id), name: n.displayName, x: n.x / 256, y: n.y / 256, health: n.health, foe: foe ? { level: foe.level, elite: foe.elite, whole: foe.maximumHealth, kind: foe.enemyKind } : null, at: [(n.x - p.x) / 16, (n.y - p.y) / 16] }; }); })()`) as never;
+    await who.to(338, 366); await who.settle(2500); const marlow = await person(who, 2) ?? [338, 359];
+    for (const [name, x, y] of [['camp', 505, 470], ['marlow', Math.floor(marlow[0]) + 1, Math.floor(marlow[1]) + 2], ['meadow', 360, 372]] as const) {
+      await stand(who, x, y); await who.settle(2500); await who.lever('heal'); const seen = await beings(); say({ name, seen });
+      const foes = seen.filter(({ foe }) => foe !== null), folk = seen.filter(({ foe }) => foe === null);
+      for (const [nth, { id }] of foes.entries()) await who.lever('hurt', id, [1000, 550, 200, 800][nth % 4]!, nth % 4 === 2 ? 60 : 0);
+      const plain = foes.find(({ name: title }) => !title.startsWith('The ')); if (plain) await who.lever('elite', `${plain.id} ${process.env['ELITE'] ?? 'elite_swift'}`);
+      for (const { id } of folk.slice(0, 3)) await who.lever('hurt', id, 600);
+      await who.settle(900); await who.page.mouse.move(1100, 520); await who.settle(300); await who.shot(`heads-${name}-0-bars`);
+      const now = (await beings()).sort((a, b) => Math.hypot(...a.at) - Math.hypot(...b.at)), { width, height } = who.page.viewportSize();
+      const zoom = await who.page.evaluate('window.__orchardOverworld.zoom ?? 3') as number; const first = now.find(({ at }) => Math.hypot(...at) > 14);
+      if (first) { await who.page.mouse.move(width / 2 + first.at[0] * zoom, height / 2 - 50 + (first.at[1] - 14) * zoom); await who.settle(400); await who.shot(`heads-${name}-1-pointed`); }
+      // Foes walk about and talk: some moments of the camp, one of which shows the captain with the star.
+      if (name === 'camp') for (let nth = 0; nth < 6; nth += 1) {
+        await who.lever('heal'); const captain = (await beings()).find(({ name: title }) => title.startsWith('The ')); if (captain) { const at = captain.at; await who.page.mouse.move(width / 2 + at[0] * zoom, height / 2 - 50 + (at[1] - 14) * zoom); }
+        await who.settle(250); await who.shot(`heads-camp-m${nth}`); await who.settle(900);
+      }
+      await who.key('KeyN'); await who.settle(500); await who.shot(`heads-${name}-2-names`); await who.key('KeyN'); await who.settle(400); await who.shot(`heads-${name}-3-nothing`); await who.key('KeyN'); await who.settle(200);
+    }
+    await who.key('Escape'); await who.settle(600); await who.page.mouse.click(640, 255); await who.settle(700); await who.shot('heads-settings-0'); await who.key('KeyN'); await who.settle(400); await who.shot('heads-settings-1');
+  },
   /** A camp in the open with mushrooms under it. */
   async mushcamp(stage) {
     const who = await stage.join(`Moc${tag}`); await who.look(4); await hour(stage, 14); await stand(who, 345, 370); await who.settle(2000);

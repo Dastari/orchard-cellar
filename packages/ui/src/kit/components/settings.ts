@@ -13,6 +13,7 @@ import { UiElement as UiNode } from '../runtime/element.js';
 import { paintUiSkin } from './art.js';
 import { measurePixelText } from '../../pixel-ui.js';
 import { interfacePercent, sizePlace, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
+import { DEFAULT_OVERHEAD, nextOverheadMode, OVERHEAD_LABELS, OVERHEAD_MODES, overheadModeOf, type OverheadMode } from '../../overhead-setting.js';
 import { DEFAULT_SMOOTH_LETTERS, SMOOTH_LETTERS_MODES, type SmoothLetters } from '../../smooth-letters-setting.js';
 import { uiButton } from './button.js';
 import { uiPageScroll } from './page-parts.js';
@@ -25,7 +26,8 @@ export interface UiSettingsModel {
   readonly touchControls?: boolean;
   readonly audioVolumes: Readonly<Record<'master' | 'music' | 'sfx', number> & Partial<Record<'ambience' | 'interface', number>>>;
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
-  readonly nameplatesVisible?: boolean;
+  /** What is shown over the heads of people and animals. */
+  readonly overhead?: OverheadMode;
   readonly reducedFlashes?: boolean;
   readonly reducedMotion?: boolean;
   readonly unhurriedAnswers?: boolean;
@@ -49,7 +51,7 @@ export interface UiSettingsOptions {
   readonly onVolume: (bus: UiAudioBus, value: number) => void;
   readonly onMute: (bus: UiAudioBus) => void;
   readonly onBackground: (bus: 'music' | 'sounds', value: boolean) => void;
-  readonly onNameplates: (visible: boolean) => void;
+  readonly onOverhead: (mode: OverheadMode) => void;
   readonly onReducedFlashes?: (reduced: boolean) => void;
   readonly onReducedMotion?: (reduced: boolean) => void;
   readonly onUnhurriedAnswers?: (unhurried: boolean) => void;
@@ -67,7 +69,8 @@ export interface UiSettingsOptions {
 }
 export interface UiSettingsElement extends UiElement {
   updateSettings(model: UiSettingsModel): void;
-  toggleNameplates(): void;
+  /** What the N key does. */
+  nextOverhead(): void;
   selectSettingsTab(tab: UiSettingsTab): void;
   readonly selectedTab: UiSettingsTab;
   /** Fit to the viewport: short screens scroll the page rather than the window; narrow ones show glyph-only tabs. */
@@ -111,7 +114,8 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   });
   const music = toggle('settings.background.music', 'Music in background', value => options.onBackground('music', value));
   const sounds = toggle('settings.background.sounds', 'Sounds in background', value => options.onBackground('sounds', value));
-  const nameplates = toggle('settings.nameplates', 'Player nameplates', options.onNameplates);
+  const overhead = uiSelect({ touch: touchMode, id: 'settings.overhead', label: 'Above heads', options: OVERHEAD_MODES.map(value => ({ value, label: OVERHEAD_LABELS[value] })),
+    ...(touchMode ? {} : { layout: { width: uiFixed(132), shrink: 0 } }), onChange: value => options.onOverhead(overheadModeOf(value)) });
   const twoBars = toggle('settings.two-bars', 'Item and spell bar together', options.onTwoBars, options.onTwoBars === undefined);
   const smoothLetters = uiSelect({ touch: touchMode, id: 'settings.smooth-letters', label: 'Smooth letters',
     options: SMOOTH_LETTERS_MODES.map(value => ({ value, label: sentenceCase(value) })),
@@ -166,11 +170,11 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const later = () => caption('Configuration support is reserved for a later update.');
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
-    gameplay: page([row('Player nameplates', nameplates, touchMode ? undefined : 'Same as pressing N'),
+    gameplay: page([touchMode ? selectRow('Above heads', overhead) : row('Above heads', overhead, 'Same as pressing N'),
       row('New ship steering (trial)', steering, touchMode ? undefined : 'From the next time you board a ship'),
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
         const control = toggle(undefined, label, undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
-    controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
+    controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Bars and names', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
     video: page([display, sizeHost, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [selectRow('Lighting model', lighting)]), rendering,
       ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['Weather detail', 'High']])]),
     audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds),
@@ -267,7 +271,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
     const smooth = model.smoothLetters ?? DEFAULT_SMOOTH_LETTERS;
     smoothLetters.children[0]!.setProps({ value: smooth, label: sentenceCase(smooth) });
-    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);motion.setProps({value:model.reducedMotion??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
+    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);const heads=model.overhead??DEFAULT_OVERHEAD;overhead.children[0]!.setProps({value:heads,label:OVERHEAD_LABELS[heads]});steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);motion.setProps({value:model.reducedMotion??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});
   };
@@ -289,5 +293,5 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     panel.setStyle({ width: uiFixed(Math.max(160, Math.min(PANEL.width, Math.floor(viewportWidth) - (compact ? 24 : tabWidth) - 8 - (touchMode ? 64 : 44)))) });
   };
   buildTabs(); showPage(); updateSettings(options.model);
-  return Object.defineProperty(Object.assign(frame,{updateSettings,setSettingsViewport,toggleNameplates(){nameplates.hooks.onKey?.({key:'Enter'},nameplates);},selectSettingsTab}),'selectedTab',{get:()=>selected}) as unknown as UiSettingsElement;
+  return Object.defineProperty(Object.assign(frame,{updateSettings,setSettingsViewport,nextOverhead(){options.onOverhead(nextOverheadMode(currentModel.overhead??DEFAULT_OVERHEAD));},selectSettingsTab}),'selectedTab',{get:()=>selected}) as unknown as UiSettingsElement;
 }

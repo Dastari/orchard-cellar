@@ -24,7 +24,7 @@ export interface SystemMenuCommands {
   readonly volume: UiSettingsOptions['onVolume'];
   readonly mute: UiSettingsOptions['onMute'];
   readonly background: UiSettingsOptions['onBackground'];
-  readonly nameplates: UiSettingsOptions['onNameplates'];
+  readonly overhead: UiSettingsOptions['onOverhead'];
   readonly reducedFlashes: NonNullable<UiSettingsOptions['onReducedFlashes']>;
   readonly reducedMotion: NonNullable<UiSettingsOptions['onReducedMotion']>;
   readonly unhurriedAnswers: NonNullable<UiSettingsOptions['onUnhurriedAnswers']>;
@@ -87,7 +87,7 @@ export class SystemMenus {
       else if (window === 'settings') this.view = uiSettings({ model, tab: this.settingsTab,
         onTab: tab => { this.settingsTab = tab; }, onBack: this.commands.back,
         onVolume: this.commands.volume, onMute: this.commands.mute, onBackground: this.commands.background,
-        onNameplates: this.commands.nameplates, onReducedFlashes: this.commands.reducedFlashes, onReducedMotion: this.commands.reducedMotion, onShipSteering: this.commands.shipSteering, onUnhurriedAnswers: this.commands.unhurriedAnswers, onTwoBars: this.commands.twoBars, onSmoothLetters: this.commands.smoothLetters, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
+        onOverhead: this.commands.overhead, onReducedFlashes: this.commands.reducedFlashes, onReducedMotion: this.commands.reducedMotion, onShipSteering: this.commands.shipSteering, onUnhurriedAnswers: this.commands.unhurriedAnswers, onTwoBars: this.commands.twoBars, onSmoothLetters: this.commands.smoothLetters, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
         onLightingMode: this.commands.lighting, onWorldScale: this.commands.worldScale,
         onPresentationCap: this.commands.presentationCap, onExperimentalWebGL: this.commands.experimentalWebGL,
         onTouchPreferences: this.commands.touch });
@@ -109,7 +109,7 @@ export class SystemMenus {
         onKey: event => {
           if (event.key === 'Escape') { if (!event.repeat) (this.window === 'system' ? this.commands.close : this.commands.back)(); return true; }
           if (this.window === 'settings' && this.settingsTab === 'gameplay' && event.key.toLowerCase() === 'n') {
-            if (!event.repeat) (this.view as UiSettingsElement).toggleNameplates(); return true;
+            if (!event.repeat) (this.view as UiSettingsElement).nextOverhead(); return true;
           }
           if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return false;
           const direction = event.key === 'ArrowUp' ? -1 : 1;

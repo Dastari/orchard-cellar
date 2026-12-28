@@ -105,6 +105,7 @@ function renderNpc(
     questMarkerAnchors,
     projectedWorldY: (_x: number, y: number) => y,
     targetableEntities,
+    shownFeet: new Map(),
     projectTargetable: (target: unknown) => target,
     enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(item),
     context: { drawImage, save: vi.fn(), restore: vi.fn(), filter: 'none' },

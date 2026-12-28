@@ -1,7 +1,6 @@
-import { measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiOffset, type UiStyle } from '../layout/box.js';
-import { uiNameplate, uiPlateLevelWidth, type UiPlateLevel } from './feedback-game.js';
+import { uiNameplate, uiPlateHeight, uiPlateWidth, type UiPlateLevel } from './feedback-game.js';
 
 export interface UiNameplateLabel {
   readonly id?: string;
@@ -13,10 +12,11 @@ export interface UiNameplateLabel {
   readonly own?: boolean;
   /** Of an enemy: its level or a skull before the name, and the colour of both. */
   readonly level?: UiPlateLevel;
+  /** Small letters, for a name over a head. */
+  readonly small?: boolean;
 }
 export interface UiNameplatesOptions { readonly labels?: readonly UiNameplateLabel[]; readonly layout?: UiStyle }
 
-const PLATE_HEIGHT = 13;
 const GAP_X = 2;
 const GAP_Y = 2;
 /** Extra horizontal clearance before an already-lifted plate drops back, preventing chatter at plate edges. */
@@ -43,7 +43,7 @@ interface PlacedPlate {
  * walking crowds calm without sudden vertical swaps.
  */
 export function layoutNameplates(
-  items: readonly { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly own: boolean }[],
+  items: readonly { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly height?: number; readonly own: boolean }[],
   previousLifts?: ReadonlyMap<string, number>,
 ): Map<string, number> {
   const ordered = [...items].sort((a, b) => {
@@ -62,6 +62,7 @@ export function layoutNameplates(
     const left = item.x - halfW;
     const right = item.x + halfW;
     const padX = (previousLifts?.get(item.id) ?? 0) > 0 ? GAP_X + RELEASE_X : GAP_X;
+    const height = item.height ?? uiPlateHeight();
     let y = item.y;
 
     if (!item.own) {
@@ -72,7 +73,7 @@ export function layoutNameplates(
         guard += 1;
         for (const other of placed) {
           if (left >= other.right + padX || other.left >= right + padX) continue;
-          const top = y - PLATE_HEIGHT;
+          const top = y - height;
           const otherTop = other.y - other.height;
           if (top < other.y + GAP_Y && otherTop < y + GAP_Y) {
             const nextY = otherTop - GAP_Y;
@@ -85,7 +86,7 @@ export function layoutNameplates(
       }
     }
 
-    placed.push({ left, right, y, height: PLATE_HEIGHT });
+    placed.push({ left, right, y, height });
     result.set(item.id, y);
   }
 
@@ -101,25 +102,25 @@ export function uiNameplates(options: UiNameplatesOptions = {}): UiElement {
     style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout },
     measure(element, available) {
       const visible = new Set<string>();
-      const layoutItems: { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly own: boolean; readonly node: UiElement }[] = [];
+      const layoutItems: { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly own: boolean; readonly node: UiElement }[] = [];
       (element.props['labels'] as readonly UiNameplateLabel[]).forEach((label, index) => {
         if (!Number.isFinite(label.x + label.y) || label.x < 0 || label.y < 0 || label.x > available.width || label.y > available.height) return;
         const id = label.id ?? String(index);
         if (visible.has(id)) return;
         visible.add(id);
         const text = `${label.text}${label.offline ? ' [offline]' : ''}`;
-        const { level } = label, key = `${label.offline ?? false}:${level?.value ?? ''}:${level?.band ?? ''}:${text}`;
+        const { level, small = false } = label, key = `${small}:${label.offline ?? false}:${level?.value ?? ''}:${level?.band ?? ''}:${text}`;
         let entry = nodes.get(id);
         if (entry?.text !== key) {
           entry?.node.dispose();
           const displayName = formatNameplateText(label);
-          const node = uiNameplate({ id: `nameplate:${id}`, name: displayName, kind: label.offline ? 'offline' : 'player', ...(level === undefined ? {} : { level }) });
-          const width = measurePixelText(displayName) + 8 + uiPlateLevelWidth(level);
+          const node = uiNameplate({ id: `nameplate:${id}`, name: displayName, kind: label.offline ? 'offline' : 'player', small, ...(level === undefined ? {} : { level }) });
+          const width = uiPlateWidth(displayName, level, small);
           node.setStyle({ position: 'absolute', glide: true, anchor: { target: 'top_left', self: 'bottom', constrain: false } });
           node.label = text;
           element.append(node); entry = { text: key, width, node }; nodes.set(id, entry);
         }
-        layoutItems.push({ id, x: label.x, y: label.y, width: entry.width, own: label.own === true, node: entry.node });
+        layoutItems.push({ id, x: label.x, y: label.y, width: entry.width, height: uiPlateHeight(small), own: label.own === true, node: entry.node });
       });
       const placedY = layoutNameplates(layoutItems, previousLifts);
       for (const item of layoutItems) {

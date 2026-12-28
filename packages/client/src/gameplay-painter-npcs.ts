@@ -42,7 +42,7 @@ const NPC_HIT_SHAKE_MS = 160, HIT_HEIGHT = 9;
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'npcDisplay' | 'previousNpcDisplay' | 'alpha' | 'renderStarted' | 'npcHitFeedback' |
   'NPC_HIT_HOP_MS' | 'reducedMotionPreference' | 'visible' | 'questMarkerForNpc' | 'questMarkerAnchors' |
-  'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
+  'projectedWorldY' | 'targetableEntities' | 'shownFeet' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase' | 'farmhands'
@@ -54,7 +54,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
   const {
     debugEntitiesHidden, snapshot, npcDisplay, previousNpcDisplay, alpha, renderStarted, npcHitFeedback,
     NPC_HIT_HOP_MS, reducedMotionPreference, visible, questMarkerForNpc, questMarkerAnchors,
-    targetableEntities, context,
+    targetableEntities, shownFeet, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase, farmhands,
@@ -117,6 +117,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     if (!inView) continue;
     // Of somebody under the floor one stands on, one sees neither the name nor the mark.
     const hidden = floorHides(input.decks, input.localOnDeck === true, high, x, y), named = !hidden && npc.displayName.trim() !== '';
+    if (!hidden) shownFeet.set(npc.id, { x, y: projectedWorldY(x, baseY), hop: hitHop });
     const facing = (display?.facing ?? npc.facing) as Direction;
     // Whoever sleeps wants nothing now. The sign is back when they get up.
     const questMarker = hidden || sleeping ? null : questMarkerForNpc(snapshot, npc.id);
@@ -222,7 +223,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       const target = { kind: 'npc', id: npc.id } as const, now = Number(snapshot.clock?.authorityTick ?? npc.authorityTick) + Math.max(0, Math.min(1, alpha));
       if (fightOver(npc, (now - Number(npc.authorityTick)) / AUTHORITY_HZ)) continue;
       if (npc.health > 0) targetableEntities.push(projectTargetable(personTargetable(target, x, y, 9), x, y));
-      if (npc.health > 0 && named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (npc.health > 0 && named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       const draw = () => drawFightingPerson(context, { definition: person, npc, facing, attack: snapshot.enemyAttacks?.get(npc.id), tick: now,
         clock: horseAnimationFrame + Number(npc.id % 19n), hitAge: hitAge / 1_000 }, snapshot.content.registry, x, baseY, cameraX, cameraY, scale, hitActive && !readReducedFlashes());
       enqueueWorldDepth(x, y, { footY: y, tie: `person-enemy:${npc.id}`, draw: () => { if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, baseY, draw); else draw(); } },

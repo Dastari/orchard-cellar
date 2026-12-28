@@ -196,9 +196,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
   it('pins Settings Back in view at 568x320 and omits keyboard-only hints in touch mode', () => {
     const onBack = vi.fn();
     const settings = uiSettings({
-      model: { touchControls: true, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.5 }, nameplatesVisible: true },
+      model: { touchControls: true, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.5 }, overhead: 'bars' },
       onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(),
-      onNameplates: vi.fn(), onLighting: vi.fn(), onBack,
+      onOverhead: vi.fn(), onLighting: vi.fn(), onBack,
     });
     const root = new UiRoot({ art, scale: 1 });
     root.resize(568, 320);

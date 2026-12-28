@@ -1,0 +1,4 @@
+- Tiny health bars replace the names above heads. Foes always carry one, villagers and animals only while they are hurt.
+- Point at somebody, or select them, to read their name. It is written in smaller letters.
+- A gold star marks an elite, and a skull marks a foe far above your own level.
+- N changes between bars, bars with names, and nothing. The same choice is in the settings under Gameplay.

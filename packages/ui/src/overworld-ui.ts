@@ -63,6 +63,7 @@ import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from '
 import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
 import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
 import { changeTwoBars, readTwoBars } from './bars-setting.js';
+import { DEFAULT_OVERHEAD, type OverheadMode } from './overhead-setting.js';
 import { changeSmoothLetters, readSmoothLetters } from './smooth-letters-setting.js';
 import { paintUiItemPicture, type UiSlotCooldown, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
@@ -405,7 +406,7 @@ export interface OverworldUiModel {
   readonly audioVolumes: { readonly master: number; readonly music: number; readonly sfx: number; readonly ambience?: number; readonly interface?: number };
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly interfaceSize?: InterfaceSizeModel;
-  readonly nameplatesVisible?: boolean;
+  readonly overhead?: OverheadMode;
   readonly canAdministerWorld: boolean;
   /** A private Delve run is active, so the system menu may offer a safe exit. */
   readonly delveActive?: boolean;
@@ -516,7 +517,7 @@ export interface OverworldUiCallbacks {
   readonly dismissSkillPointNotice?: () => void;
   readonly setAudioVolume: (bus: AudioVolumeBus, value: number) => void;
   readonly setAudioBackground: (bus: 'music' | 'sounds', enabled: boolean) => void;
-  readonly setNameplatesVisible?: (visible: boolean) => void;
+  readonly setOverhead?: (mode: OverheadMode) => void;
   readonly setTouchControlPreferences?: (preferences: TouchControlPreferences) => void;
   readonly changeCharacter?: () => void;
   readonly signOut: () => void;
@@ -1524,7 +1525,7 @@ export class OverworldUi {
       key: code => this.handleKeyDown(code, false),
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
-      nameplates: value => this.callbacks.setNameplatesVisible?.(value),
+      overhead: mode => this.callbacks.setOverhead?.(mode),
       lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, reducedMotion: changeReducedMotion, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, smoothLetters: changeSmoothLetters, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
@@ -2113,7 +2114,7 @@ export class OverworldUi {
     width: 480, height: 270, connected: false, playerCount: 0, selectedSlot: 0, balanceBronze: 0n,
     inventory: [], openChestInventory: [], hasBackpack: false, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
     audioBackground: { music: false, sounds: false },
-    nameplatesVisible: true, delveActive: false,
+    overhead: DEFAULT_OVERHEAD, delveActive: false,
     canAdministerWorld: false, dateLabel: 'Spring 1', timeLabel: '06:00',
     timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
   };
@@ -2633,7 +2634,7 @@ export class OverworldUi {
     });
     this.nameplatesToggle = new Toggle({
       id: 'window.settings.nameplates', skin, fonts, value: true,
-      onChange: (value) => this.callbacks.setNameplatesVisible?.(value),
+      onChange: (value) => this.callbacks.setOverhead?.(value ? DEFAULT_OVERHEAD : 'off'),
     });
     this.windowNode.add(
       this.closeNode,
@@ -2928,7 +2929,7 @@ export class OverworldUi {
     this.interfaceSlider.value = model.audioVolumes.interface ?? 0.28;
     this.musicBackgroundToggle.value = model.audioBackground?.music ?? false;
     this.soundsBackgroundToggle.value = model.audioBackground?.sounds ?? false;
-    this.nameplatesToggle.value = model.nameplatesVisible ?? true;
+    this.nameplatesToggle.value = model.overhead !== 'off';
     this.syncActiveWindow();
   }
 
@@ -4650,7 +4651,7 @@ export class OverworldUi {
     }
 
     if (this.settingsTab === 'gameplay') {
-      drawLabel(context, this.fonts, 'Player nameplates', settingsContent.x + 10,
+      drawLabel(context, this.fonts, 'Bars above heads', settingsContent.x + 10,
         this.layout.nameplatesToggle.y + 5, { color: '#6b4428' });
       this.nameplatesToggle.draw(context);
       drawPixelTextInRect(context, this.fonts, 'Touch-friendly version of the N shortcut', {

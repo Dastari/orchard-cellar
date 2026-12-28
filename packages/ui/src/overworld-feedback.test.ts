@@ -23,7 +23,7 @@ function callbacks(): OverworldUiCallbacks {
     dismissSkillPointNotice: vi.fn(),
     setAudioVolume: vi.fn(),
     setAudioBackground: vi.fn(),
-    setNameplatesVisible: vi.fn(),
+    setOverhead: vi.fn(),
     setLightingModel: vi.fn(),
     setLightingQuality: vi.fn(),
     signOut: vi.fn(),
