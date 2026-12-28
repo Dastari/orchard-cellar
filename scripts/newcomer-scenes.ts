@@ -58,8 +58,15 @@ export const NEWCOMER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
     }
     await who.lever('hotbar', 'red_mushroom', 2, 0); await who.key('Digit1'); await who.settle(500); await who.shot('mush-eat-0'); await who.key('KeyF'); await who.settle(1500); await who.shot('mush-eat-1'); say({ left: (await look(who)).cells['red_mushroom'] });
     await who.key('KeyI'); await who.settle(900); await who.shot('mush-bag'); await who.key('Escape');
-    await stand(who, 353, 352); await who.lever('hotbar', 'camp_pack', 1, 1); await who.key('KeyW', 40); await who.key('Digit2'); await who.settle(900); await who.shot('mush-camp-0'); await who.key('KeyF'); await who.settle(2500); await who.shot('mush-camp-1');
-    say({ under: (await look(who)).wild.filter(({ x, y }) => Math.abs(x - 354) < 5 && Math.abs(y - 349) < 5), placed: (await look(who)).placed.filter(row => /camp|bedroll|tent/.test(row)).length });
+  },
+  /** A camp in the open with mushrooms under it. */
+  async mushcamp(stage) {
+    const who = await stage.join(`Moc${tag}`); await who.look(4); await hour(stage, 14); await stand(who, 345, 370); await who.settle(2000);
+    const seen = (await look(who)).wild; const rows = (await who.lever('pitches', '', 345, 370).then(() => '', error => String(error))).replaceAll('\\n', '\n').split('\n').filter(row => /^[#\-tcpo~.]{51}/u.test(row));
+    const plants = seen.filter(({ x, y, depleted }) => !depleted && x > 300 && x < 390 && y > 335 && y < 405), free = rows.flatMap((row, j) => [...row.slice(0, 51)].flatMap((word, i) => word === '#' ? [[295 + i * 2, 330 + j * 2] as const] : []));
+    const best = free.map(([x, y]) => ({ x, y, under: plants.filter(row => Math.abs(row.x - x) <= 1 && Math.abs(row.y - y) <= 1) })).sort((a, b) => b.under.length - a.under.length)[0]; say({ rows: rows.length, free: free.length, best }); if (!best?.under.length) throw new Error('no open mushroom');
+    await who.settle(6000); await who.lever('hotbar', 'camp_pack', 1, 1); await stand(who, best.x, best.y + 3); await who.key('KeyW', 40); await who.key('Digit2'); await who.settle(1200); await who.shot('mush-camp-0'); await who.key('KeyF'); await who.settle(2500); await who.shot('mush-camp-1');
+    const now = await look(who); say({ under: now.wild.filter(({ id }) => best.under.some(row => row.id === id)), placed: now.placed.filter(row => /camp|bed/.test(row)).slice(0, 6) });
   },
   /** Every wild plant from two tiles off: is it to be seen at all? */
   async sites(stage) {
