@@ -1809,6 +1809,30 @@
     "course": "drink"
   },
   {
+    "id": "effect:queasy",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Queasy",
+    "maxStacks": 1,
+    "durationTicks": 400,
+    "modifiers": [
+      {
+        "id": "effect.queasy.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": -3000,
+        "source": "effect"
+      },
+      {
+        "id": "effect.queasy.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": -5000,
+        "source": "effect"
+      }
+    ]
+  },
+  {
     "id": "effect:saffron_rice",
     "kind": "effect",
     "schemaVersion": 1,

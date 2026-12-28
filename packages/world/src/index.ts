@@ -31796,7 +31796,8 @@ export const stepWorld = spacetimedb.reducer(
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, lead);
     recordTickRowTouch(updateCounters);
     respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground, tickLiveMapRuntime?.generatedSuppressions);
-    stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
+    stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow,
+      (tileX, tileY) => farmPlotAt(ctx, tileX, tileY));
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
       const raining = rainForWeatherMode(weatherMode, calendarTick, dayMinutesOf(lead));

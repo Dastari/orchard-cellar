@@ -6,6 +6,7 @@ import {
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import type { IslandTile } from '@orchard/sim/farm-land-plots';
 import { campKeepsOff } from '@orchard/sim/farm-places';
+import { isScattered } from '@orchard/sim/wild-plants';
 import { farmPlotRound } from './farm-deed-preview.js';
 import type { OverworldView } from './net/overworld-connection.js';
 
@@ -85,9 +86,10 @@ export class CampPreview {
     if (this.#reason) return this.#reason;
     for (const tree of view.resources) {
       if (tree.depleted) continue;
-      if (runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') {
+      const definition = runtimeResourceDefinition(registry, tree);
+      if (definition?.visual.kind === 'tree') {
         if (treeOverPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_tree';
-      } else if (inPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_occupied';
+      } else if (!isScattered(definition) && inPitch(tile, tree.tileX, tree.tileY)) return this.#reason = 'camp_occupied';
     }
     const neighbours = [...view.placeables].filter(row => row.carriedBy === undefined && near(row.tileX, row.tileY, 9)
       && !(isCampPiece(row.id) && row.placedBy.toHexString() === view.identityHex));

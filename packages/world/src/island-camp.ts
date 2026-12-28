@@ -9,6 +9,7 @@ import {
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { openQuestScene, openQuestShown, type QuestWords } from '@orchard/sim/quest-engine';
 import { campKeepsOff } from '@orchard/sim/farm-places';
+import { isScattered } from '@orchard/sim/wild-plants';
 import { type IslandTile } from '@orchard/sim/farm-land-plots';
 import { stationFireRow } from './behaviour/processors.js';
 import { campThingRow } from './camp-things.js';
@@ -27,6 +28,7 @@ export const blocked_tool = table({ name: 'blocked_tool' }, { slot: t.u32().prim
 export const borrowed_station = table({ name: 'borrowed_station' }, {
   placeableId: t.u64().primaryKey(), identity: t.identity(), touched: t.u64(),
 });
+type Resource = NonNullable<ReturnType<Context['db']['world_resource']['id']['find']>>;
 type Pitch = NonNullable<ReturnType<Context['db']['island_camp']['identity']['find']>>;
 type Place = WorldPlaceableRow;
 export type CampServices = {
@@ -209,6 +211,7 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
     isProtectedPlace(registry, TOPSIDE_SPACE_ID, x, y) ? 'camp_village' : quest(x, y) || privateTile(registry, regions, x, y)
       ? 'camp_private_place' : taken.has(x + ',' + y) || services.reserved(ctx, x, y) ? 'camp_occupied' : null);
   if (refusal) throw new SenderError(refusal);
+  const under: Resource[] = [];
   for (const chunk of islandChunks({ tileX: tileX - 4, tileY: tileY - 2 }, 10)) {
     for (const npc of ctx.db.world_npc.by_chunk.filter([...chunk])) {
       if (inPitch(centre, Math.floor(npc.x / TILE_SIZE_FIXED), Math.floor(npc.y / TILE_SIZE_FIXED))
@@ -222,8 +225,11 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
     }
     for (const tree of ctx.db.world_resource.by_chunk.filter([...chunk])) {
       if (tree.depleted) continue;
-      if (runtimeResourceDefinition(registry, tree)?.visual.kind === 'tree') {
+      const definition = runtimeResourceDefinition(registry, tree);
+      if (definition?.visual.kind === 'tree') {
         if (treeOverPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_tree');
+      } else if (isScattered(definition)) {
+        if (inPitch(centre, tree.tileX, tree.tileY)) under.push(tree);
       } else if (inPitch(centre, tree.tileX, tree.tileY)) throw new SenderError('camp_occupied');
     }
   }
@@ -244,6 +250,9 @@ export function changeCamp(ctx: Context, services: CampServices, takeDown: boole
   const pitch = ctx.db.island_camp.insert({ id: 0n, identity: ctx.sender, tileX, tileY });
   for (const [index, [kind, dx, dy]] of CAMP_PIECES.entries()) put(ctx, registry, ctx.sender, campPieceId(pitch.id, index), kind, tileX + dx, tileY + dy);
   const now = ctx.db.world_clock.id.find(0)!.authorityTick;
+  // Trodden down, for nobody's bag. They come back in their own time.
+  for (const plant of under) ctx.db.world_resource.id.update({ ...plant, health: 0, depleted: true,
+    respawnAtTick: now + BigInt(runtimeResourceDefinition(registry, plant)?.wild?.regrowTicks ?? 0) });
   for (const dx of CAMP_BEDS) {
     const x = tileX + dx, y = tileY + 2;
     ctx.db.world_soil.insert({ id: services.soilId(TOPSIDE_SPACE_ID, x, y), tileX: x, tileY: y, spaceId: TOPSIDE_SPACE_ID,

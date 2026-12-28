@@ -63,6 +63,7 @@ export function potionNote(registry:ContentRegistry, itemKind:string):string|nul
     animal_tonic: 'F on an animal. One extra at each of three gatherings, once a day.',
     plant_feed: 'F on a bed. Feed up to nine crops, vines or fruit trees.',
     vial_antidote: 'F to drink. Shift + F on a friend. Clears poison, burning, sleep and slowing. Keeps poison off for 10 seconds.',
+    ...Object.fromEntries(['red', 'purple', 'blue'].map(colour => [`${colour}_mushroom`, 'For the Alchemy Bench. Eaten raw it turns your stomach.'])),
     vial_poison: 'F to coat a blade for 20 hits. Poison lasts four seconds.',
     vial_sleep: 'F to coat a blade for 20 hits. An unwary enemy sleeps until struck.',
     vial_numbing: 'F to coat a blade for 20 hits. Slows an enemy for four seconds.',

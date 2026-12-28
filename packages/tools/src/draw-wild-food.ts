@@ -1,9 +1,9 @@
 /**
- * Draws what a newcomer can eat raw near the first camp: the wild berry bush, with and without its berries, and the icons of the berries and of the brown mushroom.
+ * Draws what a newcomer can eat raw near the first camp: the wild berry bush, with and without its berries, and the icons of the berries and of the wild mushrooms.
  *
  *   npx tsx packages/tools/src/draw-wild-food.ts
  *
- * They are pictures of the game in other colours: the cranberry bush and its fruit in blue, and the alchemist's mushroom in the browns of the one that grows wild.
+ * They are pictures of the game in other colours: the cranberry bush and its fruit in blue, and the alchemist's mushroom in the colours of those that grow wild.
  */
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
@@ -21,6 +21,14 @@ const MUSHROOM: Colours = {
   ece88a: 'ca9e6a', fbf8c8: 'ecca98', d2ca4c: 'ac784c', a8982a: '865438', '7a6410': '5a3428', '2c200c': '341c1c', ffffff: 'f8e6c8',
   ef5fb4: 'd8c8a8', cc3096: 'b8a48c', ffd8ea: 'f4ead4', '5a0f5c': '5a4640', '3d0c48': '341c1c', '93197a': '8a7468', ff9dd0: 'e6d8bc',
 };
+const cap = (...tones: readonly string[]): Colours => ({ ...MUSHROOM, ...Object.fromEntries(['ece88a', 'fbf8c8', 'd2ca4c', 'a8982a', '7a6410', '2c200c'].map((from, i) => [from, tones[i]!])) });
+/** The colours of the caps are those of the mushrooms on the ground (`nature_cf_mushroom_01` to `_06`). */
+export const MUSHROOMS: Readonly<Record<string, Colours>> = {
+  wild: MUSHROOM,
+  red: cap('d84650', 'eba2a9', 'c62a37', 'a02c3a', '7a2934', '3a1018'),
+  purple: cap('bd46d8', 'dea7ec', 'a028bd', '7e2c96', '692a7e', '2e1038'),
+  blue: cap('2f9fe0', '8ad6ff', '0f7cc4', '0769a9', '0e3c67', '0c2038'),
+};
 const abgr = (hex: string): number => { const colour = Number.parseInt(hex, 16); return (0xff000000 | (colour & 255) << 16 | colour & 0xff00 | colour >> 16) >>> 0; };
 const at = (path: string): string => fileURLToPath(new URL(path, assetsRoot));
 
@@ -37,8 +45,9 @@ export function berryBush(): Cell {
   cells.forEach((cell, index) => cell.rgba.forEach((colour, i) => { sheet[Math.floor(i / 32) * 64 + index * 32 + i % 32] = colour; }));
   return { width: 64, height: 64, rgba: sheet };
 }
-export const wildFoodIcon = (name: 'berries' | 'mushroom', detail: 2 | 4): Cell =>
-  name === 'berries' ? recoloured(`${FRUIT}.hd${detail}.png`, BERRIES) : recoloured(`${CAP}.hd${detail}.png`, MUSHROOM);
+export const WILD_FOOD_ICONS: readonly string[] = ['wild_berries', ...Object.keys(MUSHROOMS).map(colour => `${colour}_mushroom`)];
+export const wildFoodIcon = (name: string, detail: 2 | 4): Cell =>
+  name === 'wild_berries' ? recoloured(`${FRUIT}.hd${detail}.png`, BERRIES) : recoloured(`${CAP}.hd${detail}.png`, MUSHROOMS[name.split('_')[0]!]!);
 
 const bytes = ({ rgba }: Cell): Uint8Array => new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
 const solid = (cell: Cell): Cell => ({ ...cell, rgba: cell.rgba.map(colour => colour >>> 24 === 255 ? colour : 0) });
@@ -52,8 +61,8 @@ async function main(): Promise<void> {
     frameKinds: { ripe: 'state', picked: 'state' }, sourcePalette: named.sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: `${plant}.hd2.png`, sourcePath: `packages/assets/detail/nature/${plant}.hd2.png`,
     tags: ['world.nature', 'resource.gatherable'], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false },
   }, null, 2)}\n`);
-  for (const kind of ['berries', 'mushroom'] as const) {
-    const name = `icon_wild_${kind}`, small = reduceCell(wildFoodIcon(kind, 2)), palette = namedColours([small], characters);
+  for (const kind of WILD_FOOD_ICONS) {
+    const name = `icon_${kind}`, small = reduceCell(wildFoodIcon(kind, 2)), palette = namedColours([small], characters);
     for (const detail of [2, 4] as const) await writeFile(at(`detail/icons/${name}.hd${detail}.png`), encodePng(16 * detail, 16 * detail, bytes(wildFoodIcon(kind, detail))));
     await writeFile(at(`ui/${name}.sprite.json`), `${JSON.stringify({
       name, category: 'ui', size: [16, 16], anchor: [8, 15], frames: { base: [pixelGrid(small, palette.named)] }, frameKinds: { base: 'state' },

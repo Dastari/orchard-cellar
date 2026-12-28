@@ -1,31 +1,35 @@
 import { readFileSync } from 'node:fs';
 import { bootstrapContentRegistry, isAuthoredHearthResourceSiteId, resourceIsOpen, runtimeResourcePickupPresentation, wildPlantSites, type CollisionMap } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
-import { stepWildPlants } from './wild-herbs.js';
+import { isScattered } from '@orchard/sim/wild-plants';
+import { stepWildPlants, WILD_SWEEP_TICKS } from './wild-herbs.js';
 
 const registry = bootstrapContentRegistry(), sites = wildPlantSites(registry);
 type Row = Record<string, unknown> & { id: bigint; tileX: number; tileY: number; depleted: boolean; respawnAtTick: bigint; activationOrdinal: number };
 
 function island() {
-  const rows = new Map<bigint, Row>(), things: { tileX: number; tileY: number }[] = [];
+  const rows = new Map<bigint, Row>(), things: { tileX: number; tileY: number }[] = [], farms = new Set<string>();
   const ground = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) } as unknown as CollisionMap;
   const ctx = { db: {
     world_resource: { insert: (row: Row) => rows.set(row.id, row), id: { find: (id: bigint) => rows.get(id) ?? null, delete: (id: bigint) => rows.delete(id), update: (row: Row) => rows.set(row.id, row) } },
     world_placeable: { by_chunk: { filter: () => things } }, world_chest: { by_chunk: { filter: () => [] } } } };
   const fresh = (resource: { id: number; kind: string; tileX: number; tileY: number }) => ({ ...resource, id: BigInt(resource.id), definitionId: `resource:${resource.kind}`,
     chunkX: 0, chunkY: 0, health: 1, depleted: false, respawnAtTick: 0n, activationOrdinal: 0 });
-  return { rows, things, ground, step: (tick: bigint, map: CollisionMap | undefined = ground) => stepWildPlants(ctx as never, tick, map, registry, fresh as never) };
+  const step = (tick: bigint) => stepWildPlants(ctx as never, tick, ground, registry, fresh as never, (x, y) => farms.has(`${x}:${y}`));
+  /** Every place gets its turn once. */
+  const round = (from: bigint) => { for (let i = 0n; i < BigInt(WILD_SWEEP_TICKS); i += 1n) step(from + i); };
+  return { rows, things, farms, ground, step, round };
 }
 
 describe('wild herbs', () => {
   it('has twelve places of each herb and food near the first camp, each with an id and a tile of its own', () => {
     const count = (kind: string) => sites.filter(({ definition }) => definition.runtimeKind === kind).length;
     expect(['wild_fireleaf', 'wild_moonwort', 'wild_graveroot', 'wild_mushroom', 'wild_berries'].map(count)).toEqual([12, 12, 12, 12, 10]);
-    expect(sites).toHaveLength(58);
-    expect(new Set(sites.map(({ id }) => id)).size).toBe(58);
-    expect(new Set(sites.map(({ tileX, tileY }) => `${tileX}:${tileY}`)).size).toBe(58);
+    expect(sites).toHaveLength(58 + 726);
+    expect(new Set(sites.map(({ id }) => id)).size).toBe(sites.length);
+    expect(new Set(sites.map(({ tileX, tileY }) => `${tileX}:${tileY}`)).size).toBe(sites.length);
     const { tileX: startX, tileY: startY } = registry.places.get('place:first_steps')!.at as { tileX: number; tileY: number };
-    for (const { tileX, tileY, definition } of sites) if (definition.tags.includes('resource.wild_food')) {
+    for (const { tileX, tileY, definition } of sites) if (definition.tags.includes('resource.wild_food') && !isScattered(definition)) {
       expect(Math.hypot(tileX - startX, tileY - startY), definition.id).toBeLessThan(24);
       expect(registry.items.get(`item:${definition.runtimeKind}`)?.food?.restoreCenti).toBeGreaterThan(0);
     }
@@ -33,23 +37,49 @@ describe('wild herbs', () => {
     expect(sites.every(({ id }) => isAuthoredHearthResourceSiteId(registry, id))).toBe(true);
     expect(runtimeResourcePickupPresentation(registry, 'wild_moonwort')).toEqual({ promptLabel: 'Moonwort', feedbackLabel: 'Moonwort', itemId: 'item:moonwort' });
   });
+  it('has mushrooms of four colours all over the island: the brown ones are food, the others are for the alchemist', () => {
+    const scattered = sites.filter(({ definition }) => isScattered(definition)), given = new Map<string, number>();
+    for (const { definition } of scattered) {
+      const loot = registry.loots.get(`loot:resource_${definition.runtimeKind}`)!, item = JSON.stringify(loot).match(/item:(\w+_mushroom)/u)![1]!;
+      given.set(item, (given.get(item) ?? 0) + 1);
+      expect(definition.wild!.regrowTicks, definition.id).toBe(72_000);
+      expect(definition.tags.includes('resource.wild_food'), definition.id).toBe(item === 'wild_mushroom');
+    }
+    expect(Object.fromEntries(given)).toEqual({ red_mushroom: 195, purple_mushroom: 161, blue_mushroom: 184, wild_mushroom: 186 });
+    for (const colour of ['red', 'purple', 'blue']) {
+      const item = registry.items.get(`item:${colour}_mushroom`)!;
+      expect(item.food).toBeUndefined(); expect(item.tags).toContain('alchemy.ingredient');
+      expect(JSON.stringify(item.onUse)).toContain('"queasy"');
+    }
+    expect(registry.effects.get('effect:queasy')!.durationTicks).toBe(400);
+  });
   it('grows them once the island is known, and only on open ground', () => {
     const land = island(), closed = sites[3]!;
     land.ground.blocked[closed.tileY * 832 + closed.tileX] = 1;
-    stepWildPlants({} as never, 100n, undefined, registry, (() => { throw new Error('unused'); }) as never);
-    land.step(101n); expect(land.rows.size).toBe(0);
-    land.step(200n); expect(land.rows.size).toBe(sites.length - 1); expect(land.rows.has(closed.id)).toBe(false);
+    stepWildPlants({} as never, 100n, undefined, registry, (() => { throw new Error('unused'); }) as never, () => false);
+    land.round(200n); expect(land.rows.size).toBe(sites.length - 1); expect(land.rows.has(closed.id)).toBe(false);
     land.ground.blocked[sites[0]!.tileY * 832 + sites[0]!.tileX] = 1;
-    land.step(300n); expect(land.rows.size).toBe(sites.length - 2);
+    land.round(300n); expect(land.rows.size).toBe(sites.length - 2);
+  });
+  it('looks at a few places in each tick', () => {
+    const land = island(); land.step(100n);
+    expect(land.rows.size).toBe(Math.ceil(sites.length / WILD_SWEEP_TICKS)); expect(land.rows.size).toBeLessThan(10);
+    land.step(101n); expect(land.rows.has(sites[1]!.id)).toBe(true); expect(land.rows.has(sites[2]!.id)).toBe(false);
   });
   it('brings a picked herb back after its time, unless something stands there', () => {
-    const land = island(); land.step(100n);
+    const land = island(); land.round(100n);
     const { id, tileX, tileY } = sites[0]!;
     land.rows.set(id, { ...land.rows.get(id)!, depleted: true, health: 0, respawnAtTick: 500n });
-    land.step(400n); expect(land.rows.get(id)!.depleted).toBe(true);
-    land.things.push({ tileX, tileY }); land.step(500n); expect(land.rows.get(id)!.depleted).toBe(true);
-    land.things.pop(); land.step(600n);
+    land.round(400n); expect(land.rows.get(id)!.depleted).toBe(true);
+    land.things.push({ tileX, tileY }); land.round(500n); expect(land.rows.get(id)!.depleted).toBe(true);
+    land.things.pop(); land.round(600n);
     expect(land.rows.get(id)).toMatchObject({ depleted: false, health: 1, activationOrdinal: 1, respawnAtTick: 0n });
+  });
+  it('gives way to a farm and comes back when it is gone', () => {
+    const land = island(); land.round(100n);
+    const { id, tileX, tileY } = sites.find(({ definition }) => isScattered(definition))!;
+    land.farms.add(`${tileX}:${tileY}`); land.round(200n); expect(land.rows.has(id)).toBe(false); expect(land.rows.size).toBe(sites.length - 1);
+    land.farms.clear(); land.round(300n); expect(land.rows.get(id)).toMatchObject({ depleted: false, health: 1 });
   });
   it('closes Moonwort and Graveroot by day', () => {
     const open = (kind: string, tick: bigint) => resourceIsOpen(registry, { kind, definitionId: `resource:${kind}` }, tick);

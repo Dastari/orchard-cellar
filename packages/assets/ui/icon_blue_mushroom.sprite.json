@@ -1,0 +1,67 @@
+{
+  "name": "icon_blue_mushroom",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00000000....",
+        "...0222211440...",
+        "..0222221bb440..",
+        ".0122b221b44660.",
+        ".01122211144660.",
+        "01111111114466d0",
+        ".011155555566d0.",
+        "..085aaeaae580..",
+        "....883cc388....",
+        "......3793......",
+        ".....3f793......",
+        "......3773......",
+        "......37793.....",
+        "......37993.....",
+        ".......333......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c2038",
+    "1": "#2f9fe0",
+    "2": "#8ad6ff",
+    "3": "#341c1c",
+    "4": "#0f7cc4",
+    "5": "#7a4636",
+    "6": "#0769a9",
+    "7": "#d8c8a8",
+    "8": "#4e2a2a",
+    "9": "#b8a48c",
+    "a": "#b5805a",
+    "b": "#f8e6c8",
+    "c": "#5a4640",
+    "d": "#0e3c67",
+    "e": "#f5d6a8",
+    "f": "#f4ead4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_blue_mushroom.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_blue_mushroom.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

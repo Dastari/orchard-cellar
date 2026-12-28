@@ -106,6 +106,9 @@ describe('a farm on the land of the island, in the world', () => {
     expect(doors[0]).toEqual({ tileX: 5, tileY: 6 }); expect(doors.length).toBeGreaterThan(1);
     const place = { tileX: mushroom![1], tileY: mushroom![2] };
     expect(plants).toContainEqual(place); expect(doors).not.toContainEqual(place);
+    // The mushrooms scattered over the island keep neither a camp nor a farm away.
+    const [, x, y] = registry.resources.get('resource:red_mushroom')!.wild!.sites[0]!, scattered = { tileX: x, tileY: y };
+    expect(plants).not.toContainEqual(scattered); expect(farmKeepsOff(registry, [])).toContainEqual(place); expect(farmKeepsOff(registry, [])).not.toContainEqual(scattered);
   });
 });
 

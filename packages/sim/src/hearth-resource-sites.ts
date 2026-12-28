@@ -91,12 +91,15 @@ export function runtimeHearthResourceSite(
 /** Includes retired definitions so generic reconciliation never reclaims or
  * deletes a durable fixed-site row while its content is deliberately offline. Wild plants are authored rows too. */
 export function isAuthoredHearthResourceSiteId(registry: ContentRegistry, id: bigint): boolean {
-  const runtimeId = id.toString();
-  return [...registry.resources.values()].some((definition) => (
-    definition.fixedSites?.some((site) => site[0] === runtimeId) === true
-    || definition.wild?.sites.some((site) => site[0] === runtimeId) === true
-  ));
+  let ids = AUTHORED_SITE_IDS.get(registry);
+  if (ids === undefined) {
+    ids = new Set([...registry.resources.values()].flatMap(({ fixedSites = [], wild }) => [...fixedSites, ...wild?.sites ?? []].map(([siteId]) => siteId)));
+    AUTHORED_SITE_IDS.set(registry, ids);
+  }
+  return ids.has(id.toString());
 }
+/** Asked for every resource of the island, so the ids are gathered once. */
+const AUTHORED_SITE_IDS = new WeakMap<ContentRegistry, ReadonlySet<string>>();
 
 /** Reserved ID alone is not ownership. A matching authored definition and
  * immutable site identity are required; mutable harvest state is untouched. */
