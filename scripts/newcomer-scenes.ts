@@ -13,7 +13,7 @@ interface Seen {
 const LOOK = `(() => { const s = window.__orchardOverworld.snapshot(), p = s.players.find(row => row.identity.toHexString() === s.identityHex), all = rows => [...(rows ?? [])].map(row => Array.isArray(row) ? row[1] : row), cells = {};
   for (const cell of all(s.playerCells)) if (cell.itemKind) cells[cell.itemKind] = (cells[cell.itemKind] ?? 0) + cell.quantity;
   return { x: p.x / ${TILE}, y: p.y / ${TILE}, doing: p.actionKind, slot: s.survival?.selectedSlot ?? -1, hunger: s.survival?.hungerCenti ?? -1, vigour: s.stats?.vigourCenti ?? -1, health: s.stats?.healthCenti ?? -1, cells,
-    wild: all(s.resources).filter(row => /^wild_/.test(row.kind)).map(row => ({ id: String(row.id), x: row.tileX, y: row.tileY, depleted: row.depleted })), arrows: all(s.projectiles).length,
+    wild: all(s.resources).filter(row => /^wild_|_mushroom/.test(row.kind)).map(row => ({ id: String(row.id), x: row.tileX, y: row.tileY, depleted: row.depleted })), arrows: all(s.projectiles).length,
     placed: all(s.placeables).map(row => row.definitionId + ' ' + row.tileX + ',' + row.tileY), fires: all(s.campfires).map(row => ({ x: row.tileX, y: row.tileY, lit: row.lit })), talk: Boolean(s.activeDialogue),
     speech: all(s.worldSpeech).map(row => ({ id: String(row.id), who: String(row.speakerNpcId ?? ''), text: row.body ?? row.text ?? '' })) }; })()`;
 const look = async (who: Traveller): Promise<Seen> => await who.page.evaluate(LOOK) as Seen;
@@ -46,6 +46,20 @@ export const NEWCOMER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
       await who.key('KeyE'); await who.settle(1200); say({ again: (await look(who)).cells[item] });
       await who.lever('ripen', plant.id); const back = await until(who, 20_000, seen => seen.wild.find(row => row.id === plant.id)?.depleted === false); await who.settle(400); await near(who, `${name}-2-back`, stage); say({ grewAgain: back !== null });
     }
+  },
+  /** One mushroom of every colour, a raw red one, one that grows again, and a camp on top of two. */
+  async mushrooms(stage) {
+    const who = await stage.join(`Mia${tag}`); await who.look(4); await hour(stage, 14);
+    for (const [name, x, y, item] of [['red', 355, 350, 'red_mushroom'], ['blue', 355, 333, 'blue_mushroom'], ['purple', 361, 391, 'purple_mushroom'], ['brown', 401, 350, 'wild_mushroom'], ['wood', 335, 365, 'wild_mushroom']] as const) {
+      await stand(who, x, y + 1); await who.key('KeyW', 40); await who.settle(1200); const before = await look(who), plant = before.wild.find(row => row.x === x && row.y === y); await near(who, `mush-${name}-0`, stage);
+      await who.key('KeyE'); const got = await until(who, 4000, seen => (seen.cells[item] ?? 0) > (before.cells[item] ?? 0)); await who.settle(900); await near(who, `mush-${name}-1-picked`, stage);
+      say({ name, plant, got: (got?.cells[item] ?? 0) - (before.cells[item] ?? 0), now: (await look(who)).wild.find(row => row.id === plant?.id) });
+      if (name === 'red' && plant) { await who.lever('ripen', plant.id); const back = await until(who, 20_000, seen => seen.wild.find(row => row.id === plant.id)?.depleted === false); await who.settle(400); await near(who, 'mush-red-2-back', stage); say({ grewAgain: back !== null }); }
+    }
+    await who.lever('hotbar', 'red_mushroom', 2, 0); await who.key('Digit1'); await who.settle(500); await who.shot('mush-eat-0'); await who.key('KeyF'); await who.settle(1500); await who.shot('mush-eat-1'); say({ left: (await look(who)).cells['red_mushroom'] });
+    await who.key('KeyI'); await who.settle(900); await who.shot('mush-bag'); await who.key('Escape');
+    await stand(who, 353, 352); await who.lever('hotbar', 'camp_pack', 1, 1); await who.key('KeyW', 40); await who.key('Digit2'); await who.settle(900); await who.shot('mush-camp-0'); await who.key('KeyF'); await who.settle(2500); await who.shot('mush-camp-1');
+    say({ under: (await look(who)).wild.filter(({ x, y }) => Math.abs(x - 354) < 5 && Math.abs(y - 349) < 5), placed: (await look(who)).placed.filter(row => /camp|bedroll|tent/.test(row)).length });
   },
   /** Every wild plant from two tiles off: is it to be seen at all? */
   async sites(stage) {

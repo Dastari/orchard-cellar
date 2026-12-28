@@ -39,6 +39,15 @@ describe('holding the camp pack', () => {
     expect(preview.at(tile, { x: tile.tileX * TILE_SIZE_FIXED, y: (tile.tileY + 3) * TILE_SIZE_FIXED }, source, view, [], () => true)).toBe('camp_cover');
   });
 
+  it('takes a scattered mushroom for free ground, and a herb for taken', () => {
+    const registry = bootstrapContentRegistry(), biomes = new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(SURVIVAL_BIOMES.indexOf('meadow'));
+    const source = { manifest: { width: 2048, height: 2048, metadata: {} }, peekChunk: () => ({ arrays: { biomes }, records: [] }) } as never;
+    const on = (kind: string) => new CampPreview().at({ tileX: 480, tileY: 360 }, { x: 480 * TILE_SIZE_FIXED, y: 363 * TILE_SIZE_FIXED }, source, {
+      content: { registry }, players: [], soil: [], worldItems: [], homesteads: [], npcs: [], portals: [], placeables: [], hives: [], chests: [],
+      resources: [{ kind, definitionId: `resource:${kind}`, tileX: 480, tileY: 360, depleted: false }] } as never, [], () => true);
+    expect(on('red_mushroom')).toBeNull(); expect(on('wild_moonwort')).toBe('camp_occupied');
+  });
+
   it('only offers help before both the first pitch and the first farm', () => {
     expect(needsCampHint(false, false)).toBe(true);
     expect(needsCampHint(true, false)).toBe(false);

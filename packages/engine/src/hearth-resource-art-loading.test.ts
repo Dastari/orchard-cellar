@@ -14,6 +14,6 @@ it('loads all named nodes as they are drawn', async () => {
   mocks.load.mockReset().mockResolvedValue(original);
   const bank = await loadHearthResourceArt();
   expect(Object.keys(bank).sort()).toEqual(Object.keys(HEARTH_RESOURCE_ASSET_NAMES).sort());
-  expect(mocks.load).toHaveBeenCalledTimes(7);
+  expect(mocks.load).toHaveBeenCalledTimes(14);
   for (const asset of Object.values(bank)) expect(asset).toBe(original);
 });

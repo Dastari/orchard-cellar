@@ -1304,6 +1304,50 @@
     }
   },
   {
+    "id": "item:blue_mushroom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Mushroom",
+    "icon": {
+      "asset": "icon_blue_mushroom"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.herb",
+      "alchemy.ingredient"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT BLUE MUSHROOM",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "applyEffect": {
+              "effectId": "queasy"
+            }
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "blue_mushroom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:blue_vase",
     "kind": "item",
     "schemaVersion": 1,
@@ -38478,6 +38522,50 @@
     }
   },
   {
+    "id": "item:purple_mushroom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Purple Mushroom",
+    "icon": {
+      "asset": "icon_purple_mushroom"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.herb",
+      "alchemy.ingredient"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT PURPLE MUSHROOM",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "applyEffect": {
+              "effectId": "queasy"
+            }
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "purple_mushroom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:quarterstaff",
     "kind": "item",
     "schemaVersion": 1,
@@ -39599,6 +39687,50 @@
       "buy": null,
       "sell": 300
     }
+  },
+  {
+    "id": "item:red_mushroom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Mushroom",
+    "icon": {
+      "asset": "icon_red_mushroom"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.herb",
+      "alchemy.ingredient"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT RED MUSHROOM",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "applyEffect": {
+              "effectId": "queasy"
+            }
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "red_mushroom"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:red_pepper",
@@ -50539,7 +50671,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 3
+      "sell": 1
     },
     "food": {
       "restoreCenti": 400

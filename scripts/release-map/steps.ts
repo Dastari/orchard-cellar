@@ -8,8 +8,9 @@ import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 export const LANES = [
   // The steps of 0.112 (Mill Bridge, homes, houses, hatches of the drains, three bridge decks) are live since map 30,
   // those of 0.113 (Tide House, deck of the field bridge, water at the mill, castle) since map 31. 0.114 had none.
-  { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-anvil'] },
-  { island: 'Main island', place: MAIN_PLACE, steps: ['hidden-forest-paths', 'yarrow-fold'] },
+  // Those of 0.115 (anvil at the gate, hidden forest paths, Yarrow Fold) since the map after it.
+  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['willow-mushrooms'] },
+  { island: 'Main island', place: MAIN_PLACE, steps: ['main-mushrooms'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);

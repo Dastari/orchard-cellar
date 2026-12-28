@@ -8414,6 +8414,48 @@
     ]
   },
   {
+    "id": "loot:resource_blue_mushroom",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "blue_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:blue_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_blue_mushroom_tall",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "blue_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:blue_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:resource_cactus",
     "kind": "loot",
     "schemaVersion": 1,
@@ -8534,6 +8576,90 @@
             "weight": 1,
             "target": {
               "item": "item:pebble",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_purple_mushroom",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "purple_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:purple_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_purple_mushroom_tall",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "purple_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:purple_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_red_mushroom",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "red_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:red_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_red_mushroom_tall",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "red_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:red_mushroom",
               "min": 1,
               "max": 1
             }
@@ -10227,6 +10353,48 @@
   },
   {
     "id": "loot:resource_wild_mushroom",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "wild_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:wild_mushroom",
+              "min": 2,
+              "max": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_wild_mushroom_small",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "wild_mushroom",
+            "weight": 1,
+            "target": {
+              "item": "item:wild_mushroom",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_wild_mushroom_wood",
     "kind": "loot",
     "schemaVersion": 1,
     "groups": [

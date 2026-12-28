@@ -3,7 +3,8 @@ import type { WorldReducerContext as Context } from './index.js';
 
 /** Wild plants stand at written places (`wild` of a resource) and come back by themselves some time after they were picked. */
 type ResourceRow = NonNullable<ReturnType<Context['db']['world_resource']['id']['find']>>;
-const SWEEP_TICKS = BigInt(5 * AUTHORITY_HZ);
+/** Every place is looked at once in this time, a few in each tick: there are hundreds. */
+export const WILD_SWEEP_TICKS = 5 * AUTHORITY_HZ;
 
 /** A place keeps its plant only while the land there is open ground. */
 function openGround(ground: CollisionMap, tileX: number, tileY: number): boolean {
@@ -18,12 +19,15 @@ function somethingStands(ctx: Context, row: ResourceRow): boolean {
 }
 
 export function stepWildPlants(ctx: Context, tick: bigint, ground: CollisionMap | undefined, registry: ContentRegistry,
-  freshRow: (resource: GeneratedSurvivalResource, registry: ContentRegistry) => ResourceRow): void {
+  freshRow: (resource: GeneratedSurvivalResource, registry: ContentRegistry) => ResourceRow,
+  /** Whether the tile lies under a farm. */ farmed: (tileX: number, tileY: number) => boolean): void {
   // Without a verified island nothing is known about the ground.
-  if (ground === undefined || tick % SWEEP_TICKS !== 0n) return;
-  for (const { id, tileX, tileY, definition } of wildPlantSites(registry)) {
+  if (ground === undefined) return;
+  const sites = wildPlantSites(registry);
+  for (let n = Number(tick % BigInt(WILD_SWEEP_TICKS)); n < sites.length; n += WILD_SWEEP_TICKS) {
+    const { id, tileX, tileY, definition } = sites[n]!;
     const row = ctx.db.world_resource.id.find(id);
-    const open = openGround(ground, tileX, tileY);
+    const open = openGround(ground, tileX, tileY) && !farmed(tileX, tileY);
     if (row !== null && (!open || row.tileX !== tileX || row.tileY !== tileY || row.definitionId !== definition.id)) {
       ctx.db.world_resource.id.delete(id);
     } else if (row !== null) {

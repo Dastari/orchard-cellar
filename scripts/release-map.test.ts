@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, mapObjectCollisionCells, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, mapObjectCollisionCells, parseMapDocumentV3, activeSurvivalLandmarks, generateSurvivalProceduralDecorations, SURVIVAL_WORLD_SEED, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
 import { wayBackFrom } from './map-change-make.js';
 import { moveCinderAnvil } from './release-map/cinder-anvil.js';
 import { manifestRoom } from './release-map/manifest-room.js';
+import { hideGrownMushrooms, takePlacedMushrooms } from './release-map/mushrooms.js';
 import { hiddenTreesStay, mergeLanes, words } from './release-map/merge.js';
 import { quietRows } from './release-map/quiet-rows.js';
 import { LANES, leftOutSteps, RELEASE_STEPS } from './release-map/steps.js';
@@ -47,6 +48,17 @@ describe('the map of a release', () => {
     expect(() => leftOutSteps('ramps')).toThrow('names no step of this release: ramps');
     // Everything up to 0.113 is live.
     expect(() => leftOutSteps('woods')).toThrow('woods'); expect(() => leftOutSteps('country-house')).toThrow('country-house'); expect(() => leftOutSteps('old-drains')).toThrow('old-drains'); expect(() => leftOutSteps('mill-bridge')).toThrow('mill-bridge'); expect(() => leftOutSteps('castle')).toThrow('castle');
+  });
+
+  it('takes the mushrooms that were only scenery off the map, and nothing else', () => {
+    const registry = bootstrapContentRegistry(), grown = generateSurvivalProceduralDecorations(SURVIVAL_WORLD_SEED, registry), mushrooms = grown.filter(({ kind }) => kind === 'nature_mushroom').map(({ id }) => `decoration-${id}`);
+    const hidden = hideGrownMushrooms({ ...base, generatedSuppressions: ['decoration-1'] }, registry);
+    expect(mushrooms.length).toBeGreaterThan(1_000); expect(new Set(hidden.generatedSuppressions)).toEqual(new Set(['decoration-1', ...mushrooms])); expect(hideGrownMushrooms(hidden, registry)).toBe(hidden);
+    // The pickable ones stand in their places.
+    const places = new Set(grown.filter(({ kind }) => kind === 'nature_mushroom').map(({ tileX, tileY }) => `${tileX},${tileY}`)), scattered = [...registry.resources.values()].filter(({ tags }) => tags.includes('resource.scattered')).flatMap(({ wild }) => wild!.sites);
+    expect(scattered.filter(([, x, y]) => places.has(`${x},${y}`)).length).toBe(665);
+    const object = { ...base.objects[0]!, id: 'one', prefabId: 'village-nature-cf-mushroom-03-sway' }, other = { ...object, id: 'two', prefabId: 'village-nature-cf-flower-03-sway' };
+    expect(takePlacedMushrooms({ ...base, objects: [object, other] }).objects).toEqual([other]); const clear = { ...base, objects: [other] }; expect(takePlacedMushrooms(clear)).toBe(clear);
   });
 
   it('is made again for whatever a step plans around, and not because somebody took a step', () => {

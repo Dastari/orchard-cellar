@@ -21,6 +21,9 @@ export function wildPlantSites(registry: ContentRegistry): readonly WildPlantSit
   return sites;
 }
 
+/** Small plants scattered over the whole island. They give way: a camp or a farm may lie on them, and they come back when it is gone. */
+export const isScattered = (definition: Pick<ResourceContentDefinition, 'tags'> | null | undefined): boolean => definition?.tags.includes('resource.scattered') === true;
+
 /** A plant of the night is closed by day. Everything else is always open. */
 export function resourceIsOpen(
   registry: ContentRegistry, resource: { readonly kind: string; readonly definitionId?: string }, calendarTick: bigint,

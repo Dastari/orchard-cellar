@@ -80,6 +80,19 @@ describe('island loans', () => {
     expect(db.world_placeable.all()).toHaveLength(CAMP_PIECES.length);
   });
 
+  it('may be pitched on a scattered mushroom, which comes back later, but not on a herb', () => {
+    const { db, as, services } = world();
+    changeCamp(as(), services, true);
+    db.world_clock.insert({ id: 0, authorityTick: 500n });
+    db.player_position.insert(standing(owner, 480, 363));
+    const plant = (id: bigint, kind: string) => db.world_resource.insert({ ...standing(visitor, 480, 360), id, kind, definitionId: `resource:${kind}`, tileX: 480, tileY: 360, depleted: false, health: 1, respawnAtTick: 0n });
+    const pitch = () => changeCamp(as(), services, false, { tileX: 480, tileY: 360 });
+    plant(1n, 'wild_moonwort'); expect(pitch).toThrow('camp_occupied');
+    db.world_resource.id.delete(1n); plant(2n, 'red_mushroom'); pitch();
+    expect(db.island_camp.all()).toHaveLength(1);
+    expect(db.world_resource.id.find(2n)).toMatchObject({ depleted: true, health: 0, respawnAtTick: 72_500n });
+  });
+
   it('lends four tools outside and 25 indoors, reusing the rope wheel and leaving existing work alone', () => {
     const { db, as, services } = world();
     for (const portal of runtimeSpacePortalPlans(registry)) if (portal.fromSpaceId === 0) {
