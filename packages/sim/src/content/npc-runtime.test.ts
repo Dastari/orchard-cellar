@@ -69,6 +69,36 @@ describe('authored NPC runtime identity and mount capability', () => {
     expect(runtimeNpcMount(registry, { id: 2n, kind: 'boat' })).toBeNull();
   });
 
+  it('reads an immutable catalogue once across frames, with fixed ids ahead of kinds', () => {
+    let scans = 0;
+    const npcs = new Proxy(registry.npcs, {
+      get(target, key) {
+        if (key === 'values') return () => { scans++; return target.values(); };
+        return Reflect.get(target, key);
+      },
+    });
+    for (let frame = 0; frame < 3; frame++) {
+      expect(runtimeNpcDefinition({ npcs }, { id: 1n, kind: 'boat' })).toBe(registry.npcs.get('npc:horse'));
+      expect(runtimeNpcDefinition({ npcs }, { id: '1', kind: 'unknown' })).toBe(registry.npcs.get('npc:horse'));
+      expect(runtimeNpcDefinition({ npcs }, { kind: 'boat' })).toBe(registry.npcs.get('npc:boat'));
+      expect(runtimeNpcDefinition({ npcs }, { kind: 'unknown' })).toBeNull();
+    }
+    expect(scans).toBe(1);
+  });
+
+  it('keeps the first active match and follows replacements in editable catalogues', () => {
+    const base = registry.npcs.get('npc:boat')!;
+    const first = { ...base, id: 'npc:first', runtimeKind: 'ferry', runtimeId: '41', spawnPolicy: 'dynamic' } as const;
+    const next = { ...first, id: 'npc:next' } as const;
+    const npcs = new Map<string, NpcContentDefinition>([
+      ['npc:old', { ...first, id: 'npc:old', retired: true }], [first.id, first], [next.id, next],
+    ]);
+    expect(runtimeNpcDefinition({ npcs }, { id: 41n, kind: 'unknown' })).toBeNull();
+    expect(runtimeNpcDefinition({ npcs }, { kind: 'ferry' })).toBe(first);
+    npcs.set(first.id, { ...first, retired: true });
+    expect(runtimeNpcDefinition({ npcs }, { kind: 'ferry' })).toBe(next);
+  });
+
   it('keeps a renamed active starter fixed while generated wild horses resolve by runtime kind', () => {
     const horse = registry.npcs.get('npc:horse')!;
     const renamed: NpcContentDefinition = {
