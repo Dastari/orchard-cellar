@@ -1,1 +1,0 @@
-- The landing town in the north is called Ersvik. The jetty near home keeps its name, North Quay. The crossing is still closed.

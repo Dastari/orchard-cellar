@@ -1,1 +1,0 @@
-- Walking through woods reuses the shade and light masks when the opening stays the same.

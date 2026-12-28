@@ -1,1 +1,0 @@
-- The fifteen first villagers have things of their own to say, ten each: about the weather, the hour, the season, and what you have done. (BUG-286)

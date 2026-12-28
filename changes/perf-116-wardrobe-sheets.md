@@ -1,1 +1,0 @@
-- The game reuses the list of pictures for an unchanged outfit while checking that every sheet is still loaded.

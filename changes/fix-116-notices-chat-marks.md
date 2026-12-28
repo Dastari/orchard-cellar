@@ -1,4 +1,0 @@
-- Messages such as "Insufficient vigour" stand at the right edge now, above your purse. The middle of the screen only shows what a key does here.
-- You can move the chat down to the bottom edge of the screen, and its newest line always stands at the bottom of its box.
-- The quest mark in a talk stands before the words, as small as they are, and no longer touches the edge of the button.
-- Moving goods between a bag and a window no longer says so over the window. Only a refusal does.

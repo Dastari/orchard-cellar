@@ -1,1 +1,0 @@
-- Arriving in a new place no longer stops the picture for a moment: new art goes to the graphics card a little in each frame.

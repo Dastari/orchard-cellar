@@ -1,2 +1,0 @@
-- The tent, the logs and the bed rolls of the title screen lie on the ground of the clearing now. They looked as if they hung in the air.
-- "Update ready" no longer shows on a page that already is the new version.

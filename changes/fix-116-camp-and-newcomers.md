@@ -1,3 +1,0 @@
-- The Camp Pack finds a place far more easily. Small bushes and rocks may stand on its empty tiles, trees may stand behind the tent, and a crown may lean over the camp.
-- Marlow and the other people of the first quests stay at their place in the middle of the day while somebody new has not met them yet.
-- You can cook in the hall of the Farmers' Union and at the hearth of the inn at Willowharbour. The fires there were only painted before.

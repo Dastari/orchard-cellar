@@ -6,6 +6,83 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.116.0 / Game 0.88.0 / World 0.63.0 / Sim 0.66.0 / Engine 0.57.0 / Assets 0.55.0 / UI 0.80.0 / Studio 0.42.0 — Food for newcomers, small bars above heads and one Country House
+
+### Something to eat
+
+- A new character starts with three apples and a loaf of bread.
+- Brown mushrooms and wild berries grow around the first camp. Pick them and eat them raw; they come back after a while.
+- Every mushroom you see on the main island and in Willowharbour can be picked, and it grows back after an hour. Brown ones are food. Red, purple and blue ones are for the alchemy bench and turn your stomach when eaten raw.
+- Food lies on some tables. Step up, press E, and eat it there or take it along; it is back the next day. The long table of the Farmers' Union is laid for whoever is hungry, one piece a day for everybody.
+- The food at the inn belongs to somebody. If you are seen taking it, you pay a little and give back what it was worth. If nobody sees you, nothing happens.
+- You can cook in the hall of the Farmers' Union, at the hearth of the inn at Willowharbour and in Bob's kitchen. Marlow's fire burns all day.
+- The first time you get hungry, the game tells you where the nearest fire is. Marlow has a small job for somebody who is hungry, right where you arrive.
+
+### Bars, names and marks
+
+- Tiny health bars replace the names above heads. Foes always carry one, villagers and animals only while they are hurt.
+- Other players carry a bar for Health and a thinner one for Mana, while either is not full and when you point at or select them.
+- Point at somebody, or select them, to read their name. It is written in smaller letters.
+- A gold star marks an elite, and a skull marks a foe far above your own level.
+- N changes between bars, bars with names, and nothing. The same choice is in the settings under Gameplay.
+- In a talk, every answer that leads to a quest has the yellow mark, before the words and as small as they are.
+- Foes who wonder what they heard have a thought bubble over their heads. It looked like the mark of a finished quest.
+- The brackets around a chosen person fit the person, from the hair to the shoes. (BUG-291)
+- Messages such as "Insufficient vigour" stand at the right edge now, above your purse. The middle of the screen only shows what a key does here.
+- You can move the chat down to the bottom edge of the screen, and its newest line always stands at the bottom of its box.
+- Moving goods between a bag and a window no longer says so over the window. Only a refusal does.
+- The key of a lantern is named for a moment when you take it in hand, not for as long as you carry it. (BUG-289)
+- Shift and the mouse wheel go through the item bar.
+- Whoever is knocked out sees it: the screen goes dark and says so, before they come round a little way off. (BUG-292)
+
+### Shops, repairs and work
+
+- Furniture you sell to a shop now stands on its shelf, and anybody can buy it there. The list says how many are left. Furniture plans can no longer be sold by mistake for nothing.
+- A repair costs what is worn away. An anvil now asks for the share of the original materials that is worn off, rounded up for each material, and no money. The anvil shows the list before you pay. Named weapons that nobody can make count as five pieces of their own material.
+- You can add wine yeast to your own batch in the shared cask in Marlow's tent. Nobody can touch another person's batch there.
+
+### Places and people
+
+- The Country House is one house now: walk through open doorways from room to room. Rooms you have not been in stay dark until you step inside.
+- The fifteen first villagers have things of their own to say, ten each, and nobody repeats themselves when you step away and come back. (BUG-286)
+- Marlow and the other people of the first quests stay at their place in the middle of the day while somebody new has not met them yet.
+- A camp or a farm deed can be placed from eight tiles away. (BUG-287)
+- The Camp Pack finds a place far more easily. Small bushes, rocks and scattered mushrooms may stand on its empty tiles, trees may stand behind the tent, and a crown may lean over the camp.
+- The older farms on the island no longer block the way. (BUG-293)
+- The landing town in the north is called Ersvik. The jetty near home keeps its name, North Quay. The crossing is still closed.
+- The tent, the logs and the bed rolls of the title screen lie on the ground of the clearing now.
+- Whoever forks hay keeps the fork low and in both hands. (BUG-301)
+
+### Fights
+
+- A bow drawn with too little Vigour looses a weaker shot. Before, the shot was refused, the bow stayed drawn and Vigour did not come back. (BUG-294)
+- Blows reach animals, foes and people who stand right at a bank, a wall or an edge. The same holds for blows against you, and for dodging there. (BUG-295)
+- Animals caught in the walls of a house are led out again, wherever on the island they stand. (BUG-290)
+- When a whole camp comes for you, one of them speaks for all. (BUG-288)
+
+### Speed
+
+- Walking in and near woods reuses the shade, the light and the list of visible scenery while nothing changes.
+- The game downloads smaller lists of its pictures and prepares sharper pictures once for each shared sheet.
+- The outfit of a person is looked up once and kept while it does not change, and so is what the game knows about each villager and animal.
+- A new solo Delve draws each room as you enter it. Delves already in progress keep their layout.
+- "Update ready" no longer shows on a page that already is the new version.
+
+### Studio
+
+- The world tables and the pack view react several times faster: references are counted once instead of for every row.
+- A person can have lines of their own for passing by and still open their talk with their usual words.
+
+## Root 0.115.2 / Game 0.87.2 / UI 0.79.2 — The mouse no longer slows the game
+
+- Moving the mouse no longer slows the game down. Every movement made the game look through the whole map many times over, on fast computers too.
+- The panel with the measurements (F3) hardly costs any frame rate itself any more.
+
+## Root 0.115.1 / Game 0.87.1 / Engine 0.56.1 / UI 0.79.1 — A lighter interface
+
+- The interface takes about half as long to draw, and no longer gets slower the longer you play.
+- Arriving in a new place no longer stops the picture for a moment: new art goes to the graphics card a little in each frame.
+
 ## Root 0.115.0 / Game 0.87.0 / World 0.62.0 / Sim 0.65.0 / Engine 0.56.0 / Assets 0.54.0 / UI 0.79.0 / Studio 0.41.0 — Three guilds, a camp of your own, Yarrow Fold and caves under new farms
 
 ### Guilds and standing

@@ -1,2 +1,0 @@
-- Villagers no longer all say that they are feeling good, and nobody repeats themselves when you step away and come back.
-- A person can have lines of their own for passing by and still open their talk with their usual words.
