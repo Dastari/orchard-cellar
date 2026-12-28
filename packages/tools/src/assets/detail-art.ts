@@ -12,6 +12,14 @@ import type { AssetSource } from './types.js';
  */
 export type DetailDensity = 2 | 4;
 export type DetailArt = Readonly<Record<DetailDensity, ReadonlyMap<string, DecodedPng>>>;
+
+/** Filter by the files a pack names. A page can have been drawn first by the consolidated build. */
+export function packDetailPages<T>(pages: Readonly<Record<string, T>>, atlases: Readonly<Record<string, string>>,
+  omitAtlases: Readonly<Record<string, string>>): Record<string, T> {
+  const used = new Set([...Object.values(atlases), ...Object.values(omitAtlases)]);
+  return Object.fromEntries(Object.entries(pages).filter(([filename]) => used.has(filename)));
+}
+
 export interface DetailPlacement {
   readonly name: string; readonly sourceIndex: number;
   readonly x: number; readonly y: number; readonly width: number; readonly height: number;

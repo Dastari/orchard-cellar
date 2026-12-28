@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { assertDetailSize, composeDetailBand, detailBandPeers, detailBands, loadDetailArt } from './detail-art.js';
+import { assertDetailSize, composeDetailBand, detailBandPeers, detailBands, loadDetailArt, packDetailPages } from './detail-art.js';
 import { loadAssets } from './load.js';
 
 const solid = (width: number, height: number, value: number) => new Uint8Array(width * height * 4).fill(value);
 describe('detail art pages', () => {
+  it('keeps all detail for packed seasons and shadow variants, even when a sheet is shared', () => {
+    const shared = { 2: [[0, 32, 'a', [1]], [32, 32, 'b', [0]]], 4: [[0, 64, 'c']] };
+    const pages = { legacy: {}, shared, winter: { 2: [[0, 32, 'd']] }, clear: { 4: [[0, 32, 'e']] } };
+    expect(packDetailPages(pages, { spring: 'shared', summer: 'shared', winter: 'winter', fall: 'plain' }, { summer: 'clear' }))
+      .toEqual({ shared, winter: pages.winter, clear: pages.clear });
+    expect(pages).toHaveProperty('legacy');
+  });
   it('keeps the native layout: redrawn frames in place, the rest of the page enlarged as is', () => {
     const rgba = solid(4, 2, 10); rgba.set([1, 2, 3, 255], (1 * 4 + 1) * 4);
     const strip = solid(8, 4, 0); for (let i = 0; i < strip.length; i += 4) strip.set(((i / 4) % 8) < 4 ? [20, 20, 20, 255] : [30, 30, 30, 255], i);

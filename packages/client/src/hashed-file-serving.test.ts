@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { preview, type PreviewServer } from 'vite';
 import { CompressedFiles, hashedFileServing, isHashedFile } from '../hashed-file-serving.js';
 
-const INDEXES = ['atlas.packs', 'atlas.detail', 'wardrobe'];
+const INDEXES = ['atlas.packs', 'atlas.detail', 'atlas.packs-detail', 'wardrobe'];
 const HASH = 'a'.repeat(64);
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
