@@ -170,7 +170,8 @@ describe('Phase 6 legacy runtime retirement', () => {
     expect(worldSource).toContain('runtimeCreatureIsHuntable(');
     expect(worldSource).toContain('definitionId: creatureDefinition.id');
     expect(gameSource).toContain('runtimeCreatureIsHuntable(');
-    expect(gameSource).toContain('runtimeResolveCreatureStats(');
+    // How much health an animal has when nothing is wrong: for the frame of the target and the bar above the head.
+    expect(readFileSync(new URL('../../client/src/health-bars.ts', import.meta.url), 'utf8')).toContain('runtimeResolveCreatureStats(');
     expect(existsSync(new URL('../../sim/src/content/loot-bootstrap.ts', import.meta.url))).toBe(false);
     expect(simIndexSource).not.toContain("./content/loot-bootstrap.js");
   });
