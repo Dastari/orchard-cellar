@@ -16,7 +16,7 @@ describe('the look of a farmhand', () => {
   });
   it('moves by its work, for every work a hand has', () => {
     const at = (activity: string, moving = false) => farmhandMotion(activity, 'left', moving, 8);
-    expect(at('work_water').action).toEqual({ kind: 'water', frame: 2 }); expect(at('work_rack').action?.kind).toBe('swing_hoe'); expect(at('work_tree').cast?.gesture).toBe('call');
+    expect(at('work_water').action).toEqual({ kind: 'water', frame: 2 }); expect(at('work_rack')).toMatchObject({ hold: 'ready', action: { kind: 'swing_hoe', frame: 2 } }); expect(at('work_tree').cast?.gesture).toBe('call');
     for (const low of ['work_pick', 'work_drop', 'work_chest', 'work_nest']) expect(at(low)).toMatchObject({ low: true });
     expect(at('work_water', true).action).toBeUndefined(); expect(at('stand')).toEqual({ facing: 'left', moving: false, frame: 8 });
   });

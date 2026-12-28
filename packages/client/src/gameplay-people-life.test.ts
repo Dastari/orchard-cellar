@@ -25,6 +25,12 @@ describe('what people with an outfit do all day', () => {
       expect(shown.size, act).toBeGreaterThan(2);
     }
   });
+  it('keeps the hay fork low or in both hands, never sideways behind the head', () => {
+    for (const facing of ['up', 'down', 'left', 'right'] as const) {
+      const shown = new Set(Array.from({ length: 160 }, (_, clock) => { const { frame, look } = personLife(person('fork'), { ...moment, facing, clock }, wardrobe)!, { group, index } = actorPose(look, frame.motion, wardrobe); return `${group.replace(/_[a-z]+$/, '')} ${index}`; }));
+      expect([...shown].sort()).toEqual(['idle_two 0', 'swing_hoe 1', 'swing_hoe 2', 'swing_hoe 3']);
+    }
+  });
   it('sleeps in a bedroll, sits lower, and keeps the pack on while walking', () => {
     const at = (activity: string, moving = false) => personLife(person('carry'), { ...moment, activity, moving }, wardrobe)!;
     expect(at('sleep').look.worn!.cloak!.piece).toBe('cloak_bedroll'); expect(at('sleep').look.worn!.head).toBeUndefined(); expect(at('sleep').frame.motion.task).toBe('lie');
