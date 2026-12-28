@@ -1,5 +1,6 @@
 import { expectArtDetail, registerArtDetail, type ArtDensity, type ArtDetailBand } from './art-density.js';
 import { loadArtFile, loadArtImage } from './art-image.js';
+import { releaseFile } from './release-file.js';
 
 export type AtlasDetailBand = readonly [y: number, height: number, file: string, peers?: readonly number[]];
 /** `atlas.detail.json`: the denser copies of immutable 1x pages, keyed by the 1x file name. It is separate from the
@@ -24,14 +25,25 @@ export function parseAtlasDetail(value: unknown): AtlasDetailManifest {
   }
   return manifest;
 }
+
+async function loadDetailIndex(packed: boolean): Promise<AtlasDetailManifest | null> {
+  const read = async (response: Response) => response.ok ? parseAtlasDetail(await response.json()) : null;
+  if (packed) {
+    // Older builds only have the combined index. It also covers every packed sheet.
+    const index = await loadArtFile(releaseFile('/generated/atlas.packs-detail.json'), read).catch(() => null);
+    if (index) return index;
+  }
+  return loadArtFile(releaseFile('/generated/atlas.detail.json'), read);
+}
+
 let pending: Promise<AtlasDetailManifest | null> | null = null;
 // Many assets share a page. Claim it before awaiting the index, including pages with no detail.
 const attached = new WeakSet<HTMLImageElement>();
 /** Attaches the denser copies of a loaded page. Never delays or fails the page itself. */
-export function attachAtlasDetail(image: HTMLImageElement, filename: string, indexUrl: string): void {
+export function attachAtlasDetail(image: HTMLImageElement, filename: string, packed: boolean): void {
   if (attached.has(image) || typeof document === 'undefined' || new URLSearchParams(globalThis.location?.search ?? '').get('artDetail') === '0') return;
   attached.add(image);
-  pending ??= loadArtFile(indexUrl, async response => response.ok ? parseAtlasDetail(await response.json()) : null).catch((error: unknown) => { console.warn('Detail art index is unavailable; using native art', error); return null; });
+  pending ??= loadDetailIndex(packed).catch((error: unknown) => { console.warn('Detail art index is unavailable; using native art', error); return null; });
   expectArtDetail(image);
   void pending.then(manifest => {
     const files = manifest?.pages[filename] ?? {};

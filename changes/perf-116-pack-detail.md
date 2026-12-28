@@ -1,0 +1,1 @@
+- The game downloads a smaller list of high-resolution pictures while keeping every season and shadow variant.

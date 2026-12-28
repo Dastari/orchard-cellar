@@ -14,7 +14,7 @@ const HASHED_FILE = /^\/(?:assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css|p
 export function isHashedFile(url: string): boolean { return HASHED_FILE.test(url); }
 
 // Only releaseFile()'s query on these fixed paths. Never use the build id as a file name or cache key.
-const ART_INDEXES = new Set(['/generated/atlas.packs.json', '/generated/atlas.detail.json', '/generated/wardrobe.json']);
+const ART_INDEXES = new Set(['/generated/atlas.packs.json', '/generated/atlas.detail.json', '/generated/atlas.packs-detail.json', '/generated/wardrobe.json']);
 
 function fileVersion(stats: Stats): string {
   return `${stats.dev}:${stats.ino}:${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`;

@@ -18,7 +18,7 @@ import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
 import { pageMemory } from './assets/page-memory.js';
 import { PngWriter } from './assets/png-writer.js';
-import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
+import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, packDetailPages, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
 
 interface SeasonSource {
@@ -414,6 +414,10 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
   const runtimeMetadata = { ...metadata };
   delete runtimeMetadata['assets'];
   if (mode === 'packs') {
+    // The last queued bands get their filenames only after compression. Keep both detail indexes outside the world revision.
+    await writer.settle();
+    const pages = packDetailPages(detailPages, atlasRecords, omitAtlasRecords);
+    await writeFile(new URL('atlas.packs-detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages }));
     await writeFile(new URL('atlas.packs-review.json', outputRoot), JSON.stringify(runtimeMetadata));
     runtimeMetadata['atlases'] = {};
     delete runtimeMetadata['omitAtlases'];
@@ -457,7 +461,6 @@ export async function buildAtlases(): Promise<void> {
   const writer = new PngWriter(outputRoot, memory);
   await buildAtlasMode('legacy', detailArt, detailPages, writer);
   await buildAtlasMode('packs', detailArt, detailPages, writer);
-  await writer.settle();
   await memory.save();
   console.log(`Compressed ${writer.counts.compressed} pages, took ${writer.counts.reused} from the last build.`);
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
