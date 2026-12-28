@@ -1,1 +1,0 @@
-- Whoever forks hay now keeps the fork low and in both hands. It no longer sticks out beside their head.

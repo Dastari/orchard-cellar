@@ -1,1 +1,0 @@
-- Studio's world tables and pack view react several times faster: references are counted once instead of for every row.

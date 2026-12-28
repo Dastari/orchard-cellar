@@ -1,2 +1,0 @@
-- Every mushroom you see on the main island and in Willowharbour can be picked, and it grows back after an hour. Brown ones are food; red, purple and blue ones are for the alchemy bench and turn your stomach when eaten raw. Ten new brown ones grow in the Watchwood.
-- A camp or a farm may lie on scattered mushrooms.

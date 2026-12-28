@@ -17,7 +17,7 @@ function scene(bodies: readonly Body[], now = 1_000): HealthBarScene {
     feet: new Map(bodies.flatMap((body, n) => body.hidden ? [] : [[BigInt(n), { x: n * 100, y: 200, hop: body.hop ?? 0 }]])),
     speciesOf: (id: bigint) => bodies[Number(id)]?.species,
     huntedHealth: () => undefined,
-    players: new Map(),
+    players: new Map(), looked: [],
   } as unknown as HealthBarScene;
 }
 
@@ -59,6 +59,12 @@ describe('tiny health bars', () => {
     expect(isElite(scene([{ health: 9 }]).snapshot, 0n)).toBe(false);
   });
 
+  it('leave another player alone who lacks nothing, until somebody points at or selects them', () => {
+    const at = (healthStep: number, manaStep: number, looked: HealthBarScene['looked'] = []) =>
+      new HealthBars().show({ ...scene([]), looked, players: new Map([['ab', { x: 5, y: 100, healthStep, manaStep }]]) }).length;
+    expect([at(16, 16), at(15, 16), at(16, 15), at(0, 16)]).toEqual([0, 1, 1, 0]);
+    expect([at(16, 16, [null, { kind: 'player', id: 'ab' }]), at(16, 16, [{ kind: 'player', id: 'cd' }, null]), at(0, 16, [{ kind: 'player', id: 'ab' }, null])]).toEqual([1, 0, 0]);
+  });
   it('show Health and Mana of another player, in the steps the world tells', () => {
     const bars = new HealthBars().show({ ...scene([]), players: new Map([['ab', { x: 5, y: 100, healthStep: 8, manaStep: 16 }], ['cd', { x: 50, y: 100, healthStep: 0, manaStep: 4 }]]) });
     expect(bars).toEqual([{ id: 'player:ab', x: 5, y: 71, width: 16, part: .5, mana: 1, star: false, skull: false }]);

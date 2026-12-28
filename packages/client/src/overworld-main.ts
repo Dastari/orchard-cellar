@@ -7943,7 +7943,9 @@ function renderFrame(alpha = 1): void {
   const markerTarget = selectedEntityTarget;
   const markedTarget = markerTarget === null ? undefined
     : targetableEntities.find((entity) => sameEntityTarget(entity.target, markerTarget));
-  const bars: readonly HealthBar[] = markersHidden || overhead === 'off' ? [] : healthBars.show({ snapshot, entities: targetableEntities, feet: shownFeet, players: shownPlayers, now: renderStarted,
+  const pointedEntity = worldPointer === null || overhead === 'off' || overworldUi.openWindow !== null ? null
+    : entityTargetAtWorldPoint(cameraX + worldPointer.x / worldZoom, cameraY + worldPointer.y / worldZoom, targetableEntities);
+  const bars: readonly HealthBar[] = markersHidden || overhead === 'off' ? [] : healthBars.show({ snapshot, entities: targetableEntities, feet: shownFeet, players: shownPlayers, looked: [pointedEntity, selectedEntityTarget], now: renderStarted,
     speciesOf: id => wildlifeProfile(snapshot, id)?.species, huntedHealth: id => snapshot.npcs.get(id)?.kind === SERPENT ? network.seaHuntOf(id)?.maximumHealth : undefined });
   drawHealthBars(context, bars, cameraX, cameraY, scale);
   if (!markersHidden && markedTarget !== undefined) {
@@ -8885,8 +8887,6 @@ function renderFrame(alpha = 1): void {
   let feedbackHint: GameFeedbackModel['world']['hint'] = null;
   let feedbackFishing: GameFeedbackModel['world']['fishing'] = null;
   const worldHudHidden = interfaceHidden || sceneStage.hidesHud;
-  const pointedEntity = worldPointer === null || overhead !== 'bars' || overworldUi.openWindow !== null ? null
-    : entityTargetAtWorldPoint(cameraX + worldPointer.x / worldZoom, cameraY + worldPointer.y / worldZoom, targetableEntities);
   const feedbackNames = !worldHudHidden && overhead !== 'off' ? shownNames(nameplates, overhead === 'names', [pointedEntity, selectedEntityTarget], targetableEntities, bars).map((nameplate) => ({
     ...(nameplate.id === undefined ? {} : { id: nameplate.id }),
     x: anchorOffsetX(nameplate.x) * worldZoom / uiScale,

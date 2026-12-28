@@ -1,1 +1,0 @@
-- **Shops sell the furniture you make.** Furniture you sell to a shop now stands on its shelf, and anybody can buy it there. The list says how many are left. It costs what the shop always asks for such a piece, or four times what the shop paid. Furniture plans can no longer be sold by mistake for nothing.

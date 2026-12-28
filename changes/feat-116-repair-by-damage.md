@@ -1,1 +1,0 @@
-- **A repair costs what is worn away.** An anvil now asks for the share of the original materials that is worn off, rounded up for each material, and no money. A silver pickaxe worn by half takes two bars and one stick. The anvil shows the list before you pay. Named weapons that nobody can make count as five pieces of their own material.
