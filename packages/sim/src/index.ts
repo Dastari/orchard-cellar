@@ -311,6 +311,7 @@ export * from './hiding-places.js';
 export * from './quiet-blow.js';
 export * from './quiet-tools.js';
 export * from './watching.js';
+export * from './vital-steps.js';
 export * from './noises.js';
 export * from './foot-surface.js';
 export * from './lure.js';

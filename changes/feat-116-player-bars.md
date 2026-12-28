@@ -1,0 +1,1 @@
+- Other players carry tiny bars too: Health, and a thinner one for Mana. They show while either is not full, and beside whoever you point at or select.

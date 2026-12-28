@@ -1,5 +1,5 @@
 import { paintUiSkull, paintUiStar, UI_SKULL_SIZE, UI_STAR_SIZE } from '@orchard/ui';
-import { rankOf, runtimeHearthEnemyDefinition, runtimeNpcDefinition, runtimeResolveCreatureStats, type ContentRegistry } from '@orchard/sim';
+import { rankOf, runtimeHearthEnemyDefinition, runtimeNpcDefinition, runtimeResolveCreatureStats, VITAL_STEPS, type ContentRegistry } from '@orchard/sim';
 import { isBossKind } from './boss-view.js';
 import { plateLevel } from './enemy-levels.js';
 import { sameEntityTarget, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
@@ -42,26 +42,34 @@ export function isElite(snapshot: Pick<OverworldView, 'content' | 'outdoorEnemyP
 /** Where the feet of whoever may carry a bar stand, in world pixels, and how far a blow lifts the body off them now. */
 export interface Feet { readonly x: number; readonly y: number; readonly hop: number }
 export type ShownFeet = ReadonlyMap<bigint, Feet>;
+/** Another player whose name may be seen, by the id of the player: the feet, and what the world says of Health and Mana. */
+export interface ShownPlayer { readonly x: number; readonly y: number; readonly healthStep: number; readonly manaStep: number }
+export type ShownPlayers = ReadonlyMap<string, ShownPlayer>;
 export interface HealthBar {
-  readonly id: bigint; readonly x: number;
+  /** `npc:7` or `player:ab…`, as the name of the same body. */
+  readonly id: string; readonly x: number;
   /** The lower edge of the bar. */
   readonly y: number;
-  readonly width: number; readonly part: number; readonly star: boolean; readonly skull: boolean;
+  readonly width: number; readonly part: number;
+  /** The part of the mana, for another player. */
+  readonly mana?: number;
+  readonly star: boolean; readonly skull: boolean;
 }
 export interface HealthBarScene {
   readonly snapshot: Pick<OverworldView, 'content' | 'skillTracks' | 'playerCells' | 'outdoorEnemyProfiles' | 'rogueEnemyProfiles' | 'npcs'>;
   readonly entities: readonly TargetableWorldEntity[]; readonly feet: ShownFeet; readonly now: number;
   readonly speciesOf: (npcId: bigint) => string | undefined;
   readonly huntedHealth: (npcId: bigint) => number | undefined;
+  readonly players: ShownPlayers;
 }
 
-const NARROW = 16, WIDE = 32, LARGE_BODY = 20, OVER_HEAD = 2;
+const PERSON_HEAD = 27, NARROW = 16, WIDE = 32, LARGE_BODY = 20, OVER_HEAD = 2;
 /** Bars of 2 pixels with an edge of 1. */
 const BAR_HEIGHT = 4;
 /** A head that bobs does not take the bar along: it sinks this many pixels a second at most. */
 const SINKS = 4;
 
-/** Who gets a bar over the head: a foe always, a villager or an animal only while hurt. */
+/** Who gets a bar over the head: a foe always, a villager or an animal only while hurt, another player always. */
 export class HealthBars {
   private readonly heights = new Map<bigint, { readonly height: number; readonly at: number }>();
 
@@ -85,8 +93,11 @@ export class HealthBars {
       const whole = wholeHealth(snapshot, npc, scene.speciesOf(npc.id), hunted);
       if (whole === null || (!foe && npc.health >= whole)) continue;
       const head = this.headOf(npc.id, feet.y - feet.hop - (y - height), now);
-      bars.push({ id: npc.id, x: Math.abs(x - feet.x) <= 4 ? feet.x : x, y: feet.y - head - OVER_HEAD, width: halfWidth > LARGE_BODY ? WIDE : NARROW,
+      bars.push({ id: `npc:${npc.id}`, x: Math.abs(x - feet.x) <= 4 ? feet.x : x, y: feet.y - head - OVER_HEAD, width: halfWidth > LARGE_BODY ? WIDE : NARROW,
         part: Math.min(1, npc.health / whole), star: isElite(snapshot, npc.id), skull: plateLevel(snapshot, npc.id, now)?.band === 'skull' });
+    }
+    for (const [id, { x, y, healthStep, manaStep }] of scene.players) if (healthStep > 0) {
+      bars.push({ id: `player:${id}`, x, y: y - PERSON_HEAD - OVER_HEAD, width: NARROW, part: healthStep / VITAL_STEPS, mana: manaStep / VITAL_STEPS, star: false, skull: false });
     }
     for (const [id, { at }] of this.heights) if (now - at > 1_000) this.heights.delete(id);
     return bars;
@@ -98,9 +109,15 @@ export function drawHealthBars(context: CanvasRenderingContext2D, bars: readonly
   if (bars.length === 0) return;
   const edge = Math.max(1, Math.round(zoom / 2)), tall = Math.max(2, Math.round(zoom * 2)), dot = Math.max(1, Math.round(zoom / 2));
   context.save();
-  for (const { x, y, width, part, star, skull } of bars) {
-    const wide = Math.round(width * zoom), left = Math.round((x - cameraX) * zoom - wide / 2), top = Math.round((y - cameraY) * zoom) - edge - tall;
-    context.fillStyle = '#1a1016'; context.fillRect(left - edge, top - edge, wide + 2 * edge, tall + 2 * edge);
+  for (const { x, y, width, part, mana, star, skull } of bars) {
+    // Health and, a little lower, the thinner mana: the pair stands where the one bar would.
+    const thin = mana === undefined ? 0 : Math.max(1, Math.round(zoom)), below = thin === 0 ? 0 : thin + edge;
+    const wide = Math.round(width * zoom), left = Math.round((x - cameraX) * zoom - wide / 2), top = Math.round((y - cameraY) * zoom) - edge - tall - below;
+    context.fillStyle = '#1a1016'; context.fillRect(left - edge, top - edge, wide + 2 * edge, tall + below + 2 * edge);
+    if (mana !== undefined) {
+      context.fillStyle = '#17264f'; context.fillRect(left, top + tall + edge, wide, thin);
+      context.fillStyle = '#3f78d8'; context.fillRect(left, top + tall + edge, Math.round(wide * mana), thin);
+    }
     context.fillStyle = '#4a1c22'; context.fillRect(left, top, wide, tall);
     // Whoever lives has at least a sliver left.
     const full = Math.max(edge, Math.round(wide * part));
@@ -124,9 +141,9 @@ export function shownNames<T extends OverheadName>(names: readonly T[], everybod
       : kind === 'npc' ? { kind, id: BigInt(id) } : kind === 'player' ? { kind, id } : null;
     if (target === null) { shown.push({ ...name, bottom: name.y - LABEL_LIFT, small: false }); continue; }
     if (!everybody && !looked.some(one => one !== null && sameEntityTarget(one, target))) continue;
-    const bar = target.kind === 'npc' ? bars.find(one => one.id === target.id) : undefined;
+    const bar = bars.find(one => one.id === name.id);
     const body = entities.find(entity => sameEntityTarget(entity.target, target));
-    const head = bar !== undefined ? bar.y - BAR_HEIGHT - 2 : body === undefined ? name.y - NAME_LIFT : Math.min(name.y - NAME_LIFT, body.y - body.height - 2);
+    const head = bar !== undefined ? bar.y - (bar.mana === undefined ? BAR_HEIGHT : BAR_HEIGHT + 2) - 2 : body === undefined ? name.y - NAME_LIFT : Math.min(name.y - NAME_LIFT, body.y - body.height - 2);
     shown.push({ ...name, bottom: head, small: true });
   }
   return shown;

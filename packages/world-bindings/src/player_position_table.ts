@@ -31,4 +31,6 @@ export default __t.row({
   low: __t.bool(),
   shroud: __t.u8(),
   deck: __t.bool(),
+  healthStep: __t.u8().name("health_step"),
+  manaStep: __t.u8().name("mana_step"),
 });

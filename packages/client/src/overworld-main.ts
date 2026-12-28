@@ -21,7 +21,7 @@ import { ownFighterLevel } from './enemy-levels.js';
 import { ownStatuses, statusEffects } from './combat-statuses.js';
 import { QUIET_FAILURES, QuietTools } from './quiet-tools.js';
 import { joinArrivals, zoneIsDangerous, ZoneWalk } from './zone-walk.js';
-import { TOWER_SHELF, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import { TOWER_SHELF, worldChunkMapRegions, type MapRegion, VITAL_STEPS } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { RoomSight, type RoomsShown } from './room-sight.js';
 import { LineOfSight, ShutDoors, type InSight } from './line-of-sight.js';
@@ -5690,9 +5690,8 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     const displayName = profileName(snapshot.profiles, target.id);
     return {
       targetId: targetKey(target), displayName,
-      // Exact remote player vitals remain private until the combat-era public
-      // percentage projection can be added through the world migration gate.
-      kind: 'person', doing: 'Player', health: 100, maxHealth: 100, healthHidden: true,
+      // The world tells in steps how somebody else is doing, never the numbers.
+      kind: 'person', doing: 'Player', health: snapshot.players.get(target.id)!.healthStep, maxHealth: VITAL_STEPS, healthInSteps: true,
       portrait: { kind: 'player', playerId: target.id },
     };
   }
@@ -7593,7 +7592,7 @@ function renderFrame(alpha = 1): void {
   enqueueFootPuffs(snapshot, terrain, painterContext, painter.renderedPlayerAnchors);
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters, upper,
-    nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, shownFeet, pointLights,
+    nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, shownFeet, shownPlayers, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
   // Where somebody is drawn who may stand on a deck, and what belongs to the player's own height.
@@ -7944,7 +7943,7 @@ function renderFrame(alpha = 1): void {
   const markerTarget = selectedEntityTarget;
   const markedTarget = markerTarget === null ? undefined
     : targetableEntities.find((entity) => sameEntityTarget(entity.target, markerTarget));
-  const bars: readonly HealthBar[] = markersHidden || overhead === 'off' ? [] : healthBars.show({ snapshot, entities: targetableEntities, feet: shownFeet, now: renderStarted,
+  const bars: readonly HealthBar[] = markersHidden || overhead === 'off' ? [] : healthBars.show({ snapshot, entities: targetableEntities, feet: shownFeet, players: shownPlayers, now: renderStarted,
     speciesOf: id => wildlifeProfile(snapshot, id)?.species, huntedHealth: id => snapshot.npcs.get(id)?.kind === SERPENT ? network.seaHuntOf(id)?.maximumHealth : undefined });
   drawHealthBars(context, bars, cameraX, cameraY, scale);
   if (!markersHidden && markedTarget !== undefined) {
@@ -8923,7 +8922,7 @@ function renderFrame(alpha = 1): void {
     const x = at.x / FIXED_UNITS_PER_PIXEL, y = at.y / FIXED_UNITS_PER_PIXEL;
     if (!inSight(x, y)) continue;
     // The sign stands over the bar, and over the name of whoever is pointed at.
-    const above = 34 + (bars.some(({ id }) => id === npc.id) ? 6 : 0) + (feedbackNames.some(({ id }) => id === `npc:${npc.id}`) ? 5 : 0);
+    const above = 34 + (bars.some(({ id }) => id === `npc:${npc.id}`) ? 6 : 0) + (feedbackNames.some(({ id }) => id === `npc:${npc.id}`) ? 5 : 0);
     feedbackEntries.push({ id: `watch:${npc.id}`, kind: 'quest', artwork: asset, label: mark === 'alarm' ? 'Has noticed somebody' : 'Wonders',
       x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(y - projectionOn(x, y, display === undefined ? npc.deck : display.deck)) - above) * worldZoom / uiScale });
   }

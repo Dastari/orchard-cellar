@@ -75,10 +75,10 @@ describe('production shared HUD compositions', () => {
     expect(name.y).toBe(frame.y); expect(name.y + name.height).toBe(health.y); expect([name.x, health.x]).toEqual([frame.x, frame.x]);
     expect(root.entries().filter(row => row.element.focusable && row.element.visible).map(row => row.element.id).filter(id => id.startsWith('game.hud.target'))).toEqual(['game.hud.target:name', 'game.hud.target:health']);
   });
-  it('shows no bar where the game does not know the health, and for a friend or an animal only once it is hurt', () => {
+  it('shows the bar of a friend or an animal only once it is hurt, also where only steps are known', () => {
     const f = fixture(640, 360), health = (): boolean => { f.host.roots.targetEffects.arrange(); return f.host.roots.targetEffects.entries().some(({ element }) => element.id === 'game.hud.target:health' && element.parent!.visible); };
     const show = (target: Partial<NonNullable<GameHudModel['target']>>): boolean => { f.host.update({ ...model(), target: { id: 'other', name: 'Fin', values: { health: 100, maxHealth: 100 }, ...target } }); return health(); };
-    expect(show({})).toBe(true); expect(show({ kind: 'thing' })).toBe(true); expect(show({ kind: 'person', healthHidden: true, values: { health: 40, maxHealth: 100 } })).toBe(false);
+    expect(show({})).toBe(true); expect(show({ kind: 'thing' })).toBe(true); expect(show({ kind: 'person', healthInSteps: true, values: { health: 5, maxHealth: 16 } })).toBe(true); expect(show({ kind: 'person', healthInSteps: true, values: { health: 16, maxHealth: 16 } })).toBe(false);
     for (const kind of ['person', 'animal'] as const) { expect(show({ kind })).toBe(false); expect(show({ kind, values: { health: 99, maxHealth: 100 } })).toBe(true); }
   });
   it('has room for the full name of everybody with a family, on every screen, hurt or not', () => {

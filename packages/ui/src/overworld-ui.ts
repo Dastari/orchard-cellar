@@ -216,7 +216,7 @@ export interface OverworldUiTargetVitals {
   readonly kind?: 'enemy' | 'guardian' | 'person' | 'animal' | 'thing';
   /** What it is, in a word or two. */ readonly doing?: string;
   readonly health: number; readonly maxHealth: number;
-  /** The health above is only a stand-in, because the game does not tell it. */ readonly healthHidden?: boolean;
+  /** The health above is a number of steps: a bar without words. */ readonly healthInSteps?: boolean;
   readonly mana?: number; readonly maxMana?: number;
   readonly vigour?: number; readonly maxVigour?: number;
   readonly portrait:
@@ -1488,7 +1488,7 @@ export class OverworldUi {
         mainHand: mainHandRow(model.inventory) ?? null, selectedSlot: this.shownSelectedSlot(), balanceBronze: model.balanceBronze ?? 0n },
       ...(this.spellBars.usable ? { spellBars: this.shownSpellBars() } : {}),
       ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
-      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
+      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthInSteps: target.healthInSteps === true } } : {}),
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
       visible: { zoneMinimap: !model.sceneHidesHud, hotbarVitals: !model.lookingFar && !model.sceneHidesHud && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !model.sceneHidesHud && !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,

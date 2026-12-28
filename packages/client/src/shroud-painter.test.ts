@@ -13,7 +13,7 @@ function names(shroud: number, extra: Record<string, unknown> = {}): string[] {
     snapshot: { identityHex: 'me', players: [player('me'), player('other')], placeables: [], npcs: [], chests: [], combatTargets: [], profiles: new Map([['me', { online: true }], ['other', { online: true }]]),
       playerJumps: new Map(), appearances: new Map(), playerCells: { container: () => [] }, fishingCasts: new Map(), content: { registry: bootstrapContentRegistry() } },
     remoteDisplay: new Map(), previousRemoteDisplay: new Map(), renderTickClock: { renderTick: 10 }, visualTickClock: { renderTick: 10 }, renderedLocal: position, projectionAt: () => 0,
-    renderedPlayerAnchors: new Map(), equippedLightRow: () => null, selectedItem: () => 'empty', liveItemContentDefinition: () => null, lightPreviewKind: null, pointLights: [], targetableEntities: [],
+    renderedPlayerAnchors: new Map(), equippedLightRow: () => null, selectedItem: () => 'empty', liveItemContentDefinition: () => null, lightPreviewKind: null, pointLights: [], targetableEntities: [], shownPlayers: new Map(),
     predicted: { position, facing: 'down', moving: false }, previousPredicted: { position }, liveEquippedItemFacing: () => 'down', cursorFacing: () => null, profileName: (_: unknown, id: string) => id,
     enqueueWorldDepth: vi.fn(), avatarAnimations: new Map(), bowChargeStartedAtMs: null, art: { itemIcons: {} }, ...extra,
   } as unknown as Parameters<typeof enqueueGameplayPlayers>[0]);
@@ -22,4 +22,8 @@ function names(shroud: number, extra: Record<string, unknown> = {}): string[] {
 it('takes the name off a stranger who hides, never off oneself or a friend', () => {
   expect(names(0)).toEqual(['me', 'other']); expect(names(1)).toEqual(['me']); expect(names(3)).toEqual(['me']);
   expect(names(3, { knows: (id: string) => id === 'other' })).toEqual(['me', 'other']);
+});
+it('tells how others are doing, never of oneself nor of a stranger who hides', () => {
+  const bars = (shroud: number): string[] => { const shownPlayers = new Map<string, unknown>(); names(shroud, { shownPlayers }); return [...shownPlayers.keys()]; };
+  expect(bars(0)).toEqual(['other']); expect(bars(1)).toEqual([]);
 });

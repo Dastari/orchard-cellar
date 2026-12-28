@@ -20,7 +20,7 @@ function ride(kind: string) {
     renderTickClock: { renderTick: 10 }, visualTickClock: { renderTick: 10 }, renderedLocal: { x: player.x, y: player.y },
     predicted: { position: player, facing: 'right', moving: true }, previousPredicted: { position: player },
     visible: { left: 0, top: 0, right: 320, bottom: 320 }, lightVisible: { left: 0, top: 0, right: 320, bottom: 320 },
-    pointLights: [], targetableEntities: [], nameplates: [], art: { itemIcons: {} },
+    pointLights: [], targetableEntities: [], shownPlayers: new Map(), nameplates: [], art: { itemIcons: {} },
     projectionAt: () => 0, wildlifeProfile: () => null, equippedLightRow: () => null, selectedItem: () => 'empty', liveItemContentDefinition: () => null,
     liveEquippedItemFacing: () => 'right', cursorFacing: () => null, profileName: () => 'Player',
     enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queue.push(item), shipPose, shipOnWater,
