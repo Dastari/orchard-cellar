@@ -74,6 +74,10 @@ function prepare(current: ContentHeadCapture, priorCandidate?: ReturnType<typeof
   });
 }
 
+const TARGET = bootstrapContentDefinitions(), ability = TARGET.find((definition) => definition.id === 'combat_ability:elite_stomp')!, countryHouse = TARGET.find((definition) => definition.id === 'space:country_house')!;
+/** Something of the same kind under a name that this checkout does not have. */
+const named = (id: string): SupportedContentDefinition => (id.startsWith('space:') ? { ...countryHouse, id, spaceId: 50_000 + [...GONE_ON_PURPOSE.keys(), id].indexOf(id), portals: [] } : { ...ability, id }) as SupportedContentDefinition;
+
 describe('content-head compatibility release candidate', () => {
   it('captures historical payloads without rewriting parser defaults or their fingerprints', () => {
     const current = capture(bootstrapContentDefinitions());
@@ -185,7 +189,6 @@ describe('content-head compatibility release candidate', () => {
 
   it('takes exactly the definitions away that were meant to go, and keeps every other one', () => {
     const target = bootstrapContentDefinitions(), going = [...GONE_ON_PURPOSE.keys()].sort();
-    const ability = target.find((definition) => definition.id === 'combat_ability:elite_stomp')!, named = (id: string) => ({ ...ability, id }) as SupportedContentDefinition;
     const before = [...target, ...going.map(named), named('combat_ability:elite_forgotten')];
     const current = capture(before), candidate = prepare(current);
     expect(candidate.upserts).toEqual([]);
@@ -201,6 +204,14 @@ describe('content-head compatibility release candidate', () => {
     const kept = { ...candidate, deletes: [], retainedRemovedBootstrapIds: [...going, 'combat_ability:elite_forgotten'].sort(), resultingHead: { ...candidate.resultingHead, revision: '1', contentHash: current.head.contentHash, definitionCount: before.length } };
     expect(parseHistoricalContentHeadCandidate(kept).retainedRemovedBootstrapIds).toEqual(kept.retainedRemovedBootstrapIds);
     expect(() => parseContentHeadCandidate(kept)).toThrow('content_release_delete_set_mismatch');
+  });
+
+  it('refuses a world in which two places own one door', () => {
+    const house = countryHouse as Extract<SupportedContentDefinition, { kind: 'space' }>, old = (id: string) => ({ ...named(id), portals: house.portals!.map((portal) => ({ ...portal, fromSpace: portal.fromSpace === house.id ? id : portal.fromSpace, toSpace: portal.toSpace === house.id ? id : portal.toSpace })) }) as SupportedContentDefinition;
+    expect(house.portals!.length).toBeGreaterThan(0);
+    expect(() => prepare(capture([...TARGET, old('space:old_house')]))).toThrow('content_release_door_owned_twice:space:country_house,space:old_house');
+    // The old rooms of the Country House had such a door. They go.
+    expect(prepare(capture([...TARGET, old('space:country_house_entrance')])).deletes).toEqual(['space:country_house_entrance']);
   });
 
   it('does not take one away that somebody has changed since, and none that is gone already', () => {
