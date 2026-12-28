@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  assertClientChunkRuntimeAudit, assertSameSchema, clientChunkRuntimePlan, expectedContentSnapshot, keccak256, parseClientChunkRuntimePlan, preserveStudioArtifact,
+  MAX_RESPONSE, assertClientChunkRuntimeAudit, assertSameSchema, boundedJson, clientChunkRuntimePlan, expectedContentSnapshot, keccak256, parseClientChunkRuntimePlan, preserveStudioArtifact,
   programHashFromSql, retainStaticAssets, treeManifest, verifyStatic,
 } from './world-release-routine.js';
 import { CHUNK_RUNTIME_ACTIVATION_RELEASE } from '../packages/client/src/chunk-shadow-build-gate.js';
@@ -33,6 +33,14 @@ describe('routine same-schema release', () => {
     await expect(preserveStudioArtifact(original, join(root, 'drift'), manifest)).rejects.toThrow('routine_studio_artifact_changed');
     await symlink(original, join(root, 'linked'));
     await expect(preserveStudioArtifact(join(root, 'linked'), join(root, 'unsafe'), manifest)).rejects.toThrow('routine_symbolic_link');
+  });
+  it('reads the whole live module and still stops at an answer without an end', async () => {
+    // The host sends the module as hexadecimal text: 31 MB of it were 62 MB in December 2026.
+    expect(MAX_RESPONSE).toBeGreaterThanOrEqual(4 * 31 * 1024 * 1024);
+    const answer = () => new Response(JSON.stringify([{ rows: [['0x01', 'ab'.repeat(50)]] }]));
+    expect(await boundedJson(answer(), 1024)).toEqual([{ rows: [['0x01', 'ab'.repeat(50)]] }]);
+    await expect(boundedJson(answer(), 64)).rejects.toThrow('routine_response_too_large');
+    await expect(boundedJson(new Response('no', { status: 500 }))).rejects.toThrow('routine_http_failed:500');
   });
   it('interprets the SQL U256 hash as little endian Keccak bytes and rejects malformed hashes', () => {
     expect(programHashFromSql('0x01')).toBe(`01${'00'.repeat(31)}`);
