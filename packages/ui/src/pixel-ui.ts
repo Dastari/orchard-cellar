@@ -4,9 +4,9 @@ import { drawNineSlice } from './nine-slice.js';
 import { artDetailVersion, artSurfaceDensity } from './art-density.js';
 import { drawHearthLine, hearthMetrics, hearthPens, hearthWidth, type HearthFace } from './hearth-font.js';
 
-/** `body` for reading, `bold` for buttons and headings, `title` for ribbons. `header` is the same large face in the
+/** `body` for reading, `small` for a name over a head, `bold` for buttons and headings, `title` for ribbons. `header` is the same large face in the
  * taller line box that page headings keep. */
-export type PixelTextFont = 'body' | 'bold' | 'title' | 'header';
+export type PixelTextFont = 'body' | 'small' | 'bold' | 'title' | 'header';
 /** The kit's older callers name a font by its loaded asset. */
 export type PixelTextFontRef = PixelTextFont | Pick<LoadedAsset, 'font'>;
 
@@ -66,7 +66,8 @@ function fontOf(font: PixelTextFontRef | undefined): PixelTextFont {
 }
 
 export function fontMetrics(font?: PixelTextFontRef): FontMetrics {
-  return fontOf(font) === 'header' ? { glyphHeight: 12, cellHeight: 13 } : { glyphHeight: 7, cellHeight: 8 };
+  const face = fontOf(font);
+  return face === 'header' ? { glyphHeight: 12, cellHeight: 13 } : face === 'small' ? { glyphHeight: 5, cellHeight: 6 } : { glyphHeight: 7, cellHeight: 8 };
 }
 
 /** Which letters suit the screen. Hearth is drawn at two letter pixels to a logical pixel. Where that would be too small
@@ -102,7 +103,7 @@ export function pixelTextRevision(): number { return revision; }
 function hearthFace(font: PixelTextFont): HearthFace {
   const large = font === 'header' || font === 'title';
   if (density.coarse) return large ? 'text' : 'tiny';
-  return large ? 'title' : font === 'bold' ? 'bold' : 'text';
+  return large ? 'title' : font === 'bold' ? 'bold' : font === 'small' ? 'tiny' : 'text';
 }
 
 /** Exact width in logical pixels. Use it to place text beside text; `measurePixelText` is the room a line needs. */

@@ -48,21 +48,26 @@ const PLATE_INKS: Readonly<Record<UiNameplateKind, string>> = { self: '#ffffff',
 export interface UiPlateLevel { readonly value: number; readonly band: 'grey' | 'green' | 'even' | 'orange' | 'red' | 'skull' }
 const LEVEL_INKS: Readonly<Record<UiPlateLevel['band'], string>> = { grey: UI_ITEM_INKS.quality.poor, green: UI_ITEM_INKS.equip, even: UI_ITEM_INKS.body, orange: '#f59a3c', red: UI_ITEM_INKS.unmet, skull: UI_ITEM_INKS.unmet };
 /** How much room the level takes before the name. */
-export const uiPlateLevelWidth = (level: UiPlateLevel | undefined): number => level === undefined ? 0 : level.band === 'skull' ? UI_SKULL_SIZE + 3 : measurePixelText(`${level.value} `);
+export const uiPlateLevelWidth = (level: UiPlateLevel | undefined, small = false): number => level === undefined ? 0 : level.band === 'skull' ? UI_SKULL_SIZE + 3 : measurePixelText(`${level.value} `, 1, small ? 'small' : 'body');
+/** How high a plate is; the small one hangs over a head. */
+export const uiPlateHeight = (small = false): number => small ? 9 : 13;
+/** The width of a plate with one line. */
+export const uiPlateWidth = (name: string, level?: UiPlateLevel, small = false): number => measurePixelText(name, 1, small ? 'small' : 'body') + (small ? 6 : 8) + uiPlateLevelWidth(level, small);
 /** The classic nameplate: white pixel text on a plain semi-transparent black strip over a character's head
- * (friends in green, NPCs in gold and offline players in grey where the host distinguishes them). */
-export function uiNameplate(options: { readonly id?: string; readonly name: string; readonly kind?: UiNameplateKind; readonly detail?: string; readonly level?: UiPlateLevel }): UiElement {
-  const { level } = options, before = uiPlateLevelWidth(level);
+ * (friends in green, NPCs in gold and offline players in grey where the host distinguishes them). `small` has one line. */
+export function uiNameplate(options: { readonly id?: string; readonly name: string; readonly kind?: UiNameplateKind; readonly detail?: string; readonly level?: UiPlateLevel; readonly small?: boolean }): UiElement {
+  const { level, small = false } = options, before = uiPlateLevelWidth(level, small);
+  const font = small ? 'small' as const : 'body' as const, tall = uiPlateHeight(small), down = small ? 2 : 3;
   const kind = options.kind ?? 'player';
-  return new UiElement({ id: options.id, kind: 'nameplate', label: options.name, style: { height: uiFixed(options.detail ? 22 : 13), shrink: 0 },
-    measure() { const width = Math.max(measurePixelText(options.name), measurePixelText(options.detail ?? '')) + 8 + before; return { min: { width, height: 13 }, preferred: { width, height: options.detail ? 22 : 13 } }; },
+  return new UiElement({ id: options.id, kind: 'nameplate', label: options.name, style: { height: uiFixed(options.detail ? 22 : tall), shrink: 0 },
+    measure() { const width = Math.max(uiPlateWidth(options.name, level, small), options.detail ? measurePixelText(options.detail) + 8 + before : 0); return { min: { width, height: tall }, preferred: { width, height: options.detail ? 22 : tall } }; },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       context.fillStyle = 'rgba(0, 0, 0, 0.6)'; context.fillRect(r.x, r.y, r.width, r.height);
-      const w = measurePixelText(options.name, 1, art.pixel.font) + before, x = r.x + Math.floor((r.width - w) / 2), color = level === undefined ? PLATE_INKS[kind] : LEVEL_INKS[level.band];
-      if (level?.band === 'skull') paintUiSkull(context, x, r.y + 3, color);
-      else if (level !== undefined) drawPixelText(context, art.pixel, String(level.value), x, r.y + 3, { color });
-      drawPixelText(context, art.pixel, options.name, x + before, r.y + 3, { color });
+      const w = measurePixelText(options.name, 1, font) + before, x = r.x + Math.floor((r.width - w) / 2), color = level === undefined ? PLATE_INKS[kind] : LEVEL_INKS[level.band];
+      if (level?.band === 'skull') paintUiSkull(context, x, r.y + (small ? 1 : 3), color);
+      else if (level !== undefined) drawPixelText(context, art.pixel, String(level.value), x, r.y + down, { color, font });
+      drawPixelText(context, art.pixel, options.name, x + before, r.y + down, { color, font });
       if (options.detail) { const dw = measurePixelText(options.detail, 1, art.pixel.font); drawPixelText(context, art.pixel, options.detail, r.x + Math.floor((r.width - dw) / 2), r.y + 12, { color: UI_ITEM_INKS.muted }); }
     } });
 }

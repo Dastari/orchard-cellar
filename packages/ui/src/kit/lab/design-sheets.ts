@@ -196,8 +196,8 @@ function gameMenu(): UiElement {
 }
 /** The game's own settings window. */
 function settingsWindow(tab: 'audio' | 'gameplay', touch: boolean): UiElement {
-  return uiSettings({ tab, model: { touchControls: touch, audioVolumes: { master: .8, music: .7, sfx: 0 }, audioBackground: { music: true, sounds: false }, nameplatesVisible: true },
-    onVolume: () => {}, onMute: () => {}, onBackground: () => {}, onNameplates: () => {}, onLighting: () => {}, onBack: () => {} });
+  return uiSettings({ tab, model: { touchControls: touch, audioVolumes: { master: .8, music: .7, sfx: 0 }, audioBackground: { music: true, sounds: false }, overhead: 'bars' },
+    onVolume: () => {}, onMute: () => {}, onBackground: () => {}, onOverhead: () => {}, onLighting: () => {}, onBack: () => {} });
 }
 function feedbackSheet(ui: UiFactory): UiElement {
   return ui.flex({ width: 'grow', height: 'grow', direction: 'row', gap: 24, justify: 'center', align: 'center' }, [

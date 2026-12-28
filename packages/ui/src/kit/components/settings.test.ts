@@ -5,12 +5,13 @@ import { uiSettings } from './settings.js';
 import { interfaceSizeModel, MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH } from '../../interface-size.js';
 
 it('retains settings controls and routes volume, mute, background and lighting from all six pages',()=>{
-  const onVolume=vi.fn(),onMute=vi.fn(),onBackground=vi.fn(),onNameplates=vi.fn(),onLighting=vi.fn();
+  const onVolume=vi.fn(),onMute=vi.fn(),onBackground=vi.fn(),onOverhead=vi.fn(),onLighting=vi.fn();
   const model={audioVolumes:{master:.8,music:.7,sfx:.35},lightingModel:'classic' as const};
-  const settings=uiSettings({model,onVolume,onMute,onBackground,onNameplates,onLighting,onBack:vi.fn(),layout:{zLayer:'modal'}});
+  const settings=uiSettings({model,onVolume,onMute,onBackground,onOverhead,onLighting,onBack:vi.fn(),layout:{zLayer:'modal'}});
   const root=new UiRoot({scale:1});root.resize(640,480);root.mount(settings);root.arrange();
   const find=(id:string)=>root.entries().find(e=>e.element.id===id)!.element;
-  root.focus.set(find('settings.nameplates'),'keyboard');root.key({key:'Enter'});expect(onNameplates).toHaveBeenCalledWith(false);
+  settings.nextOverhead();expect(onOverhead).toHaveBeenLastCalledWith('names');
+  const heads=find('settings.overhead');root.focus.set(heads,'keyboard');root.key({key:'Enter'});root.arrange();root.focus.set(heads,'keyboard');root.key({key:'ArrowDown'});root.key({key:'ArrowDown'});root.key({key:'Enter'});expect(onOverhead).toHaveBeenLastCalledWith('off');
   settings.selectSettingsTab('audio');root.arrange();expect(settings.selectedTab).toBe('audio');
   for (const bus of ['ambience','interface']) {
     root.focus.set(find('settings.mute.' + bus),'keyboard');root.key({key:'Enter'});expect(onMute).toHaveBeenCalledWith(bus);
@@ -28,7 +29,7 @@ it('retains settings controls and routes volume, mute, background and lighting f
 });
 
 it('moves the selection and focus through the tab column with the arrow keys', () => {
-  const settings = uiSettings({ model: { audioVolumes: { master: .8, music: .7, sfx: .35 } }, onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onBack: vi.fn() });
+  const settings = uiSettings({ model: { audioVolumes: { master: .8, music: .7, sfx: .35 } }, onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onOverhead: vi.fn(), onLighting: vi.fn(), onBack: vi.fn() });
   const root = new UiRoot({ scale: 1 }); root.resize(640, 480); root.mount(settings); root.arrange();
   const tab = (id: string) => root.entries().find(e => e.element.id === `settings.pages:tab:${id}`)!.element;
   const audio = tab('audio'); root.focus.set(audio, 'keyboard'); root.key({ key: 'Enter' }); root.arrange();
@@ -43,7 +44,7 @@ it('moves the selection and focus through the tab column with the arrow keys', (
 const owner = { width: 4096, height: 1464, dpr: 1.25 };
 function sized(model: Partial<Parameters<typeof uiSettings>[0]['model']> = {}, width = 640, height = 480) {
   const onInterfaceSize = vi.fn<(size: number | null) => void>(), all = { audioVolumes: { master: .8, music: .7, sfx: .35 }, interfaceSize: interfaceSizeModel(owner, null), ...model };
-  const settings = uiSettings({ model: all, tab: 'video', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onBack: vi.fn(), onInterfaceSize });
+  const settings = uiSettings({ model: all, tab: 'video', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onOverhead: vi.fn(), onLighting: vi.fn(), onBack: vi.fn(), onInterfaceSize });
   const root = new UiRoot({ scale: 1 }); root.resize(width, height); root.mount(settings); settings.setSettingsViewport(width, height); root.arrange();
   const find = (id: string) => root.entries().find(entry => entry.element.id === id)?.element;
   return { root, settings, find, onInterfaceSize, show: (size: number | null) => { settings.updateSettings({ ...all, interfaceSize: interfaceSizeModel(owner, size) }); root.arrange(); }, words: () => root.entries().map(entry => String(entry.element.props['text'] ?? '')) };
@@ -84,7 +85,7 @@ it('has the slider and Auto inside the smallest window a size may leave, and say
 });
 
 it('offers the trial of the new ship steering, off until the player turns it on',()=>{
-  const onShipSteering=vi.fn(),audioVolumes={master:.8,music:.7,sfx:.35},settings=uiSettings({model:{audioVolumes},onVolume:vi.fn(),onMute:vi.fn(),onBackground:vi.fn(),onNameplates:vi.fn(),onLighting:vi.fn(),onBack:vi.fn(),onShipSteering,layout:{zLayer:'modal'}});
+  const onShipSteering=vi.fn(),audioVolumes={master:.8,music:.7,sfx:.35},settings=uiSettings({model:{audioVolumes},onVolume:vi.fn(),onMute:vi.fn(),onBackground:vi.fn(),onOverhead:vi.fn(),onLighting:vi.fn(),onBack:vi.fn(),onShipSteering,layout:{zLayer:'modal'}});
   const root=new UiRoot({scale:1});root.resize(640,480);root.mount(settings);root.arrange();
   const line=root.entries().find(e=>e.element.id==='settings.ship-steering')!.element;
   expect(line.props['value']).toBe(false);
@@ -95,7 +96,7 @@ it('offers the trial of the new ship steering, off until the player turns it on'
 it('offers Smooth letters (Off, Light, Full) under Interface, defaulting to Full with a sample line', () => {
   const onSmoothLetters = vi.fn();
   const audioVolumes = { master: .8, music: .7, sfx: .35 };
-  const settings = uiSettings({ model: { audioVolumes }, tab: 'interface', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onSmoothLetters, onBack: vi.fn() });
+  const settings = uiSettings({ model: { audioVolumes }, tab: 'interface', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onOverhead: vi.fn(), onLighting: vi.fn(), onSmoothLetters, onBack: vi.fn() });
   const root = new UiRoot({ scale: 1 }); root.resize(640, 480); root.mount(settings); root.arrange();
   const find = (id: string) => root.entries().find(e => e.element.id === id)!.element;
   const select = find('settings.smooth-letters');

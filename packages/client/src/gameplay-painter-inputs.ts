@@ -131,6 +131,8 @@ export interface GameplayPainterInputs {
   /** Whether somebody or something stands on a deck there. */
   readonly standsHigh?: import('./painter-level.js').StandsHigh | undefined;
   readonly targetableEntities: TargetableWorldEntity[];
+  /** Where the feet of every person and animal in sight are drawn. Whoever is under the floor one stands on is not in it. */
+  readonly shownFeet: Map<bigint, import('./health-bars.js').Feet>;
   readonly clientProcessorRuntime: (
     snapshot: OverworldView,
     placeable: WorldPlaceable,

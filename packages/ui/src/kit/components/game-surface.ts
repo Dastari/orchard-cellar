@@ -196,12 +196,12 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
     }
     case 'game-menu': return uiGameMenu({model:options.gameMenu??{},onAction:action=>invoke(action),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'settings': {
-      let model=options.gameSettings??{audioVolumes:{master:.8,music:.7,sfx:.35},nameplatesVisible:true,lightingModel:'classic'};
+      let model=options.gameSettings??{audioVolumes:{master:.8,music:.7,sfx:.35},overhead:'bars',lightingModel:'classic'};
       const restore={ambience:.2,interface:.28,...model.audioVolumes};const refresh=()=>settings.updateSettings(model);
       const volume=(bus:UiAudioBus,value:number)=>{if(value>.001)restore[bus]=value;model={...model,audioVolumes:{...model.audioVolumes,[bus]:value}};refresh();invoke('volume',{bus,value});};
       const settings=uiSettings({model,tab:options.settingsTab,layout:options.layout,onTab:tab=>invoke('tab',tab),onVolume:volume,onMute:bus=>volume(bus,(model.audioVolumes[bus]??restore[bus])>.001?0:Math.max(.05,restore[bus])),
         onBackground:(bus,value)=>{model={...model,audioBackground:{music:model.audioBackground?.music??false,sounds:model.audioBackground?.sounds??false,[bus]:value}};refresh();invoke('background',{bus,value});},
-        onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onSmoothLetters:value=>{model={...model,smoothLetters:value};refresh();invoke('smooth-letters',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
+        onOverhead:value=>{model={...model,overhead:value};refresh();invoke('overhead',value);},onSmoothLetters:value=>{model={...model,smoothLetters:value};refresh();invoke('smooth-letters',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
       return settings.setProps({migrationSurface:options.id});
     }
     case 'developer': {

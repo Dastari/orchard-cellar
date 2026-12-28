@@ -32,7 +32,7 @@ function callbacks(): OverworldUiCallbacks {
   };
 }
 function fixture(overrides: Partial<OverworldUiModel> = {}) {
-  const handlers = { ...callbacks(), claimOutdoorReward: vi.fn().mockResolvedValue(undefined), setNameplatesVisible: vi.fn(), setLightingQuality: vi.fn(), setLightingModel: vi.fn(), setTouchControlPreferences: vi.fn() };
+  const handlers = { ...callbacks(), claimOutdoorReward: vi.fn().mockResolvedValue(undefined), setOverhead: vi.fn(), setLightingQuality: vi.fn(), setLightingModel: vi.fn(), setTouchControlPreferences: vi.fn() };
   const ui = new OverworldUi({} as UiSkin, {} as PixelUi, { avatar: art.pixel.panel, missing: art.pixel.panel }, handlers);
   let model: OverworldUiModel = { width: 800, height: 600, connected: true, playerCount: 1, selectedSlot: 0,
     inventory: [], hasBackpack: true, audioVolumes: { master: .8, music: .7, sfx: .6 }, canAdministerWorld: false,

@@ -109,7 +109,7 @@ function callbacks(): OverworldUiCallbacks {
     dismissSkillPointNotice: vi.fn(),
     setAudioVolume: vi.fn(),
     setAudioBackground: vi.fn(),
-    setNameplatesVisible: vi.fn(),
+    setOverhead: vi.fn(),
     setLightingModel: vi.fn(),
     setLightingQuality: vi.fn(),
     signOut: vi.fn(),
@@ -1753,14 +1753,14 @@ describe('overworld inventory and system menu', () => {
       .toBeLessThan(layout.settingsBackButton.y);
   });
 
-  it('uses the gameplay tab to control persisted nameplate visibility on touch devices', () => {
+  it('uses the gameplay tab to switch the bars over heads on touch devices', () => {
     const handlers = callbacks();
     const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, handlers);
     ui.update({
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
-      nameplatesVisible: false,
+      overhead: 'off',
       canAdministerWorld: false,
       dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
@@ -1769,9 +1769,9 @@ describe('overworld inventory and system menu', () => {
     expect(ui.selectedSettingsTab).toBe('gameplay');
     const toggle = overworldUiLayout(480, 270).nameplatesToggle;
     expect(ui.pointerDown({ x: toggle.x + 4, y: toggle.y + 4 }, 0)).toBe(true);
-    expect(handlers.setNameplatesVisible).toHaveBeenCalledWith(true);
+    expect(handlers.setOverhead).toHaveBeenCalledWith('bars');
     expect(ui.handleKeyDown('KeyN', false)).toBe(true);
-    expect(handlers.setNameplatesVisible).toHaveBeenLastCalledWith(false);
+    expect(handlers.setOverhead).toHaveBeenLastCalledWith('off');
     expect(ui.handleKeyDown('ArrowDown', false)).toBe(true);
     expect(ui.selectedSettingsTab).toBe('controls');
   });

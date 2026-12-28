@@ -143,7 +143,7 @@ describe('the size of the interface', () => {
           // Real UI layout (Settings window) stays completely inside the window at both sides of the step
           for (const checkW of [down.width, up.width]) {
             const checkH = heightOf(checkW), scale = interfaceScale(null, { width: checkW, height: checkH, dpr });
-            const settings = uiSettings({ model: { audioVolumes: { master: .8, music: .7, sfx: .35 }, interfaceSize: interfaceSizeModel({ width: checkW, height: checkH, dpr }, null) }, tab: 'interface', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onBack: vi.fn() });
+            const settings = uiSettings({ model: { audioVolumes: { master: .8, music: .7, sfx: .35 }, interfaceSize: interfaceSizeModel({ width: checkW, height: checkH, dpr }, null) }, tab: 'interface', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onOverhead: vi.fn(), onLighting: vi.fn(), onBack: vi.fn() });
             const root = new UiRoot({ scale: scale as 1 | 2 | 3, dpr });
             root.resize(checkW, checkH, dpr); root.mount(settings); settings.setSettingsViewport(root.viewport.width, root.viewport.height); root.arrange();
             expect(settings.rect.x).toBeGreaterThanOrEqual(0);

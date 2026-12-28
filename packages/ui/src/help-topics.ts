@@ -48,10 +48,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'I: inventory. C: crafting. P: Character. K: Skills. L: Quests. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
     'U: friends and party. Ask others to be friends, or to play in a party of up to five.',
-    'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
+    'Enter or / opens chat. N: health bars over heads, names as well, or nothing. Z: hide or restore the interface.',
     'Esc: close the current window, go back, or open the menu when no window is open.',
     'Scroll a page with the wheel or its scrollbar. Page Up and Page Down move by a page; Home and End move to its ends.',
-    'Stone-tinted players with a pulsing lightning nameplate are offline and cannot interact.',
+    'Point at somebody to read their name. A star beside a health bar marks an elite; a skull, a foe far above your level.',
+    'Stone-tinted players are offline and cannot interact.',
   ] },
   { title: 'Chat and commands', touchEntries: [
     'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
