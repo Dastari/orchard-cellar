@@ -11,6 +11,33 @@ vi.mock('./html-image.js', () => ({ loadHtmlImage: vi.fn(async () => image) }));
 beforeEach(() => { vi.resetModules(); vi.unstubAllGlobals(); vi.stubGlobal('location', { search: '?atlasPacks=1' }); });
 
 describe('immutable pack loader', () => {
+  it.each([
+    [true, true, ['atlas.packs-detail.json']],
+    [true, false, ['atlas.packs-detail.json', 'atlas.detail.json']],
+    [false, true, ['atlas.detail.json']],
+  ] as const)('loads detail for pack delivery %s with the smaller index available %s', async (packed, available, expected) => {
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('location', { search: packed ? '?atlasPacks=1' : '?atlasPacks=0' });
+    vi.stubEnv('VITE_PWA_BUILD_ID', 'new/build');
+    try {
+      const requests: string[] = [];
+      vi.stubGlobal('fetch', async (url: string) => {
+        if (url.includes('atlas.meta.json')) return Response.json({ ...index, schemaVersion: 4, assetPacks: undefined, packs: undefined,
+          assets: { oak: record }, atlases: pack.atlases, pages: pack.pages });
+        if (url.includes('atlas.packs.json')) return Response.json(index);
+        if (url.includes('/pack-')) return Response.json(pack);
+        requests.push(url);
+        if (!available && url.includes('packs-detail')) return new Response(null, { status: 404 });
+        return Response.json({ schemaVersion: 1, pages: {} });
+      });
+      const { loadGeneratedAsset } = await import('./assets.js');
+      const { worldArt } = await import('./art-density.js');
+      const [oak] = await Promise.all([loadGeneratedAsset('oak'), loadGeneratedAsset('oak')]);
+      await vi.waitFor(() => expect(worldArt(oak.image, 0, 16, 2)).toBeNull());
+      expect(requests).toEqual(expected.map(name => `/generated/${name}?build=new%2Fbuild`));
+    } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
+  });
+
   it('keeps consolidated delivery as the default without fetching a pack index', async () => {
     vi.stubGlobal('location', { search: '' });
     const legacy = { ...index, schemaVersion: 4, assetPacks: undefined, packs: undefined,

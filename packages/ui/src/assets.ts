@@ -413,7 +413,7 @@ async function loadRecord(
   const descriptor = record.pageId === undefined ? undefined : manifest.pages?.[record.pageId];
   if (record.pageId !== undefined && descriptor === undefined) throw new Error(`Missing atlas page descriptor: ${record.pageId}`);
   const image = await loadAtlasPage(filename, manifest.revision, descriptor);
-  attachAtlasDetail(image, filename, atlasIndexUrl('atlas.detail.json'));
+  attachAtlasDetail(image, filename, packId !== undefined);
   const resolvedName = resolveGeneratedAssetName(manifest, record.assetId);
   const markerManifest = Object.keys(markerOverrides).length === 0 || record.markerLayers !== undefined
     ? undefined : await loadMarkerManifest(manifest.revision);
@@ -451,7 +451,7 @@ async function loadRecord(
   const omitFilename = manifest.omitAtlases?.[key];
   if (omitFilename !== undefined || asset.bakedShadow !== undefined) {
     await worldAtlasVariants.register(asset, { filename: omitFilename, revision: manifest.revision, descriptor,
-      ...(omitFilename === undefined ? {} : { detail: (variant: HTMLImageElement) => attachAtlasDetail(variant, omitFilename, atlasIndexUrl('atlas.detail.json')) }),
+      ...(omitFilename === undefined ? {} : { detail: (variant: HTMLImageElement) => attachAtlasDetail(variant, omitFilename, packId !== undefined) }),
       ...(markerLayers === undefined ? {} : { recolor: (variant: HTMLImageElement) => applyMarkerOverrides(variant, markerLayers, markerOverrides, record) }),
     });
   }

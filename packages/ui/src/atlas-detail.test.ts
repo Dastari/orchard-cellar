@@ -19,7 +19,7 @@ it('prepares the bands once per image, including assets loaded while the index i
   const width = vi.fn(() => 32);
   const page = () => ({ get naturalWidth() { return width(); } }) as HTMLImageElement;
   const first = page(), second = page(), plain = page();
-  const attach = (image: HTMLImageElement) => attachAtlasDetail(image, file('a'), '/index');
+  const attach = (image: HTMLImageElement) => attachAtlasDetail(image, file('a'), false);
   class DetailImage {
     readonly complete = true;
     readonly naturalWidth = 64;
@@ -32,11 +32,11 @@ it('prepares the bands once per image, including assets loaded while the index i
     attach(first);
     attach(first);
     attach(second);
-    attachAtlasDetail(plain, file('c'), '/index');
+    attachAtlasDetail(plain, file('c'), false);
     expect(worldArt(plain, 0, 16, 2)).toBe('pending');
     await vi.waitFor(() => expect(worldArt(plain, 0, 16, 2)).toBeNull());
     attach(first);
-    attachAtlasDetail(plain, file('c'), '/index');
+    attachAtlasDetail(plain, file('c'), false);
     expect(worldArt(plain, 0, 16, 2)).toBeNull();
     await Promise.resolve();
     expect(width).toHaveBeenCalledTimes(2);
