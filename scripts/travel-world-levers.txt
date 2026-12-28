@@ -157,6 +157,7 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   else if (what === 'hurt') { const npc = ctx.db.world_npc.id.find(BigInt(kind))!; ctx.db.world_npc.id.update({ ...npc, health: Math.max(1, Math.floor(npc.health * count / 1000)) });
     const foe = ctx.db.outdoor_enemy_profile.npcId.find(npc.id); if (slot > 0 && foe) ctx.db.outdoor_enemy_profile.npcId.update({ ...foe, level: slot }); }
   else if (what === 'elite') { const [id, slug] = kind.split(' '), foe = ctx.db.outdoor_enemy_profile.npcId.find(BigInt(id!))!; ctx.db.outdoor_enemy_profile.npcId.update({ ...foe, elite: slug! }); }
+  else if (what === 'vitals') { const own = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...own, healthCenti: count, manaCenti: slot * 10 }); }
   else if (what === 'heal') { const stats = ctx.db.player_stats.identity.find(identity)!; ctx.db.player_stats.identity.update({ ...stats, healthCenti: resolvedStatsForRow(ctx, stats, identity, stats.regenTick).maxHealthCenti }); }
   // Into the party of the one whose identity `kind` is, who gets one if they have none.
   else if (what === 'party') {

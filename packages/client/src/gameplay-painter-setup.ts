@@ -182,7 +182,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const questMarkerAnchors: Array<{ x: number; y: number; kind: 'offer' | 'complete' }> = [];
   const renderedPlayerAnchors = new Map<string, import('./gameplay-residents.js').PlayerAnchor>();
   const targetableEntities: TargetableWorldEntity[] = [];
-  const shownFeet = new Map<bigint, import('./health-bars.js').Feet>();
+  const shownFeet = new Map<bigint, import('./health-bars.js').Feet>(), shownPlayers = new Map<string, import('./health-bars.js').ShownPlayer>();
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
@@ -230,7 +230,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     projectTargetable: (entity, x, y) => ({ ...entity, y: entity.y - deckDepth(x, y) }),
     projectedLight: (light, sampleY, sampleX) => projectPointLightToTerrain(light, decks.terrain, deckDepth, sampleY, sampleX),
   };
-  return { upper, /** The most that any ground is lifted, in native pixels. */ highest: Math.max(0, maxProjection, decks?.lift ?? 0), terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, shownFeet, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
+  return { upper, /** The most that any ground is lifted, in native pixels. */ highest: Math.max(0, maxProjection, decks?.lift ?? 0), terrainProjectionMargin, visible, lightVisible, projectionAt, projectedWorldY, projectTargetable, worldDepthItems, movingCelestialCasters, enqueueWorldDepth, nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, shownFeet, shownPlayers, pointLights, projectedLight, frameAmbient, frameSky, drawSouthFacingReceiver, windTrees, renderItems };
 }
 
 export const prepareGameplayPainter = profilePainterProducer('setup', buildPrepareGameplayPainter);

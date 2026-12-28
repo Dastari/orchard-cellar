@@ -17,6 +17,7 @@ function scene(bodies: readonly Body[], now = 1_000): HealthBarScene {
     feet: new Map(bodies.flatMap((body, n) => body.hidden ? [] : [[BigInt(n), { x: n * 100, y: 200, hop: body.hop ?? 0 }]])),
     speciesOf: (id: bigint) => bodies[Number(id)]?.species,
     huntedHealth: () => undefined,
+    players: new Map(),
   } as unknown as HealthBarScene;
 }
 
@@ -27,7 +28,7 @@ describe('tiny health bars', () => {
       { health: 60, foe: { kind: common, whole: 60 } }, { health: 15, foe: { kind: common, whole: 60 } },
       { health: 100 }, { health: 40 }, { health: 0, foe: { kind: common, whole: 60 } },
     ]));
-    expect(bars.map(({ id, part }) => [id, part])).toEqual([[0n, 1], [1n, .25], [3n, .4]]);
+    expect(bars.map(({ id, part }) => [id, part])).toEqual([['npc:0', 1], ['npc:1', .25], ['npc:3', .4]]);
   });
 
   it('do not show whoever is under the floor one stands on', () => {
@@ -58,10 +59,15 @@ describe('tiny health bars', () => {
     expect(isElite(scene([{ health: 9 }]).snapshot, 0n)).toBe(false);
   });
 
+  it('show Health and Mana of another player, in the steps the world tells', () => {
+    const bars = new HealthBars().show({ ...scene([]), players: new Map([['ab', { x: 5, y: 100, healthStep: 8, manaStep: 16 }], ['cd', { x: 50, y: 100, healthStep: 0, manaStep: 4 }]]) });
+    expect(bars).toEqual([{ id: 'player:ab', x: 5, y: 71, width: 16, part: .5, mana: 1, star: false, skull: false }]);
+  });
+
   it('leave a sliver of red as long as somebody lives', () => {
     const rects: [string, number][] = [];
     const context = { save: vi.fn(), restore: vi.fn(), fillStyle: '', fillRect(_x: number, _y: number, width: number) { rects.push([this.fillStyle, width]); } };
-    drawHealthBars(context as unknown as CanvasRenderingContext2D, [{ id: 1n, x: 10, y: 10, width: 16, part: .001, star: false, skull: false }], 0, 0, 3);
+    drawHealthBars(context as unknown as CanvasRenderingContext2D, [{ id: 'npc:1', x: 10, y: 10, width: 16, part: .001, star: false, skull: false }], 0, 0, 3);
     expect(rects).toContainEqual(['#c62a37', 2]);
     expect(rects).toContainEqual(['#4a1c22', 48]);
   });
@@ -79,7 +85,7 @@ describe('names over heads', () => {
   });
 
   it('name everybody when names are on, and stand over the bar', () => {
-    const bar = { id: 0n, x: 0, y: 150, width: 16, part: 1, star: false, skull: false };
+    const bar = { id: 'npc:0', x: 0, y: 150, width: 16, part: 1, star: false, skull: false };
     const shown = shownNames(names, true, [], entities, [bar]);
     expect(shown).toHaveLength(4);
     expect(shown[0]!.bottom).toBeLessThan(150 - 4);

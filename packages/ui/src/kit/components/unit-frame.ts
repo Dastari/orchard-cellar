@@ -134,7 +134,7 @@ function paintUnder(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect,
   paintUiUnitWords(context, art, name, mirrored ? at.edge - signs : at.edge + signs, nameY, nameRoom, { right: mirrored, font: small ? 'body' : 'bold', color: KINDS[model.kind].name });
   if (model.health) {
     paintUiUnitBar(context, at.health, uiUnitShare(model.health), 'health', { mirrored, lost, lit: low, point: small ? 4 : 5 });
-    paintUiUnitNumber(context, art, at.health, words(model.health, !small), { font: low ? 'bold' : 'body', color: low ? '#ffe9a8' : '#fffaf0' });
+    if (model.health.wordless !== true) paintUiUnitNumber(context, art, at.health, words(model.health, !small), { font: low ? 'bold' : 'body', color: low ? '#ffe9a8' : '#fffaf0' });
   }
   if (model.mana) paintUiUnitBar(context, at.mana, uiUnitShare(model.mana), 'mana', { mirrored, point: 3 });
   // The family name takes the line of what somebody is. Without a bar there is room for that one more.

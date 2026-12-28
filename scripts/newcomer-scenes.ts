@@ -84,6 +84,20 @@ export const NEWCOMER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
     }
     await who.key('Escape'); await who.settle(600); await who.page.mouse.click(640, 255); await who.settle(700); await who.shot('heads-settings-0'); await who.key('KeyN'); await who.settle(400); await who.shot('heads-settings-1');
   },
+  /** Two players who see how the other is doing: whole, hurt, and hidden. */
+  async pair(stage) {
+    const [one, two] = [await stage.join(`Ann${tag}`), await stage.join(`Ben${tag}`)]; await hour(stage, 14); await stand(one, 360, 372); await stand(two, 362, 373); await one.settle(1500); await one.page.evaluate('window.__orchardOverworld.setWorldZoom(4)'); await one.settle(1000);
+    const step = (): Promise<unknown> => one.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(); return [...s.players].map(row => row[1] ?? row).filter(row => row.identity.toHexString() !== s.identityHex).map(row => [row.healthStep, row.manaStep]); })()`);
+    await one.page.mouse.move(1100, 520); say({ whole: await step() }); await one.shot('pair-0-whole');
+    await two.lever('vitals', '', 4000, 300); await one.settle(900); say({ hurt: await step() }); await one.shot('pair-1-hurt');
+    const { width, height } = one.page.viewportSize();
+    // Whoever is moved lands beside the place at times, so the pointer tries both.
+    for (const [index, [right, lower]] of ([[190, 0], [126, -64]] as const).entries()) {
+      await one.page.mouse.move(width / 2 + right, height / 2 + lower); await one.settle(400); await one.shot(`pair-2-pointed-${index}`);
+      await one.page.mouse.click(width / 2 + right, height / 2 + lower); await one.settle(600); await one.shot(`pair-3-selected-${index}`);
+    }
+    await one.settle(6000); say({ later: await step() });
+  },
   /** A camp in the open with mushrooms under it. */
   async mushcamp(stage) {
     const who = await stage.join(`Moc${tag}`); await who.look(4); await hour(stage, 14); await stand(who, 345, 370); await who.settle(2000);

@@ -153,6 +153,7 @@ import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
 import { launchDart, nearDartRow, nearDartRows, quiet_dart, quiet_source } from './quiet-darts.js';
 import { beginDrag, beginQuiet, coatedBlow, dragsSomebody, endQuiet, quiet_rest, quiet_work, stepQuietTools, type QuietServices } from './quiet-tools.js';
+import { SHOWN_VITALS, showVitals, WHOLE_VITALS } from './shown-vitals.js';
 import { landLures, nearLureRow, nearLureRows, thrown_lure, throwLure as throwLureAt, type LureServices } from './lures.js';
 import { makeNoise, noisesNow, world_noise } from './noises.js';
 import { floorOf, surfaceGround } from '@orchard/sim';
@@ -1408,6 +1409,7 @@ const player_position = table(
     shroud: t.u8().default(0),
     /** Whether this one stands on a deck above open ground (wiki: Architecture/Decks). */
     deck: t.bool().default(false),
+    ...SHOWN_VITALS,
   },
 );
 
@@ -16655,7 +16657,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       jumpUntilTick: undefined,
       spaceId: TOPSIDE_SPACE_ID,
       low: false,
-      shroud: 0, deck: false,
+      shroud: 0, deck: false, ...WHOLE_VITALS,
     });
     ctx.db.player_input.insert({
       identity: ctx.sender,
@@ -16703,7 +16705,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         jumpUntilTick: undefined,
         spaceId: TOPSIDE_SPACE_ID,
         low: false,
-        shroud: 0, deck: false,
+        shroud: 0, deck: false, ...WHOLE_VITALS,
       });
     } else if (enteringSurvivalWorld) {
       ctx.db.player_jump_state.identity.delete(ctx.sender);
@@ -32843,6 +32845,11 @@ export const stepWorld = spacetimedb.reducer(
       .filter((player) => player.spaceId === TOPSIDE_SPACE_ID)
       .map((player) => [player.chunkX, player.chunkY] as const);
     tickStageTiming(telemetryTimingSample, 'npc');
+    // After everybody has moved, and before anybody keeps a copy of where they stand.
+    if (authorityTick % BigInt(activeCharacterCombatBalance(ctx).regenSweepTicks) === 0n) showVitals(ctx, onlinePlayers.map(({ identity }) => identity), (identity) => {
+      const stats = ctx.db.player_stats.identity.find(identity);
+      return stats === null ? null : { ...resolvedStatsForRow(ctx, stats, identity, authorityTick), healthCenti: stats.healthCenti, manaCenti: stats.manaCenti };
+    });
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
       .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));

@@ -2523,6 +2523,8 @@ export const PlayerPosition = __t.object("PlayerPosition", {
   low: __t.bool(),
   shroud: __t.u8(),
   deck: __t.bool(),
+  healthStep: __t.u8(),
+  manaStep: __t.u8(),
 });
 export type PlayerPosition = __Infer<typeof PlayerPosition>;
 

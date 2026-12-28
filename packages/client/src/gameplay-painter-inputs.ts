@@ -133,6 +133,8 @@ export interface GameplayPainterInputs {
   readonly targetableEntities: TargetableWorldEntity[];
   /** Where the feet of every person and animal in sight are drawn. Whoever is under the floor one stands on is not in it. */
   readonly shownFeet: Map<bigint, import('./health-bars.js').Feet>;
+  /** The other players whose names may be seen. */
+  readonly shownPlayers: Map<string, import('./health-bars.js').ShownPlayer>;
   readonly clientProcessorRuntime: (
     snapshot: OverworldView,
     placeable: WorldPlaceable,

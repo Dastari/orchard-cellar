@@ -199,7 +199,7 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
       drawSouthFacingReceiver: (_x: number, _y: number, draw: () => void) => draw(),
       context: {}, art: { itemIcons: {} },
       cameraX: 160, cameraY: 160, scale: 1, projectionAt: () => 0,
-      targetableEntities: [], objectPresentations: { resolve }, clientProcessorRuntime,
+      targetableEntities: [], shownPlayers: new Map(), objectPresentations: { resolve }, clientProcessorRuntime,
       frameLightingModel: 'classic',
     } as unknown as Parameters<typeof enqueueGameplayPlaceables>[0]);
 
@@ -338,7 +338,7 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
       liveItemContentDefinition: vi.fn(() => null), lightPreviewKind: null,
       collectLights: true, lightVisible, visualTickClock: { renderTick: 10 },
       pointLights: [], projectedLight: (light: unknown) => light,
-      visible, targetableEntities: [], predicted: null,
+      visible, targetableEntities: [], shownPlayers: new Map(), predicted: null,
       liveEquippedItemFacing: () => 'down', cursorFacing: () => null, previousPredicted: null,
       nameplates: [], profileName: () => 'Far',
       enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => playerQueue.push(item),

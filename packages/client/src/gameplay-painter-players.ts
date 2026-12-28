@@ -58,7 +58,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'wildlifeProfile' | 'renderTickClock' | 'renderedLocal' | 'projectionAt' | 'renderedPlayerAnchors' |
   'equippedLightRow' | 'selectedItem' | 'liveItemContentDefinition' | 'lightPreviewKind' | 'collectLights' |
   'lightVisible' | 'visualTickClock' | 'pointLights' | 'projectedLight' | 'visible' |
-  'targetableEntities' | 'predicted' | 'liveEquippedItemFacing' | 'cursorFacing' | 'previousPredicted' |
+  'targetableEntities' | 'shownPlayers' | 'predicted' | 'liveEquippedItemFacing' | 'cursorFacing' | 'previousPredicted' |
   'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
@@ -92,7 +92,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     wildlifeProfile, renderTickClock, renderedLocal, renderedPlayerAnchors,
     equippedLightRow, selectedItem, liveItemContentDefinition, lightPreviewKind, collectLights,
     lightVisible, visualTickClock, pointLights, visible,
-    targetableEntities, predicted, liveEquippedItemFacing, cursorFacing, previousPredicted,
+    targetableEntities, shownPlayers, predicted, liveEquippedItemFacing, cursorFacing, previousPredicted,
     nameplates, profileName, avatarAnimations, bowChargeStartedAtMs,
     localActionPresentation, authoredActionArt, art, unknownActionKinds, currentBowChargeMs,
     context, horseAnimationFrame, cameraX, cameraY, scale,
@@ -214,14 +214,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const shroud = offline || mount !== null ? 0 : shroudStepOf(player.shroud), whole = local || input.knows?.(id) === true;
     const solid = shroudSolid(shroud, whole, renderedLocal == null ? 0
       : Math.hypot(xFixed - renderedLocal.x, yFixed - renderedLocal.y) / TILE_SIZE_FIXED);
-    if ((shroud === 0 || whole) && !floorHides(input.decks, input.localOnDeck === true, high, x, footY)) nameplates.push({
-      id: `player:${id}`,
-      x: bed ? bed.x / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 6 : 8) : x,
-      y: (bed ? bed.y / FIXED_UNITS_PER_PIXEL - 20 : y) - playerProjection,
-      name: profileName(snapshot.profiles, id),
-      ...(offline ? { offline: true } : {}),
-      ...(local ? { own: true } : {}),
-    });
+    if ((shroud === 0 || whole) && !floorHides(input.decks, input.localOnDeck === true, high, x, footY)) {
+      const at = { x: bed ? bed.x / FIXED_UNITS_PER_PIXEL - (bed.place === 0 ? 6 : 8) : x, y: (bed ? bed.y / FIXED_UNITS_PER_PIXEL - 20 : y) - playerProjection };
+      nameplates.push({ id: `player:${id}`, ...at, name: profileName(snapshot.profiles, id), ...(offline ? { offline: true } : {}), ...(local ? { own: true } : {}) });
+      if (!local && !offline) shownPlayers.set(id, { ...at, healthStep: player.healthStep, manaStep: player.manaStep });
+    }
     if(seated&&art.itemIcons[seated.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')){
       const contact=seated.anchor;
       enqueueWorldDepth(contact.x,contact.y,{footY:contact.y,tie:`placeable:${seated.row.id}`,draw:()=>{

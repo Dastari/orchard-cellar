@@ -5,7 +5,7 @@ import type { UiKitArt } from './art.js';
 /** What the unit frames are made of: small symbols, the bars, effect tiles. All measures are logical pixels in steps
  * of a half, so everything stays sharp at every interface size. */
 export type UiUnitKind = 'player' | 'enemy' | 'guardian' | 'person' | 'animal' | 'thing';
-export interface UiUnitAmount { readonly now: number; readonly full: number }
+export interface UiUnitAmount { readonly now: number; readonly full: number; /** Only the bar is known, not the number. */ readonly wordless?: boolean }
 export interface UiUnitEffect {
   readonly good: boolean; readonly seconds?: number; readonly stacks?: number;
   readonly icon: (context: CanvasRenderingContext2D, bounds: UiRect) => void;

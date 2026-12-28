@@ -99,7 +99,7 @@ function renderCarried(
     pointLights: [],
     projectedLight: (light: unknown) => light,
     visible: { left: 0, top: 0, right: 320, bottom: 320 },
-    targetableEntities: [],
+    targetableEntities: [], shownPlayers: new Map(),
     predicted: { position: { x: player.x, y: player.y }, facing: 'down', moving: false },
     liveEquippedItemFacing: () => 'down',
     cursorFacing: () => null,

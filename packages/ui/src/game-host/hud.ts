@@ -62,7 +62,7 @@ export interface GameHudModel {
   readonly spellBars?: { readonly shown: number; readonly upper: number; readonly both: boolean; readonly stacks: readonly { readonly slot: number; readonly stack: ItemStack }[]; readonly armedSlot: number | null };
   readonly player?: { readonly id: string; readonly name?: string; readonly values: UiVitalValues; readonly hunger?: { readonly current: number; readonly maximum: number }; readonly vigourDenied?: boolean };
   readonly target?: { readonly id: string; readonly name: string; readonly values: UiVitalValues; readonly kind?: Exclude<UiUnitKind, 'player'>;
-    /** What it is, in a word or two. */ readonly doing?: string; /** The game does not know its health: no bar and no number. */ readonly healthHidden?: boolean };
+    /** What it is, in a word or two. */ readonly doing?: string; /** The health is a number of steps: a bar without words. */ readonly healthInSteps?: boolean };
   readonly effects: readonly GameHudEffect[];
   readonly ticksPerSecond: number;
   /** Drawing remains independent of the coordinator's runtime input eligibility. */
@@ -170,7 +170,7 @@ const NOBODY: UiUnitModel = { name: '', kind: 'player', health: { now: 1, full: 
 /** Friends and animals show their health only once they are hurt. */
 function targetUnit(target: NonNullable<GameHudModel['target']>): UiUnitModel {
   const { kind = 'enemy', values } = target, peaceful = kind === 'person' || kind === 'animal';
-  return { name: target.name, kind, ...(target.doing ? { doing: target.doing } : {}), ...(target.healthHidden || (peaceful && values.health >= values.maxHealth) ? {} : vitalAmounts(values, 1)) };
+  return { name: target.name, kind, ...(target.doing ? { doing: target.doing } : {}), ...(peaceful && values.health >= values.maxHealth ? {} : target.healthInSteps ? { health: { now: values.health, full: values.maxHealth, wordless: true } } : vitalAmounts(values, 1)) };
 }
 /** `effects` only while they stand in the top left corner, as on a phone; above the frames they belong to `rest`. */
 export interface GameHudPlaces { readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
