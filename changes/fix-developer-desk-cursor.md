@@ -1,0 +1,1 @@
+- Developer Mode: the mouse pointer shows again, and the game no longer draws the world under the editor.
