@@ -156,9 +156,13 @@ export function raisedTerrainProjectionRowsPerLevel(
 ): number {
   const declared = tileSet.projectionRowsPerLevel;
   if (declared !== undefined) return Math.max(0, Math.trunc(declared));
-  return tileSet.faceProfiles.tall?.rows.filter(
-    (row) => row.contributesHeight !== false,
-  ).length ?? 0;
+  const rows = tileSet.faceProfiles.tall?.rows;
+  if (rows === undefined) return 0;
+  let count = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    if (rows[i]!.contributesHeight !== false) count += 1;
+  }
+  return count;
 }
 
 /** An editor can implement this interface directly from an integer elevation

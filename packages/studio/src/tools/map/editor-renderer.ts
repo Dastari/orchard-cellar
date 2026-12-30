@@ -126,7 +126,7 @@ import {
   type TerrainAuthoringPalette,
 } from './terrain-authoring-palette.js';
 import { resolveStudioLiveMarkerPresentation } from './live-marker-presentation.js';
-import { liveCoveredLandmarkIds, resolveMapLampPresentation } from './lamp-presentation.js';
+import { liveCoveredLandmarkIds, resolveMapLampPresentation, type MapLampPresentation } from './lamp-presentation.js';
 
 function liveObjectAnimation(marker: MapEditorLiveMarker, animationByState: Readonly<Record<string, string>> | undefined): string {
   const stateAnimation = animationByState === undefined ? undefined
@@ -538,6 +538,12 @@ export class MapEditorRenderer {
   /** The trees of painted forests, loaded as players see them. */
   #forest: LiveForest | null = null;
   #visualVersion = 0;
+  #liveConnectionsCache: {
+    readonly registry: ContentRegistry | null;
+    readonly terrain: TerrainArray;
+    readonly markers: readonly MapEditorLiveMarker[];
+    readonly byId: ReadonlyMap<string, { family: NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>; mask: number }>;
+  } | null = null;
 
   /** Increments whenever terrain, art, painted squares, forests or live content change what `draw()` produces. */
   get visualVersion(): number { return this.#visualVersion; }
@@ -840,6 +846,7 @@ export class MapEditorRenderer {
         detailedTerrain,
         prefabArtworkVisible,
         artworkVisible,
+        lamps,
       ); });
     }
 
@@ -1236,6 +1243,7 @@ export class MapEditorRenderer {
     detailedTerrain: MapEditorDetailedTerrainPass | null,
     drawPrefabs: boolean,
     drawLiveArtwork: boolean,
+    lamps?: MapLampPresentation,
   ): void {
     const viewportWorldWidth = viewport.width / camera.zoom;
     const viewportWorldHeight = viewport.height / camera.zoom;
@@ -1285,21 +1293,34 @@ export class MapEditorRenderer {
       model.isLayerVisible('generated_base'), camera, viewport,
     );
 
-    const { queue, terrainQueue } = this.depthQueue(context, art, terrain, mapDocument, model, interaction, camera, viewport, detailedTerrain, drawPrefabs, drawLiveArtwork);
+    const { queue, terrainQueue } = this.depthQueue(context, art, terrain, mapDocument, model, interaction, camera, viewport, detailedTerrain, drawPrefabs, drawLiveArtwork, lamps, true);
     const clippedTerrainItems = terrainClip === null ? null : new Set(terrainQueue);
     let terrainClipActive = false;
+    let currentOffsetY = 0;
     for (const item of sortWorldDepthItems(queue)) {
       const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
-      if (itemNeedsTerrainClip && !terrainClipActive) {
-        context.save();
-        context.clip(terrainClip!);
-        terrainClipActive = true;
-      } else if (!itemNeedsTerrainClip && terrainClipActive) {
-        context.restore();
-        terrainClipActive = false;
+      if (itemNeedsTerrainClip !== terrainClipActive) {
+        if (currentOffsetY !== 0) {
+          context.translate(0, -currentOffsetY);
+          currentOffsetY = 0;
+        }
+        if (itemNeedsTerrainClip) {
+          context.save();
+          context.clip(terrainClip!);
+          terrainClipActive = true;
+        } else {
+          context.restore();
+          terrainClipActive = false;
+        }
+      }
+      const targetOffsetY = (item as WorldDepthItem & { readonly projectionOffsetY?: number }).projectionOffsetY ?? 0;
+      if (targetOffsetY !== currentOffsetY) {
+        context.translate(0, targetOffsetY - currentOffsetY);
+        currentOffsetY = targetOffsetY;
       }
       item.draw();
     }
+    if (currentOffsetY !== 0) context.translate(0, -currentOffsetY);
     if (terrainClipActive) context.restore();
     context.restore();
   }
@@ -1317,6 +1338,8 @@ export class MapEditorRenderer {
     detailedTerrain: MapEditorDetailedTerrainPass | null,
     drawPrefabs: boolean,
     drawLiveArtwork: boolean,
+    precomputedLamps?: MapLampPresentation,
+    batchProjection = false,
   ): { readonly queue: WorldDepthItem[]; readonly terrainQueue: readonly WorldDepthItem[] } {
     const viewportWorldWidth = viewport.width / camera.zoom;
     const viewportWorldHeight = viewport.height / camera.zoom;
@@ -1345,42 +1368,42 @@ export class MapEditorRenderer {
     const enqueueOn = (ground: TerrainArray) => (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
       const projection = terrainProjectedDepthAtFoot(ground, worldX, worldFootY);
       const elevation = terrainProjectedElevationAtFoot(ground, worldX, worldFootY);
-      queue.push({
+      const offsetY = projection === 0 ? 0 : -projection * camera.zoom;
+      const entry: WorldDepthItem & { projectionOffsetY?: number } = {
         ...item,
         footY: item.footY - projection,
         mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? (decks !== undefined && ground === decks.terrain ? deckLyingMapY(decks, terrain, worldX, worldFootY) : undefined) ?? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
         depthOffset: item.depthOffset ?? terrainProjectedSortOffset(elevation),
         elevationLayer: item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
-        draw: () => {
+        draw: batchProjection || offsetY === 0 ? item.draw : () => {
           context.save();
-          context.translate(0, -projection * camera.zoom);
+          context.translate(0, offsetY);
           item.draw();
           context.restore();
         },
-      });
+      };
+      if (batchProjection && offsetY !== 0) entry.projectionOffsetY = offsetY;
+      queue.push(entry);
     };
 
     const enqueueProjected = enqueueOn(terrain), enqueueOnDeck = decks === undefined ? enqueueProjected : enqueueOn(decks.terrain);
     if (decks !== undefined && drawPrefabs) for (const { x, footY, item } of deckShadeItems(decks, terrain, { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight }, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueProjected(x, footY, item);
 
-    const lamps = resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
+    const lamps = precomputedLamps ?? resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
     const replacements = new Map([...lamps.replacements].filter(([, marker]) => (
       drawLiveArtwork && this.liveLampHasArtwork(marker)
     )));
     if (drawPrefabs) {
-      const visibleObjects = mapDocument.objects.filter((object) => pointInsideCull(
-        cull,
-        object.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2,
-        (object.tileY + 1) * TILE_SIZE_PIXELS,
-      ) && model.isLayerVisible(object.layer) && !replacements.has(object.id));
-      enqueueLiveMapObjects({ ...mapDocument, objects: visibleObjects }, {
+      enqueueLiveMapObjects(mapDocument, {
         connectionDocument: mapDocument,
         context,
         cameraX: camera.x,
         cameraY: camera.y,
         scale: camera.zoom,
         timeMs: performance.now(),
+        visibleBounds: { left: cull.minimumX, top: cull.minimumY, right: cull.maximumX, bottom: cull.maximumY },
         visible: (worldX, worldY) => pointInsideCull(cull, worldX, worldY),
+        includeObject: (object) => model.isLayerVisible(object.layer) && !replacements.has(object.id),
         ...(decks === undefined ? { enqueue: enqueueProjected } : {
           deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
           enqueue: (worldX, worldFootY, item, piece) => {
@@ -1455,14 +1478,22 @@ export class MapEditorRenderer {
           tie: authoredMapContentPainterTie(mapDocument, marker.layer, 'object', objectId),
         }), context, art, marker, marker.worldX, marker.worldY, camera, liveAnimationFrame);
       }
-      const connectionCatalogue=connectedObjectCatalogue(this.#liveRegistry?.tilesets);
-      const connections = lamps.liveMarkers.flatMap(marker=>{
-        const presentation=resolveStudioLiveMarkerPresentation(this.#liveRegistry,marker);
-        const family=presentation.kind==='object'?connectedObjectDefinitionFamily(presentation.definition,connectionCatalogue):null;
-        return family?[{marker,family,tileX:marker.tileX,tileY:marker.tileY,elevation:marker.elevation??terrainElevationAtWorldFoot(terrain,marker.worldX,marker.worldY),space:marker.spaceId,...(presentation.kind==='object'?{definition:presentation.definition}:{})}]:[];
-      });
-      const masks=connectedObjectIndex(connections,connectionCatalogue);
-      const byId=new Map(connections.map(cell=>[cell.marker.id,{family:cell.family,mask:masks(cell)}]));
+      let byId: ReadonlyMap<string, { family: NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>; mask: number }>;
+      if (this.#liveConnectionsCache?.registry === this.#liveRegistry
+        && this.#liveConnectionsCache.terrain === terrain
+        && this.#liveConnectionsCache.markers === lamps.liveMarkers) {
+        byId = this.#liveConnectionsCache.byId;
+      } else {
+        const connectionCatalogue = connectedObjectCatalogue(this.#liveRegistry?.tilesets);
+        const connections = lamps.liveMarkers.flatMap(marker => {
+          const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
+          const family = presentation.kind === 'object' ? connectedObjectDefinitionFamily(presentation.definition, connectionCatalogue) : null;
+          return family ? [{ marker, family, tileX: marker.tileX, tileY: marker.tileY, elevation: marker.elevation ?? terrainElevationAtWorldFoot(terrain, marker.worldX, marker.worldY), space: marker.spaceId, ...(presentation.kind === 'object' ? { definition: presentation.definition } : {}) }] : [];
+        });
+        const masks = connectedObjectIndex(connections, connectionCatalogue);
+        byId = new Map(connections.map(cell => [cell.marker.id, { family: cell.family, mask: masks(cell) }]));
+        this.#liveConnectionsCache = { registry: this.#liveRegistry, terrain, markers: lamps.liveMarkers, byId };
+      }
       for (const marker of lamps.liveMarkers) {
         if (!model.isLayerVisible(marker.layer)
           || !pointInsideCull(cull, marker.worldX, marker.worldY)) continue;

@@ -32,6 +32,7 @@ export function enqueueMapHouses(records: MapObjectRecords, options: MapObjectRe
   let count = 0;
   for (const [order, piece] of pieces.entries()) {
     if (wanted !== null && !wanted.has(piece.objectId)) continue;
+    if (options.includeObject && !options.includeObject({ id: piece.objectId, layer: piece.objectLayer })) continue;
     const worldX = piece.tileX * 16 + 8, worldFootY = (piece.tileY + 1) * 16;
     // A sheet is asked for as soon as its house is in the records, before it comes into view.
     const asset = sheets(piece.sheet), frame = asset === null ? null : frameOf(asset, piece, night);
