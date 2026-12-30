@@ -7119,11 +7119,17 @@ const gamepadPaging = new GamepadPaging();
 function renderFrame(alpha = 1): void {
   // Keep the last world pass while the character is out of play. In particular, waiting
   // for a newly committed terrain window must never prevent the editor reading its head.
-  if (developerMode?.active) {
-    const scale = currentUiScale(), width = renderer.cssWidth / scale, height = renderer.cssHeight / scale, now = performance.now();
-    if (!developerMode.needsDraw(width, height, scale, now)) return;
-    renderer.compositeWorld();
+  const atDesk = developerMode?.active === true;
+  // The game draws its own pointer and the desk does not: there the one of the system shows.
+  canvas.classList.toggle('developer-desk', atDesk);
+  if (atDesk) {
+    const scale = currentUiScale(), covered = developerMode.covers;
+    const width = renderer.cssWidth / scale, height = renderer.cssHeight / scale, now = performance.now();
+    if (developerMode.needsDraw?.(width, height, scale, now) === false) return;
+    // The last picture of the world stays until the desk is there. After that nothing of it is drawn.
+    if (!covered) renderer.compositeWorld();
     const context = renderer.beginUi(scale);
+    if (covered) { context.fillStyle = '#202826'; context.fillRect(0, 0, Math.ceil(width), Math.ceil(height)); }
     try { developerMode.draw(context, width, height, scale, now); }
     finally { renderer.endUi(); }
     return;

@@ -87,6 +87,7 @@ export function editorShortcut(game: Game, load = fetchFrame): Frame & { ready()
   }, { capture: true, signal: listener.signal });
   return {
     get active() { if (frame && !frame.active) frame = undefined; return pending || !!frame; },
+    get covers() { return frame?.covers === true; },
     look: () => frame?.look() ?? null,
     /** The same as F4, for a button of the menu, which stands open while it asks. */
     ready: () => allowed() !== null,

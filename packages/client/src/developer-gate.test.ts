@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deskRefusal, editorShortcut } from './developer-gate.js';
 import type { Game } from './developer-mode.js';
@@ -16,7 +17,7 @@ function fixture(role = 'admin') {
     view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
     ready: () => settled, connection: () => connection, suspend, notice, tryContent,
   } as unknown as Game;
-  const start = vi.fn(() => ({ active: true, look: () => null, needsDraw: vi.fn(() => true), draw: vi.fn(), dispose: vi.fn() }));
+  const start = vi.fn(() => ({ active: true, covers: true, look: () => null, needsDraw: vi.fn(() => true), draw: vi.fn(), dispose: vi.fn() }));
   const load = vi.fn(async () => ({ start }));
   const frame = editorShortcut(game, load);
   const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
@@ -116,23 +117,40 @@ describe('game shortcut', () => {
     expect(overworld).toContain('if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain');
     expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ?');
   });
+});
+
+describe('the screen at the desk', () => {
+  const text = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
+  const source = ts.createSourceFile('overworld-main.ts', text, ts.ScriptTarget.Latest, true);
+  const body = source.statements.find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'renderFrame')!.body!.statements;
+  // Everything up to the end of the branch of the desk, which leaves the function.
+  const start = body.slice(0, body.findIndex(ts.isIfStatement) + 1).map(node => node.getText(source)).join('\n');
+  const script = ts.transpileModule(start, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
+  const run = new Function('developerMode', 'canvas', 'renderer', 'currentUiScale', `${script}\nreturn 'game';`);
+  function frame(desk: { active: boolean; covers: boolean; needsDraw?: () => boolean } | null) {
+    const did: string[] = [], context = { fillStyle: '', fillRect: (...box: number[]) => did.push(`cover ${box.join(' ')}`) };
+    const result: unknown = run(desk && { ...desk, draw: () => did.push('desk') }, { classList: { toggle: (name: string, on: boolean) => did.push(`${name} ${on}`) } },
+      { cssWidth: 801, cssHeight: 600, compositeWorld: () => did.push('world'), beginUi: () => context, endUi: () => did.push('end') }, () => 2);
+    return { did, game: result === 'game' };
+  }
+  it('draws nothing of the world under a desk that fills the screen', () => {
+    expect(frame({ active: true, covers: true })).toEqual({ did: ['developer-desk true', 'cover 0 0 401 300', 'desk', 'end'], game: false });
+  });
   it('skips compositing and UI painting on idle Developer Mode frames', () => {
-    const overworld = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
-    const match = /if \(developerMode\?\.active\) \{[\s\S]*?return;\n  \}/u.exec(overworld);
-    expect(match).not.toBeNull();
-    const run = new Function('developerMode', 'renderer', 'currentUiScale', `${match![0]}\nreturn 'game';`);
-    const did: string[] = [];
-    const renderer = {
-      cssWidth: 800, cssHeight: 600,
-      compositeWorld: () => did.push('world'),
-      beginUi: () => { did.push('begin'); return {}; },
-      endUi: () => did.push('end'),
-    };
-    const idle = run({ active: true, needsDraw: () => false, draw: () => did.push('draw') }, renderer, () => 2);
-    expect(idle).toBeUndefined();
-    expect(did).toEqual([]);
-    const dirty = run({ active: true, needsDraw: () => true, draw: () => did.push('draw') }, renderer, () => 2);
-    expect(dirty).toBeUndefined();
-    expect(did).toEqual(['world', 'begin', 'draw', 'end']);
+    expect(frame({ active: true, covers: true, needsDraw: () => false })).toEqual({ did: ['developer-desk true'], game: false });
+    expect(frame({ active: true, covers: true, needsDraw: () => true })).toEqual({ did: ['developer-desk true', 'cover 0 0 401 300', 'desk', 'end'], game: false });
+  });
+  it('keeps the last picture of the world until the desk is there', () => {
+    expect(frame({ active: true, covers: false })).toEqual({ did: ['developer-desk true', 'world', 'desk', 'end'], game: false });
+  });
+  it('gives the screen and its own pointer back to the game', () => {
+    for (const desk of [null, { active: false, covers: false }]) expect(frame(desk)).toEqual({ did: ['developer-desk false'], game: true });
+    const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/#game\.custom-cursor\.developer-desk \{ cursor: default; \}/u);
+  });
+  it('is covered only once the desk is mounted', async () => {
+    const test = fixture(); expect(test.frame.covers).toBe(false);
+    test.press(); expect(test.frame.covers).toBe(false);
+    await vi.waitFor(() => expect(test.start).toHaveBeenCalledOnce()); await vi.waitFor(() => expect(test.frame.covers).toBe(true));
   });
 });
