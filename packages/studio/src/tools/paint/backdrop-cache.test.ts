@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BackdropCache } from './backdrop-cache.js';
+import { BackdropCache } from '../map/paint-overlays.js';
 
 function fakeCanvas() {
   const offCtx = {
@@ -29,7 +29,7 @@ describe('BackdropCache', () => {
     const cache = new BackdropCache(() => canvas);
     const main = fakeMainCtx(2);
     const render = vi.fn();
-    const doc = {}, terrainId = {}, terrain = {}, markers = [], art = {};
+    const doc = {}, terrainId = {}, terrain = {}, markers: readonly unknown[] = [], art = {};
     const key = { tileX: 10, tileY: 20, share: 0.55, document: doc, terrainIdentity: terrainId, terrain, liveMarkers: markers, visualVersion: 1, art };
     const bounds = { x: 80, y: 26, width: 800, height: 500 };
 

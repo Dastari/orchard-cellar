@@ -71,7 +71,7 @@ describe('MapPaintSession.words', () => {
         '2,2': { biome: 'freshwater', surface: 'water', elevation: 0 },
         '3,2': { biome: 'freshwater', surface: 'grass', elevation: 0 },
         '4,2': { biome: 'beach', surface: 'sand', elevation: 2, collision: 'force_block' },
-        '5,2': { biome: 'meadow', surface: 'grass', elevation: 1, parts: [{ slot: 'paving', family: 'setts', role: 'field' }] },
+        '5,2': { biome: 'meadow', surface: 'grass', elevation: 1, parts: [{ slot: 'path', family: 'setts' }] },
         '6,2': { surface: 'dirt', elevation: 1 },
       },
     };
