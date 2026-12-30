@@ -16,7 +16,7 @@ export { uiFixed, uiOffset } from './kit/layout/box.js';
 export { UiRoot } from './kit/runtime/root.js';
 export { UiTextBridge } from './kit/runtime/text-bridge.js';
 export { UI_ICON_CATALOG } from './kit/skin/icon-catalog.js';
-export { loadUiKitArt } from './kit/components/art.js';
+export { adoptUiKitArt, loadUiKitArt } from './kit/components/art.js';
 export { createUiFrameDesignerModel } from './kit/runtime/frame-designer.js';
 export { inspectUiElements } from './kit/runtime/element.js';
 export { scrollUiElement } from './kit/layout/scroll.js';
