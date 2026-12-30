@@ -1,5 +1,6 @@
 import { UI_TONE_FACES, resolveUiTextContrast, uiContrastRatio, type UiTextContrast } from '../skin/contrast.js';
 import { UI_GROUNDS, type UiGround, type UiGroundInks } from '../skin/grounds.js';
+import { attachAtlasDetail } from '../../atlas-detail.js';
 import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import { loadPixelUi, type PixelUi } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -21,6 +22,14 @@ export async function loadUiKitArt(options: { readonly families?: readonly (keyo
     loadKitSkin(options.families ?? ['frame', 'button', 'book', 'icon', 'slot', 'meter', 'cursor', 'feedback', 'slider', 'toggle', 'selector', 'equipment', 'kit']), loadUiIconSet(options.icons ?? UI_ICON_NAMES)]);
   const unloaded: UiKitArt['skin'] = { frame:{}, button:{}, book:{}, icon:{}, slot:{}, meter:{}, cursor:{}, feedback:{}, slider:{}, toggle:{}, selector:{}, equipment:{}, kit:{} };
   return { pixel, skin: { ...unloaded, ...skin }, icons };
+}
+/** Ties the denser copies to art that another bundle of the page loaded. Each bundle keeps its own list of them, so a desk that
+ * is handed the game's art would otherwise draw the first, native drawing of every frame, field and button. The index of the packed
+ * sheets holds these pages too, and a page asks for one index only. */
+export function adoptUiKitArt(art: UiKitArt): UiKitArt {
+  const pages = [art.pixel.font, art.pixel.headerFont, art.pixel.panel, ...Object.values(art.skin).flatMap(family => Object.values(family).map(({ asset }) => asset))];
+  for (const { image, metadata } of pages) if (image instanceof HTMLImageElement) attachAtlasDetail(image, metadata.image, true);
+  return art;
 }
 /** Surface inheritance is also used by text nested in layout-only containers. */
 export function uiElementTone(element: UiElement): UiTone {
