@@ -200,17 +200,26 @@ export class RoomsScreen implements ContentPage {
     return this.#guildOverride.get(space.id) ?? isGuildOrPublicSpace(space);
   }
 
+  #mergedRegistry: { readonly base: ContentRegistry; readonly definitions: unknown; readonly merged: ContentRegistry } | null = null;
   /** Merged registry reflecting live draft spaces so checks & previews update immediately. */
   registry(): ContentRegistry | null {
     const base = this.app.registry;
     if (!base) return null;
     const session = this.session;
     if (!session) return base;
-    const spaces = new Map(base.spaces);
-    for (const entry of session.definitions.values()) {
-      if (entry.kind === 'space') spaces.set(entry.id, entry);
+    const { definitions } = session;
+    let merged: ContentRegistry;
+    if (this.#mergedRegistry?.base === base && this.#mergedRegistry.definitions === definitions) {
+      merged = this.#mergedRegistry.merged;
+    } else {
+      const spaces = new Map(base.spaces);
+      for (const entry of definitions.values()) {
+        if (entry.kind === 'space') spaces.set(entry.id, entry);
+      }
+      merged = { ...base, spaces };
+      this.#mergedRegistry = { base, definitions, merged };
     }
-    return this.privacy.lay({ ...base, spaces });
+    return this.privacy.lay(merged);
   }
 
   /** Live checks for the currently open room space. */
