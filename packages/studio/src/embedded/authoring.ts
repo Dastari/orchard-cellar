@@ -44,6 +44,12 @@ export async function openAuthoring(game: LiveGame, drafts: GameMapFrame['drafts
   } catch (error) { close(); throw error; }
 }
 
+function freezeRows<T>(rows: readonly T[]): readonly T[] {
+  const frozen = Object.isFrozen(rows) ? rows : Object.freeze([...rows]);
+  for (const row of frozen) if (!Object.isFrozen(row)) Object.freeze(row);
+  return frozen;
+}
+
 function authoring(game: LiveGame, drafts: GameMapFrame['drafts'], changed: () => void) {
   const { db } = game.connection;
   function rights() {
@@ -59,17 +65,17 @@ function authoring(game: LiveGame, drafts: GameMapFrame['drafts'], changed: () =
   const letters = scopes.includes('narrative') ? new StudioQuestLetters(seals => game.connection.procedures.readQuestLetters({ seals }), () => {
     const opened = catalogue && sent && letters!.open({ ...catalogue.contentHead!, contentHash: sent.hash }, sent.rows);
     if (!opened?.head) return;
-    catalogue = { ...catalogue!, contentHead: opened.head, contentDefinitions: opened.rows }; changed();
+    catalogue = { ...catalogue!, contentHead: opened.head, contentDefinitions: freezeRows(opened.rows) }; changed();
   }) : null;
   function refresh() {
     const head = db.contentHead.packId.find('live');
     if (!head || head.revision === catalogue?.contentHead?.revision) return false;
-    const rows = [...db.runtimeContentDefinitions.iter()].map(row => ({ ...row, slug: row.id.slice(row.id.indexOf(':') + 1) }));
+    const rows = freezeRows([...db.runtimeContentDefinitions.iter()].map(row => ({ ...row, slug: row.id.slice(row.id.indexOf(':') + 1) })));
     if (rows.length !== head.definitionCount || contentDefinitionRowsHash(rows) !== head.contentHash) return false;
     sent = { hash: head.contentHash, rows };
     const opened = letters?.open(head, rows) ?? { head, rows };
     catalogue = {
-      contentHead: opened.head, contentDefinitions: opened.rows,
+      contentHead: opened.head, contentDefinitions: freezeRows(opened.rows),
       contentRevisions: [...db.ownContentRevisions.iter()].filter(row => row.packId === 'live')
         .sort((a, b) => a.revision > b.revision ? -1 : a.revision < b.revision ? 1 : 0),
     };
