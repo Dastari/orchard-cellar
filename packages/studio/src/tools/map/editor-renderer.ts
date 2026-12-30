@@ -1,6 +1,6 @@
 import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import { patchMapEditorTerrain, writableMapEditorTerrain, writeMapEditorTerrainCells } from './editor-terrain-patch.js';
-import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
+import { invalidateTerrainElevationCaches, primeTerrainElevationRange, terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { masonryStampTiles } from '@orchard/engine/cinderwake-terrain';
 import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
 import type { PaintedMap, PaintedMapHost } from '../../world-chunks/painted-map.js';
@@ -9,7 +9,6 @@ import { forestSquares, type LiveForest } from '../../world-chunks/live-forest.j
 import { LiveLook, NOTHING_PAINTED } from './live-look.js';
 import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
-import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
 import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, deckLayer,
 } from '@orchard/sim';
@@ -1080,24 +1079,60 @@ export class MapEditorRenderer {
   beginTerrainStroke(mapDocument: MapDocumentV3): boolean {
     if (this.#terrain === null || !this.#terrainDerivativesReady || this.#terrainDocument !== mapDocument || this.#terrainPendingIdentity !== null) return false;
     this.#strokeBase = this.#terrain; this.#strokePoints.clear();
+    const minElev = terrainMinimumElevation(this.#terrain), maxElev = terrainMaximumElevation(this.#terrain);
     this.#terrain = writableMapEditorTerrain(this.#terrain, mapDocument);
+    primeTerrainElevationRange(this.#terrain, minElev, maxElev);
     this.#groundCache.adoptSparseTerrain(this.#strokeBase, this.#terrain, []);
     return true;
   }
   stepTerrainStroke(points: readonly { readonly tileX: number; readonly tileY: number }[], cellOf: (key: string) => MapDocumentV3CellOverride | undefined): void {
     if (this.#strokeBase === null || this.#terrain === null || this.#terrainDocument === null || points.length === 0) return;
+    const terrain = this.#terrain, width = terrain.width;
+    const oldMin = terrainMinimumElevation(terrain), oldMax = terrainMaximumElevation(terrain);
+    const oldElevs = new Int16Array(points.length);
+    const oldCliffs = terrain.cliffFamilies ? new Uint8Array(points.length) : null;
+    const oldOverrides = terrain.terrainOverrides ? new Array<unknown>(points.length) : null;
+    for (let i = 0; i < points.length; i += 1) {
+      const idx = points[i]!.tileY * width + points[i]!.tileX;
+      oldElevs[i] = terrain.elevations[idx]!;
+      if (oldCliffs !== null) oldCliffs[i] = terrain.cliffFamilies![idx]!;
+      if (oldOverrides !== null) oldOverrides[i] = terrain.terrainOverrides![idx];
+    }
     // Once for the ground that was there and once for the ground that is there now: a cliff stands on other tiles after it.
-    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
-    writeMapEditorTerrainCells(this.#terrain, this.#terrainDocument, points, cellOf);
-    invalidateTerrainElevationCaches(this.#terrain);
-    const before = this.#strokeBase; this.uncoverPainted(this.#terrain, points, index => ({ biome: before.biomes[index]!, elevation: before.elevations[index]! }));
-    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
-    for (const point of points) this.#strokePoints.set(point.tileY * this.#terrain.width + point.tileX, point);
+    this.#groundCache.adoptSparseTerrain(terrain, terrain, points);
+    writeMapEditorTerrainCells(terrain, this.#terrainDocument, points, cellOf);
+    let nextMin = oldMin, nextMax = oldMax;
+    let minInvalidated = false, maxInvalidated = false, contourChanged = false;
+    for (let i = 0; i < points.length; i += 1) {
+      const idx = points[i]!.tileY * width + points[i]!.tileX;
+      const prev = oldElevs[i]!, next = terrain.elevations[idx]!;
+      if (next !== prev) {
+        contourChanged = true;
+        if (next < nextMin) nextMin = next;
+        if (next > nextMax) nextMax = next;
+        if (prev === oldMin && next > oldMin) minInvalidated = true;
+        if (prev === oldMax && next < oldMax) maxInvalidated = true;
+      }
+      if (!contourChanged) {
+        if (oldCliffs !== null && terrain.cliffFamilies![idx] !== oldCliffs[i]) contourChanged = true;
+        else if (oldOverrides !== null && terrain.terrainOverrides![idx] !== oldOverrides[i]) contourChanged = true;
+      }
+    }
+    invalidateTerrainElevationCaches(terrain, {
+      ...(minInvalidated ? {} : { minimumElevation: nextMin }),
+      ...(maxInvalidated ? {} : { maximumElevation: nextMax }),
+      preserveContourPlans: !contourChanged,
+    });
+    const before = this.#strokeBase; this.uncoverPainted(terrain, points, index => ({ biome: before.biomes[index]!, elevation: before.elevations[index]! }));
+    this.#groundCache.adoptSparseTerrain(terrain, terrain, points);
+    for (const point of points) this.#strokePoints.set(point.tileY * width + point.tileX, point);
   }
   /** Keeps the painted terrain as that of the finished map, instead of working it out again. */
   finishTerrainStroke(mapDocument: MapDocumentV3, terrainIdentity: object): void {
     const painted = this.#terrain; if (this.#strokeBase === null || painted === null) return;
+    const minElev = terrainMinimumElevation(painted), maxElev = terrainMaximumElevation(painted);
     const terrain: TerrainArray = { ...painted, version: mapDocument.revision };
+    primeTerrainElevationRange(terrain, minElev, maxElev);
     this.#groundCache.adoptSparseTerrain(painted, terrain, []);
     this.#strokeBase = null;
     this.adoptSparse(terrain, mapDocument, terrainIdentity, [...this.#strokePoints.values()]); this.#strokePoints.clear();

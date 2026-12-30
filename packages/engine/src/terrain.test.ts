@@ -40,6 +40,9 @@ import {
   terrainWithCellarExcavations,
   CAVE_RAISED_CLIFF_TILE_SET,
   invalidateTerrainElevationCaches,
+  terrainElevationCacheRevision,
+  terrainMaximumElevation,
+  terrainMinimumElevation,
   terrainContourBoundaryBetween,
   terrainContactWorldYForPlayer,
   terrainElevationAtWorldFoot,
@@ -624,6 +627,37 @@ describe("shared client terrain array", () => {
     terrain.elevations[index(2, 2)] = 1;
     invalidateTerrainElevationCaches(terrain);
     expect(JSON.stringify(plateauLayerPlansAt(terrain, 2, 3))).toBe(before);
+  });
+
+  it("preserves cached elevation bounds and contour plans on surface-only stroke invalidations", () => {
+    const terrain = terrainFixture(5, 5);
+    const index = (x: number, y: number): number => y * terrain.width + x;
+    terrain.elevations[index(2, 2)] = 2;
+    expect(terrainMinimumElevation(terrain)).toBe(0);
+    expect(terrainMaximumElevation(terrain)).toBe(2);
+    const planBefore = plateauLayerPlansAt(terrain, 2, 3);
+    const revBefore = terrainElevationCacheRevision(terrain);
+
+    // Surface-only edit: elevations and contours are unchanged, so keep both caches while still bumping revision.
+    invalidateTerrainElevationCaches(terrain, {
+      minimumElevation: 0,
+      maximumElevation: 2,
+      preserveContourPlans: true,
+    });
+    expect(terrainElevationCacheRevision(terrain)).toBe(revBefore + 1);
+    expect(plateauLayerPlansAt(terrain, 2, 3)).toBe(planBefore);
+    expect(terrainMinimumElevation(terrain)).toBe(0);
+    expect(terrainMaximumElevation(terrain)).toBe(2);
+
+    // Raising a tile above the old max updates max in O(1) while invalidating contour plans.
+    terrain.elevations[index(2, 2)] = 3;
+    invalidateTerrainElevationCaches(terrain, {
+      minimumElevation: 0,
+      maximumElevation: 3,
+      preserveContourPlans: false,
+    });
+    expect(terrainMaximumElevation(terrain)).toBe(3);
+    expect(plateauLayerPlansAt(terrain, 2, 3)).not.toBe(planBefore);
   });
 
   it("layers a projected wall and inverse corner behind a continuing plateau step", () => {
