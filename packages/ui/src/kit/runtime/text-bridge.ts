@@ -15,6 +15,7 @@ export class UiTextBridge {
   static isCanvasBlocked(canvas: HTMLCanvasElement): boolean { return this.blocked.has(canvas); }
   readonly input: HTMLTextAreaElement;
   private abort = new AbortController(); private active: UiElement | null = null; private composing = false;
+  private lastLeft = ''; private lastTop = ''; private lastLabel = ''; private lastReadOnly: boolean | null = null; private lastInputMode = '';
   constructor(private readonly canvas: HTMLCanvasElement, private readonly target: () => UiElement | null,
     private readonly key: (event: KeyboardEvent) => boolean, private readonly rect: (element: UiElement) => UiRect,
     private readonly invalidate: () => void) {
@@ -52,7 +53,7 @@ export class UiTextBridge {
   sync(): void {
     const node = this.current(), editor = node?.props['editor'];
     if (!node || !(editor instanceof CanvasTextEditor) || node.disabled || !node.visible) {
-      this.input.inputMode = 'text';
+      if (this.lastInputMode !== 'text') { this.input.inputMode = 'text'; this.lastInputMode = 'text'; }
       if (document.activeElement === this.input) {
         this.canvas.focus({ preventScroll: true });
         // A canvas without a tabindex can't take focus: release the editor anyway, or it keeps every key (BUG-064).
@@ -61,10 +62,21 @@ export class UiTextBridge {
       this.active = null; return;
     }
     const state = editor.snapshot(), bounds = this.rect(node);
-    this.input.style.left = `${Math.max(0, bounds.x)}px`; this.input.style.top = `${Math.max(0, bounds.y)}px`;
-    this.input.setAttribute('aria-label', node.label); this.input.readOnly = node.props['editable'] === false;
-    this.input.inputMode = String(node.props['inputMode'] ?? 'text');
-    if (!this.composing) { this.input.value = state.value; this.input.setSelectionRange(state.caretStart, state.caretEnd, state.anchor > state.focus ? 'backward' : 'forward'); }
+    const left = `${Math.max(0, bounds.x)}px`, top = `${Math.max(0, bounds.y)}px`;
+    if (left !== this.lastLeft) { this.input.style.left = left; this.lastLeft = left; }
+    if (top !== this.lastTop) { this.input.style.top = top; this.lastTop = top; }
+    if (node.label !== this.lastLabel) { this.input.setAttribute('aria-label', node.label); this.lastLabel = node.label; }
+    const readOnly = node.props['editable'] === false;
+    if (readOnly !== this.lastReadOnly) { this.input.readOnly = readOnly; this.lastReadOnly = readOnly; }
+    const inputMode = String(node.props['inputMode'] ?? 'text');
+    if (inputMode !== this.lastInputMode) { this.input.inputMode = inputMode; this.lastInputMode = inputMode; }
+    if (!this.composing) {
+      if (this.input.value !== state.value) this.input.value = state.value;
+      const direction = state.anchor > state.focus ? 'backward' : 'forward';
+      if (this.input.selectionStart !== state.caretStart || this.input.selectionEnd !== state.caretEnd || this.input.selectionDirection !== direction) {
+        this.input.setSelectionRange(state.caretStart, state.caretEnd, direction);
+      }
+    }
     if (this.active !== node || document.activeElement === this.canvas) { this.active = node; this.input.focus({ preventScroll: true }); }
   }
   dispose(): void { UiTextBridge.bridges.get(this.canvas)?.delete(this); this.abort.abort(); this.input.remove(); this.active = null; }

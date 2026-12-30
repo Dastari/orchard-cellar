@@ -17,6 +17,8 @@ export interface UiPaintContext {
 export interface UiPaintSpill { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 export interface UiElementHooks {
   readonly animated?: boolean; readonly updatesWhenReduced?: boolean;
+  /** Optional discrete animation phase (e.g. a blinking caret). When supplied, idle frames skip repainting until the phase changes. */
+  readonly paintPhase?: (now: number, reducedMotion: boolean) => number | boolean;
   readonly measure?: (element: UiElement, available: UiSize) => UiMeasurement;
   readonly paint?: (element: UiElement, paint: UiPaintContext) => void;
   /** How far paint may leave the box, in logical pixels: a ring round it, a seal above it. A side that a scrolling list or

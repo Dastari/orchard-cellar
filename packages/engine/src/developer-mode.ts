@@ -15,7 +15,9 @@ export interface EmbeddedTool {
   keyUp?(event: KeyboardEvent): void;
   pointer(type: 'down' | 'up' | 'move' | 'cancel', event: PointerEvent): void;
   wheel(event: WheelEvent): void;
-  draw(context: CanvasRenderingContext2D, width: number, height: number, uiScale: number): void;
+  /** False when the canvas already shows the exact frame for this size and timestamp. */
+  needsDraw?(width: number, height: number, uiScale: number, now?: number): boolean;
+  draw(context: CanvasRenderingContext2D, width: number, height: number, uiScale: number, now?: number): void;
   /** What stands on the page, for tests and for somebody who measures it. */
   look?(): DeveloperLook;
   dispose(): void;

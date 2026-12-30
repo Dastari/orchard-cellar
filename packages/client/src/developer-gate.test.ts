@@ -16,7 +16,7 @@ function fixture(role = 'admin') {
     view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
     ready: () => settled, connection: () => connection, suspend, notice, tryContent,
   } as unknown as Game;
-  const start = vi.fn(() => ({ active: true, look: () => null, draw: vi.fn(), dispose: vi.fn() }));
+  const start = vi.fn(() => ({ active: true, look: () => null, needsDraw: vi.fn(() => true), draw: vi.fn(), dispose: vi.fn() }));
   const load = vi.fn(async () => ({ start }));
   const frame = editorShortcut(game, load);
   const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
@@ -115,5 +115,24 @@ describe('game shortcut', () => {
     expect(overworld).toContain('(!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true)');
     expect(overworld).toContain('if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain');
     expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ?');
+  });
+  it('skips compositing and UI painting on idle Developer Mode frames', () => {
+    const overworld = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
+    const match = /if \(developerMode\?\.active\) \{[\s\S]*?return;\n  \}/u.exec(overworld);
+    expect(match).not.toBeNull();
+    const run = new Function('developerMode', 'renderer', 'currentUiScale', `${match![0]}\nreturn 'game';`);
+    const did: string[] = [];
+    const renderer = {
+      cssWidth: 800, cssHeight: 600,
+      compositeWorld: () => did.push('world'),
+      beginUi: () => { did.push('begin'); return {}; },
+      endUi: () => did.push('end'),
+    };
+    const idle = run({ active: true, needsDraw: () => false, draw: () => did.push('draw') }, renderer, () => 2);
+    expect(idle).toBeUndefined();
+    expect(did).toEqual([]);
+    const dirty = run({ active: true, needsDraw: () => true, draw: () => did.push('draw') }, renderer, () => 2);
+    expect(dirty).toBeUndefined();
+    expect(did).toEqual(['world', 'begin', 'draw', 'end']);
   });
 });

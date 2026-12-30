@@ -7120,10 +7120,11 @@ function renderFrame(alpha = 1): void {
   // Keep the last world pass while the character is out of play. In particular, waiting
   // for a newly committed terrain window must never prevent the editor reading its head.
   if (developerMode?.active) {
-    const scale = currentUiScale();
+    const scale = currentUiScale(), width = renderer.cssWidth / scale, height = renderer.cssHeight / scale, now = performance.now();
+    if (!developerMode.needsDraw(width, height, scale, now)) return;
     renderer.compositeWorld();
     const context = renderer.beginUi(scale);
-    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    try { developerMode.draw(context, width, height, scale, now); }
     finally { renderer.endUi(); }
     return;
   }

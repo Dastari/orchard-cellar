@@ -174,8 +174,11 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       return session !== null;
     },
     look: (): DeveloperLook | null => editor?.look?.() ?? null,
-    draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
-      editor?.draw(context, width, height, scale);
+    needsDraw(width: number, height: number, scale: number, now?: number): boolean {
+      return editor ? (editor.needsDraw?.(width, height, scale, now) ?? true) : true;
+    },
+    draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number, now?: number) {
+      editor?.draw(context, width, height, scale, now);
     },
     dispose() { listeners.abort(); if (session) void back(); reset(); },
   };
