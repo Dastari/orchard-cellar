@@ -124,4 +124,29 @@ describe('the interface on whole screen pixels', () => {
     withWholePixels(context, () => context.fillRect(1, 1, 8, 8)); expect(half()).toBe(0);
     context.fillRect(1, 1, 8, 8); expect(half()).toBeGreaterThan(0);
   });
+
+  it('tracks affine transforms in JS across save, translate, scale and restore without repeated getTransform calls', () => {
+    const canvas = createCanvas(64, 64), context = contextOf(canvas);
+    context.setTransform(2, 0, 0, 2, 4, 6);
+    const spy = vi.spyOn(context, 'getTransform');
+    withWholePixels(context, () => {
+      for (let i = 0; i < 20; i++) {
+        context.save();
+        context.translate(i * 1.5, i * 0.5);
+        context.scale(0.5, 0.5);
+        context.fillStyle = '#ffffff';
+        context.fillRect(1, 1, 4, 4);
+        context.restore();
+      }
+      // Verify the tracked matrix still agrees with the native canvas transform after nested save/restore.
+      context.save();
+      context.translate(3, 5);
+      context.scale(2, 2);
+      context.fillRect(1, 1, 2, 2);
+      context.restore();
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
+    const m = context.getTransform();
+    expect([m.a, m.b, m.c, m.d, m.e, m.f]).toEqual([2, 0, 0, 2, 4, 6]);
+  });
 });

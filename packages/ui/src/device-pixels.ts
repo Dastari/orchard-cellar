@@ -23,19 +23,69 @@ function span(from: number, length: number): readonly [start: number, length: nu
   return size > 0 || length === 0 ? [start, size] : [Math.floor(from + length / 2 + 1e-4), length];
 }
 
+interface MutableMatrix { a: number; b: number; c: number; d: number; e: number; f: number }
+
 class WholePixels {
   depth = 0;
   /** Letters and pictures that place themselves. */
   free = 0;
   readonly draw: Context['drawImage'];
-  private matrix: Matrix | null = null;
+  private matrix: MutableMatrix | null = null;
+  private readonly stack: (MutableMatrix | null)[] = [];
   constructor(private readonly context: Context) {
     const own = context as unknown as Record<string, unknown>;
     const native = <K extends keyof Context>(name: K): Context[K] => (context[name] as unknown as (...args: unknown[]) => unknown).bind(context) as unknown as Context[K];
-    for (const name of ['save', 'restore', 'scale', 'rotate', 'translate', 'transform', 'setTransform', 'resetTransform', 'reset'] as const) {
+    const save = typeof context.save === 'function' ? native('save') : undefined;
+    const restore = typeof context.restore === 'function' ? native('restore') : undefined;
+    const translate = typeof context.translate === 'function' ? native('translate') : undefined;
+    const scale = typeof context.scale === 'function' ? native('scale') : undefined;
+    const setTransform = typeof context.setTransform === 'function' ? native('setTransform') : undefined;
+    const resetTransform = typeof context.resetTransform === 'function' ? native('resetTransform') : undefined;
+    const reset = typeof context.reset === 'function' ? native('reset') : undefined;
+    if (save) own['save'] = (): void => {
+      if (this.depth > 0) this.stack.push({ ...this.now() });
+      save();
+    };
+    if (restore) own['restore'] = (): void => {
+      restore();
+      this.matrix = this.depth > 0 && this.stack.length > 0 ? this.stack.pop()! : null;
+    };
+    if (translate) own['translate'] = (x: number, y: number): void => {
+      translate(x, y);
+      const m = this.matrix;
+      if (m !== null) { m.e += m.a * x + m.c * y; m.f += m.b * x + m.d * y; }
+    };
+    if (scale) own['scale'] = (x: number, y: number): void => {
+      scale(x, y);
+      const m = this.matrix;
+      if (m !== null) { m.a *= x; m.b *= x; m.c *= y; m.d *= y; }
+    };
+    if (setTransform) own['setTransform'] = (...args: unknown[]): void => {
+      (setTransform as (...a: unknown[]) => void)(...args);
+      if (args.length === 6) {
+        const [a, b, c, d, e, f] = args as number[];
+        this.matrix = { a: a!, b: b!, c: c!, d: d!, e: e!, f: f! };
+      } else {
+        this.matrix = null;
+      }
+    };
+    if (resetTransform) {
+      own['resetTransform'] = (): void => {
+        resetTransform();
+        this.matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      };
+    }
+    if (reset) {
+      own['reset'] = (): void => {
+        reset();
+        this.matrix = null;
+        this.stack.length = 0;
+      };
+    }
+    for (const name of ['rotate', 'transform'] as const) {
       if (typeof context[name] !== 'function') continue;
       const run = native(name) as unknown as (...args: unknown[]) => unknown;
-      own[name] = name === 'save' ? run : (...args: unknown[]) => { this.matrix = null; return run(...args); };
+      own[name] = (...args: unknown[]) => { this.matrix = null; return run(...args); };
     }
     const fillRect = native('fillRect'), rect = native('rect'), strokeRect = native('strokeRect'), clearRect = native('clearRect');
     const drawImage = this.draw = native('drawImage');
@@ -65,9 +115,22 @@ class WholePixels {
       run(image, ...at.slice(0, from), (left - m.e) / m.a, (top - m.f) / m.d, wide / m.a, high / m.d);
     };
   }
-  enter(): void { this.depth += 1; this.matrix = null; }
-  /** The transform as it is now, read from the canvas only when it changed. */
-  now(): Matrix { return this.matrix ??= this.context.getTransform(); }
+  enter(): void {
+    if (this.depth === 0) { this.matrix = null; this.stack.length = 0; }
+    this.depth += 1;
+  }
+  leave(): void {
+    if (this.depth > 0) this.depth -= 1;
+    if (this.depth === 0) { this.matrix = null; this.stack.length = 0; }
+  }
+  /** The transform as it is now, read from the canvas only when not yet tracked. */
+  now(): Matrix {
+    if (this.matrix === null) {
+      const m = this.context.getTransform();
+      this.matrix = { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f };
+    }
+    return this.matrix;
+  }
   /** The transform, when edges can be moved: on, and neither turned nor mirrored. */
   private active(): Matrix | null {
     if (this.depth === 0 || this.free > 0) return null;
@@ -86,7 +149,7 @@ function pixelsOf(context: Context): WholePixels | null {
 }
 /** Starts painting on whole screen pixels; every call needs its `endWholePixels`. */
 export function beginWholePixels(context: Context): void { pixelsOf(context)?.enter(); }
-export function endWholePixels(context: Context): void { const pixels = canvases.get(context); if (pixels !== undefined && pixels.depth > 0) pixels.depth -= 1; }
+export function endWholePixels(context: Context): void { canvases.get(context)?.leave(); }
 /** Whether the interface is painting here now. */
 export function onWholePixels(context: object): boolean { return (canvases.get(context)?.depth ?? 0) > 0; }
 const PLAIN: Matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
