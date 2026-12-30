@@ -537,19 +537,29 @@ export class MapEditorRenderer {
   readonly #liveLook = new LiveLook();
   /** The trees of painted forests, loaded as players see them. */
   #forest: LiveForest | null = null;
+  #visualVersion = 0;
+
+  /** Increments whenever terrain, art, painted squares, forests or live content change what `draw()` produces. */
+  get visualVersion(): number { return this.#visualVersion; }
+
+  private notify(): void {
+    this.#visualVersion += 1;
+    this.invalidate();
+  }
 
   constructor(
     private readonly invalidate: () => void = () => undefined,
     terrainPalette: TerrainAuthoringPalette = OFFLINE_TERRAIN_AUTHORING_PALETTE,
   ) {
     this.#terrainPalette = terrainPalette;
+    const notify = () => this.notify();
     // The game draws again every frame and so finds art that has arrived by itself; this view is drawn only when asked.
-    this.#stopWatchingArt = watchWorldArt(() => { if (this.#art !== null) this.invalidate(); }, () => {
-      this.#groundCache = new GroundChunkCache(); this.#generatedBaseGroundCache = new GroundChunkCache(); this.invalidate();
+    this.#stopWatchingArt = watchWorldArt(notify, () => {
+      this.#groundCache = new GroundChunkCache(); this.#generatedBaseGroundCache = new GroundChunkCache(); this.notify();
     });
     this.#overlayCache = new MapEditorOverlayCache(
       (width, height) => this.overlayImage(width, height),
-      invalidate,
+      notify,
     );
     this.#overviewCache = new IncrementalMapOverviewCache(
       mapImage,
@@ -557,7 +567,7 @@ export class MapEditorRenderer {
         image.width = 0;
         image.height = 0;
       },
-      invalidate,
+      notify,
     );
   }
 
@@ -567,6 +577,7 @@ export class MapEditorRenderer {
     this.#liveRegistry = registry;
     this.#liveObjectAssets.clear();
     this.#liveObjectAssetRequests.clear();
+    this.#visualVersion += 1;
     this.#scheduleLiveNpcArt();
     return true;
   }
@@ -582,6 +593,7 @@ export class MapEditorRenderer {
     this.#groundCache = new GroundChunkCache();
     this.#generatedBaseGroundCache = new GroundChunkCache();
     this.#overviewCache.clear();
+    this.#visualVersion += 1;
     return true;
   }
 
@@ -590,23 +602,23 @@ export class MapEditorRenderer {
     if (this.#painted !== null || this.#disposed) return;
     this.#painted = make({ changed: ({ layer, squareX, squareY }) => {
       if (layer !== 'wall') this.#groundCache.invalidateResource(squareX * SURVIVAL_CHUNK_TILES, squareY * SURVIVAL_CHUNK_TILES);
-      this.invalidate();
+      this.notify();
     } });
-    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); }
+    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); this.#visualVersion += 1; }
   }
   /** Everything the island grows by itself, for a stroke that closes its ground. */
   grownPlants(): readonly GrownPlant[] { return this.#plants.wild(this.#liveRegistry); }
   /** Loads the painted forests of the live map: nobody can paint them on this machine. */
   showForest(make: (changed: () => void) => LiveForest): void {
     if (this.#forest !== null || this.#disposed) return;
-    this.#forest = make(() => { this.invalidate(); });
-    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); }
+    this.#forest = make(() => { this.notify(); });
+    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); this.#visualVersion += 1; }
   }
   /** What players see on the live map beside its own lines: its plants, its forests, and the squares that are painted. The editor paints no more than those
    * and what a change adds to them, or a place would look different here and in the game. */
   asLive(head: Pick<StudioMapHead, 'painted' | 'plants' | 'forest'> | null | undefined): void {
     const painted = this.#liveLook.set(head?.painted ?? NOTHING_PAINTED), forest = this.#forest?.set(head?.forest ?? NO_FOREST) ?? false;
-    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted || forest) this.invalidate();
+    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted || forest) this.notify();
   }
   /** Squares in view whose picture is still being painted. */
   get squaresToPaint(): number { return this.#painted?.missing ?? 0; }
@@ -997,12 +1009,12 @@ export class MapEditorRenderer {
       void pending.then(({ terrain, derivatives }) => {
         if (this.#disposed || this.#terrainPendingIdentity !== terrainIdentity) return;
         this.acceptTerrain(mapDocument, terrainIdentity, terrain, derivatives);
-        this.invalidate();
+        this.notify();
       }).catch((error: unknown) => {
         if (this.#disposed || this.#terrainPendingIdentity !== terrainIdentity) return;
         this.#terrainPendingIdentity = null;
         console.warn('Studio map terrain worker failed; using the compatibility renderer', error);
-        this.invalidate();
+        this.notify();
       });
       return retained;
     }
@@ -1019,7 +1031,7 @@ export class MapEditorRenderer {
           terrainIdentity,
           buildMapEditorTerrain(mapDocument, this.#terrainPalette),
         );
-        this.invalidate();
+        this.notify();
       } catch (error) {
         if (this.#terrainPendingIdentity !== terrainIdentity) return;
         this.#terrainPendingIdentity = null;
@@ -1033,7 +1045,7 @@ export class MapEditorRenderer {
   private adoptSparse(terrain:TerrainArray,mapDocument:MapDocumentV3,terrainIdentity:object,changed:readonly {readonly tileX:number;readonly tileY:number}[]):void {
     if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer=null;
-    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
+    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;this.#visualVersion+=1;
     this.#painted?.change(terrain,changed,mapDocument);
     this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
       if(layer==='generated_base')return;
@@ -1049,7 +1061,7 @@ export class MapEditorRenderer {
       this.#terrainDerivationTimer=null;
       if(this.#terrainIdentity!==terrainIdentity||this.#disposed)return;
       if(this.#generatedBaseTerrain)this.#terrainOverrideInfluenceRuns=mapTerrainOverrideInfluenceRuns(terrain,this.#generatedBaseTerrain);
-      this.invalidate();
+      this.notify();
     },0);
   }
 
@@ -1180,7 +1192,7 @@ export class MapEditorRenderer {
       this.#artFailureCount = 0;
       this.#artRetryAt = 0;
       this.#scheduleLiveNpcArt();
-      this.invalidate();
+      this.notify();
     }).catch((error: unknown) => {
       if (this.#disposed) return;
       // Preserve transient recovery without allowing frequent live-state
@@ -1201,7 +1213,7 @@ export class MapEditorRenderer {
     if (this.#prefabAssetDocument === mapDocument) return;
     this.#prefabAssetDocument = mapDocument;
     void preloadLiveMapObjectAssets(mapDocument).then(() => {
-      if (!this.#disposed && this.#prefabAssetDocument === mapDocument) this.invalidate();
+      if (!this.#disposed && this.#prefabAssetDocument === mapDocument) this.notify();
     });
   }
 
@@ -1209,7 +1221,7 @@ export class MapEditorRenderer {
   private withRedrawnArt(context: CanvasRenderingContext2D, zoom: number, draw: () => void): void {
     const missing = withRedrawnArt(context, zoom, draw);
     // An arrival asks for a new picture by itself. Art that found no room in memory does not, so look again after a while.
-    if (missing && this.#redrawnTimer === null) this.#redrawnTimer = setTimeout(() => { this.#redrawnTimer = null; if (!this.#disposed) this.invalidate(); }, REDRAWN_ART_AGAIN_MS);
+    if (missing && this.#redrawnTimer === null) this.#redrawnTimer = setTimeout(() => { this.#redrawnTimer = null; if (!this.#disposed) this.notify(); }, REDRAWN_ART_AGAIN_MS);
   }
 
   private drawDetailed(
@@ -1577,7 +1589,7 @@ export class MapEditorRenderer {
       if (!this.#disposed && contentKey === this.#liveContentKey) this.#liveObjectAssets.set(name, null);
     }).finally(() => {
       this.#liveObjectAssetRequests.delete(name);
-      if (!this.#disposed && contentKey === this.#liveContentKey) this.invalidate();
+      if (!this.#disposed && contentKey === this.#liveContentKey) this.notify();
     });
   }
 
@@ -1587,11 +1599,11 @@ export class MapEditorRenderer {
     const request = ++this.#liveNpcArtRequest;
     if (this.#disposed || art === null || registry === null) return;
     void loadAuthoredNpcArt(art, registry.npcs.values()).then(() => {
-      if (!this.#disposed && request === this.#liveNpcArtRequest) this.invalidate();
+      if (!this.#disposed && request === this.#liveNpcArtRequest) this.notify();
     }).catch((error: unknown) => {
       if (!this.#disposed && request === this.#liveNpcArtRequest) {
         console.warn('Studio authored NPC artwork failed to load', error);
-        this.invalidate();
+        this.notify();
       }
     });
   }

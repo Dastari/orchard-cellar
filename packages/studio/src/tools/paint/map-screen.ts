@@ -12,6 +12,7 @@ import { PAINT_MARKS } from '../map/spatial-colours.js';
 import { walkSwatch, WalkView, type WalkSource } from '../map/walk-view.js';
 import { hatchGround, clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import type { StudioFrameApp } from './app.js';
+import { BackdropCache } from './backdrop-cache.js';
 import { BridgeHand, BRIDGE_PICTURE, bridgeShelf } from './bridges.js';
 import { DeckHand, DECK_PICTURE, deckShelf } from './decks.js';
 import { HouseHand, HOUSE_PICTURE, housePanel, houseShelf } from './houses.js';
@@ -59,6 +60,7 @@ export class MapScreen {
   #liveSide: { document: MapDocumentV3; renderer: MapEditorRenderer; model: MapEditorModel } | null = null; #ghost: { key: string; document: MapDocumentV3; model: MapEditorModel } | null = null; #rows: unknown = null;
 
   readonly #walk = new WalkView(() => this.app.root.invalidate()); #point: UiPoint | null = null;
+  readonly #backdrop = new BackdropCache();
 
   constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); if (!app.game) window.addEventListener('keyup', this.keyUp); window.addEventListener('pagehide', this.keep);
     this.bridges = new BridgeHand(session, () => app.refresh()); this.decks = new DeckHand(session, () => app.refresh()); this.houses = new HouseHand(session, () => app.refresh()); this.regions = new RegionHand(session, () => app.refresh()); this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh(), undefined, app.game?.published, () => {
@@ -71,7 +73,7 @@ export class MapScreen {
   get drafts() { return this.app.game?.drafts ?? localStorage; }
   /** What the next visit goes on with. */
   readonly keep = (): void => { const { session } = this; keepChanges(this.drafts, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(this.drafts, { at: this.middle(), zoom: this.view.zoom }); };
-  dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#walk.dispose(); this.#liveSide?.renderer.dispose(); }
+  dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.#backdrop.dispose(); this.session.model.dispose(); this.session.renderer.dispose(); this.#walk.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
     const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (view?.mapDocument) session.renderer.asLive(view.mapDocument); this.goLive.follow();
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
@@ -490,6 +492,21 @@ export class MapScreen {
   }
   /** The dimmed map behind a page. */
   backdrop(at: MapPoint, share: number): UiElement {
-    const { app } = this; return ui.studio.stage({ label: 'The map', coordinateScale: app.root.scale, layout: { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }, hand: { press: () => false, drag: () => undefined, release: () => undefined, cancel: () => undefined }, render: (context, bounds) => { if (app.art) { this.drawStill(context, bounds, at, 2); drawPaintDusk(context, bounds, share); } } });
+    const { app, session } = this;
+    return ui.studio.stage({ label: 'The map', coordinateScale: app.root.scale, layout: { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }, hand: { press: () => false, drag: () => undefined, release: () => undefined, cancel: () => undefined }, render: (context, bounds) => {
+      if (!app.art) return;
+      const terrainIdentity = session.model.terrainIdentity();
+      this.#backdrop.draw(context, bounds, {
+        tileX: at.tileX, tileY: at.tileY, share,
+        document: session.document, terrainIdentity,
+        terrain: session.renderer.inspectionTerrain(terrainIdentity),
+        liveMarkers: session.controller.liveMarkers(),
+        visualVersion: session.renderer.visualVersion,
+        art: app.art,
+      }, (target, local) => {
+        this.drawStill(target, local, at, 2);
+        drawPaintDusk(target, local, share);
+      });
+    } });
   }
 }
