@@ -1,3 +1,5 @@
+import { onWholePixels, screenMatrix } from '@orchard/ui';
+
 /** The outer painter owns the native state pair. Sprite helpers restore only
  * their own transform inside it, retaining native isolation in other contexts. */
 const owned = new WeakSet<CanvasRenderingContext2D>();
@@ -10,11 +12,12 @@ export function endPainterItem(context: CanvasRenderingContext2D, nested: boolea
   if (!nested) owned.delete(context);
   context.restore();
 }
-export function saveSpriteTransform(context: CanvasRenderingContext2D, changesTransform: boolean): DOMMatrix | null | undefined {
+export function saveSpriteTransform(context: CanvasRenderingContext2D, changesTransform: boolean): DOMMatrix2DInit | null | undefined {
   if (!owned.has(context)) { context.save(); return null; }
-  return changesTransform ? context.getTransform() : undefined;
+  if (!changesTransform) return undefined;
+  return onWholePixels(context) ? { ...screenMatrix(context) } : context.getTransform();
 }
-export function restoreSpriteTransform(context: CanvasRenderingContext2D, saved: DOMMatrix | null | undefined): void {
+export function restoreSpriteTransform(context: CanvasRenderingContext2D, saved: DOMMatrix2DInit | null | undefined): void {
   if (saved === null) context.restore();
   else if (saved !== undefined) context.setTransform(saved);
 }

@@ -144,6 +144,9 @@ describe('the interface on whole screen pixels', () => {
       context.scale(2, 2);
       context.fillRect(1, 1, 2, 2);
       context.restore();
+      // 1-argument DOMMatrix2DInit setTransform keeps tracking without another getTransform read.
+      context.setTransform({ a: 2, b: 0, c: 0, d: 2, e: 4, f: 6 });
+      context.fillRect(2, 2, 2, 2);
     });
     expect(spy).toHaveBeenCalledTimes(1);
     const m = context.getTransform();

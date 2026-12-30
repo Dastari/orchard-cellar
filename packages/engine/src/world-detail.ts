@@ -1,4 +1,4 @@
-import { beginWorldArtFrame, canvasDensity, markCanvasDensity, onArtMended, onWorldArtChanged, worldArt, type WorldArt } from '@orchard/ui';
+import { beginWorldArtFrame, canvasDensity, markCanvasDensity, onArtMended, onWorldArtChanged, screenMatrix, worldArt, type WorldArt } from '@orchard/ui';
 import { onLazyArtReady } from './lazy-art.js';
 export { markCanvasDensity, canvasDensity, type WorldArt } from '@orchard/ui';
 
@@ -60,7 +60,7 @@ export function watchWorldArt(arrived: () => void, mended: () => void): () => vo
  * missing. */
 export function withRedrawnArt(context: CanvasRenderingContext2D, zoom: number, draw: () => void): boolean {
   if (worldDetailScale(context) > 1) { draw(); return false; } // within another one, which will tell
-  const { a, b } = context.getTransform();
+  const { a, b } = screenMatrix(context);
   let missing = false;
   installCanvasDetail(context, Math.max(zoom * Math.hypot(a, b), FROM_AFAR), () => { missing = true; });
   states.get(context)!.always = true;
@@ -74,23 +74,33 @@ export function installCanvasDetail(context: CanvasRenderingContext2D, scale: nu
   const state = states.get(context)!;
   state.missing = missing;
   if (state.replaced !== undefined) return;
-  const native = context.drawImage as unknown as DrawImage;
-  state.replaced = Object.hasOwn(context, 'drawImage') ? native : null;
-  const draw: DrawImage = function detailDrawImage(image, ...n): void {
+  const native = context.drawImage as unknown as (
+    this: CanvasRenderingContext2D,
+    image: CanvasImageSource,
+    a0: number, a1: number, a2?: number, a3?: number,
+    a4?: number, a5?: number, a6?: number, a7?: number,
+  ) => void;
+  state.replaced = Object.hasOwn(context, 'drawImage') ? (native as unknown as DrawImage) : null;
+  const draw = function detailDrawImage(
+    this: CanvasRenderingContext2D,
+    image: CanvasImageSource,
+    a0: number, a1: number, a2?: number, a3?: number,
+    a4?: number, a5?: number, a6?: number, a7?: number,
+  ): void {
     const own = canvasDensity(image);
-    if (n.length !== 8) {
+    if (a7 === undefined) {
       // Without a source rectangle, a dense canvas still has the size it stands for.
       const width = size(image, 'width') / own, height = size(image, 'height') / own;
-      if (n.length === 2 && !(own === 1 && state.native > 0)) draw.call(this, image, 0, 0, width, height, n[0]!, n[1]!, width, height);
-      else if (n.length === 4) draw.call(this, image, 0, 0, width, height, n[0]!, n[1]!, n[2]!, n[3]!);
-      else native.call(this, image, ...n);
+      if (a2 === undefined && !(own === 1 && state.native > 0)) draw.call(this, image, 0, 0, width, height, a0, a1, width, height);
+      else if (a3 !== undefined) draw.call(this, image, 0, 0, width, height, a0, a1, a2, a3);
+      else native.call(this, image, a0, a1);
       return;
     }
-    const [sx, sy, sw, sh, dx, dy, dw, dh] = n as [number, number, number, number, number, number, number, number];
+    const sx = a0, sy = a1, sw = a2!, sh = a3!, dx = a4!, dy = a5!, dw = a6!, dh = a7;
     let density = own, source = image, top = 0;
     let shown = dw / sw;
     // Most painters scale their rectangles; the few that scale the context instead pay for reading it back.
-    if (!(shown > 1.001)) { const transform = this.getTransform(); shown *= Math.hypot(transform.a, transform.b); }
+    if (!(shown > 1.001)) { const transform = screenMatrix(this); shown *= Math.hypot(transform.a, transform.b); }
     if (own === 1 && state.native === 0) {
       const art = worldArt(image, sy, sh, state.always ? Math.max(shown, FROM_AFAR) : shown);
       if (art === 'pending') state.missing?.(image, sy, sh);
@@ -100,11 +110,12 @@ export function installCanvasDetail(context: CanvasRenderingContext2D, scale: nu
     // Fewer pixels on screen than in the copy: average them, rather than dropping every other one.
     const smooth = this.imageSmoothingEnabled, average = !smooth && shown < density * .999;
     // More than two pixels into one need the better filter, or thin lines come and go.
-    const far = average && state.always && shown < density * .5, quality = this.imageSmoothingQuality;
+    const far = average && state.always && shown < density * .5;
+    const quality = far ? this.imageSmoothingQuality : undefined;
     if (average) this.imageSmoothingEnabled = true;
     if (far) this.imageSmoothingQuality = 'medium';
     native.call(this, source, sx * density, (sy - top) * density, sw * density, sh * density, dx, dy, dw, dh);
-    if (far) this.imageSmoothingQuality = quality;
+    if (far) this.imageSmoothingQuality = quality!;
     if (average) this.imageSmoothingEnabled = smooth;
   };
   context.drawImage = draw as unknown as CanvasRenderingContext2D['drawImage'];

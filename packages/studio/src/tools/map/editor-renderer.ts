@@ -40,7 +40,9 @@ import {
   type MapGameplayAnchorKind,
 } from '@orchard/sim';
 import {
+  beginPainterItem,
   drawTileRaster, drawTerrainInspectionVisuals, type TerrainInspection,
+  endPainterItem,
   GroundChunkCache,
   drawAuthoredOverworldObject,
   drawAnimatedTerrain,
@@ -1297,31 +1299,36 @@ export class MapEditorRenderer {
     const clippedTerrainItems = terrainClip === null ? null : new Set(terrainQueue);
     let terrainClipActive = false;
     let currentOffsetY = 0;
-    for (const item of sortWorldDepthItems(queue)) {
-      const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
-      if (itemNeedsTerrainClip !== terrainClipActive) {
-        if (currentOffsetY !== 0) {
-          context.translate(0, -currentOffsetY);
-          currentOffsetY = 0;
+    const nestedPainter = beginPainterItem(context);
+    try {
+      for (const item of sortWorldDepthItems(queue)) {
+        const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
+        if (itemNeedsTerrainClip !== terrainClipActive) {
+          if (currentOffsetY !== 0) {
+            context.translate(0, -currentOffsetY);
+            currentOffsetY = 0;
+          }
+          if (itemNeedsTerrainClip) {
+            context.save();
+            context.clip(terrainClip!);
+            terrainClipActive = true;
+          } else {
+            context.restore();
+            terrainClipActive = false;
+          }
         }
-        if (itemNeedsTerrainClip) {
-          context.save();
-          context.clip(terrainClip!);
-          terrainClipActive = true;
-        } else {
-          context.restore();
-          terrainClipActive = false;
+        const targetOffsetY = (item as WorldDepthItem & { readonly projectionOffsetY?: number }).projectionOffsetY ?? 0;
+        if (targetOffsetY !== currentOffsetY) {
+          context.translate(0, targetOffsetY - currentOffsetY);
+          currentOffsetY = targetOffsetY;
         }
+        item.draw();
       }
-      const targetOffsetY = (item as WorldDepthItem & { readonly projectionOffsetY?: number }).projectionOffsetY ?? 0;
-      if (targetOffsetY !== currentOffsetY) {
-        context.translate(0, targetOffsetY - currentOffsetY);
-        currentOffsetY = targetOffsetY;
-      }
-      item.draw();
+    } finally {
+      if (currentOffsetY !== 0) context.translate(0, -currentOffsetY);
+      if (terrainClipActive) context.restore();
+      endPainterItem(context, nestedPainter);
     }
-    if (currentOffsetY !== 0) context.translate(0, -currentOffsetY);
-    if (terrainClipActive) context.restore();
     context.restore();
   }
 
@@ -1430,6 +1437,8 @@ export class MapEditorRenderer {
       const worldX = decoration.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
       const worldY = (decoration.tileY + 1) * TILE_SIZE_PIXELS;
       if (!pointInsideCull(cull, worldX, worldY)) continue;
+      const scale = landmark.scale ?? 1;
+      const transformed = landmark.quarterTurns !== 0 || landmark.flipX || scale !== 1;
       enqueueProjected(worldX, worldY, {
         footY: overworldPoiDecorationDepthY(decoration.kind, worldY),
         depthPhase: 'entity',
@@ -1437,14 +1446,15 @@ export class MapEditorRenderer {
           mapDocument, landmark.layer, 'landmark', landmark.id,
         ),
         draw: () => {
-          const screenX = Math.round((worldX - camera.x) * camera.zoom);
-          const screenY = Math.round((worldY - camera.y) * camera.zoom);
-          context.save();
-          context.translate(screenX, screenY);
-          context.rotate(landmark.quarterTurns * Math.PI / 2);
-          const scale = landmark.scale ?? 1;
-          context.scale(landmark.flipX ? -scale : scale, scale);
-          context.translate(-screenX, -screenY);
+          if (transformed) {
+            const screenX = Math.round((worldX - camera.x) * camera.zoom);
+            const screenY = Math.round((worldY - camera.y) * camera.zoom);
+            context.save();
+            context.translate(screenX, screenY);
+            context.rotate(landmark.quarterTurns * Math.PI / 2);
+            context.scale(landmark.flipX ? -scale : scale, scale);
+            context.translate(-screenX, -screenY);
+          }
           drawOverworldPoiDecoration(
             context,
             art,
@@ -1457,7 +1467,7 @@ export class MapEditorRenderer {
             decoration.variant,
             0,
           );
-          context.restore();
+          if (transformed) context.restore();
         },
       });
     }

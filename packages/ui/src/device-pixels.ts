@@ -65,6 +65,9 @@ class WholePixels {
       if (args.length === 6) {
         const [a, b, c, d, e, f] = args as number[];
         this.matrix = { a: a!, b: b!, c: c!, d: d!, e: e!, f: f! };
+      } else if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null) {
+        const m = args[0] as { a?: number; b?: number; c?: number; d?: number; e?: number; f?: number };
+        this.matrix = { a: m.a ?? 1, b: m.b ?? 0, c: m.c ?? 0, d: m.d ?? 1, e: m.e ?? 0, f: m.f ?? 0 };
       } else {
         this.matrix = null;
       }
@@ -106,13 +109,49 @@ class WholePixels {
       strokeRect((left + thick / 2 - m.e) / m.a, (top + thick / 2 - m.f) / m.d, Math.max(0, right - left - thick) / m.a, Math.max(0, bottom - top - thick) / m.d);
       context.lineWidth = line;
     };
-    own['drawImage'] = (image: CanvasImageSource, ...at: number[]): void => {
-      const m = this.active(), run = drawImage as (image: CanvasImageSource, ...at: number[]) => void;
-      if (m === null) { run(image, ...at); return; }
-      const from = at.length === 8 ? 4 : 0, size = at.length > 2 ? null : image as unknown as { readonly width: number; readonly height: number };
-      const width = size === null ? at[from + 2]! : size.width, height = size === null ? at[from + 3]! : size.height;
-      const [left, wide] = span(at[from]! * m.a + m.e, width * m.a), [top, high] = span(at[from + 1]! * m.d + m.f, height * m.d);
-      run(image, ...at.slice(0, from), (left - m.e) / m.a, (top - m.f) / m.d, wide / m.a, high / m.d);
+    own['drawImage'] = (
+      image: CanvasImageSource,
+      a0: number, a1: number, a2?: number, a3?: number,
+      a4?: number, a5?: number, a6?: number, a7?: number,
+    ): void => {
+      const m = this.active();
+      const run = drawImage as unknown as (
+        img: CanvasImageSource,
+        b0: number, b1: number, b2?: number, b3?: number,
+        b4?: number, b5?: number, b6?: number, b7?: number,
+      ) => void;
+      if (a7 !== undefined) {
+        if (m === null) { run(image, a0, a1, a2, a3, a4, a5, a6, a7); return; }
+        const dx = a4! * m.a + m.e, dw = a6! * m.a;
+        let left: number, wide: number;
+        if (dw >= 0) {
+          left = near(dx); wide = near(dx + dw) - left;
+          if (!(wide > 0 || dw === 0)) { left = Math.floor(dx + dw / 2 + 1e-4); wide = dw; }
+        } else {
+          const s = near(dx + dw), l = near(dx) - s;
+          if (l > 0) { left = s + l; wide = -l; } else { left = Math.floor(dx + dw / 2 + 1e-4) - dw; wide = dw; }
+        }
+        const dy = a5! * m.d + m.f, dh = a7 * m.d;
+        let top: number, high: number;
+        if (dh >= 0) {
+          top = near(dy); high = near(dy + dh) - top;
+          if (!(high > 0 || dh === 0)) { top = Math.floor(dy + dh / 2 + 1e-4); high = dh; }
+        } else {
+          const s = near(dy + dh), l = near(dy) - s;
+          if (l > 0) { top = s + l; high = -l; } else { top = Math.floor(dy + dh / 2 + 1e-4) - dh; high = dh; }
+        }
+        run(image, a0, a1, a2, a3, (left - m.e) / m.a, (top - m.f) / m.d, wide / m.a, high / m.d);
+        return;
+      }
+      if (m === null) {
+        if (a3 !== undefined) run(image, a0, a1, a2, a3);
+        else run(image, a0, a1);
+        return;
+      }
+      const size = a3 !== undefined ? null : image as unknown as { readonly width: number; readonly height: number };
+      const width = size === null ? a2! : size.width, height = size === null ? a3! : size.height;
+      const [left, wide] = span(a0 * m.a + m.e, width * m.a), [top, high] = span(a1 * m.d + m.f, height * m.d);
+      run(image, (left - m.e) / m.a, (top - m.f) / m.d, wide / m.a, high / m.d);
     };
   }
   enter(): void {

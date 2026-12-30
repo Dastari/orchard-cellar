@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deriveArtDetail, registerArtDetail } from '@orchard/ui';
+import { deriveArtDetail, registerArtDetail, withWholePixels } from '@orchard/ui';
 import { copyArt, denseSource, drawDense, installCanvasDetail, markCanvasDensity, removeCanvasDetail, watchWorldArt, withNativeArt, withRedrawnArt, worldDetailScale } from './world-detail.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
 
@@ -138,4 +138,29 @@ it('draws a picture that is fine by itself from the same pixels in every pass, a
   installCanvasDetail(context, 2); drawDense(context, rain, 2, 12, 0, 12, 7, 5, 6, 24, 14);
   installCanvasDetail(context, 1); drawDense(context, rain, 2, 12, 0, 12, 7, 5, 6, 12, 7);
   expect(drawn.map(({ at }) => at.slice(0, 4))).toEqual([[24, 0, 24, 14], [24, 0, 24, 14], [24, 0, 24, 14]]); expect(read).not.toHaveBeenCalled();
+});
+
+it('reuses the WholePixels transform tracker in withRedrawnArt without per-draw getTransform calls', async () => {
+  const native = picture(); const dense = await redrawn(native);
+  const drawn: Drawn[] = [];
+  class PixelContext {
+    imageSmoothingEnabled = false; imageSmoothingQuality = 'low'; lineWidth = 1;
+    drawImage(image: unknown, ...at: number[]) { drawn.push({ image, at }); }
+    fillRect() {} clearRect() {} rect() {} strokeRect() {}
+    save() {} restore() {} translate() {} scale() {}
+    getTransform() { return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }; }
+  }
+  const raw = new PixelContext();
+  const read = vi.spyOn(raw, 'getTransform');
+  const context = raw as unknown as CanvasRenderingContext2D;
+  withWholePixels(context, () => {
+    withRedrawnArt(context, 0.25, () => {
+      for (let i = 0; i < 40; i += 1) {
+        context.drawImage(native, 0, 0, 16, 16, i * 4, 0, 4, 4);
+      }
+    });
+  });
+  expect(drawn).toHaveLength(40);
+  expect(drawn[0]!.image).toBe(dense);
+  expect(read).toHaveBeenCalledTimes(1);
 });
