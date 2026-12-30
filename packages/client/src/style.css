@@ -77,7 +77,8 @@ html.installed-web-app #game-shell {
 }
 
 #game.custom-cursor { cursor: none; }
-#game.custom-cursor.update-prompt-active { cursor: default; }
+#game.custom-cursor.update-prompt-active,
+#game.custom-cursor.developer-desk { cursor: default; }
 
 
 .canvas-accessibility-status {

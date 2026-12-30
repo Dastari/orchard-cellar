@@ -46,10 +46,10 @@ const leaveTrial = (connection: Pick<DbConnection, 'callReducer'>) =>
 
 export function installDeveloperMode(game: Game, live?: MapModule & { connection: DbConnection; position: { x: number; y: number; spaceId: number } }) {
   const listeners = new AbortController(), { signal } = listeners;
-  let session: DbConnection | null = null, editor: EmbeddedTool | null = null, closing = false;
+  let session: DbConnection | null = null, editor: EmbeddedTool | null = null, closing = false, whole = false;
   function reset() {
     if (live) listeners.abort();
-    editor?.dispose(); editor = null; session = null; closing = false;
+    editor?.dispose(); editor = null; session = null; closing = false; whole = false;
   }
   async function back() {
     if (!session || closing) return;
@@ -93,7 +93,7 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
               return true;
             } } : {}),
           });
-          if (current()) editor = tool; else tool.dispose();
+          if (current()) { editor = tool; whole = true; } else tool.dispose();
           return;
         }
         const path = '/__private-tools/talk.js';
@@ -173,6 +173,8 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       if (session && editor && (!admin(game.view()) || (live && !developerModeEnabled(session.db.spaceAdminFlag.spaceId.find(0)?.flagsJson)))) void back();
       return session !== null;
     },
+    /** The desk fills the screen, so the world behind it need not be drawn. The talk of the first trial stands over the world. */
+    get covers() { return whole; },
     look: (): DeveloperLook | null => editor?.look?.() ?? null,
     draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
       editor?.draw(context, width, height, scale);
