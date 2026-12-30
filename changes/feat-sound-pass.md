@@ -1,0 +1,1 @@
+- A listening study compares recorded and generated footsteps, tools, machinery and weather. Game audio stays the same while the samples are reviewed.
