@@ -1,0 +1,1 @@
+- Developer Mode draws its windows, fields, tick boxes and buttons from the same sharp art as the game.
