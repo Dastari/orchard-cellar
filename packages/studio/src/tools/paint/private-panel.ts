@@ -62,7 +62,7 @@ export class PrivatePanel {
   }
 
   window(): UiElement {
-    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.window({ id: 'private.panel', title, frame: 'glass', onClose, layout: { width: uiFixed(WIDE), gap: host.tall < 330 ? 2 : 4 }, children });
+    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.studio.pane({ id: 'private.panel', title, frame: 'glass', onClose, layout: { width: uiFixed(WIDE), gap: host.tall < 330 ? 2 : 4 }, children });
     if (area === null) return frame('Private', () => host.leave(), [ui.text('Choose an area, or make a new one.', { wrap: true, layout: wide })]); if (this.page === null) return frame('Private', () => host.leave(), this.#main(host, area));
     return frame(this.page === 'allow' ? 'Who may come in' : this.page === 'block' ? 'Who may never come in' : 'Whose place it is', () => this.open(null), [...(this.page === 'allow' ? [...this.#hours(host, area), ...this.#list(host, area, 'allow')] : this.page === 'block' ? this.#list(host, area, 'block') : this.#people(host, area)), ui.button({ id: 'private.back', label: 'Done', icon: 'check', size: 'md', layout: wide, onPress: () => this.open(null) })]);
   }

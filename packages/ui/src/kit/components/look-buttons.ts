@@ -112,6 +112,13 @@ export function paintLookPlate(context: CanvasRenderingContext2D, r: UiRect, sta
     pen.plate(3, 3, w - 3, foot - 3, [2, 1], INK); pen.plate(4, 4, w - 4, foot - 4, [1], state.pressed ? well[0] : well[1]); if (!state.pressed) pen.box(6, 4, w - 6, 6, well[0]);
   });
 }
+/** A field to write or choose in, sunk into glass. */
+export function paintLookField(context: CanvasRenderingContext2D, r: UiRect, state: { readonly focused?: boolean; readonly hover?: boolean; readonly off?: boolean } = {}): void {
+  new LookPlace(context, r).draw(`field${state.focused ? 'f' : ''}${state.hover ? 'h' : ''}${state.off ? 'o' : ''}`, pen => {
+    const { w, h } = pen, line = state.focused ? LOOK_MARKS.selected[1] : state.hover ? BASALT[5]! : BASALT[3]!;
+    pen.plate(0, 0, w, h, [2, 1], line); pen.plate(1, 1, w - 1, h - 1, [1], state.off ? BASALT[1]! : INK); pen.plate(1, 2, w - 1, h - 1, [1], state.off ? BASALT[1]! : BASALT[0]!);
+  });
+}
 /** Ink of the numbers in the purse and on a plate. */
 export const LOOK_INK = CREAM;
 export const LOOK_OUTLINE = INK;

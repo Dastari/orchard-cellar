@@ -8,6 +8,7 @@ import { paintUiSkin, uiElementGround, type UiKitArt } from '../art.js';
 import { paintUiKitIcon, UI_KIT_ICON_SIZE, type UiKitIconName } from '../parts.js';
 import { paintUiItemPicture } from '../inventory.js';
 import type { UiSlotArt } from '../slot-art.js';
+import { uiStudioLook } from './look.js';
 import { paintStudioGlyph, type UiStudioGlyph } from './glyphs.js';
 
 /** The picture of a thing in the editor: a piece of its own art, or a canvas its host painted. */
@@ -43,7 +44,7 @@ export function uiStudioPicture(options: { readonly id?: string; readonly label:
   return new UiElement({ id: options.id, kind: 'studio-picture', label: options.label, style: { width: uiFixed(32), height: uiFixed(32), shrink: 0, ...options.layout },
     paint(element, { context, art }) {
       if (!art || art.missingArt) return; const r = element.rect, inset = options.well ? 2 : 0, picture = studioPicture(options.picture);
-      if (options.well) paintUiSkin(context, art.skin.kit, 'card.sunk.smoked', r);
+      if (options.well) paintUiSkin(context, art.skin.kit, uiStudioLook() === 'glass' ? 'card.sunk.glass' : 'card.sunk.smoked', r);
       if (picture) paintStudioPicture(context, art, picture, { x: r.x + inset, y: r.y + inset, width: r.width - inset * 2, height: r.height - inset * 2 }, (uiElementGround(element) ?? UI_GROUNDS.smoked).accent, options.fit);
     } });
 }

@@ -145,7 +145,7 @@ export class NamesScreen implements ContentPage {
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(0, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
     ]);
   }
-  #window(id: string, title: string, frame: 'window' | 'letter', width: number, body: number, children: UiElement[]): UiElement { return ui.window({ id: `names.${id}`, title, frame, layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
+  #window(id: string, title: string, frame: 'window' | 'letter', width: number, body: number, children: UiElement[]): UiElement { return ui.studio.pane({ id: `names.${id}`, title, frame, layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
   #list(names: Names, chosen: NamedThing, width: number, body: number): UiElement {
     const found = this.#found(names), job = JOBS.find(([id]) => id === this.job)!, at = Math.max(0, found.indexOf(chosen) - SHOWN + 20), shown = found.slice(at, at + SHOWN);
     const empty = this.job === 'guilds' && this.#search.snapshot().value === '' ? 'The game has no guilds yet. They come onto this list by themselves.' : this.job === 'check' ? 'Nothing to look at.' : 'Nothing has that name.';

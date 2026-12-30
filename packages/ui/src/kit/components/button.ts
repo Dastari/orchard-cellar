@@ -5,8 +5,9 @@ import { UiElement, type UiPaintSpill } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiShape, type UiTone } from '../tokens.js';
 import { resolveUiTextContrast } from '../skin/contrast.js';
-import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone, uiSkinFrame } from './art.js';
+import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone, uiOnDeskGlass, uiSkinFrame } from './art.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
+import { paintLookPlate, LOOK_INK } from './look-buttons.js';
 import { paintUiKitIcon, type UiKitIconName } from './parts.js';
 /** A button's face never grows past its size, however tall its place: on a phone the rest is room for the finger. */
 const FACE_HEIGHT: Readonly<Record<UiControlSize, number>> = { sm: 16, md: 18, lg: 24 };
@@ -95,19 +96,22 @@ export function uiButton(options: UiButtonOptions): UiElement {
       const height = row ? element.rect.height : Math.min(element.rect.height, FACE_HEIGHT[size]);
       const r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - height) / 2), height };
       const chosen = element.props['selected'] === true || tone === 'success';
+      // On the glass of the desk only what goes live, and what cannot be taken back, has a colour of its own.
+      const plated = !row && uiOnDeskGlass(element) && (element.disabled || (tone !== 'success' && tone !== 'danger'));
       if (art.missingArt) paintUiMissingArt(context, r, art);
       else if (row) paintUiSkin(context, art.skin.frame, chosen ? 'warning.idle' : 'primary.idle', r);
+      else if (plated) paintLookPlate(context, r, { pressed, lit: element.props['selected'] === true, off: element.disabled });
       else paintUiSkin(context, art.skin.button, `${tone}.${size}.${shape}.${state}`, r);
-      const ink = row ? (uiElementGround(element) ?? UI_GROUNDS.paper).text : resolveUiTextContrast(tone, 'label', `button_${state}`).color;
+      const ink = plated ? element.disabled ? '#7a8290' : hovered || focused ? '#ffe9a8' : LOOK_INK : row ? (uiElementGround(element) ?? UI_GROUNDS.paper).text : resolveUiTextContrast(tone, 'label', `button_${state}`).color;
       const label = String(element.props['label']), symbol = element.props['icon'] as UiKitIconName | undefined, room = iconRoom(element);
       const text = fitPixelText(label, Math.max(0, r.width - start - end - room), 1, 'bold');
       // Keep labels centered unless an icon needs that space on one side. A sign alone always stands in the middle.
       const spare = r.width - room - measurePixelText(text, 1, 'bold');
       const offset = text ? Math.max(start, Math.min(Math.floor(spare / 2), spare - end)) : Math.floor(spare / 2);
-      const middle = r.y + Math.floor((r.height - 2) / 2) + (state === 'idle' ? 0 : 1);
+      const middle = r.y + Math.floor((r.height - 2) / 2) + (state === 'idle' || (plated && !pressed) ? 0 : 1);
       if (symbol) paintUiKitIcon(context, art, symbol, r.x + offset, middle - 5, ink);
       if (text) drawPixelText(context, art.pixel, text, r.x + offset + room, middle - 3, { font: 'bold', color: ink });
-      if ((focused || hovered) && !element.disabled && !art.missingArt) {
+      if ((focused || hovered) && !element.disabled && !art.missingArt && !plated) {
         paintUiSkin(context, art.skin.button, `outline.${size}.${shape}.${state}.${focused ? 'white' : 'gold'}`, r);
       }
     },

@@ -9,7 +9,8 @@ import { UI_FRAME_SPECS, type UiFrameStyle } from '../skin/frame-styles.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiMissingArt, paintUiSkin, uiElementGround, uiSkinFrame, type UiKitArt } from './art.js';
 import { uiFlex } from './layout.js';
-import { paintLookDisc } from './look-buttons.js';
+import { paintLookDisc, paintLookPlate } from './look-buttons.js';
+import { uiStudioLook } from './studio/look.js';
 import { CREAM } from './look-pen.js';
 import { paintLookSlotFace } from './slot-look.js';
 import { paintUiKitIcon } from './parts.js';
@@ -56,7 +57,7 @@ export function uiWindowRibbon(title: string, options: { readonly id?: string; r
       const r = element.rect; if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
       const font = glass ? 'bold' : 'title', text = fitPixelText(String(element.props['text']), room(r.width), 1, font);
       if (glass) {
-        const ground = UI_GROUNDS.glass; context.fillStyle = ground.line; context.fillRect(r.x, r.y + spec.height - 1, r.width, 1);
+        const ground = UI_GROUNDS.glass; context.fillStyle = uiStudioLook() === 'glass' ? '#6b3d1c' : ground.line; context.fillRect(r.x, r.y + spec.height - 1, r.width, 1);
         drawPixelText(context, art.pixel, text, r.x + 3, r.y + spec.text, { font, color: ground.accent }); return;
       }
       if (style === 'window' || !art.skin.kit[`title.${style}`]) paintRibbon(context, art.skin.feedback, r);
@@ -70,6 +71,7 @@ export function paintUiFrameStyle(context: CanvasRenderingContext2D, art: UiKitA
   const { head } = UI_FRAME_SPECS[style], body = { x: r.x, y: r.y + head, width: r.width, height: Math.max(0, r.height - head) };
   if (art.missingArt) { paintUiMissingArt(context, body, art); return; }
   const key = `frame.${style}${cold && style === 'hearth' ? '.cold' : ''}`;
+  if (style === 'glass' && uiStudioLook() === 'glass') { paintLookPlate(context, body, {}); return; }
   if (style === 'glass') { paintUiSkin(context, art.skin.frame, 'tooltip_dark.neutral', body); return; }
   if (style !== 'window' && art.skin.kit[key]) { paintUiSkin(context, art.skin.kit, key, body); return; }
   paintUiSkin(context, art.skin.frame, 'wood', body);
@@ -118,6 +120,7 @@ export function uiWindowClose(options: { readonly label?: string; readonly onPre
     paint(element, { context, art, hovered, focused }) {
       if (!art || art.missingArt) return;
       const r = element.rect, style = styleOf(element), look = pressed ? 'pressed' : hovered || focused ? 'hover' : 'idle';
+      if (style === 'glass' && uiStudioLook() === 'glass') { paintUiKitIcon(context, art, 'cross', r.x + r.width - 14, r.y + 6 + Number(pressed), hovered || focused ? '#ffe9a8' : CREAM); return; }
       if (SLOT_FRAMES.has(style)) {
         // Where a window holds slots its close control is one of their family: the same ring and glass as the sort button.
         const box = { x: r.x + Number(element.props['plaqueX'] ?? 4), y: r.y + Number(element.props['plaqueY'] ?? 3), width: 16, height: 18 };

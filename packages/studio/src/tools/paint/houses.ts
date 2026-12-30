@@ -487,7 +487,7 @@ export function housePanel(screen: MapScreen): UiElement {
     );
   }
 
-  return ui.window({ id: 'map.houses', title: 'Houses', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children });
+  return ui.studio.pane({ id: 'map.houses', title: 'Houses', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children });
 }
 
 /** For the picture of the tool. */

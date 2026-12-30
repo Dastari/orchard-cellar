@@ -49,7 +49,7 @@ export class StudioFinder {
     const found = this.#found(), { viewport } = this.app.root, width = Math.min(300, viewport.width - 24);
     const rows = found.map((entry, index) => ui.studio.row({ id: `finder.${index}`, label: entry.name, words: entry.words, ...(this.#tools ? {} : { after: entry.kind }), picture: entry.picture, chosen: index === this.#at, onPress: () => { this.close(); entry.go(); } }));
     return ui.stack({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 }, zLayer: 'floating' }, [
-      ui.window({ id: 'finder', title: this.#tools ? 'All tools' : 'Find or do anything', frame: 'glass', onClose: () => this.close(), layout: { width: uiFixed(width), gap: 4 }, children: [
+      ui.studio.pane({ id: 'finder', title: this.#tools ? 'All tools' : 'Find or do anything', frame: 'glass', onClose: () => this.close(), layout: { width: uiFixed(width), gap: 4 }, children: [
         ui.input({ id: 'finder.field', label: 'What do you want?', placeholder: this.#tools ? 'Try quests, players' : 'Try river, barrel, publish', editor: this.#editor, layout: { width: 'grow' } }),
         ...(found.length === 0 ? [ui.text('Nothing has that name.', { layout: { height: uiFixed(20) } })] : this.#tools ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(found.length * 26, Math.max(104, viewport.height - 150))) }, rows)] : rows),
       ] }).setStyle({ position: 'absolute', inset: { left: uiFixed(Math.round((viewport.width - width - 16) / 2)), top: uiFixed(24) }, alignSelf: 'start' }),

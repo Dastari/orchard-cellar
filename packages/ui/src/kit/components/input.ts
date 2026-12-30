@@ -5,7 +5,8 @@ import { UI_SIZE_METRICS, type UiControlSize, type UiTone } from '../tokens.js';
 import { drawPixelText, pixelTextAdvance, pixelTextPens } from '../../pixel-ui.js';
 import { UI_TONE_FILLS } from '../skin/contrast.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
-import { paintUiSkin } from './art.js';
+import { paintUiSkin, uiOnDeskGlass } from './art.js';
+import { paintLookField } from './look-buttons.js';
 import { uiIcon } from './media.js';
 import { paintUiKitIcon, UI_KIT_ICON_SIZE } from './parts.js';
 import { uiGlyphButton } from './window.js';
@@ -124,7 +125,10 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     },
     paint(element, { context, art, now, reducedMotion }) {
       if (!art) return; sync(element);
-      if (element.props['darkField']) { context.fillStyle = '#0d0b14'; context.fillRect(element.rect.x, element.rect.y, element.rect.width, element.rect.height); context.fillStyle = UI_GROUNDS.glass.line; context.fillRect(element.rect.x, element.rect.y + element.rect.height - 1, element.rect.width, 1); }
+      const onGlass = uiOnDeskGlass(element);
+      if (onGlass) { if (!element.props['chromeless']) paintLookField(context, element.rect, { focused, off: options.readOnly }); }
+      else if (element.props['quietField']) { const { x, y, width, height } = element.rect; if (focused) { context.fillStyle = '#fff6dd'; context.fillRect(x, y, width, height); } context.fillStyle = focused ? UI_GROUNDS.paper.accent : UI_GROUNDS.paper.line; for (let at = 0; at < width; at += focused ? width : 4) context.fillRect(x + at, y + height - .5, focused ? width : 2, .5); }
+      else if (element.props['darkField']) { context.fillStyle = '#0d0b14'; context.fillRect(element.rect.x, element.rect.y, element.rect.width, element.rect.height); context.fillStyle = UI_GROUNDS.glass.line; context.fillRect(element.rect.x, element.rect.y + element.rect.height - 1, element.rect.width, 1); }
       else if (!element.props['chromeless']) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
       const r = element.contentRect, state = editor.snapshot(), room = r.width - gutter - 1;
       const lines = uiEditLines(state.value || options.placeholder || '', room, multiline), rows = Math.max(1, Math.floor(r.height / 10));
@@ -132,7 +136,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
       if (focused && dragging) offsetY = Math.max(0, Math.min(offsetY, lines.length - rows));
       if (!multiline) offsetX = focused ? Math.max(0, Math.ceil(caretAt(state.value, state.focus) - room)) : 0;
       // The amber field carries its own ink whatever the window is made of; a field on glass writes light on dark.
-      const glass = element.props['darkField'] === true, ink = glass ? UI_GROUNDS.glass.text : '#3f2832', hint = glass ? UI_GROUNDS.glass.muted : '#6e3d2b';
+      const glass = onGlass || element.props['darkField'] === true, ink = glass ? UI_GROUNDS.glass.text : '#3f2832', hint = glass ? UI_GROUNDS.glass.muted : '#6e3d2b';
       const lift = !multiline && !glass && (!element.props['chromeless'] || element.parent?.kind === 'input-field') ? LIP : 0;
       context.save(); context.beginPath(); context.rect(r.x, r.y - lift, r.width, r.height + lift); context.clip();
       for (let index = offsetY; index < Math.min(lines.length, offsetY + rows); index++) {
@@ -165,7 +169,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     ...(options.trailing ? [options.trailing] : []),
   ], paint(element, { context, art }) {
     const empty = !editor.snapshot().value; if (clear.disabled !== empty) clear.setDisabled(empty);
-    if (art && single && !art.missingArt) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
+    if (art && single && !art.missingArt) { if (uiOnDeskGlass(element)) paintLookField(context, element.rect); else paintUiSkin(context, art.skin.frame, 'thin', element.rect); }
   } });
   // The frame around the field can't hold the focus. Whoever asks it to take the focus means the field inside.
   wrapper.requestFocus = () => { edit.requestFocus(); return wrapper; };

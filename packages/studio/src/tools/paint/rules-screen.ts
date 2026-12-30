@@ -114,7 +114,7 @@ export class RulesScreen implements ContentPage {
         : [this.#list(list, chosen, left, body), chosen ? this.#one(chosen, all - left - 8, body) : ui.flex({ width: uiFixed(all - left - 8) }, [])]), ...this.#floats(room)]), this.#shelf()]),
     ]);
   }
-  #window(id: string, title: string, frame: 'window' | 'letter' | 'crate', width: number, body: number, children: UiElement[], onClose?: () => void): UiElement { return ui.window({ id: `rules.${id}`, title, frame, ...(onClose ? { onClose } : {}), layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
+  #window(id: string, title: string, frame: 'window' | 'letter' | 'crate', width: number, body: number, children: UiElement[], onClose?: () => void): UiElement { return ui.studio.pane({ id: `rules.${id}`, title, frame, ...(onClose ? { onClose } : {}), layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
   #list(list: readonly Definition[], chosen: Definition | null, width: number, body: number): UiElement {
     const at = Math.max(0, chosen ? list.indexOf(chosen) - SHOWN + 20 : 0), shown = list.slice(at, at + SHOWN), group = RULE_GROUPS.find(({ id }) => id === this.job)!;
     return this.#window('list', group.name, 'window', width, body, [ui.input({ id: 'rules.search', label: 'Find', placeholder: 'Any name, in every group', editor: this.#search, layout: wide }),

@@ -1,6 +1,6 @@
 import { DEVELOPER_MAP_PUBLISHING } from '../../../../sim/src/developer-mode.js';
-import { gameTools } from './embedded-tools.js';
-import { ui, uiFixed, UI_STUDIO_TOP, type UiElement } from '@orchard/ui/studio';
+import { gameTools, toolsFold } from './embedded-tools.js';
+import { ui, uiFixed, UI_STUDIO_TOP, uiStudioLook, type UiElement } from '@orchard/ui/studio';
 import type { StudioFrameApp, StudioScreen } from './app.js';
 import { studioTools } from './tools.js';
 
@@ -36,6 +36,16 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
     } })
     : many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before') })
     : ui.button({ id: 'studio.publish', label: work.sending ? 'Going live' : work.overtaken ? 'Somebody was first' : small ? `Publish ${many}` : `Publish ${many} ${many === 1 ? 'change' : 'changes'}`, tone: work.overtaken ? 'primary' : work.sending ? 'neutral' : 'success', size: 'md', ...(work.sending ? { icon: 'hourglass' as const } : {}), onPress: () => work.open('publish') });
+  if (app.game && uiStudioLook() !== 'now' && width >= toolsFold()) {
+    // The way out, the tools as tabs that open towards their page, and at the end what was done and what goes live.
+    const tight = width < 900;
+    return studio.band({ id: 'studio.top', edge: 'top', layout: { width: 'grow', height: uiFixed(UI_STUDIO_TOP), padding: { left: 4, right: 4 }, gap: tight ? 0 : 2 }, children: [
+      studio.word({ id: 'studio.game', label: tight ? 'Game' : 'Back to game', after: 'F4', picture: { glyph: 'home' }, disabled: work.sending, onPress: app.game.back }), studio.gap({ tall: 14 }),
+      ui.flex({ direction: 'row', height: 'grow', shrink: 0 }, gameTools(app)), ui.spacer(),
+      studio.word({ id: 'studio.undo', label: undo === null || width < 1200 ? 'Undo' : `Undo ${undo}`, bare: tight, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: tight ? {} : { width: uiFixed(undo === null || width < 1200 ? 48 : 150) } }),
+      studio.word({ id: 'studio.redo', label: 'Redo', bare: tight, picture: { glyph: 'redo' }, disabled: work.redoName === null, onPress: work.redo }), studio.gap({ tall: 14 }),
+      ...(wrong > 0 ? [studio.word({ id: 'studio.faults', label: wrong === 1 ? '1 to mend' : `${wrong} to mend`, picture: { icon: 'warn' }, bold: true, onPress: work.showWrong })] : []), publish] });
+  }
   return studio.band({ id: 'studio.top', edge: 'top', layout: { width: 'grow', height: uiFixed(UI_STUDIO_TOP), padding: { left: 4, right: 4, bottom: 4 }, gap: 2 }, children: [
     app.game ? studio.word({ id: 'studio.game', label: 'Back to game   F4', picture: { glyph: 'home' }, disabled: work.sending, onPress: app.game.back })
       : studio.word({ id: 'studio.home', label: 'Start', picture: { glyph: 'home' }, chosen: app.screen === 'start', onPress: () => app.go('start') }), studio.gap({ tall: 14 }),

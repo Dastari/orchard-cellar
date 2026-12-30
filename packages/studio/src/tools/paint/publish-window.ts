@@ -16,7 +16,7 @@ const bad = (error: string): UiElement => ui.studio.note({ id: 'map.publish.erro
 /** What waits to go live, whether it may, and the button that does it. */
 export function publishWindow(screen: MapScreen): UiElement {
   const { session, app, goLive } = screen, { studio } = ui, { changes } = session, many = changes.length, revision = session.model.publishedDocument()?.revision ?? 0;
-  const window = (children: UiElement[]) => ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => screen.togglePanel('publish'), layout: { width: uiFixed(WIDE), gap: 6 }, children });
+  const window = (children: UiElement[]) => ui.studio.pane({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => screen.togglePanel('publish'), layout: { width: uiFixed(WIDE), gap: 6 }, children });
   if (goLive.sending) return window([ui.heading('Going live'), ui.text(goLive.sending.words, { wrap: true, layout: wide }), ui.progressBar({ id: 'map.publish.way', label: 'How far it is', value: () => goLive.way.share, tone: 'success', layout: wide }), studio.quiet(goLive.way.words, { layout: wide }),
     ui.text('It takes about a minute. Go on painting: what you do now waits for the next time.', { wrap: true, layout: wide })]);
   if (goLive.overtaken) return window([ui.heading('Somebody else went live first'), ui.text(`Map ${revision} is live now. Your ${count(many, 'change is', 'changes are')} safe here. Put ${many === 1 ? 'it' : 'them'} on top of the new map, look, and go live.`, { wrap: true, layout: wide }), ...(goLive.error ? [bad(goLive.error)] : []),
@@ -63,7 +63,7 @@ export function beforeWindow(screen: MapScreen): UiElement {
   const { goLive, session, app } = screen, { studio } = ui, { before, beside } = goLive, waiting = session.changes.length, chosen = beside?.map ?? null;
   const name = (map: StudioPreviousMap) => map.words || `Map ${map.revision}`, facts = (map: StudioPreviousMap) => `${map.words ? `Map ${map.revision}, ` : ''}${when(map.at)}${map.by ? `, ${map.by}` : ''}`;
   const look = (map: StudioPreviousMap) => { void goLive.lookAt(map).then(done => { if (done && screen.panel === 'before') { session.chooseJob('compare'); screen.curtain = .5; app.refresh(); } }); };
-  return ui.window({ id: 'map.before', title: 'Maps before', frame: 'notice', onClose: () => { screen.job('look'); screen.panel = null; app.refresh(); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
+  return ui.studio.pane({ id: 'map.before', title: 'Maps before', frame: 'notice', onClose: () => { screen.job('look'); screen.panel = null; app.refresh(); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
     before.state === 'known' && before.maps.length > 0 ? ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(app.root.viewport.height < 400 ? 4 : 6, before.maps.length) * 26) }, before.maps.map(map => studio.row({ id: `map.before.${map.id}`, label: name(map), words: facts(map), picture: { icon: map.state === 'gone' ? 'cross' : 'turn' }, chosen: chosen?.id === map.id, disabled: map.state === 'gone', ...(map.state === 'gone' ? { after: 'Not kept' } : {}), onPress: () => look(map) })))
       : ui.text(before.state === 'known' ? 'There is no map before this one.' : before.state === 'asking' ? 'Asking the world.' : 'The world did not answer.', { wrap: true, layout: wide }),
     ...(goLive.error ? [bad(goLive.error)] : []),

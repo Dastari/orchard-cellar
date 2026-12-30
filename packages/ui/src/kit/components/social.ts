@@ -64,7 +64,7 @@ function paintChoiceMark(context: CanvasRenderingContext2D, art: UiKitArt, mark:
 }
 
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. A note stands at its right end, or below the words where there is no room; it needs `wrap`. */
-export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly mark?: UiChoiceMark; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly mark?: UiChoiceMark; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; /** The one that is open beside the window. */ readonly chosen?: boolean; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
   const leading = (options.index !== undefined ? 24 : options.icon ? 21 : 8) + (options.mark ? CHOICE_MARK.room : 0);
   const trailing = 8;
   const { lineHeight } = UI_TEXT_METRICS.body;
@@ -86,7 +86,8 @@ export function uiChoiceButton(options: { readonly id?: string; readonly icon?: 
       // A tall row for a finger still shows a compact button, in its middle.
       const words = options.wrap ? wordLines(label, element.rect.width) : 1, tall = Math.min(Math.max(24, words * lineHeight + 10), element.rect.height), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - tall) / 2), height: tall };
       const state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
-      paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
+      paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : options.chosen ? 'warning' : tone}.md.chamfered.${state}`, r);
+      if (options.chosen) paintUiKitIcon(context, art, 'right', r.x + r.width - 16, r.y + Math.floor((r.height - 12) / 2), INK);
       const ink = tone === 'primary' && !element.disabled ? INK : '#fff6e0';
       const text = label;
       const inside = beside(label, r.width), below = note === undefined || inside ? [] : wrappedLines(note, r.width);

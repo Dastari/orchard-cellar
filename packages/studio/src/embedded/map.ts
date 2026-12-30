@@ -1,7 +1,7 @@
 import { DEVELOPER_MAP_PUBLISHING } from '../../../sim/src/developer-mode.js';
 import type { StudioLiveAdapter } from '../shell/studio-connection.js';
 import { openAuthoring } from './authoring.js';
-import { adoptUiKitArt, loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
+import { adoptUiKitArt, loadStudioSpatialArt, readUiStudioLook, setUiStudioLook, UiTextBridge } from '@orchard/ui/studio';
 import type { EmbeddedTool, MapHost } from '@orchard/engine/developer-mode';
 import { StudioShellController } from '../shell/controller.js';
 import { StudioFrameApp, type GameMapFrame } from '../tools/paint/app.js';
@@ -39,6 +39,7 @@ export function gameMapAdapter(adapter: StudioLiveAdapter, publishing: boolean =
 export const openMap = keepDesk(makeDesk);
 
 async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<MapHost<LiveGame['connection']>, EmbeddedTool>> {
+  setUiStudioLook(readUiStudioLook(globalThis.location?.search ?? ''));
   const spatial = await loadStudioSpatialArt();
   if (!first.current()) throw new Error('not_connected');
   const { connection, role, canvas } = first, drafts = mapDrafts(connection);

@@ -102,7 +102,7 @@ export function landPanel(brush: LandBrush, name: string, height: number, refres
       disabled: !brush.enabled.has('ground'), layout: { width: 'grow' }, onChange: value => { brush.belt = value; refresh(); } }),
     studio.quiet('Small details follow the ground.'),
   ];
-  return ui.window({ id: 'map.land', title: picking ? labels[picking] : name, frame: 'glass', onClose: close,
+  return ui.studio.pane({ id: 'map.land', title: picking ? labels[picking] : name, frame: 'glass', onClose: close,
     layout: { width: uiFixed(180), gap: 4 }, children: [
       ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(picking ? options.length * 24 : 194, Math.max(90, height - 175))) }, children),
     ] });

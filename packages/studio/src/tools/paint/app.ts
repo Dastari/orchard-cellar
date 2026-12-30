@@ -1,5 +1,5 @@
-import { gameCanOpen, gameToolsWindow } from './embedded-tools.js';
-import { loadGeneratedAssetRegistry, loadStudioSpatialArt, loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_JOBS, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
+import { toolsFold, gameCanOpen, gameToolsWindow } from './embedded-tools.js';
+import { uiStudioLook, loadGeneratedAssetRegistry, loadStudioSpatialArt, loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_JOBS, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
@@ -76,7 +76,7 @@ export class StudioFrameApp {
   /** The page of content that is open. */
   get content(): ContentPage | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : this.screen === 'people' ? this.people : this.screen === 'quests' ? this.quests : this.screen === 'names' ? this.names : this.screen === 'rooms' ? this.roomEditor : this.screen === 'rules' ? this.rules : null; }
   /** The map, dimmed, behind a page. Until the island is there it is what the game drew last. */
-  backdrop(place: number | MapPoint, share: number): UiElement { const { map } = this; return map ? map.backdrop(typeof place === 'number' ? (map.places()[place] ?? map.places()[0]!).at : place, share) : ui.flex({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }, []); }
+  backdrop(place: number | MapPoint, share: number): UiElement { if (uiStudioLook() === 'glass') return ui.studio.ground(); const { map } = this; return map ? map.backdrop(typeof place === 'number' ? (map.places()[place] ?? map.places()[0]!).at : place, share) : ui.flex({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } }, []); }
   /** A tool of the old frame asked for one thing: show it when its draft is there. */
   #asked(): void {
     if (this.screen === 'names' || this.screen === 'rooms' || this.screen === 'rules' || !this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : kind === (this.screen === 'talk' ? 'dialogue' : this.screen === 'people' ? 'npc' : 'quest')); if (id === null) return;
@@ -189,7 +189,7 @@ export class StudioFrameApp {
     const page = this.game && this.screen === 'map' && !this.map?.panel && !this.map?.thingPage
       ? this.#pages.find(({ name, news, goLive }) => (!last || name === last.page) && (goLive.undoRefused || (news?.state === 'ready' && goLive.undoable)))
       : undefined;
-    if (this.game && this.tools && this.root.viewport.width < 1040) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
+    if (this.game && this.tools && this.root.viewport.width < toolsFold()) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
     if (this.game && this.screen === 'map' && this.#pointed) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(UI_STUDIO_JOBS + 6), top: uiFixed(34) } }, [pointedWindow(this, this.#pointed)])];
     return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable?.note ?? page.news!.words })])] : [];
   }
