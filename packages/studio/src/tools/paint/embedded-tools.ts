@@ -21,10 +21,16 @@ export function gameCanOpen(app: StudioFrameApp, path: string): boolean {
   return job !== undefined && controller.tools.resolve(rightOf(job), controller.session.snapshot().role)?.access === 'write';
 }
 
+/** People, talks, quests and rooms are written in one draft. The tab of the page that shows a thing counts it. */
+const SHARED: Readonly<Record<string, string>> = { dialogue: 'talk', quest: 'quests', space: 'rooms' };
+export function waitingOn(id: string, changes: readonly { readonly before?: { readonly kind: string } | undefined; readonly after?: { readonly kind: string } | undefined }[]): number {
+  return changes.filter(({ before, after }) => (SHARED[(after ?? before)?.kind ?? ''] ?? 'people') === id).length;
+}
 /** How many changes wait on a page, so that nothing is forgotten on another one. */
 function waiting(app: StudioFrameApp, id: (typeof jobs)[number]['id']): number {
-  const session = id === 'items' ? app.items.session : id === 'people' ? app.people.session : id === 'rules' ? app.rules.rules : null;
-  return session?.changes.length ?? 0;
+  if (id === 'items') return app.items.session?.changes.length ?? 0;
+  if (id === 'rules') return app.rules.rules?.changes.length ?? 0;
+  return id === 'people' || id === 'talk' || id === 'quests' || id === 'rooms' ? waitingOn(id, app.people.session?.changes ?? []) : 0;
 }
 
 /** The tools this admin may use, the one that is open, and the way to each. The Things shortcut opens the same map job, preserving one draft and one undo stack. */
