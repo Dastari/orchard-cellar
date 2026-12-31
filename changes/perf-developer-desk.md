@@ -1,1 +1,0 @@
-- Developer Mode: the in-game editor skips idle repaints, caches the dimmed map backdrop behind content pages, keeps room floor caches across frames, avoids triggering island generation on first hover, and cuts per-sprite and brush-stroke overhead across panning, zooming, typing, and page switches. Every page looks as before.
