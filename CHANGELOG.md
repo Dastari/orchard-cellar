@@ -6,6 +6,12 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.117.0 / Game 0.89.0 / Studio 0.43.0 — Developer Mode in glass and bronze
+
+- Developer Mode and Cellar Studio have a new look: one dark glass with bronze edges on every page. In the game all nine tools are always in sight.
+- Talks are written straight into the letter that players read. Talks, people, items, names and rules stand on a calm dark ground instead of the map.
+- Find or do anything (Ctrl K) opens in Developer Mode too, large pictures are sharp, and a message you have read does not come back.
+
 ## Root 0.116.4 / Game 0.88.3 / Studio 0.42.2 — Sharp windows in Developer Mode
 
 - Developer Mode in the game: windows, fields, tick boxes and buttons are drawn from the same sharp pictures as the rest of the game.

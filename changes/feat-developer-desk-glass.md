@@ -1,3 +1,0 @@
-- Developer Mode has a new look: one dark glass with bronze edges on every page, all nine tools always in sight, and room for the thing you work on.
-- Talks are written straight into the letter that players read, and talks, people, items, names and rules stand on a calm dark ground instead of the map.
-- Find or do anything (Ctrl K) opens in Developer Mode too, large pictures are sharp, and a message you have read does not come back.
