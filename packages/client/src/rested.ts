@@ -9,7 +9,7 @@ export class RestNews {
     this.session = session; this.left = left;
     const { extraPercent } = restedNumbers(registry), lasts = extraPercent <= 0 ? 0n : left * 100n / BigInt(Math.round(extraPercent));
     // A short break is worth a little too, but not a word.
-    if (came) return lasts >= 100n ? `You are well rested: ${extraPercent}% more experience for the next ${lasts}` : null;
+    if (came) return lasts >= 100n ? `You are well rested: ${extraPercent}% more experience for the next ${lasts} points` : null;
     return before > 0n && left === 0n ? 'You are no longer rested' : null;
   }
 }

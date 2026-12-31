@@ -6,6 +6,11 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.116.4 / Game 0.88.3 / Studio 0.42.2 — Sharp windows in Developer Mode
+
+- Developer Mode in the game: windows, fields, tick boxes and buttons are drawn from the same sharp pictures as the rest of the game.
+- The hint on coming back rested says what it counts: "50% more experience for the next 400 points".
+
 ## Root 0.116.3 / Game 0.88.2 / Studio 0.42.1 — A faster Developer Mode
 
 - Developer Mode and Cellar Studio: the editor draws only when something changes, so typing, scrolling, switching pages, moving and zooming the map are much faster. While nobody touches the map, water and flames on it stand still.
