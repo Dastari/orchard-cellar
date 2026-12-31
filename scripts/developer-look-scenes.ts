@@ -6,7 +6,7 @@ import type { Stage } from './travel-connected.js';
 type Steps = readonly (readonly [name: string, ...presses: string[]])[];
 const PAGES: Readonly<Record<string, Steps>> = {
   map: [['look', 'map.job.look'], ...['ground', 'water', 'path', 'height', 'stairs', 'bridges', 'decks', 'houses', 'walls', 'things', 'regions', 'check', 'compare'].map(job => [job, `map.job.${job}`] as const), ['layers', 'map.job.look', 'map.layers'], ['sets', 'map.job.ground', 'map.sets.all'], ['house-parts', 'map.job.houses', 'map.house.mode.part'], ['house-ready', 'map.job.houses', 'map.house.mode.plan'], ['private', 'map.job.regions', 'map.region.tab.private'], ['private-new', 'private.new'], ['finder', 'map.job.look', 'studio.find']],
-  things: [['browser'], ['placing', 'map.card.*'], ['selected', '@thing'], ['footprint', 'map.thing.foot']],
+  things: [['browser'], ['placing', 'map.card.*oak*|map.card.*'], ['selected', '@thing'], ['footprint', 'map.thing.foot']],
   people: ['looks', 'place', 'day', 'walk', 'check'].map(job => [job, `people.job.${job}`] as const),
   talk: [['talk', 'talk.job.talk'], ['answer', 'talk.choice.0|talk.sheet.answer.*'], ['letters', 'talk.job.letters'], ['shop', 'talk.job.shop'], ['quests', 'talk.job.quests'], ['try', 'talk.job.try'], ['check', 'talk.job.check']],
   quests: ['board', 'facts', 'talk', 'scenes', 'try', 'check'].map(job => [job, `quest.job.${job}`] as const),
@@ -17,9 +17,9 @@ const PAGES: Readonly<Record<string, Steps>> = {
 };
 const sizes = (process.env['LOOK_SIZES'] ?? '2000x720,1280x720').split(',').map(size => size.split('x').map(Number) as [number, number]);
 const pages = process.env['LOOK_PAGES']?.split(',') ?? Object.keys(PAGES), label = process.env['LOOK_NAME'] ?? 'desk';
-/** `a|b.*`: the first of these that is on the page. */
+/** `a|b.*|c.*oak*`: the first of these that is on the page. */
 async function first(ed: Editor, ids: string): Promise<string | null> {
-  for (const id of ids.split('|')) { const found = id.endsWith('*') ? (await ed.parts(id.slice(0, -1)))[0]?.id : (await ed.part(id))?.id; if (found) return found; }
+  for (const id of ids.split('|')) { const [start, word = ''] = id.split('*'), found = id.includes('*') ? (await ed.parts(start!)).find(part => part.id.includes(word))?.id : (await ed.part(id))?.id; if (found) return found; }
   return null;
 }
 /** Puts the chosen thing down and picks it up again; `undo` at the end of the page takes it back. */
@@ -27,7 +27,7 @@ async function pickUp(ed: Editor): Promise<boolean> {
   const land = await ed.part('map.stage'); if (!land) return false;
   const x = land.x + land.width * .45, y = land.y + land.height * .6;
   await ed.page.mouse.click(x, y); await ed.who.settle(200); await ed.press('map.job.look'); await ed.who.settle(150); await ed.page.mouse.click(x, y); await ed.who.settle(200);
-  return await ed.part('map.thing.foot') !== undefined;
+  return Boolean(await ed.part('map.thing.foot'));
 }
 async function walk(ed: Editor, name: (page: string, step: string) => string): Promise<void> {
   for (const page of pages) {

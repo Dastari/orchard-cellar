@@ -4,7 +4,7 @@ import { uiStudioStage } from './stage.js';
 import { uiStudioBoard } from './board.js';
 import { uiStudioSceneLine } from './scene-line.js';
 import { uiStudioTalk, uiStudioTalkSheet } from './talk.js';
-import { uiStudioGround, uiStudioPane } from './pane.js';
+import { uiStudioGround, uiStudioPane, uiStudioPaneWidth } from './pane.js';
 import { uiStudioBand, uiStudioCard, uiStudioChoice, uiStudioFind, uiStudioGap, uiStudioHand, uiStudioJob, uiStudioNote, uiStudioQuiet, uiStudioRow, uiStudioSlip, uiStudioTab, uiStudioWord } from './frame.js';
 export type * from './picture.js';
 export type { UiStudioTalkAnswer } from './talk.js';
@@ -16,4 +16,4 @@ export { UI_STUDIO_CHOICE, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, studi
 export { UI_STUDIO_GLYPHS, type UiStudioGlyph } from './glyphs.js';
 /** The pieces of the Studio frame. */
 export const uiStudio = Object.freeze({ band: uiStudioBand, job: uiStudioJob, choice: uiStudioChoice, hand: uiStudioHand, word: uiStudioWord, find: uiStudioFind, note: uiStudioNote,
-  slip: uiStudioSlip, row: uiStudioRow, card: uiStudioCard, gap: uiStudioGap, quiet: uiStudioQuiet, picture: uiStudioPicture, stage: uiStudioStage, board: uiStudioBoard, sceneLine: uiStudioSceneLine, talk: uiStudioTalk, talkSheet: uiStudioTalkSheet, pane: uiStudioPane, ground: uiStudioGround, tab: uiStudioTab, day: uiStudioDay, swatch: uiStudioSwatch });
+  slip: uiStudioSlip, row: uiStudioRow, card: uiStudioCard, gap: uiStudioGap, quiet: uiStudioQuiet, picture: uiStudioPicture, stage: uiStudioStage, board: uiStudioBoard, sceneLine: uiStudioSceneLine, talk: uiStudioTalk, talkSheet: uiStudioTalkSheet, pane: uiStudioPane, paneWidth: uiStudioPaneWidth, ground: uiStudioGround, tab: uiStudioTab, day: uiStudioDay, swatch: uiStudioSwatch });

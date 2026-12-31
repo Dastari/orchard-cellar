@@ -11,6 +11,7 @@ it('is as large as it is said to be, rim and all, also when it takes the height 
   const root = new UiRoot({ scale: 1 }); root.resize(400, 300);
   const fixed = ui.studio.pane({ id: 'fixed', title: 'A house', width: 180, height: 120, children: [] }), tall = ui.studio.pane({ id: 'tall', title: 'A house', width: 150, height: 'grow', children: [] });
   root.mount(ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [fixed, tall])); root.arrange();
+  expect(ui.studio.paneWidth(fixed), 'before it is laid out too').toBe(180); expect(ui.studio.paneWidth(ui.flex({}, []))).toBe(0);
   expect(fixed.rect).toMatchObject({ width: 180, height: 120 }); expect(tall.rect).toMatchObject({ width: 150, height: 300 });
 });
 it('puts what stands in it on the dark glass, and other windows not', () => {

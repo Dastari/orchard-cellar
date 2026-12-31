@@ -436,7 +436,7 @@ export class MapScreen {
     }
     if (this.walking) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(4) } }, [studio.band({ edge: 'none', layout: { direction: 'column', align: 'start', padding: { left: 6, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: WALK_LEGEND.map(([area, name, words]) =>
       ui.flex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [ui.studio.picture({ label: name, picture: () => walkSwatch(area), layout: { width: uiFixed(14), height: uiFixed(12) } }), ui.text(name, { role: 'header', layout: { width: uiFixed(56), height: uiFixed(12) } }), studio.quiet(words, { layout: { height: uiFixed(12) } })])) })]));
-    const right = this.#right(), deep = right?.style.width, taken = typeof deep === 'object' && deep.mode === 'fixed' ? deep.size + 8 : 0;
+    const right = this.#right(), taken = right ? studio.paneWidth(right) + 8 : 0;
     const beside = (wide: number) => uiFixed(newsLeft(room, wide, taken));
     if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
     // In the game the frame itself shows what went live, with the press that takes it back.
