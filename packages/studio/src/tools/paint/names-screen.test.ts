@@ -1,5 +1,5 @@
 import { bootstrapContentDefinitions, createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, type MapDocumentV3, type MapRegion } from '@orchard/sim';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';

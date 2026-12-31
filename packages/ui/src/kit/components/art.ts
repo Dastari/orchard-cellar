@@ -42,6 +42,8 @@ export function uiElementTone(element: UiElement): UiTone {
 export function uiElementGround(element: UiElement): UiGroundInks | null {
   for (let node: UiElement | null = element; node; node = node.parent) {
     if (typeof node.props['ground'] === 'string') return UI_GROUNDS[node.props['ground'] as UiGround];
+    // On the glass of the editor a line to choose is of glass as well, so its words stay light.
+    if (node.props['row']) return node.parent && uiElementGround(node.parent) === UI_GROUNDS.pane ? UI_GROUNDS.pane : null;
     if (node.props['buttonSurface'] || typeof node.props['tone'] === 'string') return null;
   }
   return null;

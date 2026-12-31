@@ -1,5 +1,5 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, definitionSlug } from '@orchard/sim';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { wardrobeArt } from '@orchard/ui/wardrobe';
 import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

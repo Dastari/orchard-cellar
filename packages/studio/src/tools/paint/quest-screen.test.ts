@@ -1,6 +1,6 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, CONTENT_FIELD_SCHEMAS, contentReferenceIndex, definitionSlug } from '@orchard/sim';
 import { testScene, type QuestContentDefinition } from '@orchard/sim/quest-engine';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';

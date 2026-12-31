@@ -123,6 +123,8 @@ export class RoomsScreen implements ContentPage {
   #chosenFurniture: `object:${string}` | null = null;
   #guildOverride = new Map<string, boolean>();
   #camera: { spaceId: string; camera: RoomCamera } | null = null;
+  /** The size of the page this camera was made for. A page of another size looks at the whole room again. */
+  #fitted = '';
   #bounds: UiRect = { x: 0, y: 0, width: 0, height: 0 };
   #pan: { point: UiPoint; camera: RoomCamera } | null = null;
   #drag: { kind: 'outline' | 'opening' | 'thing' | 'lamp'; start: UiPoint; current: UiPoint; index?: number } | null = null;
@@ -338,7 +340,9 @@ export class RoomsScreen implements ContentPage {
   }
 
   #cameraFor(space: SpaceContentDefinition, viewport: UiRect): RoomCamera {
-    if (this.#camera?.spaceId === space.id) return this.#camera.camera;
+    const size = `${viewport.width} ${viewport.height}`;
+    if (this.#camera?.spaceId === space.id && this.#fitted === size) return this.#camera.camera;
+    this.#fitted = size;
     // The window on the right may not lie on the room.
     const free = viewport.width - (RIGHT + 8) * this.app.root.scale, cam = fitRoomCamera(space, free >= 320 ? { ...viewport, width: free } : viewport);
     this.#camera = { spaceId: space.id, camera: cam };
@@ -791,24 +795,24 @@ export class RoomsScreen implements ContentPage {
       if (activeRoom) {
         const cycle = <T,>(list: readonly T[], current: T, by: number): T => list[(list.indexOf(current) + by + list.length) % list.length]!;
         children.push(
-          ui.text('Wall pattern', { role: 'header' }),
+          ui.text('Wall pattern', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.wall.prev', label: '', icon: 'left', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { wall: cycle(ROOM_WALLS, activeRoom.wall, -1) as RoomWall }, 'wall pattern') }),
             ui.text(niceWord(activeRoom.wall), { layout: wide }),
             ui.button({ id: 'rooms.wall.next', label: '', icon: 'right', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { wall: cycle(ROOM_WALLS, activeRoom.wall, 1) as RoomWall }, 'wall pattern') }),
           ]),
-          ui.text('Floor pattern', { role: 'header' }),
+          ui.text('Floor pattern', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.floor.prev', label: '', icon: 'left', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { floor: cycle(ROOM_FLOORS, activeRoom.floor, -1) as RoomFloor }, 'floor pattern') }),
             ui.text(niceWord(activeRoom.floor), { layout: wide }),
             ui.button({ id: 'rooms.floor.next', label: '', icon: 'right', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { floor: cycle(ROOM_FLOORS, activeRoom.floor, 1) as RoomFloor }, 'floor pattern') }),
           ]),
-          ui.text(`Wall height: ${activeRoom.height} px`, { role: 'header' }),
+          ui.text(`Wall height: ${activeRoom.height} px`, { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.height.less', label: '-8', size: 'sm', layout: wide, onPress: () => this.updateRoom(space, this.#roomIndex, { height: Math.max(16, activeRoom.height - 8) }, 'wall height') }),
             ui.button({ id: 'rooms.height.more', label: '+8', size: 'sm', layout: wide, onPress: () => this.updateRoom(space, this.#roomIndex, { height: Math.min(96, activeRoom.height + 8) }, 'wall height') }),
           ]),
-          ui.text('Style', { role: 'header' }),
+          ui.text('Style', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             studio.word({
               id: 'rooms.style.cycle', label: activeRoom.style ? niceWord(activeRoom.style) : 'Default',

@@ -93,18 +93,20 @@ export class StudioFrameApp {
     const { game } = this, page = this.content, stays = page !== null && (page.goLive.sending || (page.session?.changes.length ?? 0) > 0);
     this.#quiet(); this.#pointed = null; this.tools = false; this.wake(stays ? PATHS[this.screen] : PATHS.map); if (game && this.map) { if (this.map.session.changes.length === 0) this.map.job('look'); this.map.goTo(game.at, game.zoom); }
   }
+  /** When one last went back to the game. */
+  #left = 0;
   /** What was said on an earlier visit is no news any more. Only what went live as one left is still to be told, with the press that takes it back. */
   #quiet(): void {
     for (const page of this.#pages) {
       if (page.goLive.sending) continue; if (page.session) page.session.error = null;
-      if (page.news && (wasSaid(page.news) || !page.goLive.undoable)) page.goLive.dismiss();
+      if (page.news && (wasSaid(page.news, this.#left) || !page.goLive.undoable)) page.goLive.dismiss();
     }
     const { map } = this; if (!map || map.goLive.sending || map.goLive.working) return; map.session.news = null;
-    const { published } = map.goLive; if (published.map && wasSaid(published.map)) delete published.map;
+    const { published } = map.goLive; if (published.map && wasSaid(published.map, this.#left)) delete published.map;
   }
   /** Leaves the canvas to the old frame. The map waits here with all its undo steps, unless the map editor of before needs the draft. */
   sleep(forOldMap: boolean): void {
-    if (this.#awake) { this.#awake = false; this.finder.close(); this.map?.session.cancel(); this.#bound.abort(); this.#pressing = false; this.#unbind?.(); this.#unbind = null; }
+    if (this.#awake) { this.#awake = false; this.#left = performance.now(); this.finder.close(); this.map?.session.cancel(); this.#bound.abort(); this.#pressing = false; this.#unbind?.(); this.#unbind = null; }
     if (forOldMap) { this.map?.dispose(); this.map = null; } else this.map?.keep();
   }
   #bind(): void {

@@ -13,7 +13,7 @@ const PAGES: Readonly<Record<string, Steps>> = {
   items: ['picture', 'facts', 'recipe', 'found', 'used', 'check'].map(job => [job, `item.job.${job}`] as const),
   rooms: ['rooms', 'outline', 'furniture', 'lamps', 'doors', 'private', 'check'].map(job => [job, `rooms.job.${job}`] as const),
   names: ['all', 'people', 'creatures', 'items', 'places', 'regions', 'guilds', 'check'].map(job => [job, `names.job.${job}`] as const),
-  rules: ['shops', 'loot', 'enemies', 'animals', 'crops', 'making', 'things', 'magic', 'growth', 'travel', 'numbers', 'places', 'more', 'elsewhere', 'check'].map(job => [job, `rules.job.${job}`] as const),
+  rules: ['shops', 'loot', 'enemies', 'animals', 'crops', 'making', 'things', 'magic', 'growth', 'travel', 'numbers', 'places', 'more', 'elsewhere'].map(job => [job, `rules.job.${job}`] as const),
 };
 const sizes = (process.env['LOOK_SIZES'] ?? '2000x720,1280x720').split(',').map(size => size.split('x').map(Number) as [number, number]);
 const pages = process.env['LOOK_PAGES']?.split(',') ?? Object.keys(PAGES), label = process.env['LOOK_NAME'] ?? 'desk';

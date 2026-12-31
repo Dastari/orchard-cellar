@@ -1,7 +1,7 @@
 import { drawPixelText, fitPixelText, measurePixelText } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../../layout/box.js';
-import { UI_GROUNDS, uiMixInk } from '../../skin/grounds.js';
+import { UI_GROUNDS } from '../../skin/grounds.js';
 import { uiButton } from '../button.js';
 import { paintStudioPicture, studioPicture, type UiStudioPictureSource } from './picture.js';
 

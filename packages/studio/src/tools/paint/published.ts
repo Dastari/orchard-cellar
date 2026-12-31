@@ -10,9 +10,10 @@ export interface Published {
   map?: { readonly revision: number; readonly again: boolean };
 }
 
-const said = new WeakSet<object>();
-/** What stood on the screen once. Whoever leaves the desk has read it, so it does not come back with them. */
-export const say = (news: object): void => { said.add(news); };
-export const wasSaid = (news: object): boolean => said.has(news);
+/** When each piece of news first stood on the screen. */
+const said = new WeakMap<object, number>(), READING = 1_500;
+export const say = (news: object): void => { if (!said.has(news)) said.set(news, performance.now()); };
+/** Whether somebody who left then had read it: a word that only flashed by as they went is still to be told. */
+export const wasSaid = (news: object, left: number): boolean => { const at = said.get(news); return at !== undefined && left - at >= READING; };
 
 export const overtaken = 'Somebody else went live first. Your draft is safe. Check the history before trying again.';

@@ -1,5 +1,5 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, definitionSlug, type SupportedContentKind } from '@orchard/sim';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_SCOPES } from '../../../../sim/src/studio-scopes.js';
 import type { ContentRevisionRecord } from '../items/contracts.js';

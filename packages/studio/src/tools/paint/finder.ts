@@ -46,7 +46,7 @@ export class StudioFinder {
   }
   #found(): Found[] {
     const words = this.#editor.snapshot().value.toLowerCase().trim().split(/\s+/u).filter(Boolean), rank = (found: Found) => (words.length > 0 && found.name.toLowerCase().startsWith(words[0]!) ? 0 : 1);
-    return this.#all().map((found, index) => ({ found, index })).filter(({ found }) => words.every(word => `${found.name} ${found.words} ${found.kind}`.toLowerCase().includes(word))).sort((a, b) => rank(a.found) - rank(b.found) || a.index - b.index).slice(0, this.#tools ? 40 : Math.max(3, Math.min(9, Math.floor((this.app.root.viewport.height - UI_STUDIO_TOP - 66) / 30)))).map(({ found }) => found);
+    return this.#all().map((found, index) => ({ found, index })).filter(({ found }) => words.every(word => `${found.name} ${found.words} ${found.kind}`.toLowerCase().includes(word))).sort((a, b) => rank(a.found) - rank(b.found) || a.index - b.index).slice(0, this.#tools ? 40 : Math.max(3, Math.min(9, Math.floor((this.app.root.viewport.height - 144) / 30)))).map(({ found }) => found);
   }
   page(): UiElement {
     const found = this.#found(), { viewport } = this.app.root, width = Math.min(300, viewport.width - 24);

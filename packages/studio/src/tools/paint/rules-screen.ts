@@ -13,7 +13,8 @@ import { drawingOf, ELSEWHERE, KIND_NAMES, lootChance, movedOffer, OWN_PAGE, per
 
 type Definition = SupportedContentDefinition; type Shop = Extract<Definition, { kind: 'shop' }>; type Loot = Extract<Definition, { kind: 'loot' }>;
 /** The list of groups scrolls on a low screen, so its names need the room of the bar beside them. */
-const JOBS = UI_STUDIO_JOBS + 14;
+/** What a job is tall, and tall enough on a low screen. */
+const JOB = 24, LOW_JOB = 22;
 const wide = { width: 'grow' } as const, SHOWN = 120, REST = 400;
 const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 interface Choosing { readonly title: string; readonly pick: (id: string) => void; readonly not: ReadonlySet<string> }
@@ -107,9 +108,9 @@ export class RulesScreen implements ContentPage {
     const { app } = this, { studio } = ui, { width, height } = app.root.viewport; if (!this.#sessionOf(this.#kind)) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The rules are on their way.')]);
     const list = this.#found(), chosen = this.job === 'elsewhere' ? null : (this.#chosen !== null ? this.session!.definitions.get(this.#chosen) : undefined) ?? list[0] ?? null;
     if (chosen) { this.#chosen = chosen.id; if (!this.goLive.sending) this.#kind = chosen.kind; }
-    const room = width - JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 900), left = Math.round(all * .32), body = Math.min(deep - 16, 488), sessions = new Set((['shop', 'enemy', 'loot'] as const).flatMap(kind => this.#sessionOf(kind) ?? [])), changed = new Set([...sessions].flatMap(session => session.changes.map(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind)?.id)));
+    const fits = (tall: number) => height >= UI_STUDIO_TOP + 8 + RULE_GROUPS.length * tall, low = !fits(JOB + 2), scrolls = !fits(LOW_JOB), strip = UI_STUDIO_JOBS + (scrolls ? 14 : 0), room = width - strip, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 900), left = Math.max(Math.round(all * .32), Math.min(196, Math.round(all * .4))), body = Math.min(deep - 16, 488), sessions = new Set((['shop', 'enemy', 'loot'] as const).flatMap(kind => this.#sessionOf(kind) ?? [])), changed = new Set([...sessions].flatMap(session => session.changes.map(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind)?.id)));
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
-      studio.band({ id: 'rules.jobs', edge: 'left', layout: { width: uiFixed(JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: [ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, RULE_GROUPS.map(({ id, name, icon }) => studio.job({ id: `rules.job.${id}`, label: name, picture: { icon }, chosen: this.job === id, ...(changed.has(id) ? { mark: { text: '!', tone: 'ready' as const } } : {}), onPress: () => this.open(id) })))] }),
+      studio.band({ id: 'rules.jobs', edge: 'left', layout: { width: uiFixed(strip), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: low ? 0 : 2 }, children: (jobs => scrolls ? [ui.scrollArea({ width: 'grow', height: 'grow' }, jobs)] : jobs)(RULE_GROUPS.map(({ id, name, icon }) => studio.job({ id: `rules.job.${id}`, label: name, picture: { icon }, chosen: this.job === id, layout: { height: uiFixed(low ? LOW_JOB : JOB) }, ...(changed.has(id) ? { mark: { text: '!', tone: 'ready' as const } } : {}), onPress: () => this.open(id) }))) }),
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [ui.studio.ground(), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, this.job === 'elsewhere' ? [this.#elsewhere(Math.min(all, 560), body)]
         : [this.#list(list, chosen, left, body), chosen ? this.#one(chosen, all - left - 8, body) : ui.flex({ width: uiFixed(all - left - 8) }, [])]), ...this.#floats(room)]), this.#shelf()]),
     ]);
@@ -126,7 +127,7 @@ export class RulesScreen implements ContentPage {
     const facts = (RULE_FACTS[entry.kind] ?? []).filter(fact => shownFact(entry, fact) !== null), own = entry.kind === 'shop' || entry.kind === 'loot', form = this.#all || !own && facts.length === 0;
     const parts = form ? [this.#every(entry, may)] : [ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, [...facts.map(fact => this.#number(entry, fact, may)), ...(entry.kind === 'shop' ? this.#shop(entry, may) : entry.kind === 'loot' ? this.#loot(entry, may) : [])])];
     return this.#window('one', this.nameOf(entry), width, body, [
-      row([studio.picture({ label: this.nameOf(entry), picture: this.picture(entry), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: KIND_NAMES[entry.kind] ?? plainName(entry.kind) }), ui.fact({ name: 'Id, never changes', value: entry.id })]),
+      row([studio.picture({ label: this.nameOf(entry), picture: this.picture(entry), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: KIND_NAMES[entry.kind] ?? plainName(entry.kind) }), ui.fact({ name: width < 420 ? 'Id' : 'Id, never changes', value: entry.id })]),
         ...(own || facts.length > 0 ? [ui.button({ id: 'rules.all', label: this.#all ? 'Less' : 'Every fact', icon: 'list', size: 'sm', onPress: () => { this.settle(); this.#all = !this.#all; this.app.refresh(); } })] : [])], 8),
       ...(may ? [] : [studio.quiet('You may look at it. To change it you need the right for it, which the owner gives.', { layout: wide })]),
       ...(entry.kind === 'balance' && typeof entry.description === 'string' ? [ui.text(entry.description, { wrap: true, layout: wide })] : []),

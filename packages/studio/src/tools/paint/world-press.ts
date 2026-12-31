@@ -1,5 +1,5 @@
 import type { SupportedContentDefinition } from '@orchard/sim';
-import { ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
+import { ui, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { MapEditorLiveMarker } from '../map/editor-controller.js';
 import type { StudioFrameApp } from './app.js';
 import { definitionName } from './content-session.js';

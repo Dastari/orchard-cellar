@@ -1,6 +1,6 @@
 import { type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type PrivateAreaPlace, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
 import { roomHolds } from '@orchard/sim/room-plan';
-import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
+import { ui, type UiElement } from '@orchard/ui/studio';
 import { without } from './content-session.js';
 import { PrivatePanel, privateWelcome, type PrivatePanelHost } from './private-panel.js';
 import { doorsOut, privateFloorOf, privateRoomName, roomWithoutWayOut, strokePrivateTiles, wholeSpaces, type PrivateShape } from './private-rooms.js';
