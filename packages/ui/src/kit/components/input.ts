@@ -5,7 +5,7 @@ import { UI_SIZE_METRICS, type UiControlSize, type UiTone } from '../tokens.js';
 import { drawPixelText, pixelTextAdvance, pixelTextPens } from '../../pixel-ui.js';
 import { UI_TONE_FILLS } from '../skin/contrast.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
-import { paintUiSkin, uiOnDeskGlass } from './art.js';
+import { paintUiSkin, uiOnPane } from './art.js';
 import { paintLookField } from './look-buttons.js';
 import { uiIcon } from './media.js';
 import { paintUiKitIcon, UI_KIT_ICON_SIZE } from './parts.js';
@@ -125,7 +125,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     },
     paint(element, { context, art, now, reducedMotion }) {
       if (!art) return; sync(element);
-      const onGlass = uiOnDeskGlass(element);
+      const onGlass = uiOnPane(element);
       if (onGlass) { if (!element.props['chromeless']) paintLookField(context, element.rect, { focused, off: options.readOnly }); }
       else if (element.props['quietField']) { const { x, y, width, height } = element.rect; if (focused) { context.fillStyle = '#fff6dd'; context.fillRect(x, y, width, height); } context.fillStyle = focused ? UI_GROUNDS.paper.accent : UI_GROUNDS.paper.line; for (let at = 0; at < width; at += focused ? width : 4) context.fillRect(x + at, y + height - .5, focused ? width : 2, .5); }
       else if (element.props['darkField']) { context.fillStyle = '#0d0b14'; context.fillRect(element.rect.x, element.rect.y, element.rect.width, element.rect.height); context.fillStyle = UI_GROUNDS.glass.line; context.fillRect(element.rect.x, element.rect.y + element.rect.height - 1, element.rect.width, 1); }
@@ -169,7 +169,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     ...(options.trailing ? [options.trailing] : []),
   ], paint(element, { context, art }) {
     const empty = !editor.snapshot().value; if (clear.disabled !== empty) clear.setDisabled(empty);
-    if (art && single && !art.missingArt) { if (uiOnDeskGlass(element)) paintLookField(context, element.rect); else paintUiSkin(context, art.skin.frame, 'thin', element.rect); }
+    if (art && single && !art.missingArt) { if (uiOnPane(element)) paintLookField(context, element.rect); else paintUiSkin(context, art.skin.frame, 'thin', element.rect); }
   } });
   // The frame around the field can't hold the focus. Whoever asks it to take the focus means the field inside.
   wrapper.requestFocus = () => { edit.requestFocus(); return wrapper; };

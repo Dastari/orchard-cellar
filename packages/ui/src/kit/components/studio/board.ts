@@ -5,7 +5,6 @@ import { uiFixed, uiOffset, type UiStyle } from '../../layout/box.js';
 import { UI_GROUNDS, uiMixInk } from '../../skin/grounds.js';
 import { uiButton } from '../button.js';
 import { BERRY, BRASS, MOSSY, SEA, TIMBER } from '../look-pen.js';
-import { uiStudioLook } from './look.js';
 import { paintStudioGround } from './pane.js';
 import { paintUiKitIcon, type UiKitIconName } from '../parts.js';
 
@@ -27,9 +26,8 @@ export interface UiStudioBoardView { x: number; y: number; /** False until the f
 
 export const UI_STUDIO_BOARD_CARD = 107;
 const HEAD = 14, ROW = 11.5, FOOT = 13, GAP = 22, LANE_GAP = 26, EDGE = 9, ROOM = UI_STUDIO_BOARD_CARD - 22, PORT = 12;
-const HEADS: Readonly<Record<UiStudioBoardTone, string>> = { start: '#ffc83d', step: '#d99a52', choice: '#57aef2', good: '#74d860', bad: '#ea5560' };
-/** The same five out of the ramps of the Art Bible, calmer, with an ink that reads on each. */
-const CALM: Readonly<Record<UiStudioBoardTone, readonly [face: string, ink: string]>> = { start: [BRASS[4]!, '#2a1016'], step: [TIMBER[5]!, '#2a1016'], choice: [SEA[5]!, '#2a1016'], good: [MOSSY[4]!, '#2a1016'], bad: [BERRY[2]!, '#fff6e0'] };
+/** The heads of the cards, out of the ramps of the Art Bible, each with an ink that reads on it. */
+const HEADS: Readonly<Record<UiStudioBoardTone, readonly [face: string, ink: string]>> = { start: [BRASS[4]!, '#2a1016'], step: [TIMBER[5]!, '#2a1016'], choice: [SEA[5]!, '#2a1016'], good: [MOSSY[4]!, '#2a1016'], bad: [BERRY[2]!, '#fff6e0'] };
 const LINE: Readonly<Record<UiStudioBoardInk, string>> = { on: '#ffc83d', one: '#57aef2', two: '#b57bf0', three: '#4fd0c4', bad: '#f0606a', walked: '#74d860' };
 const PILL: Readonly<Record<UiStudioBoardInk, readonly [string, string]>> = { on: ['#f0b02a', '#2a1210'], one: ['#236fbe', '#ffffff'], two: ['#8d46b0', '#ffffff'], three: ['#1f7f78', '#ffffff'], bad: ['#c22f42', '#ffffff'], walked: ['#2c7f3c', '#ffffff'] };
 
@@ -78,11 +76,11 @@ function cardHem(context: CanvasRenderingContext2D, card: UiStudioBoardCard, r: 
   else if (card.chosen) fill(r.x - 1.5, r.y - 1.5, r.width + 3, r.height + 3, '#ffe28a');
 }
 function cardFace(card: UiStudioBoardCard, element: UiElement, { context, art, hovered }: Parameters<NonNullable<Parameters<typeof uiButton>[0]['face']>>[1]): void {
-  const r = element.rect, ground = UI_GROUNDS.paper, fill = (x: number, y: number, w: number, h: number, ink: string) => { context.fillStyle = ink; context.fillRect(x, y, w, h); }, calm = uiStudioLook() === 'glass', [head, headInk] = calm ? CALM[card.tone] : [HEADS[card.tone], '#2a1016'];
+  const r = element.rect, ground = UI_GROUNDS.paper, fill = (x: number, y: number, w: number, h: number, ink: string) => { context.fillStyle = ink; context.fillRect(x, y, w, h); }, [head, headInk] = HEADS[card.tone];
   fill(r.x, r.y, r.width, r.height, '#1c0c14'); fill(r.x + .5, r.y + .5, r.width - 1, HEAD - 1, head); fill(r.x + .5, r.y + .5, r.width - 1, .5, uiMixInk(head, '#ffffff', .55)); fill(r.x + .5, r.y + HEAD - 1, r.width - 1, .5, uiMixInk(head, '#40101c', .45));
   fill(r.x + .5, r.y + HEAD, r.width - 1, r.height - HEAD - .5, hovered ? uiMixInk('#fcecc9', '#ffffff', .4) : '#fcecc9'); fill(r.x + .5, r.y + r.height - 1, r.width - 1, .5, ground.line);
   drawPixelText(context, art.pixel, fitPixelText(card.title, r.width - 9, 1, 'bold'), r.x + 4.5, r.y + 4, { font: 'bold', color: headInk });
-  if (calm) { context.fillStyle = '#13121f'; for (const [x, top] of [[r.x, r.y], [r.x + r.width - 1, r.y], [r.x, r.y + r.height - 1], [r.x + r.width - 1, r.y + r.height - 1]] as const) context.fillRect(x, top, 1, 1); }
+  context.fillStyle = '#13121f'; for (const [x, top] of [[r.x, r.y], [r.x + r.width - 1, r.y], [r.x, r.y + r.height - 1], [r.x + r.width - 1, r.y + r.height - 1]] as const) context.fillRect(x, top, 1, 1);
   let y = r.y + HEAD + 4;
   for (const { icon, lines } of rowsOf(card)) { paintUiKitIcon(context, art, icon, r.x + 3, y - 1.5, '#8a4b20'); lines.forEach((text, index) => drawPixelText(context, art.pixel, text, r.x + 15.5, y + index * 8.5, { color: ground.text })); y += ROW + (lines.length - 1) * 8.5; }
   if (card.foot) { fill(r.x + 4.5, r.y + r.height - FOOT - 1, r.width - 9, .5, '#e0bf8c'); drawPixelText(context, art.pixel, fitPixelText(card.foot.text, r.width - 9, 1, 'body'), r.x + 4.5, r.y + r.height - FOOT + 2.5, { color: ground[card.foot.tone ?? 'muted'] }); }
@@ -151,8 +149,7 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
     onWheel(event, board) { move(board, view.x - event.deltaX, view.y - event.deltaY); return true; },
     onKey(event, board) { const by = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key]; if (!by) return false; move(board, view.x + by[0]!, view.y + by[1]!); return true; },
     paint(board, { context }) {
-      const r = board.rect, calm = uiStudioLook() === 'glass'; if (calm) paintStudioGround(context, r, view); else { context.fillStyle = '#3a2a31'; context.fillRect(r.x, r.y, r.width, r.height); } context.fillStyle = '#5a454c'; const wrap = (value: number) => ((value % 16) + 16) % 16;
-      if (!calm) for (let y = r.y + wrap(view.y); y < r.y + r.height; y += 16) for (let x = r.x + wrap(view.x); x < r.x + r.width; x += 16) context.fillRect(x, y, 1, 1);
+      const r = board.rect; paintStudioGround(context, r, view);
       context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip(); context.translate(r.x + view.x, r.y + view.y);
       for (const { line, points } of paths) { if (line.chosen) drawPath(context, points, '#fff3c4', false, 4); drawPath(context, points, LINE[line.ink], line.ink === 'bad'); }
       for (const card of cards) cardHem(context, card, places.get(card.id)!);

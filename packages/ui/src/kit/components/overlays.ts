@@ -9,7 +9,7 @@ import { uiFlex } from './layout.js';
 import { uiButton, type UiButtonFace } from './button.js';
 import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
 import { UI_GROUNDS, uiMixInk } from '../skin/grounds.js';
-import { paintUiSkin, uiElementGround } from './art.js';
+import { paintUiSkin, uiElementGround, uiOnPane } from './art.js';
 import { paintUiKitIcon, type UiKitIconName } from './parts.js';
 import { uiText } from './text.js';
 import { uiInput } from './input.js';
@@ -30,6 +30,8 @@ export function uiPopover(options: UiPopoverOptions): UiOverlay {
   const popup = new UiOverlay({ id: options.id, kind: 'popover', style: { position: 'fixed', zLayer: 'floating', visible: options.open ?? false, width: options.width ?? uiFixed(240), height: 'fit', overflow: 'scroll-y', display: 'stack' }, children: [body],
     onDismiss() { popup.close(); }, onOutsidePointer(_element, point) { const anchor = options.anchor instanceof UiElement ? options.anchor.rect : options.anchor?.(); if (!anchor || !containsPoint(anchor, point)) popup.close(); },
   }, overlay => {
+    // What opens on the glass of the editor is of that glass.
+    body.setProps({ ground: uiOnPane(overlay) ? 'pane' : 'paper' }, false);
     let modal = false;
     for (let parent = overlay.parent; parent; parent = parent.parent) if (parent.style.zLayer === 'modal') modal = true;
     overlay.setStyle({ zLayer: modal ? 'toast' : 'floating' });

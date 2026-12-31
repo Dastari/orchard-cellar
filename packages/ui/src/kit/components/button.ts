@@ -5,7 +5,7 @@ import { UiElement, type UiPaintSpill } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiShape, type UiTone } from '../tokens.js';
 import { resolveUiTextContrast } from '../skin/contrast.js';
-import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone, uiOnDeskGlass, uiSkinFrame } from './art.js';
+import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone, uiOnPane, uiSkinFrame } from './art.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintLookPlate, LOOK_INK } from './look-buttons.js';
 import { paintUiKitIcon, type UiKitIconName } from './parts.js';
@@ -96,8 +96,8 @@ export function uiButton(options: UiButtonOptions): UiElement {
       const height = row ? element.rect.height : Math.min(element.rect.height, FACE_HEIGHT[size]);
       const r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - height) / 2), height };
       const chosen = element.props['selected'] === true || tone === 'success';
-      // On the glass of the desk only what goes live, and what cannot be taken back, has a colour of its own.
-      const plated = !row && uiOnDeskGlass(element) && (element.disabled || (tone !== 'success' && tone !== 'danger'));
+      // On the glass of the editor only what goes live, and what cannot be taken back, has a colour of its own.
+      const plated = !row && uiOnPane(element) && (element.disabled || (tone !== 'success' && tone !== 'danger'));
       if (art.missingArt) paintUiMissingArt(context, r, art);
       else if (row) paintUiSkin(context, art.skin.frame, chosen ? 'warning.idle' : 'primary.idle', r);
       else if (plated) paintLookPlate(context, r, { pressed, lit: element.props['selected'] === true, off: element.disabled });

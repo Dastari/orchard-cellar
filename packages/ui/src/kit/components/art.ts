@@ -9,7 +9,6 @@ import type { UiRect } from '../../geometry.js';
 import { loadUiIconSet, UI_ICON_NAMES, type UiIconSet } from '../../ui-icons.js';
 import { loadKitSkin, type UiLoadedSkin, type UiLoadedSkinFamily } from '../skin/load.js';
 import type { UiElement } from '../runtime/element.js';
-import { uiStudioLook } from './studio/look.js';
 import type { UiTone } from '../tokens.js';
 
 export interface UiKitArt {
@@ -47,8 +46,8 @@ export function uiElementGround(element: UiElement): UiGroundInks | null {
   }
   return null;
 }
-/** Whether this stands on the dark glass of the desk, where buttons and fields are of glass too (trial of the desk's look). */
-export const uiOnDeskGlass = (element: UiElement): boolean => uiStudioLook() === 'glass' && element.parent !== null && uiElementGround(element.parent) === UI_GROUNDS.glass;
+/** Whether this stands on the glass of the editor, where buttons, fields and lists are of glass too. */
+export const uiOnPane = (element: UiElement): boolean => element.parent !== null && uiElementGround(element.parent) === UI_GROUNDS.pane;
 const groundContrasts = new Map<UiGroundInks, UiTextContrast>();
 function groundContrast(ground: UiGroundInks): UiTextContrast {
   let contrast = groundContrasts.get(ground);

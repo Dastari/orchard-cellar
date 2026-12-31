@@ -4,7 +4,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone, UiControlSize } from '../tokens.js';
 import { uiFlex } from './layout.js';
 import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
-import { paintUiSkin, uiOnDeskGlass } from './art.js';
+import { paintUiSkin, uiOnPane } from './art.js';
 import { paintLookField, LOOK_INK } from './look-buttons.js';
 import { paintUiKitIcon } from './parts.js';
 import { uiButton, type UiButtonFace } from './button.js';
@@ -12,10 +12,10 @@ import { uiText } from './text.js';
 import { uiInput } from './input.js';
 import { uiList } from './collections.js';
 import { uiPopover } from './overlays.js';
-/** A choice reads as a field: its value on amber, with the arrow that opens the list. */
+/** A choice reads as a field: its value on amber, or sunk into the glass of the editor, with the arrow that opens the list. */
 const selectFace: UiButtonFace = (element, { context, art, hovered, focused, disabled }) => {
   const height = Math.min(element.rect.height, 18), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - height) / 2), height };
-  const glass = uiOnDeskGlass(element); if (glass) paintLookField(context, r, { focused, hover: hovered, off: disabled }); else paintUiSkin(context, art.skin.frame, 'thin', r);
+  const glass = uiOnPane(element); if (glass) paintLookField(context, r, { focused, hover: hovered, off: disabled }); else paintUiSkin(context, art.skin.frame, 'thin', r);
   const ink = glass ? disabled ? '#8b8fa0' : LOOK_INK : disabled ? '#7a4632' : '#3f2832', middle = r.y + Math.floor((height - 2) / 2);
   drawPixelText(context, art.pixel, fitPixelText(String(element.props['label']), Math.max(0, r.width - 24), 1, 'body'), r.x + 7, middle - 3, { color: ink });
   paintUiKitIcon(context, art, 'down', r.x + r.width - 16, middle - 5, glass ? disabled ? ink : '#f2cb5e' : disabled ? ink : hovered || focused ? '#96400f' : '#7a4632');

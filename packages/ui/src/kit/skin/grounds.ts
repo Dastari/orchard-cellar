@@ -13,6 +13,9 @@ export const UI_GROUNDS = {
   soot: { dark: true, face: '#26161a', line: '#64301f', lineLight: '#120a10', edge: '#0f0b14', text: '#ffeccb', muted: '#dba988', accent: '#ffb347', good: '#9be05c', bad: '#ff907a', warn: '#ffc13a' },
   board: { dark: true, face: '#6a4433', line: '#4a2c25', lineLight: '#835843', edge: '#3a1f1f', text: '#fff2d8', muted: '#f3cf9c', accent: '#ffd97c', good: '#c9f58c', bad: '#ffc4b0', warn: '#ffe08a' },
   glass: { dark: true, face: '#1d1927', line: '#454d70', lineLight: '#0a0812', edge: '#0a0812', text: '#f4f1e8', muted: '#b5b0c6', accent: '#f6c25a', good: '#7ed957', bad: '#ff8088', warn: '#ffc13a' },
+  /** The glass of the slots and bars in their bronze rim: what every tool of the editor stands on. Buttons, fields and
+   * lists on it are of glass too. */
+  pane: { dark: true, face: '#1b1a2b', line: '#6b3d1c', lineLight: '#0d0c18', edge: '#0d0c18', text: '#f4f1e8', muted: '#b5b0c6', accent: '#f6c25a', good: '#7ed957', bad: '#ff8088', warn: '#ffc13a' },
   rune: { dark: true, face: '#1a1536', line: '#3f3778', lineLight: '#0d0a20', edge: '#0d0a20', text: '#eee8ff', muted: '#b9acec', accent: '#7ff2e6', good: '#8ff0a0', bad: '#ff94b8', warn: '#ffd36a' },
   /** Smoked wood lacquered in oxblood, and the same frame in blue steel. */
   war: { dark: true, face: '#2e1820', line: '#6b3038', lineLight: '#180a10', edge: '#140a12', text: '#ffeccb', muted: '#dcb09a', accent: '#ffcb5c', good: '#9be05c', bad: '#ff907a', warn: '#ffc13a' },
