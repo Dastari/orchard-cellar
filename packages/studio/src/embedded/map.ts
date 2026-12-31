@@ -1,7 +1,7 @@
 import { DEVELOPER_MAP_PUBLISHING } from '../../../sim/src/developer-mode.js';
 import type { StudioLiveAdapter } from '../shell/studio-connection.js';
 import { openAuthoring } from './authoring.js';
-import { loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
+import { adoptUiKitArt, loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
 import type { EmbeddedTool, MapHost } from '@orchard/engine/developer-mode';
 import { StudioShellController } from '../shell/controller.js';
 import { StudioFrameApp, type GameMapFrame } from '../tools/paint/app.js';
@@ -59,7 +59,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
     visit?.back();
   };
   const app: StudioFrameApp = new StudioFrameApp(canvas, shell, path => app.wake(path), 1, {
-    spatial, kit: first.art, registry: first.registry, hash: first.hash,
+    spatial, kit: adoptUiKitArt(first.art), registry: first.registry, hash: first.hash,
     drafts, published: drafts.published, get at() { return (visit ?? first).at; }, get zoom() { return (visit ?? first).zoom; }, back,
     tryContent: draft => { app.content?.settle(); return visit?.tryContent?.(draft) ?? false; },
   });
