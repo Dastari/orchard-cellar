@@ -1,6 +1,6 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, CONTENT_FIELD_SCHEMAS, contentReferenceIndex, definitionSlug } from '@orchard/sim';
 import { testScene, type QuestContentDefinition } from '@orchard/sim/quest-engine';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
@@ -20,7 +20,7 @@ const IDS = [...registry.quests.keys()], CODE = /\b(?:item|npc|quest|recipe|spel
 /** The page with a draft behind it, on a screen of this size, without a world. */
 function desk(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), kept = new Map<string, string>(), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
-  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
+  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, map: { places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
   const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest', 'place'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new QuestScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };

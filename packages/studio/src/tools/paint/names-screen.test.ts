@@ -1,5 +1,5 @@
 import { bootstrapContentDefinitions, createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, type MapDocumentV3, type MapRegion } from '@orchard/sim';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
@@ -16,8 +16,7 @@ function table(width = 960, height = 540, { access = 'write', scopes }: { readon
   const people = new TalkSession(draft(['npc', 'dialogue', 'quest', 'place', 'space', 'enemy']), () => undefined), items = new ContentSession(draft(), () => undefined), live = normalizeMapDocumentV3({ ...migrateMapDocumentV2(createEmptyMapDocument({ id: 'names', title: 'Names', width: 8, height: 8 })), regions: REGIONS }), before: MapDocumentV3[] = [];
   const map = { document: live, changes: [] as object[], change: (next: MapDocumentV3, step: object) => { before.push(map.document); map.document = next; map.changes = [...map.changes, step]; }, undo: vi.fn(() => { map.document = before.pop() ?? map.document; map.changes = map.changes.slice(0, -1); }), redo: vi.fn(), model: { publishedDocument: () => live } };
   const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) }, liveAdapter: () => ({ view: () => ({ scopes }) }) };
-  const app = { root, controller, refresh: vi.fn(), go: vi.fn(), talk: { session: people }, items: { session: items }, quests: { unready: () => [] }, pictures: { somebody: () => undefined, person: () => undefined, frame: () => undefined, item: () => undefined },
-    backdrop: () => ui.flex({}), map: { session: map, backdrop: () => ui.flex({}), places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }] } };
+  const app = { root, controller, refresh: vi.fn(), go: vi.fn(), talk: { session: people }, items: { session: items }, quests: { unready: () => [] }, pictures: { somebody: () => undefined, person: () => undefined, frame: () => undefined, item: () => undefined }, map: { session: map, places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }] } };
   const screen = new NamesScreen(app as unknown as StudioFrameApp); let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); expect(found, id).toBeDefined(); root.focus.set(found!); expect(root.key({ key: 'Enter' }), id).toBe(true); }, said = () => show().map(({ label }) => label ?? '').join('\n');
   return { app, screen, people, items, map, publish, show, press, said };

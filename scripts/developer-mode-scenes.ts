@@ -133,7 +133,7 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
     if (painted === initial.terrain) throw new Error('No terrain changed');
     if (!byHand) {
       await ed.who.until('published', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
-      await ed.back(); await ed.open(); await ed.who.shot('developer-map-undo');
+      await ed.who.shot('developer-map-undo');
     }
     for (const step of [2, 3, 4]) {
       if (!byHand) await ed.press('map.news.undo');
@@ -142,6 +142,10 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
       await ed.who.until('next restore', `(${look})?.parts.some(part => part.id === 'map.news.undo')`, 60_000);
       await ed.who.shot('developer-map-' + step);
     }
+    if (byHand) return;
+    // Whoever left has read it: the old message does not come back with them.
+    await ed.who.settle(2000); await ed.back(); await ed.open(); await ed.who.shot('developer-map-back');
+    if (await ed.part('map.news.undo')) throw new Error('The old message came back');
   },
   /** In and out three times. */
   async f4(stage) {

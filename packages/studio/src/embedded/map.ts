@@ -77,11 +77,13 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
   function sit(host: MapHost<LiveGame['connection']>): EmbeddedTool {
     visit = host; awake = false; visits += 1;
     if (visits > 1) live.again();
-    const bridge = new UiTextBridge(canvas, () => root.focus.current, event => root.key(event), element => {
+    const bridge = new UiTextBridge(canvas, () => root.focus.current, event => app.takes(event) || root.key(event), element => {
       const box = canvas.getBoundingClientRect(), r = element.rect;
       return { x: box.x + r.x * root.scale, y: box.y + r.y * root.scale, width: r.width * root.scale, height: r.height * root.scale };
     }, () => root.invalidate());
     let paintedWidth = -1, paintedHeight = -1, paintedScale = -1, paintedBackingW = -1, paintedBackingH = -1;
+    // The page shows itself what the keys go to; the browser's own ring round the whole canvas says nothing.
+    const ring = canvas.style?.outline ?? ''; if (canvas.style) canvas.style.outline = 'none';
     const visitListeners = new AbortController();
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
       if (!document.hidden) { paintedWidth = -1; root.invalidate(); }
@@ -102,7 +104,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
     };
     return {
       input: bridge.input, back,
-      key: event => (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
+      key: event => app.takes(event) || (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
       keyUp: event => app.map?.keyUp(event),
       pointer(type, event) {
         if (type === 'down') app.hold(true);
@@ -134,7 +136,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
           paintedBackingW = canvas.width; paintedBackingH = canvas.height;
         }
       },
-      dispose() { visitListeners.abort(); bridge.dispose(); app.sleep(false); visit = null; awake = false; },
+      dispose() { if (canvas.style) canvas.style.outline = ring; visitListeners.abort(); bridge.dispose(); app.sleep(false); visit = null; awake = false; },
     };
   }
   return { sit, close, fits(host) {

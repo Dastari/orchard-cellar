@@ -112,7 +112,8 @@ export function paintUiCheck(context: CanvasRenderingContext2D, art: UiKitArt, x
   if (!art.missingArt) paintUiSkin(context, art.skin.kit, `checkbox.${on ? 'on' : 'off'}`, { x, y, width: 12, height: 12 });
 }
 
-const groundName = (inks: UiGroundInks): UiGround => (Object.keys(UI_GROUNDS) as UiGround[]).find(name => UI_GROUNDS[name] === inks) ?? 'paper';
+/** The name of a ground in the drawn skins. The glass of the editor sinks its cards and cuts its tabs as all glass does. */
+const groundName = (inks: UiGroundInks): UiGround => inks === UI_GROUNDS.pane ? 'glass' : (Object.keys(UI_GROUNDS) as UiGround[]).find(name => UI_GROUNDS[name] === inks) ?? 'paper';
 export type UiCardKind = 'sunk' | 'plank' | 'paper';
 /** A part of a page of its own: sunk into the ground (values, lists), a raised plank, or a slip of paper. */
 export function uiCard(options: { readonly id?: string; readonly kind?: UiCardKind; readonly title?: string; readonly icon?: UiKitIconName; readonly right?: string; readonly ground?: UiGround; readonly layout?: UiStyle; readonly children?: readonly UiElement[] }): UiElement {
@@ -123,7 +124,7 @@ export function uiCard(options: { readonly id?: string; readonly kind?: UiCardKi
     paint(element, { context, art }) {
       if (!art || art.missingArt) return;
       const below = element.parent ? uiElementGround(element.parent) ?? UI_GROUNDS.paper : UI_GROUNDS.paper;
-      paintUiSkin(context, art.skin.kit, kind === 'paper' ? `card.paper.${below.dark ? 'dark' : 'light'}` : `card.${kind}.${options.ground ?? groundName(below)}`, element.rect);
+      paintUiSkin(context, art.skin.kit, kind === 'paper' ? `card.paper.${below.dark ? 'dark' : 'light'}` : `card.${kind}.${groundName(options.ground ? UI_GROUNDS[options.ground] : below)}`, element.rect);
     } });
 }
 /** The face behind text on a sunk card. */

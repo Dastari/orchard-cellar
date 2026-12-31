@@ -247,6 +247,15 @@ covers the pieces map and object editors need beyond the core controls:
 - `ui.flex/grid/stack/scrollArea` accept `onArrange` to observe arranged bounds,
   for example to size host spatial content.
 
+### The frame of the editor
+
+`ui.studio.*` is the frame that Developer Mode in the game and the pages of Studio share: `band` (the strips),
+`tab`, `job`, `choice`, `hand`, `word`, `row`, `note`, `slip`, `stage`, `board`, `picture`, `ground` and `pane`.
+`ui.studio.pane` is its only window: dark glass with a bronze rim, whose `width` and `height` are those of the whole
+window. Buttons, fields, lists and tick boxes that stand on it are of the same glass by themselves (`uiOnPane`), so a
+page never styles them. `ui.studio.talkSheet` is the exception on purpose: words are written in the letter that players
+read. The lab shows all of it under **Studio frame**.
+
 ### UI-kit gate (Studio)
 
 Studio composes kit factories only ([Decisions/61-Enforced UI-Kit Gate](https://wiki.orchard.dastari.net/Decisions/61-Enforced%20UI-Kit%20Gate)). `@orchard/ui/studio` exports kit

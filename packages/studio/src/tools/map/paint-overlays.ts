@@ -85,6 +85,9 @@ export function clipPaintSide(context: CanvasRenderingContext2D, side: UiRect, d
 /** The map behind a page: darkened, so the page reads. */
 export function drawPaintDusk(context: CanvasRenderingContext2D, r: UiRect, share: number): void { context.save(); context.globalAlpha = share; context.fillStyle = PAINT_MARKS.hand.shade; context.fillRect(r.x, r.y, r.width, r.height); context.restore(); }
 
+/** What lies outside the walls of a room: as black as in the game. */
+export function drawPaintVoid(context: CanvasRenderingContext2D, r: UiRect): void { context.fillStyle = MAP_SPATIAL_COLOURS.outside; context.fillRect(r.x, r.y, r.width, r.height); }
+
 /** Named land as a wash of its own colour with a line where one name ends. `owner` holds a number per tile, 0 for no name;
  * `colors` the colour of each number from 1 on. The chosen one is washed more strongly. */
 export function drawPaintRegions(context: CanvasRenderingContext2D, view: PaintView, land: { readonly width: number; readonly height: number; readonly owner: Uint16Array; readonly colors: readonly (string | undefined)[]; readonly chosen: number; readonly wash?: boolean }): void {
@@ -206,8 +209,9 @@ export function drawRoomPlanOverlay(
       context.restore();
     };
     pin(plan.arrival[0], plan.arrival[1], 'good', 'IN');
-    pin(plan.exit[0], plan.exit[1], 'known', 'EX');
-    for (const portal of space.portals ?? []) {
+    // The way out is mostly a door as well: one sign says it.
+    const doors = space.portals ?? []; if (!doors.some(door => door.fromSpace === space.id && door.fromTileX === plan.exit[0] && door.fromTileY === plan.exit[1])) pin(plan.exit[0], plan.exit[1], 'known', 'EX');
+    for (const portal of doors) {
       if (portal.fromSpace === space.id) pin(portal.fromTileX, portal.fromTileY, 'held', 'DO');
     }
   }
@@ -245,98 +249,4 @@ export function drawPrivateTiles(context: CanvasRenderingContext2D, view: PaintV
   }
   for (const [wide, ink] of chosen ? [[4, shade], [2, edge]] as const : [[1, edge]] as const) { context.lineWidth = wide; context.strokeStyle = ink; context.lineCap = 'square'; context.beginPath(); for (const [x0, y0, x1, y1] of lines) { context.moveTo(Math.round(x0), Math.round(y0)); context.lineTo(Math.round(x1), Math.round(y1)); } context.stroke(); }
   context.restore();
-}
-
-export interface BackdropKey {
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly share: number;
-  readonly width: number;
-  readonly height: number;
-  readonly scaleX: number;
-  readonly scaleY: number;
-  readonly document: unknown;
-  readonly terrainIdentity: unknown;
-  readonly terrain: unknown;
-  readonly liveMarkers: unknown;
-  readonly visualVersion: number;
-  readonly art: unknown;
-}
-
-function sameBackdropKey(a: BackdropKey | null, b: BackdropKey): boolean {
-  return a !== null
-    && a.tileX === b.tileX && a.tileY === b.tileY && a.share === b.share
-    && a.width === b.width && a.height === b.height
-    && a.scaleX === b.scaleX && a.scaleY === b.scaleY
-    && a.document === b.document && a.terrainIdentity === b.terrainIdentity
-    && a.terrain === b.terrain && a.liveMarkers === b.liveMarkers
-    && a.visualVersion === b.visualVersion && a.art === b.art;
-}
-
-/** Retains the dimmed static map backdrop behind content pages so hovering,
- * typing and scrolling blit one cached bitmap instead of redrawing the live island. */
-export class BackdropCache {
-  #canvas: HTMLCanvasElement | null = null;
-  #key: BackdropKey | null = null;
-
-  constructor(
-    private readonly createCanvas: () => HTMLCanvasElement | null = () =>
-      typeof document === 'undefined' ? null : document.createElement('canvas'),
-  ) {}
-
-  draw(
-    context: CanvasRenderingContext2D,
-    bounds: UiRect,
-    key: Omit<BackdropKey, 'width' | 'height' | 'scaleX' | 'scaleY'>,
-    render: (target: CanvasRenderingContext2D, localBounds: UiRect) => void,
-  ): void {
-    if (bounds.width <= 0 || bounds.height <= 0) return;
-    const transform = typeof context.getTransform === 'function' ? context.getTransform() : null;
-    const scaleX = transform && transform.a > 0 ? transform.a : 1;
-    const scaleY = transform && transform.d > 0 ? transform.d : 1;
-    const pixelW = Math.max(1, Math.round(bounds.width * scaleX));
-    const pixelH = Math.max(1, Math.round(bounds.height * scaleY));
-    const fullKey: BackdropKey = {
-      ...key, width: bounds.width, height: bounds.height, scaleX, scaleY,
-    };
-
-    if (!sameBackdropKey(this.#key, fullKey) || this.#canvas === null || this.#canvas.width !== pixelW || this.#canvas.height !== pixelH) {
-      const canvas = this.#canvas ?? this.createCanvas();
-      if (canvas === null) {
-        render(context, bounds);
-        return;
-      }
-      if (canvas.width !== pixelW) canvas.width = pixelW;
-      if (canvas.height !== pixelH) canvas.height = pixelH;
-      const off = canvas.getContext('2d');
-      if (off === null) {
-        render(context, bounds);
-        return;
-      }
-      off.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-      off.imageSmoothingEnabled = false;
-      off.clearRect(0, 0, bounds.width, bounds.height);
-      render(off, { x: 0, y: 0, width: bounds.width, height: bounds.height });
-      this.#canvas = canvas;
-      this.#key = fullKey;
-    }
-
-    const smoothing = context.imageSmoothingEnabled;
-    context.imageSmoothingEnabled = false;
-    context.drawImage(this.#canvas, bounds.x, bounds.y, bounds.width, bounds.height);
-    context.imageSmoothingEnabled = smoothing;
-  }
-
-  clear(): void {
-    this.#key = null;
-  }
-
-  dispose(): void {
-    if (this.#canvas !== null) {
-      this.#canvas.width = 0;
-      this.#canvas.height = 0;
-      this.#canvas = null;
-    }
-    this.#key = null;
-  }
 }

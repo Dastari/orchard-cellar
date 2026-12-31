@@ -1,5 +1,5 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, definitionSlug, type SupportedContentKind } from '@orchard/sim';
-import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
+import { UiRoot, type UiElement } from '@orchard/ui/studio';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTENT_SCOPES } from '../../../../sim/src/studio-scopes.js';
 import type { ContentRevisionRecord } from '../items/contracts.js';
@@ -17,7 +17,7 @@ function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write
   const publish = vi.fn(async () => undefined), restore = vi.fn(async () => undefined), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
   const make = (kinds?: readonly SupportedContentKind[]) => createItemsTool({ access, head: HEAD, ...(kinds ? { kinds } : {}), history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: restore }) }), session = (kinds?: readonly SupportedContentKind[]) => new ContentSession(make(kinds), () => undefined);
   const back = vi.fn(), nameOf = vi.fn((actor: string) => actor === 'a1' ? 'Hetty' : null), tryContent = vi.fn<(draft: { upserts: readonly { id: string }[] }) => boolean>(() => true), items = session(), people = session(PEOPLE_DRAFT_KINDS), rules = session(RULES_DRAFT_KINDS);
-  const app = { root, registry, game: { back, tryContent }, refresh: vi.fn(), go: vi.fn(), backdrop: () => ui.flex({}), controller: { liveAdapter: () => ({ view: () => ({ scopes }), nameOf }) }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined },
+  const app = { root, registry, game: { back, tryContent }, refresh: vi.fn(), go: vi.fn(), controller: { liveAdapter: () => ({ view: () => ({ scopes }), nameOf }) }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined },
     items: { session: items, show: vi.fn() }, talk: { session: people }, people: { show: vi.fn() }, quests: { unready: () => [], show: vi.fn() } };
   const screen = new RulesScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'rules', 'get').mockReturnValue(rules);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };

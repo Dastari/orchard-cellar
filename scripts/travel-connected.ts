@@ -8,6 +8,7 @@ import { assertSoakTarget } from './chunk-authority-live-rows.js';
 import { OwnerWorld, productionShapedDocumentJson, runPipeline, type AcceptanceOptions } from './chunk-runtime-browser-acceptance.js';
 import { SCENES as TRAVEL_SCENES } from './travel-scenes.js';
 import { DEVELOPER_SCENES } from './developer-mode-scenes.js';
+import { DEVELOPER_LOOK_SCENES } from './developer-look-scenes.js';
 import { CONTENT_ROWS_SCENES } from './content-rows-scenes.js';
 import { SAILING_SCENES } from './sailing-scenes.js';
 import { CROSSING_SCENES } from './crossing-scenes.js';
@@ -24,7 +25,7 @@ import { QUIET_SCENES } from './quiet-scenes.js';
 import { NEWCOMER_SCENES } from './newcomer-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
-const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SLOT_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES, ...DECK_SCENES, ...WEATHER_SCENES, ...QUIET_SCENES, ...FOUND_RECIPE_SCENES, ...NEWCOMER_SCENES };
+const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SLOT_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DEVELOPER_LOOK_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES, ...DECK_SCENES, ...WEATHER_SCENES, ...QUIET_SCENES, ...FOUND_RECIPE_SCENES, ...NEWCOMER_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };

@@ -1,5 +1,5 @@
 import { parseContentDefinition, TRADES, type ContentRegistry, type ItemContentDefinition, type ItemDefinitionId, type SupportedContentDefinition } from '@orchard/sim';
-import { CanvasTextEditor, loadGeneratedAssetRegistry, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
+import { CanvasTextEditor, studioShelfRun, loadGeneratedAssetRegistry, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import { studioLiveContentSnapshot } from '../../shell/live-content-readiness.js';
 import { STUDIO_OLD_ITEMS_PATH } from '../../shell/studio-host.js';
 import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/connection.js';
@@ -37,6 +37,8 @@ const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ 
 interface Choosing { readonly title: string; readonly words?: string; readonly of: 'item' | 'picture'; readonly pick: (id: string) => void; readonly empty?: () => void; readonly chosen?: string }
 
 /** One thing, large, with what belongs to it beside it. The shelf holds its neighbours. */
+/** The rim of a slot says how rare a thing is, as in the bag. */
+const rimOf = (quality: string) => quality === 'uncommon' || quality === 'rare' || quality === 'epic' || quality === 'legendary' ? quality : 'common';
 export class ItemScreen implements ContentPage {
   readonly name = 'item'; readonly about = 'the items';
   job: ItemJob = 'picture'; itemId = 'item:iron_pickaxe'; panel: 'publish' | 'before' | 'kinds' | null = null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null = null;
@@ -83,17 +85,17 @@ export class ItemScreen implements ContentPage {
     const { app, session } = this, { studio } = ui, { width, height } = app.root.viewport, item = session?.item(this.itemId) ?? session?.items()[0] ?? null;
     if (!session || !item) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The items are on their way.')]);
     this.itemId = item.id;
-    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), left = Math.round(all * .38), right = all - left - 8, body = Math.min(deep - 64, 380), faults = this.#faults(item).length;
+    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), left = Math.round(all * .38), right = all - left - 8, body = Math.min(deep - 16, 428), faults = this.#faults(item).length;
     const uses = itemUses(session, item.id), ways = uses.filter(({ from }) => from), choosing = this.#choosing, made = session.changes.find(({ id }) => id === item.id)?.kind === 'create';
-    const [title, frame, children] = this.#making ? ['New item', 'window', this.#newItem(session, item)] as const : choosing ? [choosing.title, 'window', this.#chooser(session, choosing, right - 50)] as const
-      : [JOBS.find(([id]) => id === this.job)![1], this.job === 'recipe' ? 'workshop' : 'window', this.#jobPage(session, item, uses, right - 50, body)] as const;
+    const [title, children] = this.#making ? ['New item', this.#newItem(session, item)] as const : choosing ? [choosing.title, this.#chooser(session, choosing, right - 16)] as const
+      : [JOBS.find(([id]) => id === this.job)![1], this.#jobPage(session, item, uses, right - 16, body)] as const;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'item.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `item.job.${id}`, label: name, picture: id === 'picture' ? this.picture(item.id) : { icon }, chosen: this.job === id, ...(id === 'check' && faults > 0 ? { mark: { text: String(faults), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(1, .7), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
-        ui.window({ id: 'item.thing', title: item.displayName, frame: 'crate', layout: { width: uiFixed(left - 50), height: uiFixed(body), gap: 6 }, children: [studio.picture({ id: 'item.large', label: item.displayName, picture: this.picture(item.id), well: true, layout: { width: 'grow', height: 'grow' } }),
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [ui.studio.ground(), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
+        ui.studio.pane({ id: 'item.thing', title: item.displayName, width: left, height: body, layout: { gap: 6 }, children: [studio.picture({ id: 'item.large', label: item.displayName, picture: this.picture(item.id), well: true, layout: { width: 'grow', height: 'grow' } }),
           ui.fact({ name: 'Kind', value: plainName(item.tags.find(tag => tag.startsWith('item.') && tag !== 'item.crafted') ?? item.tags.find(tag => tag !== 'item.crafted') ?? 'x.thing') }), ui.fact({ name: 'Rarity', value: plainName(`x.${item.quality}`) }), ui.fact({ name: 'Ways to get it', value: String(ways.length), tone: ways.length > 0 ? 'good' : 'warn' }),
           ...(this.writable ? [row([ui.button({ id: 'item.like', label: 'One like it', icon: 'plus', size: 'sm', layout: wide, onPress: () => { this.#called.setValue(''); this.#making = true; app.refresh(); } }), ...(made ? [ui.button({ id: 'item.away', label: 'Throw away', icon: 'cross', size: 'sm', layout: wide, onPress: () => this.#throwAway(session, item) })] : [])])] : [])] }),
-        ui.window({ id: 'item.page', title, frame, ...(choosing || this.#making ? { onClose: () => { this.#choosing = null; this.#making = false; app.refresh(); } } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 6 }, children }) ]), ...this.#floats(session, room)]),
+        ui.studio.pane({ id: 'item.page', title, width: right, height: body, ...(choosing || this.#making ? { onClose: () => { this.#choosing = null; this.#making = false; app.refresh(); } } : {}), layout: { gap: 6 }, children }) ]), ...this.#floats(session, room)]),
       this.#shelfBand(session, item, room)]),
     ]);
   }
@@ -128,7 +130,7 @@ export class ItemScreen implements ContentPage {
       row([ui.text('In the game', { layout: { width: uiFixed(64) } }), seen('In the bag', ui.slot({ label: 'In the bag', art: pictures.items, stack: { ...stack, quantity: 1 } })), ...(item.maxStack > 1 ? [seen('Many of them', ui.slot({ label: 'Many of them', art: pictures.items, stack: { ...stack, quantity: Math.min(12, item.maxStack) } }))] : []), seen('On the ground', ui.studio.picture({ label: 'On the ground', picture: this.picture(item.id), layout: { width: uiFixed(16), height: uiFixed(28) } }))], 8)];
     if (locked) return top;
     // Where there is room the pictures lie open; on a small screen they are one press away.
-    if (body < 240) return [...top, ui.button({ id: 'item.picture.other', label: 'Choose another picture', icon: 'search', size: 'md', layout: wide, onPress: () => this.#choose(this.#otherPicture(session, item)) })];
+    if (body < 288) return [...top, ui.button({ id: 'item.picture.other', label: 'Choose another picture', icon: 'search', size: 'md', layout: wide, onPress: () => this.#choose(this.#otherPicture(session, item)) })];
     return [...top, ui.heading('Another picture'), ...this.#chooser(session, this.#otherPicture(session, item), width)];
   }
   #otherPicture(session: ItemSession, item: ItemContentDefinition): Choosing {
@@ -210,16 +212,16 @@ export class ItemScreen implements ContentPage {
     return tag ? session.items().filter(entry => entry.tags.some(name => tag.test(name))) : session.items();
   }
   #shelfBand(session: ItemSession, item: ItemContentDefinition, room: number): UiElement {
-    const { studio } = ui, shelf = SHELVES.find(({ id }) => id === this.#shelf)!, all = this.#on(this.#shelf, session), fit = Math.max(3, Math.min(30, Math.floor((room - 100) / 58) - 1)), at = Math.max(0, Math.min(all.indexOf(item) - Math.floor(fit / 2), all.length - fit));
+    const { studio } = ui, shelf = SHELVES.find(({ id }) => id === this.#shelf)!, all = this.#on(this.#shelf, session), run = studioShelfRun(all, Math.max(0, all.indexOf(item)), ({ displayName }) => displayName, room - 170);
     return studio.band({ id: 'item.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: [
       ui.flex({ width: uiFixed(80), gap: 4, shrink: 0 }, [studio.word({ id: 'item.kind', label: shelf.name, bold: true, after: 'v', layout: wide, chosen: this.panel === 'kinds', onPress: () => this.toggle('kinds') }), studio.word({ id: 'item.new', label: 'New item', picture: { icon: 'plus' }, disabled: !this.writable, layout: wide, onPress: () => { this.#called.setValue(''); this.#making = true; this.app.refresh(); } })]), studio.gap(),
-      ...all.slice(at, at + fit).map(entry => studio.choice({ id: `item.choice.${entry.id}`, label: entry.displayName, picture: this.picture(entry.id), fit: 'contain', layout: { width: uiFixed(56) }, chosen: entry.id === item.id, onPress: () => this.show(entry.id) })),
-      ...(all.length > fit ? [studio.choice({ id: 'item.all', label: `All ${session.items().length}`, picture: { icon: 'list' }, layout: { width: uiFixed(56) }, onPress: () => this.#choose({ title: 'All items', of: 'item', chosen: item.id, pick: id => this.show(id) }) })] : []), ...(all.length === 0 ? [ui.text('Nothing here yet.')] : [])] });
+      ...run.map(entry => studio.choice({ quality: rimOf(entry.quality), id: `item.choice.${entry.id}`, label: entry.displayName, picture: this.picture(entry.id), fit: 'contain', chosen: entry.id === item.id, onPress: () => this.show(entry.id) })),
+      ...(all.length > run.length ? [studio.choice({ id: 'item.all', label: `All ${session.items().length}`, picture: { icon: 'list' }, layout: { width: uiFixed(60) }, onPress: () => this.#choose({ title: 'All items', of: 'item', chosen: item.id, pick: id => this.show(id) }) })] : []), ...(all.length === 0 ? [ui.text('Nothing here yet.')] : [])] });
   }
   #floats(session: ItemSession, room: number): UiElement[] {
     const floats: UiElement[] = [], { studio } = ui;
     if (this.panel === 'publish') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentPublishWindow(this, session)])); if (this.panel === 'before') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentBeforeWindow(this, session)]));
-    if (this.panel === 'kinds') floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [ui.window({ id: 'item.kinds', title: 'What kind?', frame: 'crate', onClose: () => this.toggle('kinds'), layout: { gap: 4 }, children: [0, 5].map(from => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, SHELVES.slice(from, from + 5).map(shelf => { const all = this.#on(shelf.id, session), sample = all[Math.floor(all.length / 2)]; return studio.choice({ id: `item.kinds.${shelf.id}`, label: shelf.name, chosen: shelf.id === this.#shelf, fit: 'contain', picture: sample ? this.picture(sample.id) : { icon: 'list' }, layout: { width: uiFixed(68) }, onPress: () => { this.#shelf = shelf.id; this.panel = null; this.app.refresh(); } }); }))) })]));
+    if (this.panel === 'kinds') floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [ui.studio.pane({ id: 'item.kinds', title: 'What kind?', onClose: () => this.toggle('kinds'), children: [0, 5].map(from => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, SHELVES.slice(from, from + 5).map(shelf => { const all = this.#on(shelf.id, session), sample = all[Math.floor(all.length / 2)]; return studio.choice({ id: `item.kinds.${shelf.id}`, label: shelf.name, chosen: shelf.id === this.#shelf, fit: 'contain', picture: sample ? this.picture(sample.id) : { icon: 'list' }, layout: { width: uiFixed(68) }, onPress: () => { this.#shelf = shelf.id; this.panel = null; this.app.refresh(); } }); }))) })]));
     const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }

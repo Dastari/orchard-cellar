@@ -192,7 +192,7 @@ describe('RoomsScreen content draft workflow', () => {
     expect(screen.check(screen.currentSpace()!).faults.filter(fault => fault.kind === 'one_way_door')).toEqual([]);
 
     // Renders its full Studio layout across every job without throwing.
-    let shown: ReturnType<RoomsScreen['page']> | null = null;
+    let shown: ReturnType<RoomsScreen['page']> | null = null, size: string | null = null;
     for (const job of ['rooms', 'outline', 'furniture', 'lamps', 'doors', 'private', 'check'] as const) {
       screen.job = job;
       if (shown) { root.unmount(shown); shown.dispose(); }
@@ -204,6 +204,10 @@ describe('RoomsScreen content draft workflow', () => {
       expect(ids.has('rooms.panel'), job).toBe(true);
       expect(ids.has('rooms.day'), job).toBe(true);
       expect(ids.has('rooms.night'), job).toBe(true);
+      // The window of a job is the same one everywhere: nothing jumps on the way from job to job.
+      const { x, y, width, height } = root.entries().find(({ element }) => element.id === 'rooms.panel')!.element.rect, now = [x, y, width, height].join(' ');
+      expect(now, job).toBe(size ??= now);
+      expect(y + height, job).toBeLessThanOrEqual(640);
     }
   });
 });

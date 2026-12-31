@@ -70,7 +70,7 @@ export function bridgeShelf(screen: Pick<MapScreen, 'app'>, hand: BridgeHand, si
   const place = (id: BridgePlace, name = PLACE_NAMES[id], next = id) => studio.choice({ id: `map.bridge.place.${id}`, label: name, picture: front(hand.kind, id), fit: 'contain', chosen: hand.place === id && !hand.erase, onPress: pick(() => { hand.place = next; }) });
   return [
     ...BRIDGE_KINDS.map(kind => studio.choice({ id: `map.bridge.kind.${kind}`, label: KIND_NAMES[kind], picture: () => app.pictures.frame(`prop_bridge_deck_${kind === 'oak' ? 'oak' : 'brick'}`, 'base', 5), chosen: hand.kind === kind && !hand.erase, onPress: pick(() => { hand.kind = kind; }) })), studio.gap(),
-    ...(room > 760 ? BRIDGE_PLACES.map(id => place(id)) : [place(hand.place, PLACE_NAMES[hand.place], BRIDGE_PLACES[(BRIDGE_PLACES.indexOf(hand.place) + 1) % BRIDGE_PLACES.length]!)]), studio.gap(),
+    ...(room > 860 ? BRIDGE_PLACES.map(id => place(id)) : [place(hand.place, PLACE_NAMES[hand.place], BRIDGE_PLACES[(BRIDGE_PLACES.indexOf(hand.place) + 1) % BRIDGE_PLACES.length]!)]), studio.gap(),
     size(hand.width === null ? 'Road' : String(hand.width), () => hand.change(-1), () => hand.change(1)),
     studio.choice({ id: 'map.bridge.lanterns', label: hand.lanterns ? 'Lanterns' : 'No lanterns', picture: () => app.pictures.frame('prop_bridge_lantern_near', hand.lanterns ? 'on' : 'base', 0), fit: 'contain', chosen: hand.lanterns, onPress: () => { hand.lanterns = !hand.lanterns; app.refresh(); } }),
     studio.hand({ id: 'map.bridge.away', label: 'Take away', picture: { icon: 'cross' }, chosen: hand.erase, onPress: () => { hand.erase = !hand.erase; app.refresh(); } }),

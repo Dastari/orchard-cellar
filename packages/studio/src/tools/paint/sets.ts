@@ -45,14 +45,14 @@ const height = (id: string, name: string, words: string, lay: PaintSet['lay'], s
 
 export const PAINT_SETS: readonly PaintSet[] = [
   ...LAND_SETS,
-  ground('meadow', 'Meadow', 'The grass of the main island', { kind: 'ground', biome: 'meadow', surface: 'grass' }),
+  ground('meadow', 'Meadow grass', 'The grass of the main island', { kind: 'ground', biome: 'meadow', surface: 'grass' }),
   ground('light', 'Light grass', 'Grass of the second kind', { kind: 'ground', biome: 'meadow', surface: 'grass', surfaceFamily: 'grass_2' }),
   ground('moor', 'Moor grass', 'Grass of the third kind', { kind: 'ground', biome: 'highland', surface: 'grass', surfaceFamily: 'grass_3' }),
   ground('dark', 'Dark grass', 'Grass of the fourth kind', { kind: 'ground', biome: 'forest', surface: 'grass', surfaceFamily: 'grass_4' }),
   ground('beach', 'Beach', 'Sand by the sea', { kind: 'ground', biome: 'beach', surface: 'sand' }),
   ground('earth', 'Earth', 'Bare soil', { kind: 'ground', biome: 'dirt_terrace', surface: 'dirt' }),
   ground('drygrass', 'Dry grass', 'Grass of the south', { kind: 'ground', biome: 'savanna', surface: 'grass' }),
-  ground('desert', 'Desert', 'Red sand', { kind: 'ground', biome: 'desert', surface: 'sand' }),
+  ground('desert', 'Red sand', 'The sand of the desert', { kind: 'ground', biome: 'desert', surface: 'sand' }),
   ground('ash', 'Ash', 'Ground of the volcano', { kind: 'ground', biome: 'volcanic_ash', surface: 'stone' }),
   ground('blackbeach', 'Black sand', 'Black sand by the sea', { kind: 'ground', biome: 'black_beach', surface: 'sand' }),
   ground('lava', 'Lava', 'It burns', { kind: 'ground', biome: 'lava', surface: 'stone' }),

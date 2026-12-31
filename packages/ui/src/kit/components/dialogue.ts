@@ -44,6 +44,8 @@ export interface UiDialogueOptions {
     /** Show every reply in full in narrow previews and on touchscreens. */
     readonly wrapChoices?: boolean;
     readonly typewriter?: boolean;
+    /** How wide the talk is, where it does not choose for itself. */
+    readonly width?: number;
     readonly choose: (id: string) => void;
     readonly onClose: () => void;
     readonly onLink?: (target: UiTextLinkTarget) => void;
@@ -107,7 +109,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         } else if (options.portrait) face.append(uiPortraitWell({ label: model.speaker, paint: options.portrait }));
         face.setStyle({ display: face.children.length > 0 ? 'flex' : 'none' });
     };
-    const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
+    const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.width ?? (options.typewriter ? 424 : 320)), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
             face, words,
         ]), clock, choices,

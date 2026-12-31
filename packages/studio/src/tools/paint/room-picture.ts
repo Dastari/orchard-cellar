@@ -8,7 +8,8 @@ import { FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_PIXELS, typ
 import { hearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 import { selectAtlasFrame, type LoadedAsset, type UiRect } from '@orchard/ui/studio';
 import { actorPose, facesLeft, outfitLook, wardrobeArt } from '@orchard/ui/wardrobe';
-import { clipPaintSide, drawPaintDusk, type PaintView } from '../map/paint-overlays.js';
+import { clipPaintSide, drawPaintVoid, type PaintView } from '../map/paint-overlays.js';
+import { roomPlanBounds } from './rooms-stage.js';
 
 /** The world puts the feet of a person this far below the middle of their tile. */
 export const FEET = TILE_SIZE_PIXELS / 2 + PLAYER_HITBOX_FOOT_OFFSET / FIXED_UNITS_PER_PIXEL;
@@ -49,6 +50,11 @@ export class RoomPictures {
   }
   /** The tiles that hold the room with its walls. */
   bounds(spaceId: number): Room['bounds'] | null { return this.#room(spaceId)?.bounds ?? null; }
+  /** The house from the outside of one wall to that of the other, in pixels of the art. Beyond it there is nothing to see. */
+  walls(spaceId: number): Room['bounds'] | null {
+    const room = this.#room(spaceId); if (!room) return null; const plan = room.space.roomPlan !== undefined, { left, top, right, bottom } = plan ? roomPlanBounds(room.space) : room.bounds;
+    return plan ? { left: left + 19, top: top + 19, right: right - 19, bottom: bottom - 19 } : { left: (left + .5) * TILE_SIZE_PIXELS, top: top * TILE_SIZE_PIXELS, right: (right - .5) * TILE_SIZE_PIXELS, bottom: (bottom - .5) * TILE_SIZE_PIXELS };
+  }
   /** Looks at the whole room, in steps that keep its pixels even. */
   whole(spaceId: number, viewport: UiRect, most = 8): RoomCamera | null {
     const bounds = this.bounds(spaceId); if (!bounds) return null; const wide = (bounds.right - bounds.left) * TILE_SIZE_PIXELS, tall = (bounds.bottom - bounds.top) * TILE_SIZE_PIXELS, zoom = Math.max(1, Math.min(most, Math.floor(Math.min(viewport.width / wide, viewport.height / tall) * 1.06)));
@@ -56,13 +62,19 @@ export class RoomPictures {
   }
   /** Looks at one place, in the middle of the picture. */
   around(viewport: UiRect, at: MapPoint, zoom: number): RoomCamera { return { zoom, x: Math.round(at.tileX * TILE_SIZE_PIXELS - viewport.width / 2 / zoom), y: Math.round(at.tileY * TILE_SIZE_PIXELS - viewport.height / 2 / zoom) }; }
+  /** The same look, moved so that no more than needed of what lies outside the walls is seen. */
+  inside(spaceId: number, viewport: UiRect, camera: RoomCamera): RoomCamera {
+    const walls = this.walls(spaceId); if (!walls) return camera; const { zoom } = camera;
+    const kept = (at: number, from: number, to: number, seen: number) => Math.round(to - from <= seen ? (from + to - seen) / 2 : Math.max(from, Math.min(to - seen, at)));
+    return { zoom, x: kept(camera.x, walls.left, walls.right, viewport.width / zoom), y: kept(camera.y, walls.top, walls.bottom, viewport.height / zoom) };
+  }
   /** The middle of the part of a house that holds this tile. */
   middle(spaceId: number, { tileX, tileY }: MapPoint): MapPoint {
     const registry = this.registry(), part = registry && hearthInteriorForSpace(registry, spaceId)?.rooms.find(([l, t, r, b]) => tileX >= l && tileX <= r && tileY >= t - 1 && tileY <= b); return part ? { tileX: (part[0] + part[2] + 1) / 2, tileY: tileY + 1 } : { tileX: tileX + .5, tileY: tileY + 1 };
   }
   /** Whether everything was here to draw it. */
   draw(context: CanvasRenderingContext2D, viewport: UiRect, spaceId: number, camera: RoomCamera, people: readonly PersonStanding[] = []): boolean {
-    const art = this.art(), room = this.#room(spaceId); drawPaintDusk(context, viewport, 1); if (!art || !room) return false;
+    const art = this.art(), room = this.#room(spaceId); drawPaintVoid(context, viewport); if (!art || !room) return false;
     let ready = true; const items: WorldDepthItem[] = [], add = (_x: number, _y: number, item: WorldDepthItem) => { items.push(item); };
     clipPaintSide(context, viewport, () => { withRedrawnArt(context, camera.zoom, () => {
       context.translate(viewport.x, viewport.y);

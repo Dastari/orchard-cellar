@@ -1,5 +1,5 @@
 import type { SupportedContentDefinition } from '@orchard/sim';
-import { ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
+import { ui, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { MapEditorLiveMarker } from '../map/editor-controller.js';
 import type { StudioFrameApp } from './app.js';
 import { definitionName } from './content-session.js';
@@ -50,6 +50,6 @@ export function pointedAt(app: StudioFrameApp, marker: Marker): Pointed | null {
 
 /** The little window beside the thing one pressed. */
 export function pointedWindow(app: StudioFrameApp, pointed: Pointed): UiElement {
-  return ui.window({ id: 'world.pointed', title: pointed.name, frame: 'notice', onClose: () => app.point(null), layout: { width: uiFixed(200), gap: 4 }, children: pointed.pages.length === 0 ? [ui.text(pointed.why ?? 'Your rights hold no page for this.', { wrap: true, layout: { width: 'grow' } })]
+  return ui.studio.pane({ id: 'world.pointed', title: pointed.name, width: 232, onClose: () => app.point(null), children: pointed.pages.length === 0 ? [ui.text(pointed.why ?? 'Your rights hold no page for this.', { wrap: true, layout: { width: 'grow' } })]
     : pointed.pages.map((page, index) => ui.studio.row({ id: `world.pointed.${index}`, label: page.name, words: page.words, ...(index === 0 ? { picture: pointed.picture } : { picture: { icon: 'right' as const } }), onPress: () => { app.point(null); page.open(); } })) });
 }

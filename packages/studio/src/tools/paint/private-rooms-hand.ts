@@ -1,6 +1,6 @@
 import { type ContentRegistry, type MapPoint, type PrivateAreaDefinition, type PrivateAreaPlace, type SpaceContentDefinition, type Welcome } from '@orchard/sim';
 import { roomHolds } from '@orchard/sim/room-plan';
-import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
+import { ui, type UiElement } from '@orchard/ui/studio';
 import { without } from './content-session.js';
 import { PrivatePanel, privateWelcome, type PrivatePanelHost } from './private-panel.js';
 import { doorsOut, privateFloorOf, privateRoomName, roomWithoutWayOut, strokePrivateTiles, wholeSpaces, type PrivateShape } from './private-rooms.js';
@@ -67,7 +67,7 @@ export class PrivateRooms {
 
   host(): PrivatePanelHost {
     const { screen } = this, { studio } = ui, row = this.row(), registry = screen.registry(), spaces = row && row.belongs.length > 0 && registry ? wholeSpaces(registry, row) : null, whole = (on: boolean) => () => { this.wholeRoom = on; this.panel.looking = false; screen.app.refresh(); };
-    return { row, writable: screen.writable, tall: screen.app.root.viewport.height - 130, needsOut: !this.#hasDoor(), pointing: false, ...privateChoices(screen.app, screen.session),
+    return { row, writable: screen.writable, tall: screen.app.root.viewport.height - 130, height: this.#deep, needsOut: !this.#hasDoor(), pointing: false, ...privateChoices(screen.app, screen.session),
       place: [studio.word({ id: 'private.whole', label: 'The whole room', picture: { glyph: 'fill' }, chosen: this.wholeRoom, disabled: !screen.writable, onPress: whole(true) }), studio.word({ id: 'private.part', label: 'Paint a part', picture: { glyph: 'brush' }, chosen: !this.wholeRoom, disabled: !screen.writable, onPress: whole(false) })],
       change: (name, next, more) => this.#write(name, next, undefined, more), leave: () => this.choose(null), pointOut: () => this.#pointOut(), ...(row?.out && this.#hasDoor() ? { noOut: () => this.#write('out of the door again', without(row, 'out') as unknown as PrivateAreaDefinition) } : {}), ...(row && spaces ? { unseen: () => this.#write(row.withoutWitness ? 'they have to see you' : 'they know without seeing you', row.withoutWitness ? without(row, 'withoutWitness') as unknown as PrivateAreaDefinition : { ...row, places: spaces, withoutWitness: true }) } : {}), wayOut: () => this.wayOut(), refresh: () => screen.app.refresh(), remove: () => this.#remove() };
   }
@@ -92,11 +92,12 @@ export class PrivateRooms {
     if (session.definitions.has(chosen)) { const own = space?.roomPlan?.areas?.some(({ id }) => id === word) === true, { areas = [], ...plan } = space?.roomPlan ?? { areas: [] }, kept = areas.filter(({ id }) => id !== word); session.change('one private area less', own ? [{ ...space!, roomPlan: { ...plan, ...(kept.length > 0 ? { areas: kept } : {}) } } as SpaceContentDefinition] : [], { removed: [chosen] }); }
     this.choose(null);
   }
+  #deep = 0;
   /** What stands in the window on the right. */
   window(space: SpaceContentDefinition, tall: number): UiElement {
-    if (this.chosen !== null) return this.panel.window(); const areas = this.areas(space), { studio } = ui;
-    return ui.window({ id: 'rooms.panel', title: 'Private', frame: 'glass', layout: { width: uiFixed(228), gap: 4 }, children: [
-      areas.length === 0 ? ui.text('Everybody may be everywhere in here.', { wrap: true, layout: { width: 'grow' } }) : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(tall, areas.length * 26)) }, areas.map(area => studio.row({ id: `private.area.${area.id}`, label: area.name, words: privateInShort(area), onPress: () => this.choose(area.id) }))),
+    this.#deep = tall; if (this.chosen !== null) return this.panel.window(); const areas = this.areas(space), { studio } = ui;
+    return ui.studio.pane({ id: 'rooms.panel', title: 'Private', width: 244, height: tall, children: [
+      areas.length === 0 ? ui.text('Everybody may be everywhere in here.', { wrap: true, layout: { width: 'grow' } }) : ui.scrollArea({ width: 'grow', height: 'grow' }, areas.map(area => studio.row({ id: `private.area.${area.id}`, label: area.name, words: privateInShort(area), onPress: () => this.choose(area.id) }))),
       ui.button({ id: 'private.new', label: 'New', icon: 'plus', tone: 'success', size: 'md', disabled: !this.screen.writable, layout: { width: 'grow' }, onPress: () => this.create() })] });
   }
 }

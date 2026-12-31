@@ -538,7 +538,6 @@ export class MapEditorRenderer {
   readonly #liveLook = new LiveLook();
   /** The trees of painted forests, loaded as players see them. */
   #forest: LiveForest | null = null;
-  #visualVersion = 0;
   #liveConnectionsCache: {
     readonly registry: ContentRegistry | null;
     readonly terrain: TerrainArray;
@@ -546,11 +545,7 @@ export class MapEditorRenderer {
     readonly byId: ReadonlyMap<string, { family: NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>; mask: number }>;
   } | null = null;
 
-  /** Increments whenever terrain, art, painted squares, forests or live content change what `draw()` produces. */
-  get visualVersion(): number { return this.#visualVersion; }
-
   private notify(): void {
-    this.#visualVersion += 1;
     this.invalidate();
   }
 
@@ -584,7 +579,6 @@ export class MapEditorRenderer {
     this.#liveRegistry = registry;
     this.#liveObjectAssets.clear();
     this.#liveObjectAssetRequests.clear();
-    this.#visualVersion += 1;
     this.#scheduleLiveNpcArt();
     return true;
   }
@@ -600,7 +594,6 @@ export class MapEditorRenderer {
     this.#groundCache = new GroundChunkCache();
     this.#generatedBaseGroundCache = new GroundChunkCache();
     this.#overviewCache.clear();
-    this.#visualVersion += 1;
     return true;
   }
 
@@ -611,15 +604,17 @@ export class MapEditorRenderer {
       if (layer !== 'wall') this.#groundCache.invalidateResource(squareX * SURVIVAL_CHUNK_TILES, squareY * SURVIVAL_CHUNK_TILES);
       this.notify();
     } });
-    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); this.#visualVersion += 1; }
+    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); }
   }
+  /** Whether a thing that is switched off has a grey square where it stood. The new frame has no use for them, and there they look like a fault. */
+  switchedOff = true;
   /** Everything the island grows by itself, for a stroke that closes its ground. */
   grownPlants(): readonly GrownPlant[] { return this.#plants.wild(this.#liveRegistry); }
   /** Loads the painted forests of the live map: nobody can paint them on this machine. */
   showForest(make: (changed: () => void) => LiveForest): void {
     if (this.#forest !== null || this.#disposed) return;
     this.#forest = make(() => { this.notify(); });
-    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); this.#visualVersion += 1; }
+    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); }
   }
   /** What players see on the live map beside its own lines: its plants, its forests, and the squares that are painted. The editor paints no more than those
    * and what a change adds to them, or a place would look different here and in the game. */
@@ -911,7 +906,7 @@ export class MapEditorRenderer {
         : selection.kind === 'entity' && selection.entityKind === entityKind
           && selection.id === id && selection.spaceId === spaceId);
       const radius = Math.max(3, Math.min(9, TILE_SIZE_PIXELS * camera.zoom * 0.38));
-      if (!artworkRendered || !enabled) {
+      if (enabled ? !artworkRendered : this.switchedOff) {
         context.fillStyle = enabled ? color : MAP_SPATIAL_COLOURS.disabledMarker;
         context.fillRect(Math.round(x - radius), Math.round(y - radius), Math.ceil(radius * 2), Math.ceil(radius * 2));
       }
@@ -1053,7 +1048,7 @@ export class MapEditorRenderer {
   private adoptSparse(terrain:TerrainArray,mapDocument:MapDocumentV3,terrainIdentity:object,changed:readonly {readonly tileX:number;readonly tileY:number}[]):void {
     if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer=null;
-    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;this.#visualVersion+=1;
+    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
     this.#painted?.change(terrain,changed,mapDocument);
     this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
       if(layer==='generated_base')return;

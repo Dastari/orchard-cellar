@@ -137,7 +137,7 @@ export class PrivateLand {
   // ---------- the window ----------
   host(): PrivatePanelHost {
     const { screen } = this, { app, session } = screen, { studio } = ui, row = this.row(), layer = (up: boolean) => () => { this.up = up; this.taking = false; app.refresh(); };
-    return { row, writable: this.writable, tall: app.root.viewport.height - 130, needsOut: true, pointing: this.pointing, ...privateChoices(app, this.#session),
+    return { row, writable: this.writable, tall: app.root.viewport.height - 130, ...(app.root.viewport.height < 420 ? { height: app.root.viewport.height - 110 } : {}), needsOut: true, pointing: this.pointing, ...privateChoices(app, this.#session),
       place: [studio.word({ id: 'private.ground', label: 'On the ground', chosen: !this.up, onPress: layer(false) }), studio.word({ id: 'private.deck', label: 'On a deck', chosen: this.up, onPress: layer(true) }),
         studio.word({ id: 'private.take', label: "A region's shape", chosen: this.taking, disabled: !this.writable || !session.document.regions?.length, onPress: () => { this.taking = !this.taking; this.pointing = false; app.refresh(); } })],
       change: (name, next, more) => this.#write(name, next, more), leave: () => this.choose(null), pointOut: () => { this.pointing = !this.pointing; this.taking = false; app.refresh(); }, wayOut: () => this.wayOut(), refresh: () => app.refresh(),
@@ -147,7 +147,7 @@ export class PrivateLand {
   window(tabs: UiElement): UiElement {
     const { app, session } = this.screen, { studio } = ui; if (this.chosen !== null) return this.panel.window();
     const rows = [...this.rows()].sort((a, b) => a.name.localeCompare(b.name)), most = Math.max(2, Math.floor((app.root.viewport.height - 210) / 26));
-    return ui.window({ id: 'map.private', title: 'Private', frame: 'glass', onClose: () => this.screen.job('look'), layout: { width: uiFixed(228), gap: 4 }, children: [tabs,
+    return ui.studio.pane({ id: 'map.private', title: 'Private', width: 244, onClose: () => this.screen.job('look'), children: [tabs,
       rows.length === 0 ? ui.text('Everybody may be everywhere on this land.', { wrap: true, layout: wide }) : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(most, rows.length) * 26) }, rows.map(row => studio.row({ id: `private.area.${row.id}`, label: row.name, words: privateInShort(row), onPress: () => { this.choose(row.id); const at = regionMiddle({ rows: landOf(session.document, row, this.up) }); if (at) this.screen.goTo(at); } }))),
       ui.button({ id: 'private.new', label: 'New', icon: 'plus', tone: 'success', size: 'md', disabled: !this.writable, layout: wide, onPress: () => this.create() })] });
   }

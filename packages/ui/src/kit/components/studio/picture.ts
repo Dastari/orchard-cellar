@@ -5,6 +5,7 @@ import type { UiStyle } from '../../layout/box.js';
 import { uiFixed } from '../../layout/box.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
 import { paintUiSkin, uiElementGround, type UiKitArt } from '../art.js';
+import { paintLookField } from '../look-buttons.js';
 import { paintUiKitIcon, UI_KIT_ICON_SIZE, type UiKitIconName } from '../parts.js';
 import { paintUiItemPicture } from '../inventory.js';
 import type { UiSlotArt } from '../slot-art.js';
@@ -19,17 +20,22 @@ export type UiStudioPicture = UiStudioImage | UiStudioItem | { readonly icon: Ui
 export type UiStudioPictureSource = UiStudioPicture | (() => UiStudioPicture | undefined);
 export type UiStudioPictureFit = 'contain' | 'cover';
 
+/** The finest copy of the art has four pixels for one, and is only drawn sharp where one art pixel covers four pixels of the screen, or
+ * eight, or twelve. Large pictures keep to those: one a little larger would be a coarser one. */
+const FINE = 4, SLOT = 16;
+const fineScale = (context: CanvasRenderingContext2D, scale: number): number | null => { const screen = context.getTransform?.().a || 1, whole = Math.floor(scale * screen / FINE) * FINE; return whole >= FINE * 2 ? whole / screen : null; };
+
 export const studioPicture = (source: UiStudioPictureSource | undefined): UiStudioPicture | undefined => typeof source === 'function' ? source() : source;
 
 export function paintStudioPicture(context: CanvasRenderingContext2D, art: UiKitArt, picture: UiStudioPicture, r: UiRect, ink: string, fit: UiStudioPictureFit = 'contain'): void {
   if ('icon' in picture) { paintUiKitIcon(context, art, picture.icon, Math.round(r.x + (r.width - UI_KIT_ICON_SIZE) / 2), Math.round(r.y + (r.height - UI_KIT_ICON_SIZE) / 2), ink); return; }
   if ('glyph' in picture) { paintStudioGlyph(context, picture.glyph, r, ink); return; }
-  if ('item' in picture) { const size = Math.floor(Math.min(r.width, r.height)); paintUiItemPicture(context, picture.art, picture.item, Math.round(r.x + (r.width - size) / 2), Math.round(r.y + (r.height - size) / 2), size); return; }
+  if ('item' in picture) { const room = Math.floor(Math.min(r.width, r.height)), size = (fineScale(context, room / SLOT) ?? room / SLOT) * SLOT; paintUiItemPicture(context, picture.art, picture.item, Math.round(r.x + (r.width - size) / 2), Math.round(r.y + (r.height - size) / 2), size); return; }
   const { image, frame, density = 1, flip = false } = picture, wide = frame.width / density, tall = frame.height / density;
   if (wide <= 0 || tall <= 0) return;
   const exact = fit === 'cover' ? Math.max(r.width / wide, r.height / tall) : Math.min(r.width / wide, r.height / tall);
   // Half steps keep the pixels of small art even; larger art may shrink to any size.
-  const scale = exact >= 1 ? fit === 'cover' ? Math.ceil(exact * 2) / 2 : Math.floor(exact * 2) / 2 : exact, width = wide * scale, height = tall * scale;
+  const scale = exact >= 1 ? fit === 'cover' ? Math.ceil(exact * 2) / 2 : fineScale(context, exact) ?? Math.floor(exact * 2) / 2 : exact, width = wide * scale, height = tall * scale;
   context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
   const x = Math.round((r.x + (r.width - width) / 2) * 2) / 2, y = Math.round((r.y + (r.height - height) / 2) * 2) / 2;
   if (flip) { context.translate(x * 2 + width, 0); context.scale(-1, 1); }
@@ -43,7 +49,7 @@ export function uiStudioPicture(options: { readonly id?: string; readonly label:
   return new UiElement({ id: options.id, kind: 'studio-picture', label: options.label, style: { width: uiFixed(32), height: uiFixed(32), shrink: 0, ...options.layout },
     paint(element, { context, art }) {
       if (!art || art.missingArt) return; const r = element.rect, inset = options.well ? 2 : 0, picture = studioPicture(options.picture);
-      if (options.well) paintUiSkin(context, art.skin.kit, 'card.sunk.smoked', r);
-      if (picture) paintStudioPicture(context, art, picture, { x: r.x + inset, y: r.y + inset, width: r.width - inset * 2, height: r.height - inset * 2 }, (uiElementGround(element) ?? UI_GROUNDS.smoked).accent, options.fit);
+      if (options.well) { if (uiElementGround(element) === UI_GROUNDS.pane) paintLookField(context, r); else paintUiSkin(context, art.skin.kit, 'card.sunk.glass', r); }
+      if (picture) paintStudioPicture(context, art, picture, { x: r.x + inset, y: r.y + inset, width: r.width - inset * 2, height: r.height - inset * 2 }, (uiElementGround(element) ?? UI_GROUNDS.pane).accent, options.fit);
     } });
 }

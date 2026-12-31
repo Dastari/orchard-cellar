@@ -1,7 +1,7 @@
 import { drawPixelText, fitPixelText, measurePixelText } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../../layout/box.js';
-import { UI_GROUNDS, uiMixInk } from '../../skin/grounds.js';
+import { UI_GROUNDS } from '../../skin/grounds.js';
 import { uiButton } from '../button.js';
 import { paintStudioPicture, studioPicture, type UiStudioPictureSource } from './picture.js';
 
@@ -142,7 +142,7 @@ export function uiStudioSceneLine(options: UiStudioSceneLineOptions): UiElement 
       if (!art) return; const r = line.rect, at = places(), foot = Math.min(r.y + r.height, r.y + head + deep * tall + 3); context.save(); context.beginPath(); context.rect(r.x + names, r.y, r.width - names, r.height); context.clip();
       for (const moment of moments) if (moment.mark) { const x = r.x + names + at.get(moment.id)!.x + view.x; context.fillStyle = '#74d860'; for (let y = r.y + head; y < foot; y += 4) context.fillRect(x - 1, y, 1, 2); context.fillRect(x - 1, r.y + 1, 1, head - 2); context.fillRect(x, r.y + 1, 4, 1.5); }
       const now = options.playhead?.(), here = now && at.get(now.moment); if (here) { const x = Math.round((r.x + names + here.x + view.x + (here.width - 1) * now.part) * 2) / 2; context.fillStyle = '#ff6a5c'; context.fillRect(x - .5, r.y + 2, 1.5, foot - r.y - 2); context.fillRect(x - 3, r.y, 6.5, 2); context.fillRect(x - 2, r.y + 2, 4.5, 1.5); }
-      context.restore(); context.fillStyle = uiMixInk(UI_GROUNDS.smoked.face, '#000000', .4); context.fillRect(r.x + names - 1, r.y, 1, r.height); context.fillStyle = SHADE; context.fillRect(r.x, r.y, names - 1, head - 1);
+      context.restore(); context.fillStyle = UI_GROUNDS.pane.edge; context.fillRect(r.x + names - 1, r.y, 1, r.height); context.fillStyle = SHADE; context.fillRect(r.x, r.y, names - 1, head - 1);
     } });
   place(); return element;
 }

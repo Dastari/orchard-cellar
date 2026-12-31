@@ -7,6 +7,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiSpace, UiSurfaceStyle, UiTone } from '../tokens.js';
 import { paintUiMissingArt, paintUiSkin } from './art.js';
+import { paintLookPlate } from './look-buttons.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
@@ -43,6 +44,7 @@ export function uiFrame(options: UiFrameOptions = {}): UiElement {
       if (!art || shown === 'unframed') return;
       const r = element.rect;
       if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
+      if (element.props['ground'] === 'pane') { paintLookPlate(context, r, {}); return; }
       if (shown === 'book') {
         const book = art.skin.book['book_open.base.0']!;
         const source = selectAtlasFrame(book.asset.metadata, book.entry.group);

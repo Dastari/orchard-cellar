@@ -53,7 +53,7 @@ const SIGHT_WORDS: Readonly<Record<SpaceSight, string>> = {
   soft: 'Rooms out of sight are dimmer. People and animals in them are hidden.',
   full: 'Dark until seen, then a faint memory. People and animals show only in sight.',
 };
-const RIGHT = 228;
+const RIGHT = 244;
 const wide = { width: 'grow' } as const;
 const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 const niceWord = (value: string): string => plainName(`x.${value}`);
@@ -123,6 +123,8 @@ export class RoomsScreen implements ContentPage {
   #chosenFurniture: `object:${string}` | null = null;
   #guildOverride = new Map<string, boolean>();
   #camera: { spaceId: string; camera: RoomCamera } | null = null;
+  /** The size of the page this camera was made for. A page of another size looks at the whole room again. */
+  #fitted = '';
   #bounds: UiRect = { x: 0, y: 0, width: 0, height: 0 };
   #pan: { point: UiPoint; camera: RoomCamera } | null = null;
   #drag: { kind: 'outline' | 'opening' | 'thing' | 'lamp'; start: UiPoint; current: UiPoint; index?: number } | null = null;
@@ -338,7 +340,9 @@ export class RoomsScreen implements ContentPage {
   }
 
   #cameraFor(space: SpaceContentDefinition, viewport: UiRect): RoomCamera {
-    if (this.#camera?.spaceId === space.id) return this.#camera.camera;
+    const size = `${viewport.width} ${viewport.height}`;
+    if (this.#camera?.spaceId === space.id && this.#fitted === size) return this.#camera.camera;
+    this.#fitted = size;
     // The window on the right may not lie on the room.
     const free = viewport.width - (RIGHT + 8) * this.app.root.scale, cam = fitRoomCamera(space, free >= 320 ? { ...viewport, width: free } : viewport);
     this.#camera = { spaceId: space.id, camera: cam };
@@ -670,7 +674,7 @@ export class RoomsScreen implements ContentPage {
       ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [
         this.panel === 'publish' ? contentPublishWindow(this, session)
           : this.panel === 'before' ? contentBeforeWindow(this, session)
-          : this.#rightPanel(space, check, height - UI_STUDIO_TOP - UI_STUDIO_SHELF - 48),
+          : this.#rightPanel(space, check, height - UI_STUDIO_TOP - UI_STUDIO_SHELF - 36),
       ]),
     ];
 
@@ -719,13 +723,15 @@ export class RoomsScreen implements ContentPage {
 
   #rightPanel(space: SpaceContentDefinition | null, check: RoomCheckResult, maxDeep: number): UiElement {
     const { app } = this, { studio } = ui;
-    const listHeight = Math.max(88, Math.min(240, maxDeep - 130));
-    const children: UiElement[] = [];
+    // Every job has the same window, as tall as the page lets it be up to a point; its list takes what the rest leaves.
+    const tall = Math.min(maxDeep, 330), children: UiElement[] = [];
+    const pane = (title: string) => studio.pane({ id: 'rooms.panel', title, width: RIGHT, height: tall, children });
+    const list = (rows: UiElement[]) => ui.scrollArea({ width: 'grow', height: 'grow' }, rows);
 
     if (this.job === 'rooms' || !space?.roomPlan) {
       const spaces = this.spaces();
       children.push(
-        ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(listHeight, Math.max(1, spaces.length) * 24)) }, spaces.map(entry => studio.row({
+        list(spaces.map(entry => studio.row({
           id: `rooms.space.${entry.id}`,
           label: entry.name,
           after: `${entry.roomPlan!.rooms.length}`,
@@ -752,7 +758,7 @@ export class RoomsScreen implements ContentPage {
           studio.quiet(guild ? 'Guild and public houses may use any piece.' : 'House rule: every piece of furniture needs a recipe.'),
         );
       }
-      return ui.window({ id: 'rooms.panel', title: 'Rooms', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return pane('Rooms');
     }
 
     const plan = space.roomPlan;
@@ -789,24 +795,24 @@ export class RoomsScreen implements ContentPage {
       if (activeRoom) {
         const cycle = <T,>(list: readonly T[], current: T, by: number): T => list[(list.indexOf(current) + by + list.length) % list.length]!;
         children.push(
-          ui.text('Wall pattern', { role: 'header' }),
+          ui.text('Wall pattern', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.wall.prev', label: '', icon: 'left', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { wall: cycle(ROOM_WALLS, activeRoom.wall, -1) as RoomWall }, 'wall pattern') }),
             ui.text(niceWord(activeRoom.wall), { layout: wide }),
             ui.button({ id: 'rooms.wall.next', label: '', icon: 'right', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { wall: cycle(ROOM_WALLS, activeRoom.wall, 1) as RoomWall }, 'wall pattern') }),
           ]),
-          ui.text('Floor pattern', { role: 'header' }),
+          ui.text('Floor pattern', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.floor.prev', label: '', icon: 'left', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { floor: cycle(ROOM_FLOORS, activeRoom.floor, -1) as RoomFloor }, 'floor pattern') }),
             ui.text(niceWord(activeRoom.floor), { layout: wide }),
             ui.button({ id: 'rooms.floor.next', label: '', icon: 'right', size: 'sm', onPress: () => this.updateRoom(space, this.#roomIndex, { floor: cycle(ROOM_FLOORS, activeRoom.floor, 1) as RoomFloor }, 'floor pattern') }),
           ]),
-          ui.text(`Wall height: ${activeRoom.height} px`, { role: 'header' }),
+          ui.text(`Wall height: ${activeRoom.height} px`, { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             ui.button({ id: 'rooms.height.less', label: '-8', size: 'sm', layout: wide, onPress: () => this.updateRoom(space, this.#roomIndex, { height: Math.max(16, activeRoom.height - 8) }, 'wall height') }),
             ui.button({ id: 'rooms.height.more', label: '+8', size: 'sm', layout: wide, onPress: () => this.updateRoom(space, this.#roomIndex, { height: Math.min(96, activeRoom.height + 8) }, 'wall height') }),
           ]),
-          ui.text('Style', { role: 'header' }),
+          ui.text('Style', { role: 'header', layout: { height: uiFixed(16) } }),
           row([
             studio.word({
               id: 'rooms.style.cycle', label: activeRoom.style ? niceWord(activeRoom.style) : 'Default',
@@ -821,7 +827,9 @@ export class RoomsScreen implements ContentPage {
           ]),
         );
       }
-      return ui.window({ id: 'rooms.panel', title: 'Outline', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      // A low window cannot hold all of it: then the whole of it scrolls, and nothing is cut.
+      children.splice(0, children.length, list([...children]));
+      return pane('Outline');
     }
 
     if (this.job === 'furniture') {
@@ -829,7 +837,7 @@ export class RoomsScreen implements ContentPage {
       const chosen = this.#chosenFurniture ?? catalog[0]?.def.id ?? null;
       children.push(
         ui.input({ id: 'rooms.furniture.search', label: 'Find furniture', placeholder: 'chair, table, lamp', editor: this.#search, layout: wide }),
-        ui.scrollArea({ width: 'grow', height: uiFixed(listHeight) }, catalog.slice(0, 80).map(item => studio.row({
+        list(catalog.slice(0, 80).map(item => studio.row({
           id: `rooms.furn.${item.def.id}`,
           label: item.def.displayName,
           words: item.hasRecipe ? 'Craftable' : 'No recipe',
@@ -840,7 +848,7 @@ export class RoomsScreen implements ContentPage {
         }))),
         studio.quiet('Click floor to place. Drag a piece to move it.'),
       );
-      return ui.window({ id: 'rooms.panel', title: 'Furniture', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return pane('Furniture');
     }
 
     if (this.job === 'lamps') {
@@ -855,7 +863,7 @@ export class RoomsScreen implements ContentPage {
         ]),
         studio.quiet(`${(plan.lamps ?? []).length} lamps in this room. Switch to Night to see their glow.`),
       );
-      return ui.window({ id: 'rooms.panel', title: 'Lamps', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return pane('Lamps');
     }
 
     if (this.job === 'doors') {
@@ -863,7 +871,7 @@ export class RoomsScreen implements ContentPage {
       const allDestinations = this.allSpaces().filter(entry => entry.id !== space.id);
       children.push(
         ui.text('Destination for new door', { role: 'header' }),
-        ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(84, Math.max(1, allDestinations.length) * 22)) }, allDestinations.map(dest => studio.row({
+        list(allDestinations.map(dest => studio.row({
           id: `rooms.dest.${dest.id}`,
           label: dest.id === 'space:island' ? 'Main island (outside)' : dest.name,
           chosen: this.portalTarget === dest.id,
@@ -878,16 +886,16 @@ export class RoomsScreen implements ContentPage {
           }))),
         ]),
       );
-      return ui.window({ id: 'rooms.panel', title: 'Doors', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return pane('Doors');
     }
 
-    if (this.job === 'private') return this.privacy.window(space, listHeight);
+    if (this.job === 'private') return this.privacy.window(space, tall);
 
     // Check job
     children.push(
       check.faults.length === 0
         ? ui.text('Everything in this room looks good: all ground is reachable, every door has its other side, and furniture follows the rules.', { wrap: true, layout: wide })
-        : ui.scrollArea({ width: 'grow', height: uiFixed(listHeight) }, check.faults.map((fault, index) => studio.row({
+        : list(check.faults.map((fault, index) => studio.row({
           id: `rooms.check.${index}`,
           label: fault.kind === 'unreachable' ? 'Unreachable floor' : fault.kind === 'one_way_door' ? 'One-way door' : fault.kind === 'blocked_door' ? 'Blocked door' : fault.kind === 'missing_recipe' ? 'Missing recipe' : 'Plan problem',
           words: fault.words,
@@ -897,7 +905,7 @@ export class RoomsScreen implements ContentPage {
           onPress: () => this.#focusFault(fault, space),
         }))),
     );
-    return ui.window({ id: 'rooms.panel', title: 'Check', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+    return pane('Check');
   }
 
   #shelf(space: SpaceContentDefinition | null, room: number): UiElement {

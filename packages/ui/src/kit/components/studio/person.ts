@@ -2,6 +2,7 @@ import { drawPixelText, measurePixelText } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
 import { uiFixed, type UiStyle } from '../../layout/box.js';
 import { UI_GROUNDS, uiMixInk } from '../../skin/grounds.js';
+import { paintLookField } from '../look-buttons.js';
 import { paintUiSkin, uiElementGround } from '../art.js';
 import { uiButton } from '../button.js';
 
@@ -30,7 +31,7 @@ export function uiStudioDay(options: { readonly id?: string; readonly label: str
     } } : {}),
     paint(element, { context, art }) {
       if (!art || art.missingArt) return; const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.paper, x = (hour: number) => Math.round((r.x + 2 + (r.width - 4) * hour / DAY) * 2) / 2, bar = { x: r.x, y: r.y, width: r.width, height: r.height - FOOT };
-      paintUiSkin(context, art.skin.kit, 'card.sunk.smoked', bar);
+      if (ground === UI_GROUNDS.pane) paintLookField(context, bar); else paintUiSkin(context, art.skin.kit, 'card.sunk.glass', bar);
       const block = (from: number, to: number, [face, light]: readonly [string, string], raised = 0) => { if (to <= from) return; const left = x(from), width = x(to) - left, y = bar.y + 3 - raised, h = bar.height - 6 + raised; context.fillStyle = face; context.fillRect(left, y, width, h); context.fillStyle = light; context.fillRect(left, y, width, 2); };
       const { from, to, rest } = hours; block(0, first, INKS.sleep); block(last, DAY, INKS.sleep); block(first, from, INKS.free); block(to, last, INKS.free); block(from, to, INKS.work, 1);
       if (rest !== undefined) block(rest, rest + .5, INKS.rest, 1);

@@ -9,7 +9,7 @@ import { UI_FRAME_SPECS, type UiFrameStyle } from '../skin/frame-styles.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiMissingArt, paintUiSkin, uiElementGround, uiSkinFrame, type UiKitArt } from './art.js';
 import { uiFlex } from './layout.js';
-import { paintLookDisc } from './look-buttons.js';
+import { paintLookDisc, paintLookPlate } from './look-buttons.js';
 import { CREAM } from './look-pen.js';
 import { paintLookSlotFace } from './slot-look.js';
 import { paintUiKitIcon } from './parts.js';
@@ -30,7 +30,7 @@ export interface UiWindowOptions {
   /** Visual accent for station windows. */
   readonly accent?: UiWindowAccent;
   /** The frame for the job: `window` (default) for bags, settings and shops, `workshop` for machines, `hearth` for fire
-   * and food, `cellar`, `crate` for stores, `book`, `notice`, `letter`, `glass` over the world, `arcane` for magic. */
+   * and food, `cellar`, `crate` for stores, `book`, `notice`, `letter`, `glass` over the world, `pane` for the tools of the editor, `arcane` for magic. */
   readonly frame?: UiFrameStyle;
   /** Content that places itself from the window's own edge (machine windows): no padding, no divider. */
   readonly flush?: boolean;
@@ -42,8 +42,10 @@ const RIBBON_TAILS = 54;
 /** The frame style a title or close control belongs to; its window sets it. */
 const styleOf = (element: UiElement): UiFrameStyle => typeof element.props['frameStyle'] === 'string' ? element.props['frameStyle'] as UiFrameStyle : 'window';
 
+/** Glass has no plate for its title: the words stand on a line across the window. */
+const FLAT_TITLES: ReadonlySet<UiFrameStyle> = new Set(['glass', 'pane']);
 export function uiWindowRibbon(title: string, options: { readonly id?: string; readonly frame?: UiFrameStyle } = {}): UiElement {
-  const style = options.frame ?? 'window', { title: spec } = UI_FRAME_SPECS[style], glass = style === 'glass';
+  const style = options.frame ?? 'window', { title: spec, ground: made } = UI_FRAME_SPECS[style], glass = FLAT_TITLES.has(style);
   const room = (width: number) => Math.max(0, width - (style === 'window' ? RIBBON_TAILS - 6 : glass ? 24 : spec.pad * 2 - 6));
   return new UiElement({ id: options.id, kind: 'window-ribbon', label: title, props: { text: title, frameStyle: style },
     style: { height: uiFixed(spec.height), ...(glass ? { width: 'grow' as const } : {}), shrink: 0 },
@@ -56,7 +58,7 @@ export function uiWindowRibbon(title: string, options: { readonly id?: string; r
       const r = element.rect; if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
       const font = glass ? 'bold' : 'title', text = fitPixelText(String(element.props['text']), room(r.width), 1, font);
       if (glass) {
-        const ground = UI_GROUNDS.glass; context.fillStyle = ground.line; context.fillRect(r.x, r.y + spec.height - 1, r.width, 1);
+        const ground = UI_GROUNDS[made]; context.fillStyle = ground.line; context.fillRect(r.x, r.y + spec.height - 1, r.width, 1);
         drawPixelText(context, art.pixel, text, r.x + 3, r.y + spec.text, { font, color: ground.accent }); return;
       }
       if (style === 'window' || !art.skin.kit[`title.${style}`]) paintRibbon(context, art.skin.feedback, r);
@@ -70,6 +72,7 @@ export function paintUiFrameStyle(context: CanvasRenderingContext2D, art: UiKitA
   const { head } = UI_FRAME_SPECS[style], body = { x: r.x, y: r.y + head, width: r.width, height: Math.max(0, r.height - head) };
   if (art.missingArt) { paintUiMissingArt(context, body, art); return; }
   const key = `frame.${style}${cold && style === 'hearth' ? '.cold' : ''}`;
+  if (style === 'pane') { paintLookPlate(context, body, {}); return; }
   if (style === 'glass') { paintUiSkin(context, art.skin.frame, 'tooltip_dark.neutral', body); return; }
   if (style !== 'window' && art.skin.kit[key]) { paintUiSkin(context, art.skin.kit, key, body); return; }
   paintUiSkin(context, art.skin.frame, 'wood', body);
@@ -118,6 +121,7 @@ export function uiWindowClose(options: { readonly label?: string; readonly onPre
     paint(element, { context, art, hovered, focused }) {
       if (!art || art.missingArt) return;
       const r = element.rect, style = styleOf(element), look = pressed ? 'pressed' : hovered || focused ? 'hover' : 'idle';
+      if (style === 'pane') { paintUiKitIcon(context, art, 'cross', r.x + r.width - 14, r.y + 6 + Number(pressed), hovered || focused ? '#ffe9a8' : CREAM); return; }
       if (SLOT_FRAMES.has(style)) {
         // Where a window holds slots its close control is one of their family: the same ring and glass as the sort button.
         const box = { x: r.x + Number(element.props['plaqueX'] ?? 4), y: r.y + Number(element.props['plaqueY'] ?? 3), width: 16, height: 18 };
@@ -148,7 +152,7 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
   const style = options.frame ?? 'window', spec = UI_FRAME_SPECS[style];
   const ribbon = uiWindowRibbon(options.title, { id: options.id ? `${options.id}.title` : undefined, frame: style });
   // Titles always centre on the top board; the ribbon grows with its label.
-  const side = style === 'glass' ? 4 : 24;
+  const side = FLAT_TITLES.has(style) ? 4 : 24;
   const header = uiFlex({ direction: 'row', align: 'center', justify: 'center', height: uiFixed(Math.max(spec.title.height, style === 'window' ? 24 : 0)),
     position: 'absolute', inset: { left: side, right: side, top: 0 } }, [ribbon]);
   const close = options.closeControl ?? (options.onClose ? uiWindowClose({ id: options.id ? `${options.id}.close` : undefined, label: options.closeLabel ?? `Close ${options.title}`, onPress: options.onClose }) : null);

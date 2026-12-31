@@ -1,11 +1,11 @@
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
-import { overtaken, type Published } from './published.js';
+import { overtaken, say, type Published } from './published.js';
 import { changesInWords } from './drafts.js';
 import type { StudioFrameApp } from './app.js';
 import { changeWords, definitionName, plainName, type ContentSession } from './content-session.js';
 
-const WIDE = 224, wide = { width: 'grow' } as const;
+const WIDE = 256, wide = { width: 'grow' } as const;
 const REFUSED: readonly (readonly [RegExp, string])[] = [
   [/quest_words_unknown/u, 'The world is missing private quest letters. Your draft is safe. Ask the owner to restore the letters.'],
   [/revision_conflict|draft_not_empty/u, 'Somebody else changed something first. Your draft is safe. Look at it again.'], [/engine_update_required/u, 'This Studio is older than the world. Load the page again.'], [/publish_unavailable|restore_unavailable|forbidden|not_authorized|required$/u, 'You need the right to publish this.'],
@@ -162,8 +162,9 @@ export class ContentGoLive {
     const last: NonNullable<Published['content']> = { page: this.screen.name, draft, revision, again };
     if (kept) kept.content = last;
     this.resume(session, last);
-    app.refresh();
+    // Whoever leaves at once has not read it yet: it waits for them until they sit down again.
     if (leaves && !state.dirty && state.headRevision === revision) app.game?.back();
+    app.refresh();
   }
 
   async takeBack(session: ContentSession, revision: bigint, words: string, expected = this.#chosenHead, again = true): Promise<void> {
@@ -185,7 +186,7 @@ export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest
 
 /** The note at the foot of a page. After going live it holds the one press that takes it back. */
 export function contentNews(screen: ContentPage, news: NonNullable<ContentPage['news']>, width = 260): UiElement {
-  const { undoable } = screen.goLive, away = () => screen.goLive.dismiss();
+  const { undoable } = screen.goLive, away = () => screen.goLive.dismiss(); say(news);
   return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo(undoable) }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : screen.goLive.undoRefused ? { actions: [ui.button({ id: `${screen.name}.news.close`, label: 'Close', size: 'sm', onPress: away })] } : {}) });
 }
 /** Who changed it, when the world says so. */
@@ -205,7 +206,7 @@ function changeRows(screen: ContentPage, session: ContentSession, diffs: readonl
 /** What waits to go live, whether the world can read it, and the button that sends it. */
 export function contentPublishWindow(screen: ContentPage, session: ContentSession): UiElement {
   const { goLive, app } = screen, state = session.model.snapshot(), many = state.diffs.length, { conflict } = state, faults = state.validation.errors, stuck = many > 0 && faults.length === 0 ? screen.unready?.() ?? [] : [], mend = faults.length + stuck.reduce((sum, { many: wrong }) => sum + wrong, 0), good = mend === 0, most = app.root.viewport.height < 400 ? 3 : 6;
-  const window = (children: UiElement[]) => ui.window({ id: `${screen.name}.publish`, title: 'Publish', frame: 'notice', onClose: () => screen.toggle('publish'), layout: { width: uiFixed(WIDE), gap: 6 }, children });
+  const window = (children: UiElement[]) => ui.studio.pane({ id: `${screen.name}.publish`, title: 'Publish', width: WIDE, onClose: () => screen.toggle('publish'), layout: { gap: 6 }, children });
   if (goLive.sending) return window([ui.heading('Going live'), ui.text('The world reads it and gives it to everybody.', { wrap: true, layout: wide })]);
   const away = ui.button({ id: `${screen.name}.publish.away`, label: goLive.sure ? 'Yes, throw away' : 'Throw away', icon: 'cross', tone: goLive.sure ? 'danger' : 'neutral', size: 'sm', onPress: () => { if (!goLive.sure) { goLive.sure = true; app.refresh(); return; } goLive.sure = false; screen.panel = null; session.throwAway(); } });
   if (conflict) { const both = conflict.overlappingIds.length; return window([ui.heading('Somebody else went live first'), ui.text(both === 0 ? 'You did not touch the same things. Put yours on top and go live.' : `${count(both, 'thing was', 'things were')} changed by both of you. Whose stays?`, { wrap: true, layout: wide }),
@@ -225,10 +226,10 @@ export function contentBeforeWindow(screen: ContentPage, session: ContentSession
   const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const back = ((): readonly DefinitionDiff[] | null => { if (!chosen) return []; try { return session.model.previewRevision(chosen.revision, 'restore_inverse').diffs; } catch { return null; } })();
   const gone = wipedOut(back ?? []), quests = wipedOut(back ?? [], 'quest');
-  return ui.window({ id: `${screen.name}.before`, title: 'Changes before', frame: 'notice', onClose: () => { goLive.chosen = null; screen.toggle('before'); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
+  return ui.studio.pane({ id: `${screen.name}.before`, title: 'Changes before', width: WIDE, onClose: () => { goLive.chosen = null; screen.toggle('before'); }, layout: { gap: 6 }, children: [
     history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `${screen.name}.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `${when(entry.occurredAt)}${byWhom(screen, entry.actor)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.select(entry.revision, head); app.refresh(); } }))),
     ...(chosen === null ? [studio.quiet('Press one to see what taking it back would do.', { layout: wide })] : back === null ? [ui.text('This one cannot be read here any more.', { wrap: true, layout: wide })] : back.length === 0 ? [ui.text('Everything is already as it was before it.', { wrap: true, layout: wide })] : [ui.heading('Taking it back'), changeRows(screen, session, back, `${screen.name}.back`, false, small ? 2 : 4), ...(gone.length > 0 ? [ui.text(`${gone.slice(0, 2).join(' and ')}${gone.length > 2 ? ` and ${gone.length - 2} more` : ''} would be gone, and players may carry ${gone.length === 1 ? 'it' : 'them'}. Take the recipe and the shops away instead.`, { wrap: true, layout: wide })] : []), ...(quests.length > 0 ? [ui.text(`${quests.slice(0, 2).join(' and ')} would be gone, and players may be in the middle of it.`, { wrap: true, layout: wide })] : [])]),
-    ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : []),
+    ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with ${waiting === 1 ? 'it' : 'them'} or throw ${waiting === 1 ? 'it' : 'them'} away first.`, { wrap: true, layout: wide })] : []),
     row([ui.button({ id: `${screen.name}.before.done`, label: 'Close', size: 'lg', layout: wide, onPress: () => { goLive.chosen = null; screen.toggle('before'); } }),
       ui.button({ id: `${screen.name}.before.back`, label: goLive.sure ? 'Yes, take it back' : 'Take it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: !chosen || !back?.length || gone.length > 0 || quests.length > 0 || waiting > 0 || !screen.writable || goLive.sending, onPress: () => { if (!chosen) return; if (!goLive.sure) { goLive.sure = true; app.refresh(); return; } goLive.sure = false; void goLive.takeBack(session, chosen.revision, chosen.note || `Change ${chosen.revision}`); } })])] });
 }

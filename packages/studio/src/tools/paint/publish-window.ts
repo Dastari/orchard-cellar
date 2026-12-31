@@ -6,7 +6,7 @@ import { changesInWords } from './drafts.js';
 import type { MapScreen } from './map-screen.js';
 import { worldThingName } from './things.js';
 
-const WIDE = 224;
+const WIDE = 256;
 const when = (at: number): string => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const count = (many: number, one: string, more: string): string => `${many} ${many === 1 ? one : more}`;
 const row = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
@@ -16,7 +16,7 @@ const bad = (error: string): UiElement => ui.studio.note({ id: 'map.publish.erro
 /** What waits to go live, whether it may, and the button that does it. */
 export function publishWindow(screen: MapScreen): UiElement {
   const { session, app, goLive } = screen, { studio } = ui, { changes } = session, many = changes.length, revision = session.model.publishedDocument()?.revision ?? 0;
-  const window = (children: UiElement[]) => ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => screen.togglePanel('publish'), layout: { width: uiFixed(WIDE), gap: 6 }, children });
+  const window = (children: UiElement[]) => ui.studio.pane({ id: 'map.publish', title: 'Publish', width: WIDE, onClose: () => screen.togglePanel('publish'), layout: { gap: 6 }, children });
   if (goLive.sending) return window([ui.heading('Going live'), ui.text(goLive.sending.words, { wrap: true, layout: wide }), ui.progressBar({ id: 'map.publish.way', label: 'How far it is', value: () => goLive.way.share, tone: 'success', layout: wide }), studio.quiet(goLive.way.words, { layout: wide }),
     ui.text('It takes about a minute. Go on painting: what you do now waits for the next time.', { wrap: true, layout: wide })]);
   if (goLive.overtaken) return window([ui.heading('Somebody else went live first'), ui.text(`Map ${revision} is live now. Your ${count(many, 'change is', 'changes are')} safe here. Put ${many === 1 ? 'it' : 'them'} on top of the new map, look, and go live.`, { wrap: true, layout: wide }), ...(goLive.error ? [bad(goLive.error)] : []),
@@ -63,13 +63,13 @@ export function beforeWindow(screen: MapScreen): UiElement {
   const { goLive, session, app } = screen, { studio } = ui, { before, beside } = goLive, waiting = session.changes.length, chosen = beside?.map ?? null;
   const name = (map: StudioPreviousMap) => map.words || `Map ${map.revision}`, facts = (map: StudioPreviousMap) => `${map.words ? `Map ${map.revision}, ` : ''}${when(map.at)}${map.by ? `, ${map.by}` : ''}`;
   const look = (map: StudioPreviousMap) => { void goLive.lookAt(map).then(done => { if (done && screen.panel === 'before') { session.chooseJob('compare'); screen.curtain = .5; app.refresh(); } }); };
-  return ui.window({ id: 'map.before', title: 'Maps before', frame: 'notice', onClose: () => { screen.job('look'); screen.panel = null; app.refresh(); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
+  return ui.studio.pane({ id: 'map.before', title: 'Maps before', width: WIDE, onClose: () => { screen.job('look'); screen.panel = null; app.refresh(); }, layout: { gap: 6 }, children: [
     before.state === 'known' && before.maps.length > 0 ? ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(app.root.viewport.height < 400 ? 4 : 6, before.maps.length) * 26) }, before.maps.map(map => studio.row({ id: `map.before.${map.id}`, label: name(map), words: facts(map), picture: { icon: map.state === 'gone' ? 'cross' : 'turn' }, chosen: chosen?.id === map.id, disabled: map.state === 'gone', ...(map.state === 'gone' ? { after: 'Not kept' } : {}), onPress: () => look(map) })))
       : ui.text(before.state === 'known' ? 'There is no map before this one.' : before.state === 'asking' ? 'Asking the world.' : 'The world did not answer.', { wrap: true, layout: wide }),
     ...(goLive.error ? [bad(goLive.error)] : []),
     studio.quiet(goLive.working ?? (chosen ? `Left: map ${chosen.revision}. Right: now.` : 'Press one to lay it beside the map of now.'), { layout: wide }),
     ...(chosen && chosen.state === 'rebuild' ? [ui.text('The pictures of the game have changed since. It is laid out here first, then you go live with it.', { wrap: true, layout: wide })] : []),
-    ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : !goLive.allowed ? [ui.text('To bring a map back you need the right to publish maps.', { wrap: true, layout: wide })] : []),
+    ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with ${waiting === 1 ? 'it' : 'them'} or throw ${waiting === 1 ? 'it' : 'them'} away first.`, { wrap: true, layout: wide })] : !goLive.allowed ? [ui.text('To bring a map back you need the right to publish maps.', { wrap: true, layout: wide })] : []),
     row([ui.button({ id: 'map.before.publish', label: waiting > 0 ? 'Publish' : 'Close', ...(waiting > 0 ? { icon: 'left' as const } : {}), size: 'lg', layout: wide, onPress: () => { screen.job('look'); if (waiting > 0) screen.togglePanel('publish'); else { screen.panel = null; app.refresh(); } } }),
       ui.button({ id: 'map.before.back', label: screen.sureToBring === chosen?.id && chosen ? 'Yes, bring it back' : 'Bring it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: chosen === null || waiting > 0 || !goLive.allowed || goLive.working !== null || goLive.sending !== null, onPress: () => {
         if (!chosen || before.state !== 'known') return; if (screen.sureToBring !== chosen.id) { screen.sureToBring = chosen.id; app.refresh(); return; }

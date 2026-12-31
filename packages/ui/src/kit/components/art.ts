@@ -42,10 +42,16 @@ export function uiElementTone(element: UiElement): UiTone {
 export function uiElementGround(element: UiElement): UiGroundInks | null {
   for (let node: UiElement | null = element; node; node = node.parent) {
     if (typeof node.props['ground'] === 'string') return UI_GROUNDS[node.props['ground'] as UiGround];
+    // On the glass of the editor a line to choose is of glass as well, so its words stay light.
+    if (node.props['row']) return node.parent && uiElementGround(node.parent) === UI_GROUNDS.pane ? UI_GROUNDS.pane : null;
     if (node.props['buttonSurface'] || typeof node.props['tone'] === 'string') return null;
   }
   return null;
 }
+/** Whether this stands on the glass of the editor, where buttons, fields and lists are of glass too. */
+export const uiOnPane = (element: UiElement): boolean => element.parent !== null && uiElementGround(element.parent) === UI_GROUNDS.pane;
+/** The glass under words that cannot be pressed now. */
+const OFF_PANE: UiGroundInks = { ...UI_GROUNDS.pane, text: UI_GROUNDS.pane.muted };
 const groundContrasts = new Map<UiGroundInks, UiTextContrast>();
 function groundContrast(ground: UiGroundInks): UiTextContrast {
   let contrast = groundContrasts.get(ground);
@@ -57,6 +63,7 @@ export function uiElementTextContrast(element: UiElement): UiTextContrast {
   for (let node: UiElement | null = element; node; node = node.parent) {
     if (node.props['buttonSurface']) return resolveUiTextContrast(node.disabled ? 'muted' : uiElementTone(node), 'label', node.disabled ? 'button_disabled' : node.props['pressed'] ? 'button_pressed' : 'button_idle');
     if (typeof node.props['ground'] === 'string') return groundContrast(UI_GROUNDS[node.props['ground'] as UiGround]);
+    if (node.props['row'] && uiOnPane(node)) return groundContrast(node.disabled ? OFF_PANE : UI_GROUNDS.pane);
     if (typeof node.props['tone'] === 'string') return resolveUiTextContrast(uiElementTone(node));
   }
   return resolveUiTextContrast('neutral');
