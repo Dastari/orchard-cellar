@@ -3,6 +3,7 @@ import { selectAtlasFrame, type AtlasFrame } from './sprite.js';
 import { drawNineSlice } from './nine-slice.js';
 import { artDetailVersion, artSurfaceDensity } from './art-density.js';
 import { drawHearthLine, hearthMetrics, hearthPens, hearthWidth, type HearthFace } from './hearth-font.js';
+import { screenMatrix } from './device-pixels.js';
 
 /** `body` for reading, `small` for a name over a head, `bold` for buttons and headings, `title` for ribbons. `header` is the same large face in the
  * taller line box that page headings keep. */
@@ -239,7 +240,7 @@ function paintLine(context: CanvasRenderingContext2D, text: string, x: number, y
   let left = x;
   if (options.align === 'center') left -= pixelTextAdvance(text, scale, font) / 2;
   else if (options.align === 'right' || options.align === 'end') left -= pixelTextAdvance(text, scale, font);
-  const transform = typeof context.getTransform === 'function' ? context.getTransform() : undefined;
+  const transform = typeof context.getTransform === 'function' ? screenMatrix(context) : undefined;
   const zoom = transform === undefined ? density.screen : Math.hypot(transform.a, transform.b) || density.screen;
   const onScreen = (value: number) => Math.round(value * zoom) / zoom;
   // The capitals stand in the middle of the space the layout keeps for them.

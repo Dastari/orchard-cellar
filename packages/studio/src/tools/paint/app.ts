@@ -59,6 +59,8 @@ export class StudioFrameApp {
   map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly people: PeopleScreen; readonly quests: QuestScreen; readonly names: NamesScreen; readonly roomEditor: RoomsScreen; readonly rules: RulesScreen; readonly finder: StudioFinder;
   /** Whether the last frame was drawn with everything it wanted: pictures for the owner wait for this. */
   get settled(): boolean { return this.#awake && this.#mounted !== null && !this.#stale && this.pictures.pending === 0 && this.map !== null && liveMapObjectAssetsReady(this.map.session.document); }
+  /** True while a queued page rebuild is still pending. */
+  get stale(): boolean { return this.#stale; }
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
   #resumed = false;
   #contentKey = ''; #shownKey = ''; #mounted: UiElement | null = null; #stale = false; #disposed = false; #unbind: (() => void) | null = null; #registrySource: unknown = null;

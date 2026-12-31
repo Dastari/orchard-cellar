@@ -132,7 +132,10 @@ export async function preloadMapObjectAssets(records: MapObjectRecords): Promise
   await Promise.all([...assetNames].map(requestAsset).concat([...families].map(family=>preloadConnectedObjectArt(family).catch(()=>undefined))));
 }
 
+const readyRecords = new WeakSet<MapObjectRecords>();
+
 export function mapObjectAssetsReady(records: MapObjectRecords): boolean {
+  if (readyRecords.has(records)) return true;
   for (const object of records.objects) {
     const prefab = mapObjectPrefab(records, object);
     if (prefab === null) continue;
@@ -141,6 +144,7 @@ export function mapObjectAssetsReady(records: MapObjectRecords): boolean {
     }
   }
   for (const sheet of mapHouseSheets(records)) if (!assets.has(sheet)) return false;
+  readyRecords.add(records);
   return true;
 }
 
@@ -210,6 +214,8 @@ export interface MapObjectRenderOptions {
   readonly scale: number;
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
+  /** Optional per-object filter (e.g. layer visibility or live replacements) so callers can pass the original cached `records` object. */
+  readonly includeObject?: (object: Pick<MapObjectInstance, 'id' | 'layer'>) => boolean;
   /** Objects of the map that something else shows now. */
   readonly replaced?: (assetName: string, tileX: number, tileY: number, frame: number) => boolean;
   /** The ground has a painted sea here: water that was laid out in stamps stays away. */
@@ -581,6 +587,7 @@ export function enqueueMapObjects(
   let count = houses;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
+    if (options.includeObject && !options.includeObject(object)) continue;
     if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY, stamp.appearance.placement.visual.frameIndex)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {

@@ -17,11 +17,22 @@ export interface StudioLiveContentSnapshot {
 }
 
 // Only retain the last verified registry per connection. The wire rows are
-// mutable in some adapters, so keep detached copies of the four parser inputs.
+// mutable in some adapters, so keep detached copies of the four parser inputs,
+// and take an O(1) fast path when the adapter supplies a frozen snapshot array
+// of frozen row objects.
 const verified = new WeakMap<StudioLiveAdapter, {
   readonly snapshot: StudioLiveContentSnapshot;
   readonly source: readonly { id: string; kind: string; slug: string; json: string }[];
+  readonly immutableRows: readonly unknown[] | null;
 }>();
+
+function rowsAreImmutable(rows: readonly unknown[]): boolean {
+  if (!Object.isFrozen(rows)) return false;
+  for (let index = 0; index < rows.length; index += 1) {
+    if (!Object.isFrozen(rows[index])) return false;
+  }
+  return true;
+}
 
 /** Bootstrap content is intentionally not returned here. Callers may select it
  * only for `offline`; every adapter-backed state remains fail-closed. */
@@ -52,12 +63,15 @@ export function studioLiveContentSnapshot(adapter: StudioLiveAdapter | null): St
   try {
     const contentKey = `${head.revision}:${head.contentHash}`;
     const cached = verified.get(adapter);
-    if (cached?.snapshot.contentKey === contentKey && cached.source.length === rows.length
-      && cached.source.every((row, i) => {
-        const current = rows[i];
-        return current && row.id === current.id && row.kind === current.kind
-          && row.slug === current.slug && row.json === current.json;
-      })) return cached.snapshot;
+    if (cached?.snapshot.contentKey === contentKey) {
+      if (cached.immutableRows === rows) return cached.snapshot;
+      if (cached.source.length === rows.length
+        && cached.source.every((row, i) => {
+          const current = rows[i];
+          return current && row.id === current.id && row.kind === current.kind
+            && row.slug === current.slug && row.json === current.json;
+        })) return cached.snapshot;
+    }
 
     const sourceRows = rows.map(({ id, kind, slug, json }) => ({ id, kind, slug, json }));
     if (contentDefinitionRowsHash(sourceRows) !== head.contentHash) throw new Error('content_hash_mismatch');
@@ -68,7 +82,11 @@ export function studioLiveContentSnapshot(adapter: StudioLiveAdapter | null): St
       definitions: Object.freeze([...built.registry.definitions.values()]),
       message: 'LIVE CONTENT READY',
     });
-    verified.set(adapter, { source: sourceRows, snapshot });
+    verified.set(adapter, {
+      source: sourceRows,
+      snapshot,
+      immutableRows: rowsAreImmutable(rows) ? rows : null,
+    });
     return snapshot;
   } catch {
     return {

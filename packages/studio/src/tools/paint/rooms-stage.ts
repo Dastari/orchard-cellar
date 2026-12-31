@@ -25,6 +25,7 @@ import type { RoomCamera } from './room-picture.js';
 interface CachedRoom {
   readonly space: SpaceContentDefinition;
   readonly registry: ContentRegistry;
+  readonly liveRegistry: ContentRegistry;
   readonly terrain: TerrainArray;
   readonly ground: GroundChunkCache;
   readonly lighting: WorldLightingRenderer;
@@ -72,6 +73,7 @@ export class RoomStageRenderer {
     this.#cached = {
       space,
       registry,
+      liveRegistry,
       terrain,
       ground: new GroundChunkCache(),
       lighting: new WorldLightingRenderer(terrain),
@@ -95,9 +97,7 @@ export class RoomStageRenderer {
     if (!plan) return;
 
     const cached = this.#ensure(space, registry);
-    const spacesMap = new Map(registry.spaces);
-    spacesMap.set(space.id, space);
-    const liveRegistry: ContentRegistry = { ...registry, spaces: spacesMap };
+    const { liveRegistry } = cached;
 
     // Dark room preview: show only the room holding the arrival point as seen, hiding all other rooms under black cover.
     const seenIds = new Set<string>();

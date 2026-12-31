@@ -1,5 +1,5 @@
 import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
-import { withFreePixels } from './device-pixels.js';
+import { screenMatrix, withFreePixels } from './device-pixels.js';
 import { readSmoothLetters, type SmoothLetters } from './smooth-letters-setting.js';
 
 /** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
@@ -317,7 +317,7 @@ function drawLetters(text: string, name: HearthFace, pens: readonly number[], dr
 /** Between two pixels each letter finds its own way, and one picture of the whole line would look a little different. */
 function standsOnPixels(context: CanvasRenderingContext2D, x: number, y: number): boolean {
   if (typeof context.getTransform !== 'function') return false;
-  const { a, b, c, d, e, f } = context.getTransform(), left = x * a + e, top = y * d + f;
+  const { a, b, c, d, e, f } = screenMatrix(context), left = x * a + e, top = y * d + f;
   return b === 0 && c === 0 && Math.abs(left - Math.round(left)) < .01 && Math.abs(top - Math.round(top)) < .01;
 }
 

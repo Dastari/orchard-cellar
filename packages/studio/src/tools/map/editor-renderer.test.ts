@@ -30,6 +30,7 @@ import {
   visibleMapTileRange,
 } from './editor-renderer.js';
 import { planMapEditorTransition } from './transition-authoring.js';
+import { resolveMapLampPresentation } from './lamp-presentation.js';
 import type { TerrainArray } from '@orchard/engine';
 
 function terrainFixture(width = 12, height = 12): TerrainArray {
@@ -332,5 +333,18 @@ describe('map editor render culling', () => {
       { x: 164, y: 114, width: 8, height: 8 },
       { x: 188, y: 138, width: 8, height: 8 },
     ]);
+  });
+
+  it('keeps mapDocument identity for spatial stamp caching, caches lamp presentation, and batches projection translates', () => {
+    const source = readFileSync(new URL('./editor-renderer.ts', import.meta.url), 'utf8');
+    expect(source).toContain('enqueueLiveMapObjects(mapDocument, {');
+    expect(source).toContain('visibleBounds: { left: cull.minimumX, top: cull.minimumY, right: cull.maximumX, bottom: cull.maximumY }');
+    expect(source).toContain('includeObject:');
+    expect(source).toContain('projectionOffsetY');
+    const doc = createLiveIslandMapDocument();
+    const markers = [] as const;
+    const first = resolveMapLampPresentation(doc, doc, markers);
+    const second = resolveMapLampPresentation(doc, doc, markers);
+    expect(second).toBe(first);
   });
 });

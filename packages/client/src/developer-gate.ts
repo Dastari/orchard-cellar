@@ -92,6 +92,7 @@ export function editorShortcut(game: Game, load = fetchFrame): Frame & { ready()
     /** The same as F4, for a button of the menu, which stands open while it asks. */
     ready: () => allowed() !== null,
     open: () => { const connection = allowed(); if (connection) ask(connection); },
+    needsDraw: (width, height, scale, now) => frame ? frame.needsDraw(width, height, scale, now) : true,
     draw(...args) { frame?.draw(...args); },
     dispose() { listener.abort(); frame?.dispose(); },
   };

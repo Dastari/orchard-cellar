@@ -1,8 +1,8 @@
 import { LandBrush } from './land-brush.js';
 import { forestWarnings } from './forest-path.js';
 import {
-  TERRAIN_ELEVATION_LIMIT, changeLandTrees, type LandTreePicture, applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
-  type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
+  SURVIVAL_BIOMES, TERRAIN_ELEVATION_LIMIT, changeLandTrees, type LandTreePicture, applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, mapDocumentUsesSurvivalIslandBase, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  type CellPart, type MapBiomeId, type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type MapSurfaceKind, type TerrainPaint, type TerrainPaintFault, type WildRow,
 } from '@orchard/sim';
 import type { UiPoint } from '@orchard/ui/studio';
 import { terrainElevationAt, terrainProjectedDepthForElevation } from '@orchard/engine';
@@ -287,12 +287,50 @@ export class MapPaintSession {
   }
   /** What a tile is, in plain words. */
   words(tile: MapPoint): readonly string[] {
-    const { document } = this, key = mapCellKey(tile.tileX, tile.tileY), live = this.#stroke?.cellAt(tile.tileX, tile.tileY), cell = live ?? { ...resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), biome: resolvedMapBiomeAt(document, tile.tileX, tile.tileY) };
-    const family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = cell.biome, bank = biome === 'freshwater' && cell.surface === 'grass';
+    const { document } = this, key = mapCellKey(tile.tileX, tile.tileY), live = this.#stroke?.cellAt(tile.tileX, tile.tileY);
+    let parts: readonly CellPart[] | undefined;
+    let biome: MapBiomeId;
+    let elevation: number;
+    let surface: MapSurfaceKind | undefined;
+    if (live) {
+      parts = live.parts;
+      biome = live.biome;
+      elevation = live.elevation;
+      surface = live.surface;
+    } else {
+      const authored = document.cells[key];
+      const terrain = this.renderer.inspectionTerrain(this.model.terrainIdentity()) ?? null;
+      const localX = terrain ? tile.tileX - (terrain.originX ?? 0) : -1;
+      const localY = terrain ? tile.tileY - (terrain.originY ?? 0) : -1;
+      const index = terrain && Number.isInteger(localX) && Number.isInteger(localY)
+        && localX >= 0 && localY >= 0 && localX < terrain.width && localY < terrain.height
+        ? localY * terrain.width + localX : -1;
+      if (terrain && index >= 0) {
+        parts = authored?.parts;
+        elevation = authored?.elevation ?? terrain.elevations[index]!;
+        const terrainBiome = authored?.biome
+          ?? (authored?.surface === undefined && authored?.feature === undefined ? SURVIVAL_BIOMES[terrain.biomes[index]!] : undefined);
+        biome = terrainBiome ?? resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
+        if (biome === 'freshwater') {
+          surface = authored?.surface
+            ?? terrain.authoredSurfaces?.[index]
+            ?? (authored?.biome === undefined
+              ? (mapDocumentUsesSurvivalIslandBase(document) ? 'water' : document.baseSurface)
+              : resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY).surface);
+        }
+      } else {
+        const resolved = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY);
+        parts = resolved.parts;
+        elevation = resolved.elevation;
+        surface = resolved.surface;
+        biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
+      }
+    }
+    const family = pavingFamilyOf(parts) ?? madeWayOf(parts), bank = biome === 'freshwater' && surface === 'grass';
     const name = family?.label ?? (bank ? 'River bank' : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.name ?? biome.replaceAll('_', ' ').replace(/^./u, letter => letter.toUpperCase()));
-    const paint = this.set && this.brushSettings(this.set, cell.elevation);
-    const target = paint?.kind === 'height' ? Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, cell.elevation + paint.change)) : paint?.kind === 'level' ? paint.elevation : null;
-    const height = target !== null && !live ? `Height ${cell.elevation} to ${target}` : `Height ${cell.elevation}`;
+    const paint = this.set && this.brushSettings(this.set, elevation);
+    const target = paint?.kind === 'height' ? Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, elevation + paint.change)) : paint?.kind === 'level' ? paint.elevation : null;
+    const height = target !== null && !live ? `Height ${elevation} to ${target}` : `Height ${elevation}`;
     return [name, height, `${tile.tileX}, ${tile.tileY}`, ...(document.cells[key]?.collision === 'force_block' ? ['Closed'] : [])];
   }
 

@@ -152,9 +152,16 @@ describe('RoomsScreen content draft workflow', () => {
     const screen = new RoomsScreen(app as never);
     expect(screen.spaces().length).toBeGreaterThan(0);
 
+    // Memoizes merged registry across unchanged frames so RoomStageRenderer keeps its GroundChunkCache.
+    const regBefore = screen.registry();
+    expect(screen.registry()).toBe(regBefore);
+    const checkBefore = screen.check(screen.currentSpace()!);
+    expect(screen.check(screen.currentSpace()!)).toBe(checkBefore);
+
     // Create a new room through the ordinary ContentSession.
     const beforeCount = screen.spaces().length;
     screen.createRoom();
+    expect(screen.registry()).not.toBe(regBefore);
     expect(screen.spaces().length).toBe(beforeCount + 1);
     expect(session.changes).toHaveLength(1);
     const created = screen.currentSpace()!;

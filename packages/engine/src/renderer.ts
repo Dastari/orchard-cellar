@@ -164,7 +164,41 @@ export function sortWorldDepthItems<T extends Pick<
 >>(
   items: readonly T[],
 ): T[] {
-  return [...items].sort(compareWorldDepthItems);
+  const count = items.length;
+  if (count <= 1) return [...items];
+  if (count < 32) return [...items].sort(compareWorldDepthItems);
+  let preparedCount = 0;
+  for (let i = 0; i < count; i += 1) {
+    if (items[i]!.sortKey !== undefined) preparedCount += 1;
+  }
+  if (preparedCount === count) return [...items].sort(comparePreparedWorldDepthItems);
+  if (preparedCount > 0) return [...items].sort(compareWorldDepthItems);
+  // Precompute the 4 numeric sort keys once in O(N) so the O(N log N) sort avoids
+  // repeated helper calls and string phase checks on large zoomed-out queues.
+  const rows = new Float64Array(count);
+  const planes = new Float64Array(count);
+  const depths = new Float64Array(count);
+  const phases = new Uint8Array(count);
+  const indices = new Array<number>(count);
+  for (let i = 0; i < count; i += 1) {
+    const item = items[i]!;
+    const phase = item.depthPhase === 'surface' ? 0 : item.depthPhase === 'boundary' ? 1 : 2;
+    rows[i] = worldMapY(item);
+    planes[i] = (item.elevationLayer ?? 0) * 2 + (phase === 0 ? 0 : 1);
+    depths[i] = item.footY + (item.depthOffset ?? 0);
+    phases[i] = phase;
+    indices[i] = i;
+  }
+  indices.sort((a, b) => (
+    rows[a]! - rows[b]!
+    || planes[a]! - planes[b]!
+    || depths[a]! - depths[b]!
+    || phases[a]! - phases[b]!
+    || String(items[a]!.debugTie ?? items[a]!.tie).localeCompare(String(items[b]!.debugTie ?? items[b]!.tie))
+  ));
+  const result = new Array<T>(count);
+  for (let i = 0; i < count; i += 1) result[i] = items[indices[i]!]!;
+  return result;
 }
 
 /** Shared painter-order comparison for render effects that must determine
