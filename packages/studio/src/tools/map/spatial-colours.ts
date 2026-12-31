@@ -22,6 +22,7 @@ export const MAP_SPATIAL_COLOURS = Object.freeze({
   grid: 'rgba(255, 255, 255, 0.52)',
   disabledMarker: 'rgba(110, 110, 110, 0.62)',
   selectedMarker: '#ffffff',
+  outside: '#000000',
   landmark: '#f3d37a',
   authoredObject: '#8ad7dd',
   liveSelectionMask: 'rgba(255,206,82,0.48)',

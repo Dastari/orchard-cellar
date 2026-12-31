@@ -1,6 +1,6 @@
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
-import { overtaken, type Published } from './published.js';
+import { overtaken, say, type Published } from './published.js';
 import { changesInWords } from './drafts.js';
 import type { StudioFrameApp } from './app.js';
 import { changeWords, definitionName, plainName, type ContentSession } from './content-session.js';
@@ -162,8 +162,9 @@ export class ContentGoLive {
     const last: NonNullable<Published['content']> = { page: this.screen.name, draft, revision, again };
     if (kept) kept.content = last;
     this.resume(session, last);
-    app.refresh();
+    // Whoever leaves at once has not read it yet: it waits for them until they sit down again.
     if (leaves && !state.dirty && state.headRevision === revision) app.game?.back();
+    app.refresh();
   }
 
   async takeBack(session: ContentSession, revision: bigint, words: string, expected = this.#chosenHead, again = true): Promise<void> {
@@ -185,7 +186,7 @@ export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest
 
 /** The note at the foot of a page. After going live it holds the one press that takes it back. */
 export function contentNews(screen: ContentPage, news: NonNullable<ContentPage['news']>, width = 260): UiElement {
-  const { undoable } = screen.goLive, away = () => screen.goLive.dismiss();
+  const { undoable } = screen.goLive, away = () => screen.goLive.dismiss(); say(news);
   return ui.studio.note({ id: `${screen.name}.news`, width, state: news.state, title: news.title, words: news.words, ...(news.state === 'ready' && undoable ? { actions: [ui.button({ id: `${screen.name}.news.undo`, label: undoable.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => screen.goLive.undo(undoable) }), ui.button({ id: `${screen.name}.news.good`, label: 'Good', icon: 'check', size: 'sm', onPress: away })] } : screen.goLive.undoRefused ? { actions: [ui.button({ id: `${screen.name}.news.close`, label: 'Close', size: 'sm', onPress: away })] } : {}) });
 }
 /** Who changed it, when the world says so. */

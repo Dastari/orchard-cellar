@@ -103,6 +103,6 @@ export function landPanel(brush: LandBrush, name: string, height: number, refres
     studio.quiet('Small details follow the ground.'),
   ];
   return ui.studio.pane({ id: 'map.land', title: picking ? labels[picking] : name, width: 196, onClose: close, children: [
-      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(picking ? options.length * 24 : 194, Math.max(90, height - 175))) }, children),
+      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(picking ? options.length * 24 : 176, Math.max(90, height - 175))) }, children),
     ] });
 }

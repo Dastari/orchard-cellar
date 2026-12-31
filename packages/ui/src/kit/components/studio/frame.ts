@@ -53,7 +53,8 @@ export function uiStudioJob(options: UiStudioButtonOptions & { readonly mark?: {
       plate(context, r, state);
       const box = { x: r.x + 3, y: r.y + Math.floor((r.height - 18) / 2), width: 18, height: 18 }, picture = studioPicture(options.picture);
       if (picture && !('icon' in picture || 'glyph' in picture)) { context.fillStyle = INK; context.fillRect(box.x, box.y, 18, 18); context.fillStyle = BASALT[2]!; context.fillRect(box.x + .5, box.y + .5, 17, 17); paintStudioPicture(context, art, picture, { x: box.x + 1, y: box.y + 1, width: 16, height: 16 }, ink, 'cover'); }
-      else if (picture) paintStudioPicture(context, art, picture, box, state.chosen ? CHOSEN_INK : ground.accent);
+      // A sign is no larger than its word.
+      else if (picture) paintStudioPicture(context, art, picture, { x: box.x + 3, y: box.y + 3, width: 12, height: 12 }, state.chosen ? CHOSEN_INK : ground.accent);
       const font = state.chosen ? 'bold' : 'body', mark = options.mark, room = r.width - 24 - (mark ? measurePixelText(mark.text, 1, 'bold') + 7 : 0);
       drawPixelText(context, art.pixel, fitPixelText(options.label, room, 1, font), r.x + 24, r.y + Math.floor(r.height / 2) - 4, { font, color: ink });
       if (mark) { const w = measurePixelText(mark.text, 1, 'bold') + 5, tone = UI_STATUS_TONES[mark.tone], x = r.x + r.width - w - 3, y = r.y + Math.floor(r.height / 2) - 6; context.fillStyle = tone.shade; context.fillRect(x, y, w, 11); context.fillStyle = tone.face; context.fillRect(x, y, w, 9.5); drawPixelText(context, art.pixel, mark.text, x + 2.5, y + 1.5, { font: 'bold', color: tone.glyph }); }
@@ -96,7 +97,8 @@ export function uiStudioHand(options: UiStudioButtonOptions): UiElement {
 
 /** A quiet word on the strip: it has no slab of its own until the pointer is on it or it is chosen. */
 export function uiStudioWord(options: UiStudioButtonOptions & { readonly bold?: boolean; readonly after?: string; /** Only its picture; the word is still read out. */ readonly bare?: boolean }): UiElement {
-  const width = () => options.bare ? 18 : measurePixelText(options.label, 1, options.bold || options.chosen ? 'bold' : 'body') + (options.picture ? 13 : 0) + (options.after ? measurePixelText(options.after) + 5 : 0) + 10;
+  // As wide as its bold word, so that nothing beside it moves when it is chosen.
+  const width = () => options.bare ? 18 : measurePixelText(options.label, 1, 'bold') + (options.picture ? 13 : 0) + (options.after ? measurePixelText(options.after) + 5 : 0) + 10;
   const button = uiButton({ id: options.id, label: options.label, disabled: options.disabled, onPress: options.onPress, layout: { height: uiFixed(18), width: uiFixed(width()), shrink: 1, ...options.layout },
     face(element, paint) {
       const { context, art } = paint, r = element.rect, state = stateOf(element, paint), ground = inkOf(element), ink = state.chosen ? CHOSEN_INK : paint.disabled ? uiMixInk(ground.muted, ground.face, .55) : options.bold || paint.hovered ? ground.text : ground.muted;
@@ -176,10 +178,10 @@ export function uiStudioCard(options: UiStudioButtonOptions & { readonly words?:
     face(element, { context, art, hovered, focused }) {
       const r = element.rect, ground = UI_GROUNDS.pane, picture = studioPicture(options.picture), chosen = element.props['selected'] === true, room = r.width - 10;
       paintLookSlotFace(context, r, { quality: 'common', hasItem: true, mark: chosen ? 'selected' : hovered || focused ? 'hover' : null });
-      if (picture) paintStudioPicture(context, art, picture, { x: r.x + 4, y: r.y + 3, width: r.width - 8, height: r.height - foot - 8 }, ground.accent, options.fit ?? 'contain');
+      if (picture) paintStudioPicture(context, art, picture, { x: r.x + 4, y: r.y + 3, width: r.width - 8, height: r.height - foot - 10 }, ground.accent, options.fit ?? 'contain');
       const line = (text: string, y: number, color: string) => { const shown = fitPixelText(text, room, 1, 'body'); drawPixelText(context, art.pixel, shown, Math.round(r.x + (r.width - measurePixelText(shown, 1, 'body')) / 2), y, { color }); };
-      const all = wrapPixelText(options.label, room, 1, 'body'), names = all.length > lines ? [...all.slice(0, lines - 1), all.slice(lines - 1).join(' ')] : all, top = r.y + r.height - foot - 2.5 + (lines - names.length) * 4.5;
-      names.forEach((text, index) => line(text, top + index * 9, chosen ? ground.accent : ground.text)); if (options.words) line(options.words, r.y + r.height - 14, ground.muted);
+      const all = wrapPixelText(options.label, room, 1, 'body'), names = all.length > lines ? [...all.slice(0, lines - 1), all.slice(lines - 1).join(' ')] : all, top = r.y + r.height - foot - 5 + (lines - names.length) * 4.5;
+      names.forEach((text, index) => line(text, top + index * 9, chosen ? ground.accent : ground.text)); if (options.words) line(options.words, r.y + r.height - 16, ground.muted);
     } });
   button.setProps({ selected: options.chosen === true }, false); return button;
 }

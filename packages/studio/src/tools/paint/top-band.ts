@@ -34,7 +34,7 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
       if (map.thingPage) map.closeThing();
       map.panel = null; map.job('compare'); app.refresh();
     } })
-    : many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before') })
+    : many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before'), ...(width < 900 ? {} : { layout: { width: uiFixed(96) } }) })
     : ui.button({ id: 'studio.publish', label: work.sending ? 'Going live' : work.overtaken ? 'Somebody was first' : small ? `Publish ${many}` : `Publish ${many} ${many === 1 ? 'change' : 'changes'}`, tone: work.overtaken ? 'primary' : work.sending ? 'neutral' : 'success', size: 'md', ...(work.sending ? { icon: 'hourglass' as const } : {}), onPress: () => work.open('publish') });
   // On the left the way out and the tools as tabs that open towards their page, on the right what was done and what goes live.
   const { game } = app, folds = width < (game ? TOOLS_FOLD : 900), tight = width < 900, long = width >= 1200, start = app.screen === 'start';

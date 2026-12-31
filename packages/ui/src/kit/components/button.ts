@@ -99,6 +99,7 @@ export function uiButton(options: UiButtonOptions): UiElement {
       // On the glass of the editor only what goes live, and what cannot be taken back, has a colour of its own.
       const plated = !row && uiOnPane(element) && (element.disabled || (tone !== 'success' && tone !== 'danger'));
       if (art.missingArt) paintUiMissingArt(context, r, art);
+      else if (row && uiOnPane(element)) paintLookPlate(context, r, { pressed, lit: element.props['selected'] === true || hovered || focused, off: element.disabled });
       else if (row) paintUiSkin(context, art.skin.frame, chosen ? 'warning.idle' : 'primary.idle', r);
       else if (plated) paintLookPlate(context, r, { pressed, lit: element.props['selected'] === true, off: element.disabled });
       else paintUiSkin(context, art.skin.button, `${tone}.${size}.${shape}.${state}`, r);

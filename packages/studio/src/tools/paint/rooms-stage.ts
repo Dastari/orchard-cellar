@@ -19,7 +19,7 @@ import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { WorldLightingRenderer } from '@orchard/engine/world-lighting-renderer';
 import type { ContentRegistry, SpaceContentDefinition } from '@orchard/sim';
 import type { UiRect } from '@orchard/ui/studio';
-import { clipPaintSide, drawPaintDusk, drawRoomPlanOverlay, type RoomOverlayMark } from '../map/paint-overlays.js';
+import { clipPaintSide, drawPaintVoid, drawRoomPlanOverlay, type RoomOverlayMark } from '../map/paint-overlays.js';
 import type { RoomCamera } from './room-picture.js';
 
 interface CachedRoom {
@@ -92,7 +92,7 @@ export class RoomStageRenderer {
     camera: RoomCamera,
     options: { readonly night: boolean; readonly previewDark: boolean; readonly now: number; readonly overlay?: RoomOverlay },
   ): void {
-    drawPaintDusk(context, viewport, 1);
+    drawPaintVoid(context, viewport);
     const plan = space.roomPlan;
     if (!plan) return;
 

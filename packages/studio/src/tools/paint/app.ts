@@ -15,7 +15,7 @@ import type { MapHost } from '@orchard/engine/developer-mode';
 import type { ContentRegistry, MapPoint } from '@orchard/sim';
 import { MapPaintSession } from './session.js';
 import { quietRows } from './belongings.js';
-import type { Published } from './published.js';
+import { say, wasSaid, type Published } from './published.js';
 import { contentNews, type ContentPage } from './content-publish.js';
 import { StudioPictures } from './pictures.js';
 import { StudioFinder } from './finder.js';
@@ -91,7 +91,16 @@ export class StudioFrameApp {
   /** Back at the desk after playing. Work that waits on a page is found where it was left; otherwise one sees the land one stands on. */
   sitAgain(): void {
     const { game } = this, page = this.content, stays = page !== null && (page.goLive.sending || (page.session?.changes.length ?? 0) > 0);
-    this.#pointed = null; this.tools = false; this.wake(stays ? PATHS[this.screen] : PATHS.map); if (game && this.map) { if (this.map.session.changes.length === 0) this.map.job('look'); this.map.goTo(game.at, game.zoom); }
+    this.#quiet(); this.#pointed = null; this.tools = false; this.wake(stays ? PATHS[this.screen] : PATHS.map); if (game && this.map) { if (this.map.session.changes.length === 0) this.map.job('look'); this.map.goTo(game.at, game.zoom); }
+  }
+  /** What was said on an earlier visit is no news any more. Only what went live as one left is still to be told, with the press that takes it back. */
+  #quiet(): void {
+    for (const page of this.#pages) {
+      if (page.goLive.sending) continue; if (page.session) page.session.error = null;
+      if (page.news && (wasSaid(page.news) || !page.goLive.undoable)) page.goLive.dismiss();
+    }
+    const { map } = this; if (!map || map.goLive.sending || map.goLive.working) return; map.session.news = null;
+    const { published } = map.goLive; if (published.map && wasSaid(published.map)) delete published.map;
   }
   /** Leaves the canvas to the old frame. The map waits here with all its undo steps, unless the map editor of before needs the draft. */
   sleep(forOldMap: boolean): void {
@@ -191,7 +200,7 @@ export class StudioFrameApp {
       : undefined;
     if (this.game && this.tools && this.root.viewport.width < TOOLS_FOLD) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 300) / 2))), top: uiFixed(30) } }, [gameToolsWindow(this)])];
     if (this.game && this.screen === 'map' && this.#pointed) return [ui.flex({ position: 'absolute', inset: { left: uiFixed(UI_STUDIO_JOBS + 6), top: uiFixed(34) } }, [pointedWindow(this, this.#pointed)])];
-    return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...page.news!, words: page.goLive.undoable?.note ?? page.news!.words })])] : [];
+    return page ? [ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((this.root.viewport.width - 260) / 2))), top: uiFixed(34) } }, [contentNews(page, { ...(say(page.news!), page.news!), words: page.goLive.undoable?.note ?? page.news!.words })])] : [];
   }
   /** The pointer has not moved because the page is new. */
   #show(page: UiElement): void { const old = this.#mounted, session = this.map?.session, hover = session?.hover ?? null; this.root.mount(page); this.#mounted = page; if (old) { this.root.unmount(old); old.dispose(); } if (session && this.screen === 'map') session.hover = hover; this.root.invalidate(true); }

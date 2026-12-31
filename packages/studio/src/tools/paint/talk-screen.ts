@@ -74,7 +74,7 @@ export class TalkScreen implements ContentPage {
     // Where there is room all letters lie open beside the window, and are no job of their own.
     const open = room >= 860, jobs = JOBS.filter(([id]) => !(open && id === 'letters')), job = open && this.job === 'letters' ? 'talk' : this.job;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
-      studio.band({ id: 'talk.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 4, right: 6, top: 6, bottom: 4 }, gap: 2 }, children: jobs.map(([id, name, icon]) => studio.job({ id: `talk.job.${id}`, label: name, picture: id === 'talk' ? face : { icon }, chosen: job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
+      studio.band({ id: 'talk.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: jobs.map(([id, name, icon]) => studio.job({ id: `talk.job.${id}`, label: name, picture: id === 'talk' ? face : { icon }, chosen: job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [studio.ground(), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, this.#sheet(person, talk, letter, face, quests, page, room, tall, open)), ...this.#floats(session, room)]), this.#shelf(people, person, room)]),
     ]);
   }

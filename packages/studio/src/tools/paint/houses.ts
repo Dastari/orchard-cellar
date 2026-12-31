@@ -8,7 +8,7 @@ import {
 } from '@orchard/sim/house-set';
 import { HOUSE_LIGHTS, mapHouses } from '@orchard/sim/map-houses';
 import { terrainProjectedDepthForElevation } from '@orchard/engine';
-import { loadGeneratedAssetRegistry, ui, uiFixed, type UiElement } from '@orchard/ui/studio';
+import { loadGeneratedAssetRegistry, studioShelfRun, ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import { mapEditorObjectOccupiedCells } from '../map/connected-object-footprint.js';
 import type { MapScreen } from './map-screen.js';
 import type { MapPaintSession } from './session.js';
@@ -393,7 +393,8 @@ export function houseShelf(screen: Pick<MapScreen, 'app'>, hand: HouseHand, size
       chosen: hand.part === name && !hand.erase, onPress: () => hand.selectPart(name),
     })));
   } else {
-    middle.push(...HOUSE_PLANS.map(plan => studio.choice({
+    // The modes, two lines and the hand that takes away stand beside them.
+    middle.push(...studioShelfRun(HOUSE_PLANS, HOUSE_PLANS.findIndex(({ id }) => id === hand.planId), ({ title }) => title, room - 230 - (room > 920 ? 200 : 0)).map(plan => studio.choice({
       id: `map.house.plan.${plan.id}`, label: plan.title, picture: () => app.pictures.frame(housePartSheet('door', Object.values(plan.tiles)[0]!.look, 'normal'), 'base', 0), fit: 'contain',
       chosen: hand.planId === plan.id && !hand.erase, onPress: () => hand.selectPlan(plan.id),
     })));
@@ -422,7 +423,7 @@ export function housePanel(screen: MapScreen): UiElement {
   if (hand.mode === 'house') {
     children.push(
       ui.text('Stone', { role: 'header' }),
-      line(HOUSE_LOOKS.map(look => studio.word({ id: `map.house.panel.look.${look}`, label: LOOK_NAMES[look], chosen: hand.look === look && !hand.erase, onPress: pick(() => { hand.look = look; }) }))),
+      ...[HOUSE_LOOKS.slice(0, 4), HOUSE_LOOKS.slice(4)].map(looks => line(looks.map(look => studio.word({ id: `map.house.panel.look.${look}`, label: LOOK_NAMES[look], chosen: hand.look === look && !hand.erase, onPress: pick(() => { hand.look = look; }) })))),
       ui.text('Roof edge', { role: 'header' }),
       line(HOUSE_EDGES.map(edge => studio.word({ id: `map.house.panel.edge.${edge}`, label: EDGE_NAMES[edge], chosen: hand.edge === edge && !hand.erase, onPress: pick(() => { hand.edge = edge; }) }))),
       ui.text('Roof slope', { role: 'header' }),

@@ -85,6 +85,9 @@ export function clipPaintSide(context: CanvasRenderingContext2D, side: UiRect, d
 /** The map behind a page: darkened, so the page reads. */
 export function drawPaintDusk(context: CanvasRenderingContext2D, r: UiRect, share: number): void { context.save(); context.globalAlpha = share; context.fillStyle = PAINT_MARKS.hand.shade; context.fillRect(r.x, r.y, r.width, r.height); context.restore(); }
 
+/** What lies outside the walls of a room: as black as in the game. */
+export function drawPaintVoid(context: CanvasRenderingContext2D, r: UiRect): void { context.fillStyle = MAP_SPATIAL_COLOURS.outside; context.fillRect(r.x, r.y, r.width, r.height); }
+
 /** Named land as a wash of its own colour with a line where one name ends. `owner` holds a number per tile, 0 for no name;
  * `colors` the colour of each number from 1 on. The chosen one is washed more strongly. */
 export function drawPaintRegions(context: CanvasRenderingContext2D, view: PaintView, land: { readonly width: number; readonly height: number; readonly owner: Uint16Array; readonly colors: readonly (string | undefined)[]; readonly chosen: number; readonly wash?: boolean }): void {
@@ -206,8 +209,9 @@ export function drawRoomPlanOverlay(
       context.restore();
     };
     pin(plan.arrival[0], plan.arrival[1], 'good', 'IN');
-    pin(plan.exit[0], plan.exit[1], 'known', 'EX');
-    for (const portal of space.portals ?? []) {
+    // The way out is mostly a door as well: one sign says it.
+    const doors = space.portals ?? []; if (!doors.some(door => door.fromSpace === space.id && door.fromTileX === plan.exit[0] && door.fromTileY === plan.exit[1])) pin(plan.exit[0], plan.exit[1], 'known', 'EX');
+    for (const portal of doors) {
       if (portal.fromSpace === space.id) pin(portal.fromTileX, portal.fromTileY, 'held', 'DO');
     }
   }

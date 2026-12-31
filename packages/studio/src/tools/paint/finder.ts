@@ -1,4 +1,4 @@
-import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
+import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { StudioFrameApp } from './app.js';
 import { everybody } from './people-session.js';
 import { studioTools as allTools } from './tools.js';
@@ -31,7 +31,7 @@ export class StudioFinder {
     if (this.#tools) return this.#open();
     const { app } = this, { pictures } = app, map = app.map!, { session } = map, waits = (app.content ? app.content.session?.changes ?? [] : session.changes).length, open = (act: () => void) => () => { app.go('map'); act(); };
     return [
-      ...PAINT_SETS.map((set): Found => ({ name: set.name, words: set.words, kind: 'Paint', picture: () => pictures.terrain(set.sample), go: open(() => session.chooseSet(set.id)) })),
+      ...PAINT_SETS.map((set): Found => ({ name: set.name, words: set.words === set.name ? 'Ground, plants and cliffs of this land' : set.words, kind: 'Paint', picture: () => pictures.terrain(set.sample), go: open(() => session.chooseSet(set.id)) })),
       ...MAP_JOBS.map((job): Found => ({ name: job.name, words: job.words, kind: 'Job', picture: () => { const sample = JOB_SAMPLES[job.id]; return sample ? pictures.terrain(sample) : job.id === 'houses' ? pictures.frame(HOUSE_PICTURE.asset, 'base', HOUSE_PICTURE.frame) : { icon: job.id === 'check' ? 'warn' : 'search' }; }, go: open(() => map.job(job.id)) })),
       { name: 'Undo', words: (app.content ? app.content.session?.undoName : session.undoName) ?? 'Nothing to take back', kind: 'Do', picture: { glyph: 'undo' }, go: () => { if (app.content) app.content.session?.undo(); else session.undo(); } }, { name: 'Publish', words: waits === 0 ? 'Nothing waits' : waits === 1 ? '1 change waits' : `${waits} changes wait`, kind: 'Do', picture: { icon: 'load' }, go: app.content ? () => app.content?.toggle('publish') : open(() => map.togglePanel('publish')) },
       { name: 'Layers', words: 'Show, hide and lock', kind: 'Do', picture: { glyph: 'layers' }, go: open(() => map.togglePanel('layers')) },
@@ -46,7 +46,7 @@ export class StudioFinder {
   }
   #found(): Found[] {
     const words = this.#editor.snapshot().value.toLowerCase().trim().split(/\s+/u).filter(Boolean), rank = (found: Found) => (words.length > 0 && found.name.toLowerCase().startsWith(words[0]!) ? 0 : 1);
-    return this.#all().map((found, index) => ({ found, index })).filter(({ found }) => words.every(word => `${found.name} ${found.words} ${found.kind}`.toLowerCase().includes(word))).sort((a, b) => rank(a.found) - rank(b.found) || a.index - b.index).slice(0, this.#tools ? 40 : 9).map(({ found }) => found);
+    return this.#all().map((found, index) => ({ found, index })).filter(({ found }) => words.every(word => `${found.name} ${found.words} ${found.kind}`.toLowerCase().includes(word))).sort((a, b) => rank(a.found) - rank(b.found) || a.index - b.index).slice(0, this.#tools ? 40 : Math.max(3, Math.min(9, Math.floor((this.app.root.viewport.height - UI_STUDIO_TOP - 66) / 30)))).map(({ found }) => found);
   }
   page(): UiElement {
     const found = this.#found(), { viewport } = this.app.root, width = Math.min(300, viewport.width - 24);
@@ -54,8 +54,8 @@ export class StudioFinder {
     return ui.stack({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 }, zLayer: 'floating' }, [
       ui.studio.pane({ id: 'finder', title: this.#tools ? 'All tools' : 'Find or do anything', width: width + 16, onClose: () => this.close(), children: [
         ui.input({ id: 'finder.field', label: 'What do you want?', placeholder: this.#tools ? 'Try quests, players' : 'Try river, barrel, publish', editor: this.#editor, layout: { width: 'grow' } }),
-        ...(found.length === 0 ? [ui.text('Nothing has that name.', { layout: { height: uiFixed(20) } })] : this.#tools ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(found.length * 26, Math.max(104, viewport.height - 150))) }, rows)] : rows),
-      ] }).setStyle({ position: 'absolute', inset: { left: uiFixed(Math.round((viewport.width - width - 16) / 2)), top: uiFixed(24) }, alignSelf: 'start' }),
+        ...(found.length === 0 ? [ui.text('Nothing has that name.', { layout: { height: uiFixed(20) } })] : this.#tools ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(found.length * 26, Math.max(104, viewport.height - 156))) }, rows)] : rows),
+      ] }).setStyle({ position: 'absolute', inset: { left: uiFixed(Math.round((viewport.width - width - 16) / 2)), top: uiFixed(UI_STUDIO_TOP + 4) }, alignSelf: 'start' }),
     ]);
   }
 }
