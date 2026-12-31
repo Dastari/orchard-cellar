@@ -2,7 +2,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { expect, it, vi } from 'vitest';
 import { uiTestArt } from '../../lab/testing/art.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
-import { uiElementGround } from '../art.js';
+import { uiElementGround, uiElementTextContrast } from '../art.js';
 import { ui } from '../index.js';
 import { UiRoot } from '../../runtime/root.js';
 import { paintStudioPicture } from './picture.js';
@@ -25,6 +25,10 @@ async function light(ground: 'pane' | 'window'): Promise<number> {
   const { x, y, width, height } = button.rect, { data } = context.getImageData(x + 3, y + 3, width - 6, height - 6); let sum = 0; for (let at = 0; at < data.length; at += 4) sum += data[at]! + data[at + 1]! + data[at + 2]!; return sum / (data.length / 4 * 3);
 }
 it('has no light slabs for the lines of a form', async () => { expect(await light('pane')).toBeLessThan(90); expect(await light('window')).toBeGreaterThan(await light('pane')); });
+it('keeps the words of such a line light, and quieter where it cannot be pressed', () => {
+  const root = new UiRoot({ scale: 1 }); root.resize(300, 200); const live = ui.text('Name'), off = ui.text('Name'), line = (id: string, text: typeof live, disabled = false) => ui.button({ id, label: 'Name', disabled, children: [text] });
+  root.mount(ui.studio.pane({ id: 'w', title: 'Facts', children: [line('live', live), line('off', off, true)] })); expect(uiElementTextContrast(live).color).toBe(UI_GROUNDS.pane.text); expect(uiElementTextContrast(off).color).toBe(UI_GROUNDS.pane.muted);
+});
 it('gives a word the same width whether it is chosen or not, so its neighbours stay', () => {
   const width = (chosen: boolean) => { const root = new UiRoot({ scale: 1 }); root.resize(300, 40); const word = root.mount(ui.studio.word({ id: 'word', label: 'Furniture', chosen, onPress: () => undefined })); root.arrange(); return word.rect.width; };
   expect(width(true)).toBe(width(false));

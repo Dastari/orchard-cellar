@@ -137,7 +137,7 @@ export class PrivateLand {
   // ---------- the window ----------
   host(): PrivatePanelHost {
     const { screen } = this, { app, session } = screen, { studio } = ui, row = this.row(), layer = (up: boolean) => () => { this.up = up; this.taking = false; app.refresh(); };
-    return { row, writable: this.writable, tall: app.root.viewport.height - 130, needsOut: true, pointing: this.pointing, ...privateChoices(app, this.#session),
+    return { row, writable: this.writable, tall: app.root.viewport.height - 130, ...(app.root.viewport.height < 420 ? { height: app.root.viewport.height - 110 } : {}), needsOut: true, pointing: this.pointing, ...privateChoices(app, this.#session),
       place: [studio.word({ id: 'private.ground', label: 'On the ground', chosen: !this.up, onPress: layer(false) }), studio.word({ id: 'private.deck', label: 'On a deck', chosen: this.up, onPress: layer(true) }),
         studio.word({ id: 'private.take', label: "A region's shape", chosen: this.taking, disabled: !this.writable || !session.document.regions?.length, onPress: () => { this.taking = !this.taking; this.pointing = false; app.refresh(); } })],
       change: (name, next, more) => this.#write(name, next, more), leave: () => this.choose(null), pointOut: () => { this.pointing = !this.pointing; this.taking = false; app.refresh(); }, wayOut: () => this.wayOut(), refresh: () => app.refresh(),

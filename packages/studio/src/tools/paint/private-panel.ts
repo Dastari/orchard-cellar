@@ -14,7 +14,7 @@ interface Choice { readonly id: string; readonly name: string; readonly words?: 
 
 /** What the panel needs of the screen it stands on. The map and the rooms give the same, and the panel looks the same on both. */
 export interface PrivatePanelHost {
-  readonly row: PrivateAreaDefinition | null; readonly writable: boolean; /** Room for the window, in logical pixels. */ readonly tall: number;
+  readonly row: PrivateAreaDefinition | null; readonly writable: boolean; /** Room for the window, in logical pixels. */ readonly tall: number; /** How tall the window is, where it may not choose for itself. What does not fit is scrolled; the last row stays. */ readonly height?: number;
   /** How the land or the room is painted: on the ground or on a deck, the whole room or a part. */ readonly place: readonly UiElement[];
   /** Whether it needs a place to lead people to, because no door of a house does it. */ readonly needsOut: boolean; /** The next press on the picture is that place. */ readonly pointing: boolean;
   standings(): readonly Choice[]; guilds(): readonly (Choice & { readonly ranks: readonly Choice[] })[]; quests(): readonly Choice[]; memories(): readonly Choice[]; people(): readonly Choice[];
@@ -62,7 +62,7 @@ export class PrivatePanel {
   }
 
   window(): UiElement {
-    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.studio.pane({ id: 'private.panel', title, width: WIDE, onClose, layout: { gap: host.tall < 330 ? 2 : 4 }, children });
+    const host = this.host(), { row: area } = host, frame = (title: string, onClose: () => void, children: UiElement[]) => ui.studio.pane({ id: 'private.panel', title, width: WIDE, onClose, layout: { gap: host.tall < 330 ? 2 : 4 }, ...(host.height === undefined ? { children } : { height: host.height, children: [ui.scrollArea({ width: 'grow', height: 'grow', gap: host.tall < 330 ? 2 : 4 }, children.slice(0, -1)), ...children.slice(-1)] }) });
     if (area === null) return frame('Private', () => host.leave(), [ui.text('Choose an area, or make a new one.', { wrap: true, layout: wide })]); if (this.page === null) return frame('Private', () => host.leave(), this.#main(host, area));
     return frame(this.page === 'allow' ? 'Who may come in' : this.page === 'block' ? 'Who may never come in' : 'Whose place it is', () => this.open(null), [...(this.page === 'allow' ? [...this.#hours(host, area), ...this.#list(host, area, 'allow')] : this.page === 'block' ? this.#list(host, area, 'block') : this.#people(host, area)), ui.button({ id: 'private.back', label: 'Done', icon: 'check', size: 'md', layout: wide, onPress: () => this.open(null) })]);
   }
