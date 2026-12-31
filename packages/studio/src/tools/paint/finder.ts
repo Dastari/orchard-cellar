@@ -1,16 +1,19 @@
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { StudioFrameApp } from './app.js';
 import { everybody } from './people-session.js';
-import { studioTools } from './tools.js';
+import { studioTools as allTools } from './tools.js';
+import { gameCanOpen } from './embedded-tools.js';
 import { HOUSE_PICTURE } from './houses.js';
 import { JOB_SAMPLES, MAP_JOBS, PAINT_SETS } from './sets.js';
 
 interface Found { readonly name: string; readonly words: string; readonly kind: string; readonly picture?: UiStudioPictureSource; readonly go: () => void }
+/** In the game only the pages it has. */
+const studioTools = (app: StudioFrameApp) => allTools(app).filter(({ path }) => gameCanOpen(app, path));
 /** "Find or do anything": jobs, things, places and tools by their plain names, each with its picture. */
 export class StudioFinder {
   open = false; /** Only the tools, all of them. */ #tools = false; #at = 0; #editor: CanvasTextEditor;
   constructor(readonly app: StudioFrameApp) { this.#editor = new CanvasTextEditor({ maxLength: 60, onChange: () => { this.#at = 0; app.refresh(); } }); }
-  show(value: string, tools = false): void { this.#tools = tools; this.#editor = new CanvasTextEditor({ value, maxLength: 60, onChange: () => { this.#at = 0; this.app.refresh(); } }); this.#at = 0; this.open = true; this.app.refresh(); setTimeout(() => { this.app.root.arrange(); const field = this.app.root.entries().find(({ element }) => element.props['editor'] === this.#editor)?.element; if (field) this.app.root.focus.set(field, 'pointer'); }, 0); }
+  show(value: string, tools = false): void { if (this.app.map === null) return; this.#tools = tools; this.#editor = new CanvasTextEditor({ value, maxLength: 60, onChange: () => { this.#at = 0; this.app.refresh(); } }); this.#at = 0; this.open = true; this.app.refresh(); setTimeout(() => { this.app.root.arrange(); const field = this.app.root.entries().find(({ element }) => element.props['editor'] === this.#editor)?.element; if (field) this.app.root.focus.set(field, 'pointer'); }, 0); }
   close(): void { if (!this.open) return; this.open = false; this.app.refresh(); }
   toggle(): void { if (this.open) this.close(); else this.show(''); }
   key(key: string): boolean {
@@ -49,7 +52,7 @@ export class StudioFinder {
     const found = this.#found(), { viewport } = this.app.root, width = Math.min(300, viewport.width - 24);
     const rows = found.map((entry, index) => ui.studio.row({ id: `finder.${index}`, label: entry.name, words: entry.words, ...(this.#tools ? {} : { after: entry.kind }), picture: entry.picture, chosen: index === this.#at, onPress: () => { this.close(); entry.go(); } }));
     return ui.stack({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 }, zLayer: 'floating' }, [
-      ui.studio.pane({ id: 'finder', title: this.#tools ? 'All tools' : 'Find or do anything', frame: 'glass', onClose: () => this.close(), layout: { width: uiFixed(width), gap: 4 }, children: [
+      ui.studio.pane({ id: 'finder', title: this.#tools ? 'All tools' : 'Find or do anything', width: width + 16, onClose: () => this.close(), children: [
         ui.input({ id: 'finder.field', label: 'What do you want?', placeholder: this.#tools ? 'Try quests, players' : 'Try river, barrel, publish', editor: this.#editor, layout: { width: 'grow' } }),
         ...(found.length === 0 ? [ui.text('Nothing has that name.', { layout: { height: uiFixed(20) } })] : this.#tools ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(found.length * 26, Math.max(104, viewport.height - 150))) }, rows)] : rows),
       ] }).setStyle({ position: 'absolute', inset: { left: uiFixed(Math.round((viewport.width - width - 16) / 2)), top: uiFixed(24) }, alignSelf: 'start' }),

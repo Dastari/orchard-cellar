@@ -95,7 +95,7 @@ export class PrivateRooms {
   /** What stands in the window on the right. */
   window(space: SpaceContentDefinition, tall: number): UiElement {
     if (this.chosen !== null) return this.panel.window(); const areas = this.areas(space), { studio } = ui;
-    return ui.studio.pane({ id: 'rooms.panel', title: 'Private', frame: 'glass', layout: { width: uiFixed(228), gap: 4 }, children: [
+    return ui.studio.pane({ id: 'rooms.panel', title: 'Private', width: 244, children: [
       areas.length === 0 ? ui.text('Everybody may be everywhere in here.', { wrap: true, layout: { width: 'grow' } }) : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(tall, areas.length * 26)) }, areas.map(area => studio.row({ id: `private.area.${area.id}`, label: area.name, words: privateInShort(area), onPress: () => this.choose(area.id) }))),
       ui.button({ id: 'private.new', label: 'New', icon: 'plus', tone: 'success', size: 'md', disabled: !this.screen.writable, layout: { width: 'grow' }, onPress: () => this.create() })] });
   }

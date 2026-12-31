@@ -147,7 +147,7 @@ export class PrivateLand {
   window(tabs: UiElement): UiElement {
     const { app, session } = this.screen, { studio } = ui; if (this.chosen !== null) return this.panel.window();
     const rows = [...this.rows()].sort((a, b) => a.name.localeCompare(b.name)), most = Math.max(2, Math.floor((app.root.viewport.height - 210) / 26));
-    return ui.studio.pane({ id: 'map.private', title: 'Private', frame: 'glass', onClose: () => this.screen.job('look'), layout: { width: uiFixed(228), gap: 4 }, children: [tabs,
+    return ui.studio.pane({ id: 'map.private', title: 'Private', width: 244, onClose: () => this.screen.job('look'), children: [tabs,
       rows.length === 0 ? ui.text('Everybody may be everywhere on this land.', { wrap: true, layout: wide }) : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(most, rows.length) * 26) }, rows.map(row => studio.row({ id: `private.area.${row.id}`, label: row.name, words: privateInShort(row), onPress: () => { this.choose(row.id); const at = regionMiddle({ rows: landOf(session.document, row, this.up) }); if (at) this.screen.goTo(at); } }))),
       ui.button({ id: 'private.new', label: 'New', icon: 'plus', tone: 'success', size: 'md', disabled: !this.writable, layout: wide, onPress: () => this.create() })] });
   }

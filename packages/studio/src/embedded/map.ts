@@ -1,7 +1,7 @@
 import { DEVELOPER_MAP_PUBLISHING } from '../../../sim/src/developer-mode.js';
 import type { StudioLiveAdapter } from '../shell/studio-connection.js';
 import { openAuthoring } from './authoring.js';
-import { adoptUiKitArt, loadStudioSpatialArt, readUiStudioLook, setUiStudioLook, UiTextBridge } from '@orchard/ui/studio';
+import { adoptUiKitArt, loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
 import type { EmbeddedTool, MapHost } from '@orchard/engine/developer-mode';
 import { StudioShellController } from '../shell/controller.js';
 import { StudioFrameApp, type GameMapFrame } from '../tools/paint/app.js';
@@ -39,7 +39,6 @@ export function gameMapAdapter(adapter: StudioLiveAdapter, publishing: boolean =
 export const openMap = keepDesk(makeDesk);
 
 async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<MapHost<LiveGame['connection']>, EmbeddedTool>> {
-  setUiStudioLook(readUiStudioLook(globalThis.location?.search ?? ''));
   const spatial = await loadStudioSpatialArt();
   if (!first.current()) throw new Error('not_connected');
   const { connection, role, canvas } = first, drafts = mapDrafts(connection);
@@ -78,7 +77,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
   function sit(host: MapHost<LiveGame['connection']>): EmbeddedTool {
     visit = host; awake = false; visits += 1;
     if (visits > 1) live.again();
-    const bridge = new UiTextBridge(canvas, () => root.focus.current, event => root.key(event), element => {
+    const bridge = new UiTextBridge(canvas, () => root.focus.current, event => app.takes(event) || root.key(event), element => {
       const box = canvas.getBoundingClientRect(), r = element.rect;
       return { x: box.x + r.x * root.scale, y: box.y + r.y * root.scale, width: r.width * root.scale, height: r.height * root.scale };
     }, () => root.invalidate());
@@ -103,7 +102,7 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
     };
     return {
       input: bridge.input, back,
-      key: event => (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
+      key: event => app.takes(event) || (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
       keyUp: event => app.map?.keyUp(event),
       pointer(type, event) {
         if (type === 'down') app.hold(true);

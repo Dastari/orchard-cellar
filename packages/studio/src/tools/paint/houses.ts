@@ -31,7 +31,7 @@ const SHORT_PART_NAMES: Readonly<Record<HousePartName, string>> = {
   chimney: 'Chimney', dormer: 'Dormer', spike: 'Spike', steps: 'Steps', lamp: 'Lamp', balcony: 'Balcony', buttress: 'Buttress', ivy: 'Climber',
 };
 const WET_BIOMES: ReadonlySet<string> = new Set(['water', 'freshwater', 'waterfall', 'lava']);
-const WIDE = 212;
+const WIDE = 228;
 
 /** Whether a tile is dry ground that can carry a house. */
 function isDryLand(document: MapDocumentV3, tile: MapPoint): boolean {
@@ -487,7 +487,7 @@ export function housePanel(screen: MapScreen): UiElement {
     );
   }
 
-  return ui.studio.pane({ id: 'map.houses', title: 'Houses', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children });
+  return ui.studio.pane({ id: 'map.houses', title: 'Houses', width: WIDE, onClose: () => screen.job('look'), children });
 }
 
 /** For the picture of the tool. */

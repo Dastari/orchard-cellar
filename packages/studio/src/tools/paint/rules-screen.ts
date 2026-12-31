@@ -107,25 +107,25 @@ export class RulesScreen implements ContentPage {
     const { app } = this, { studio } = ui, { width, height } = app.root.viewport; if (!this.#sessionOf(this.#kind)) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The rules are on their way.')]);
     const list = this.#found(), chosen = this.job === 'elsewhere' ? null : (this.#chosen !== null ? this.session!.definitions.get(this.#chosen) : undefined) ?? list[0] ?? null;
     if (chosen) { this.#chosen = chosen.id; if (!this.goLive.sending) this.#kind = chosen.kind; }
-    const room = width - JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 900), left = Math.round(all * .32), body = Math.min(deep - 64, 440), sessions = new Set((['shop', 'enemy', 'loot'] as const).flatMap(kind => this.#sessionOf(kind) ?? [])), changed = new Set([...sessions].flatMap(session => session.changes.map(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind)?.id)));
+    const room = width - JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 900), left = Math.round(all * .32), body = Math.min(deep - 16, 488), sessions = new Set((['shop', 'enemy', 'loot'] as const).flatMap(kind => this.#sessionOf(kind) ?? [])), changed = new Set([...sessions].flatMap(session => session.changes.map(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind)?.id)));
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'rules.jobs', edge: 'left', layout: { width: uiFixed(JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: [ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, RULE_GROUPS.map(({ id, name, icon }) => studio.job({ id: `rules.job.${id}`, label: name, picture: { icon }, chosen: this.job === id, ...(changed.has(id) ? { mark: { text: '!', tone: 'ready' as const } } : {}), onPress: () => this.open(id) })))] }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(0, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, this.job === 'elsewhere' ? [this.#elsewhere(Math.min(all, 560), body)]
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [ui.studio.ground(), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, this.job === 'elsewhere' ? [this.#elsewhere(Math.min(all, 560), body)]
         : [this.#list(list, chosen, left, body), chosen ? this.#one(chosen, all - left - 8, body) : ui.flex({ width: uiFixed(all - left - 8) }, [])]), ...this.#floats(room)]), this.#shelf()]),
     ]);
   }
-  #window(id: string, title: string, frame: 'window' | 'letter' | 'crate', width: number, body: number, children: UiElement[], onClose?: () => void): UiElement { return ui.studio.pane({ id: `rules.${id}`, title, frame, ...(onClose ? { onClose } : {}), layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
+  #window(id: string, title: string, width: number, body: number, children: UiElement[], onClose?: () => void): UiElement { return ui.studio.pane({ id: `rules.${id}`, title, ...(onClose ? { onClose } : {}), width, height: body, children }); }
   #list(list: readonly Definition[], chosen: Definition | null, width: number, body: number): UiElement {
     const at = Math.max(0, chosen ? list.indexOf(chosen) - SHOWN + 20 : 0), shown = list.slice(at, at + SHOWN), group = RULE_GROUPS.find(({ id }) => id === this.job)!;
-    return this.#window('list', group.name, 'window', width, body, [ui.input({ id: 'rules.search', label: 'Find', placeholder: 'Any name, in every group', editor: this.#search, layout: wide }),
+    return this.#window('list', group.name, width, body, [ui.input({ id: 'rules.search', label: 'Find', placeholder: 'Any name, in every group', editor: this.#search, layout: wide }),
       ui.scrollArea({ width: 'grow', height: 'grow' }, [...(shown.length === 0 ? [ui.text('Nothing has that name.')] : shown.map(entry => ui.studio.row({ id: `rules.row.${entry.id}`, label: this.nameOf(entry), words: group.kinds.length > 1 || this.#search.snapshot().value.trim() !== '' ? entry.kind === 'balance' ? plainName(entry.group) : KIND_NAMES[entry.kind] ?? plainName(entry.kind) : entry.id, picture: this.picture(entry), chosen: entry.id === chosen?.id, ...(this.mayChange(entry.kind) ? {} : { after: 'Look only' }), onPress: () => this.show(entry.id) }))), ...(list.length > shown.length ? [ui.studio.quiet(`${list.length - shown.length} more. Type a part of the name.`, { layout: wide })] : [])])]);
   }
   #one(entry: Definition, width: number, body: number): UiElement {
     const { studio } = ui, may = this.mayChange(entry.kind), fault = this.#fault?.id === entry.id ? this.#fault.words : null, choosing = this.#choosing;
-    if (choosing) return this.#window('choose', choosing.title, 'crate', width, body, this.#chooser(choosing), () => { this.#choosing = null; this.app.refresh(); });
+    if (choosing) return this.#window('choose', choosing.title, width, body, this.#chooser(choosing), () => { this.#choosing = null; this.app.refresh(); });
     const facts = (RULE_FACTS[entry.kind] ?? []).filter(fact => shownFact(entry, fact) !== null), own = entry.kind === 'shop' || entry.kind === 'loot', form = this.#all || !own && facts.length === 0;
     const parts = form ? [this.#every(entry, may)] : [ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, [...facts.map(fact => this.#number(entry, fact, may)), ...(entry.kind === 'shop' ? this.#shop(entry, may) : entry.kind === 'loot' ? this.#loot(entry, may) : [])])];
-    return this.#window('one', this.nameOf(entry), 'letter', width, body, [
+    return this.#window('one', this.nameOf(entry), width, body, [
       row([studio.picture({ label: this.nameOf(entry), picture: this.picture(entry), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: KIND_NAMES[entry.kind] ?? plainName(entry.kind) }), ui.fact({ name: 'Id, never changes', value: entry.id })]),
         ...(own || facts.length > 0 ? [ui.button({ id: 'rules.all', label: this.#all ? 'Less' : 'Every fact', icon: 'list', size: 'sm', onPress: () => { this.settle(); this.#all = !this.#all; this.app.refresh(); } })] : [])], 8),
       ...(may ? [] : [studio.quiet('You may look at it. To change it you need the right for it, which the owner gives.', { layout: wide })]),
@@ -192,7 +192,7 @@ export class RulesScreen implements ContentPage {
   }
 
   // ---------- the rest ----------
-  #elsewhere(width: number, body: number): UiElement { return this.#window('elsewhere', 'What cannot be changed here', 'letter', width, body, [ui.scrollArea({ width: 'grow', height: 'grow', gap: 6 }, ELSEWHERE.map(({ name, why, where }) => ui.flex({ width: 'grow', gap: 2, shrink: 0 }, [ui.heading(name), ui.text(why, { wrap: true, layout: wide }), ui.fact({ icon: 'right', name: 'Change it at', value: where })])))]); }
+  #elsewhere(width: number, body: number): UiElement { return this.#window('elsewhere', 'What cannot be changed here', width, body, [ui.scrollArea({ width: 'grow', height: 'grow', gap: 6 }, ELSEWHERE.map(({ name, why, where }) => ui.flex({ width: 'grow', gap: 2, shrink: 0 }, [ui.heading(name), ui.text(why, { wrap: true, layout: wide }), ui.fact({ icon: 'right', name: 'Change it at', value: where })])))]); }
   #shelf(): UiElement {
     const { studio } = ui, { session } = this, changes = (session?.changes ?? []).filter(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind) !== null || definitionKind === 'item');
     return studio.band({ id: 'rules.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', align: 'center' }, children: changes.length === 0 ? [studio.quiet('What you change stands here until it goes live.', { layout: wide })]

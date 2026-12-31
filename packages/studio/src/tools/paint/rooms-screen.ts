@@ -53,7 +53,7 @@ const SIGHT_WORDS: Readonly<Record<SpaceSight, string>> = {
   soft: 'Rooms out of sight are dimmer. People and animals in them are hidden.',
   full: 'Dark until seen, then a faint memory. People and animals show only in sight.',
 };
-const RIGHT = 228;
+const RIGHT = 244;
 const wide = { width: 'grow' } as const;
 const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 const niceWord = (value: string): string => plainName(`x.${value}`);
@@ -752,7 +752,7 @@ export class RoomsScreen implements ContentPage {
           studio.quiet(guild ? 'Guild and public houses may use any piece.' : 'House rule: every piece of furniture needs a recipe.'),
         );
       }
-      return ui.studio.pane({ id: 'rooms.panel', title: 'Rooms', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return ui.studio.pane({ id: 'rooms.panel', title: 'Rooms', width: RIGHT, children });
     }
 
     const plan = space.roomPlan;
@@ -821,7 +821,7 @@ export class RoomsScreen implements ContentPage {
           ]),
         );
       }
-      return ui.studio.pane({ id: 'rooms.panel', title: 'Outline', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return ui.studio.pane({ id: 'rooms.panel', title: 'Outline', width: RIGHT, children });
     }
 
     if (this.job === 'furniture') {
@@ -840,7 +840,7 @@ export class RoomsScreen implements ContentPage {
         }))),
         studio.quiet('Click floor to place. Drag a piece to move it.'),
       );
-      return ui.studio.pane({ id: 'rooms.panel', title: 'Furniture', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return ui.studio.pane({ id: 'rooms.panel', title: 'Furniture', width: RIGHT, children });
     }
 
     if (this.job === 'lamps') {
@@ -855,7 +855,7 @@ export class RoomsScreen implements ContentPage {
         ]),
         studio.quiet(`${(plan.lamps ?? []).length} lamps in this room. Switch to Night to see their glow.`),
       );
-      return ui.studio.pane({ id: 'rooms.panel', title: 'Lamps', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return ui.studio.pane({ id: 'rooms.panel', title: 'Lamps', width: RIGHT, children });
     }
 
     if (this.job === 'doors') {
@@ -878,7 +878,7 @@ export class RoomsScreen implements ContentPage {
           }))),
         ]),
       );
-      return ui.studio.pane({ id: 'rooms.panel', title: 'Doors', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+      return ui.studio.pane({ id: 'rooms.panel', title: 'Doors', width: RIGHT, children });
     }
 
     if (this.job === 'private') return this.privacy.window(space, listHeight);
@@ -897,7 +897,7 @@ export class RoomsScreen implements ContentPage {
           onPress: () => this.#focusFault(fault, space),
         }))),
     );
-    return ui.studio.pane({ id: 'rooms.panel', title: 'Check', frame: 'glass', layout: { width: uiFixed(RIGHT), gap: 4 }, children });
+    return ui.studio.pane({ id: 'rooms.panel', title: 'Check', width: RIGHT, children });
   }
 
   #shelf(space: SpaceContentDefinition | null, room: number): UiElement {

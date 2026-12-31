@@ -1,4 +1,4 @@
-import { ui, uiFixed, uiStudioLook, type UiElement } from '@orchard/ui/studio';
+import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import type { StudioFrameApp } from './app.js';
 
 /** `right`: the page of before whose right this one needs. */
@@ -41,16 +41,15 @@ function toolsOf(app: StudioFrameApp) {
     } };
   });
 }
-/** Below this width the tools stand behind one word. The new strip has room for all nine down to a window of 1280. */
-export const toolsFold = (): number => uiStudioLook() === 'now' ? 1040 : 600;
+/** Below this width the tools stand behind one word. There is room for all nine down to a window of 1280. */
+export const TOOLS_FOLD = 600;
 export function gameTools(app: StudioFrameApp): UiElement[] {
   const tools = toolsOf(app);
-  if (app.root.viewport.width < toolsFold()) return [ui.studio.word({ id: 'studio.game.tools', label: tools.find(({ chosen }) => chosen)?.label ?? 'Tools', bold: true, after: 'v', chosen: app.tools, onPress: () => { app.tools = !app.tools; app.refresh(); } })];
-  if (uiStudioLook() !== 'now') return tools.map(({ id, label, chosen, waits, open }) => ui.studio.tab({ id: 'studio.game.' + id, label, chosen, disabled: waits, onPress: open }));
-  return tools.map(({ id, label, chosen, waits, open }) => ui.studio.word({ id: 'studio.game.' + id, label, chosen, disabled: waits, onPress: open }));
+  if (app.root.viewport.width < TOOLS_FOLD) return [ui.studio.word({ id: 'studio.game.tools', label: tools.find(({ chosen }) => chosen)?.label ?? 'Tools', bold: true, after: 'v', chosen: app.tools, onPress: () => { app.tools = !app.tools; app.refresh(); } })];
+  return tools.map(({ id, label, chosen, waits, open }) => ui.studio.tab({ id: 'studio.game.' + id, label, chosen, disabled: waits, onPress: open }));
 }
 /** On a small screen all of them stand in one window, three beside each other, large enough for a finger. */
 export function gameToolsWindow(app: StudioFrameApp): UiElement {
   const tools = toolsOf(app), rows = Array.from({ length: Math.ceil(tools.length / 3) }, (_, at) => tools.slice(at * 3, at * 3 + 3));
-  return ui.studio.pane({ id: 'studio.game.all', title: 'What to change', frame: 'notice', onClose: () => { app.tools = false; app.refresh(); }, layout: { width: uiFixed(264), gap: 4 }, children: rows.map(row => ui.flex({ direction: 'row', gap: 4, width: 'grow', shrink: 0 }, row.map(({ id, label, chosen, waits, open }) => ui.button({ id: 'studio.game.' + id, label, size: 'lg', disabled: waits, tone: chosen ? 'primary' : 'neutral', layout: { width: uiFixed(80) }, onPress: open })))) });
+  return ui.studio.pane({ id: 'studio.game.all', title: 'What to change', width: 268, onClose: () => { app.tools = false; app.refresh(); }, children: rows.map(row => ui.flex({ direction: 'row', gap: 4, width: 'grow', shrink: 0 }, row.map(({ id, label, chosen, waits, open }) => ui.button({ id: 'studio.game.' + id, label, size: 'lg', disabled: waits, layout: { width: uiFixed(80) }, onPress: open }).setProps({ selected: chosen }, false)))) });
 }

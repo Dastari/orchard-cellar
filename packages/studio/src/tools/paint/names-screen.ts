@@ -139,17 +139,17 @@ export class NamesScreen implements ContentPage {
     const { app } = this, { studio } = ui, { width, height } = app.root.viewport, names = this.names();
     if (!names) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The names are on their way.')]);
     const thing = names.byId.get(this.#chosen) ?? names.things[0]!; this.#chosen = thing.id; if (!this.goLive.sending) this.#draft = draftOf(thing);
-    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 860), left = Math.round(all * .42), body = Math.min(deep - 64, 420);
+    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 860), left = Math.round(all * .42), body = Math.min(deep - 16, 468);
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'names.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, label, picture]) => studio.job({ id: `names.job.${id}`, label, picture: picture === 'list' || picture === 'box' || picture === 'dot' || picture === 'tools' || picture === 'warn' ? { icon: picture } : id === 'people' ? () => app.pictures.person(picture) : () => app.pictures.frame(picture), chosen: this.job === id, ...(id === 'check' && names.warnings.size > 0 ? { mark: { text: String(names.warnings.size), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(0, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [ui.studio.ground(), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
     ]);
   }
-  #window(id: string, title: string, frame: 'window' | 'letter', width: number, body: number, children: UiElement[]): UiElement { return ui.studio.pane({ id: `names.${id}`, title, frame, layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
+  #window(id: string, title: string, width: number, body: number, children: UiElement[]): UiElement { return ui.studio.pane({ id: `names.${id}`, title, width, height: body, children }); }
   #list(names: Names, chosen: NamedThing, width: number, body: number): UiElement {
     const found = this.#found(names), job = JOBS.find(([id]) => id === this.job)!, at = Math.max(0, found.indexOf(chosen) - SHOWN + 20), shown = found.slice(at, at + SHOWN);
     const empty = this.job === 'guilds' && this.#search.snapshot().value === '' ? 'The game has no guilds yet. They come onto this list by themselves.' : this.job === 'check' ? 'Nothing to look at.' : 'Nothing has that name.';
-    return this.#window('list', this.job === 'all' ? 'All names' : job[1], 'window', width, body, [ui.input({ id: 'names.search', label: 'Find', placeholder: 'A name or an id', editor: this.#search, layout: wide }),
+    return this.#window('list', this.job === 'all' ? 'All names' : job[1], width, body, [ui.input({ id: 'names.search', label: 'Find', placeholder: 'A name or an id', editor: this.#search, layout: wide }),
       ui.scrollArea({ width: 'grow', height: 'grow' }, [...(found.length === 0 ? [ui.text(empty, { wrap: true, layout: wide })] : shown.map(thing => { const uses = names.uses.get(thing.id)?.length ?? 0, warned = names.warnings.has(thing.id);
         return ui.studio.row({ id: `names.row.${thing.id}`, label: thing.name, words: thing.id, picture: this.#picture(thing), chosen: thing.id === chosen.id, ...(uses > 0 || warned ? { after: uses > 0 ? count(uses, 'text', 'texts') : 'Look', tone: warned ? 'warn' as const : 'muted' as const } : {}), onPress: () => this.show(thing.id) }); })),
         ...(found.length > shown.length ? [ui.studio.quiet(`${found.length - shown.length} more. Type a part of the name.`, { layout: wide })] : [])])]);
@@ -160,7 +160,7 @@ export class NamesScreen implements ContentPage {
     // Without a new name the texts are set beside ones without any name, so that one sees where it stands.
     const beside = other ? names.live.get(id) : person && withOtherName(person, '*'), texts = beside ? textChanges(uses, new Map(names.written).set(id, beside), names.written) : [], rows = asRead(texts, thing.name), again = other ? this.#again(names, id, uses) : [];
     const said = (name: string, input: UiElement) => row([ui.text(name, { layout: { width: uiFixed(34) } }), input]);
-    return this.#window('one', thing.name, 'letter', width, body, [
+    return this.#window('one', thing.name, width, body, [
       row([studio.picture({ label: thing.name, picture: this.#picture(thing), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: thing.group === 'items' && thing.kind === 'npc' ? 'Boat' : thing.group === 'creatures' && thing.kind === 'npc' ? 'Animal to ride' : KINDS[thing.kind] ?? thing.kind }), ui.fact({ name: 'Id, never changes', value: id.replace(/^region:/u, '') })])], 8),
       said('Name', ui.input({ id: 'names.name', label: 'Name', editor: field, readOnly: !may, layout: wide })),
       ...(called ? [said('Called', ui.input({ id: 'names.called', label: 'What people call them', editor: this.#fields.field(`${id}.called`, thing.short ?? '', value => { const now = this.names()?.byId.get(id); if (now && value.trim() !== '') this.rename(id, now.name, value.trim()); }, { most: 24 }), readOnly: !may, layout: wide }))] : []),
