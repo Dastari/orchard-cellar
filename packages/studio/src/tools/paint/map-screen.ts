@@ -18,7 +18,7 @@ import { HouseHand, HOUSE_PICTURE, housePanel, houseShelf } from './houses.js';
 import type { HousePointer } from '@orchard/sim/house-brush';
 import { keepChanges, keepPlace, keptChanges, keptPlace } from './drafts.js';
 import { MapGoLive } from './go-live.js';
-import { say } from './published.js';
+import { newsLeft, say } from './published.js';
 import { beforeWindow, publishWindow } from './publish-window.js';
 import type { MapPaintSession, PaintChange, PaintFaultPlace } from './session.js';
 import { RegionHand, REGION_SHAPES } from './regions.js';
@@ -436,18 +436,20 @@ export class MapScreen {
     }
     if (this.walking) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(4) } }, [studio.band({ edge: 'none', layout: { direction: 'column', align: 'start', padding: { left: 6, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: WALK_LEGEND.map(([area, name, words]) =>
       ui.flex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [ui.studio.picture({ label: name, picture: () => walkSwatch(area), layout: { width: uiFixed(14), height: uiFixed(12) } }), ui.text(name, { role: 'header', layout: { width: uiFixed(56), height: uiFixed(12) } }), studio.quiet(words, { layout: { height: uiFixed(12) } })])) })]));
-    const right = this.#right(); if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
+    const right = this.#right(), deep = right?.style.width, taken = typeof deep === 'object' && deep.mode === 'fixed' ? deep.size + 8 : 0;
+    const beside = (wide: number) => uiFixed(newsLeft(room, wide, taken));
+    if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
     // In the game the frame itself shows what went live, with the press that takes it back.
     const news = this.privacy.open ? app.roomEditor.news : null, content = news && !app.roomEditor.panel && !(app.game && news.state === 'ready') ? news : null;
     const chosen = this.#shownPlaces()[session.chosenPlace];
     if (chosen && this.panel === null && this.curtain === null) { const count = this.#shownPlaces().length;
-      floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 300) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.fault', state: 'needs', width: 300, title: count > 1 ? `${session.chosenPlace + 1} of ${count}: this place is not right yet` : 'This place is not right yet', words: chosen.words,
+      floats.push(ui.flex({ position: 'absolute', inset: { left: beside(300), bottom: uiFixed(8) } }, [studio.note({ id: 'map.fault', state: 'needs', width: 300, title: count > 1 ? `${session.chosenPlace + 1} of ${count}: this place is not right yet` : 'This place is not right yet', words: chosen.words,
         actions: [...session.fixesOf(chosen).map((fix, index) => ui.button({ id: `map.fix.${index}`, label: fix.name, size: 'sm', tone: index === 0 ? 'success' : 'neutral', onPress: () => session.applyFix(chosen, fix) })), ...(count > 1 ? [ui.button({ id: 'map.fault.next', label: 'Next', icon: 'right', size: 'sm', onPress: () => this.#stepPlace(1) })] : []), ...(chosen.fresh ? [ui.button({ id: 'map.fault.undo', label: 'Take it back', icon: 'turn', size: 'sm', onPress: () => session.undo() })] : [])] })]));
-    } else if (content) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(8) } }, [contentNews(app.roomEditor, content)]));
+    } else if (content) floats.push(ui.flex({ position: 'absolute', inset: { left: beside(260), bottom: uiFixed(8) } }, [contentNews(app.roomEditor, content)]));
     else if (app.game && this.goLive.published.map && !this.panel && !session.changes.length && (!session.news || session.news.state === 'ready')) {
       const { goLive } = this, last = goLive.published.map!;
       const waiting = goLive.working ?? ((session.model.publishedDocument()?.revision ?? 0) < last.revision ? 'Reading the new map' : null); if (!waiting) say(last);
-      floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 240) / 2))), bottom: uiFixed(8) } }, [
+      floats.push(ui.flex({ position: 'absolute', inset: { left: beside(240), bottom: uiFixed(8) } }, [
         studio.note({ id: 'map.news', width: 240, state: waiting ? 'working' : 'ready', title: waiting ?? `Map ${last.revision} published`,
           actions: waiting ? [] : [
             ui.button({ id: 'map.news.undo', label: last.again ? 'Do it again' : 'Undo it', icon: 'turn', size: 'sm', onPress: () => { void goLive.undo(last); } }),
@@ -455,7 +457,7 @@ export class MapScreen {
           ] }),
       ]));
     }
-    else if (session.news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 240) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.news', width: 240, state: session.news.state, title: session.news.title, ...(session.news.words ? { words: session.news.words } : {}) })]));
+    else if (session.news) floats.push(ui.flex({ position: 'absolute', inset: { left: beside(240), bottom: uiFixed(8) } }, [studio.note({ id: 'map.news', width: 240, state: session.news.state, title: session.news.title, ...(session.news.words ? { words: session.news.words } : {}) })]));
     if (this.panel === 'things') floats.push(this.#browser(room)); if (this.panel === 'sets') floats.push(this.#allSets());
     return floats;
   }

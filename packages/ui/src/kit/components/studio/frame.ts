@@ -173,7 +173,7 @@ export function uiStudioRow(options: UiStudioButtonOptions & { readonly words?: 
 /** A thing to open, large: its picture in a slot, its name below it. `lines` keeps room for that many lines of the name, so that
  * a long one is not cut and all cards of a row stay alike. */
 export function uiStudioCard(options: UiStudioButtonOptions & { readonly words?: string; readonly lines?: number; readonly fit?: UiStudioPictureFit }): UiElement {
-  const lines = options.lines ?? 1, foot = 3 + lines * 9 + (options.words ? 10 : 0);
+  const lines = options.lines ?? 1, foot = 3 + lines * 9 + (options.words ? 17 : 0);
   const button = uiButton({ id: options.id, label: options.label, disabled: options.disabled, onPress: options.onPress, layout: { width: 'grow', height: uiFixed(74), ...options.layout },
     face(element, { context, art, hovered, focused }) {
       const r = element.rect, ground = UI_GROUNDS.pane, picture = studioPicture(options.picture), chosen = element.props['selected'] === true, room = r.width - 10;
@@ -181,7 +181,7 @@ export function uiStudioCard(options: UiStudioButtonOptions & { readonly words?:
       if (picture) paintStudioPicture(context, art, picture, { x: r.x + 4, y: r.y + 3, width: r.width - 8, height: r.height - foot - 10 }, ground.accent, options.fit ?? 'contain');
       const line = (text: string, y: number, color: string) => { const shown = fitPixelText(text, room, 1, 'body'); drawPixelText(context, art.pixel, shown, Math.round(r.x + (r.width - measurePixelText(shown, 1, 'body')) / 2), y, { color }); };
       const all = wrapPixelText(options.label, room, 1, 'body'), names = all.length > lines ? [...all.slice(0, lines - 1), all.slice(lines - 1).join(' ')] : all, top = r.y + r.height - foot - 5 + (lines - names.length) * 4.5;
-      names.forEach((text, index) => line(text, top + index * 9, chosen ? ground.accent : ground.text)); if (options.words) line(options.words, r.y + r.height - 16, ground.muted);
+      names.forEach((text, index) => line(text, top + index * 9, chosen ? ground.accent : ground.text)); if (options.words) line(options.words, r.y + r.height - 23, ground.muted);
     } });
   button.setProps({ selected: options.chosen === true }, false); return button;
 }

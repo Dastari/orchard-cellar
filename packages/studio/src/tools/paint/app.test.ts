@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { StudioNotifications } from '../../shell/notifications.js';
 import { StudioFrameApp, type GameMapFrame } from './app.js';
-import { say } from './published.js';
+import { newsLeft, say } from './published.js';
 
 /** The frame inside the game while the island is still on its way, on a screen of this width. */
 async function coming(width = 480) {
@@ -29,6 +29,10 @@ describe('the frame in the game, before the island is there', () => {
     vi.spyOn(app, 'refresh').mockImplementation(() => undefined); expect(press('Escape')).toBe(false); expect(press('k', true)).toBe(true); expect(app.finder.open).toBe(true); expect(press('Escape')).toBe(true); expect(app.finder.open).toBe(false);
     press('k', true); app.sleep(false); expect(app.finder.open).toBe(false); await calm();
   });
+});
+describe('a message over the map', () => {
+  it('stands in the middle, and moves aside for a window at the right', () => { expect(newsLeft(560, 240, 0)).toBe(160); expect(newsLeft(560, 240, 252)).toBe(64); expect(newsLeft(560, 240, 252) + 240).toBeLessThan(560 - 252); });
+  it('stays on a narrow screen', () => { expect(newsLeft(340, 240, 252)).toBe(4); });
 });
 describe('what was said on an earlier visit', () => {
   const back = async (shown: number) => {

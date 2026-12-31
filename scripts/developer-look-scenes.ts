@@ -6,7 +6,7 @@ import type { Stage } from './travel-connected.js';
 type Steps = readonly (readonly [name: string, ...presses: string[]])[];
 const PAGES: Readonly<Record<string, Steps>> = {
   map: [['look', 'map.job.look'], ...['ground', 'water', 'path', 'height', 'stairs', 'bridges', 'decks', 'houses', 'walls', 'things', 'regions', 'check', 'compare'].map(job => [job, `map.job.${job}`] as const), ['layers', 'map.job.look', 'map.layers'], ['sets', 'map.job.ground', 'map.sets.all'], ['house-parts', 'map.job.houses', 'map.house.mode.part'], ['house-ready', 'map.job.houses', 'map.house.mode.plan'], ['private', 'map.job.regions', 'map.region.tab.private'], ['private-new', 'private.new'], ['finder', 'map.job.look', 'studio.find']],
-  things: [['browser'], ['placing', 'map.card.*'], ['selected', 'map.job.look', '@thing'], ['footprint', 'map.thing.foot']],
+  things: [['browser'], ['placing', 'map.card.*'], ['selected', '@thing'], ['footprint', 'map.thing.foot']],
   people: ['looks', 'place', 'day', 'walk', 'check'].map(job => [job, `people.job.${job}`] as const),
   talk: [['talk', 'talk.job.talk'], ['answer', 'talk.choice.0|talk.sheet.answer.*'], ['letters', 'talk.job.letters'], ['shop', 'talk.job.shop'], ['quests', 'talk.job.quests'], ['try', 'talk.job.try'], ['check', 'talk.job.check']],
   quests: ['board', 'facts', 'talk', 'scenes', 'try', 'check'].map(job => [job, `quest.job.${job}`] as const),
@@ -22,11 +22,12 @@ async function first(ed: Editor, ids: string): Promise<string | null> {
   for (const id of ids.split('|')) { const found = id.endsWith('*') ? (await ed.parts(id.slice(0, -1)))[0]?.id : (await ed.part(id))?.id; if (found) return found; }
   return null;
 }
-/** Presses the land until something of the map is picked up. */
-async function pickUp(ed: Editor): Promise<string | null> {
-  const land = await ed.part('map.stage'); if (!land) return null;
-  for (let y = land.y + 60; y < land.y + land.height - 20; y += 24) for (let x = land.x + 60; x < land.x + land.width * .7; x += 40) { await ed.page.mouse.click(x, y); await ed.who.settle(40); if (await ed.part('map.thing.foot')) return 'map.thing'; }
-  return null;
+/** Puts the chosen thing down and picks it up again; `undo` at the end of the page takes it back. */
+async function pickUp(ed: Editor): Promise<boolean> {
+  const land = await ed.part('map.stage'); if (!land) return false;
+  const x = land.x + land.width * .45, y = land.y + land.height * .6;
+  await ed.page.mouse.click(x, y); await ed.who.settle(200); await ed.press('map.job.look'); await ed.who.settle(150); await ed.page.mouse.click(x, y); await ed.who.settle(200);
+  return await ed.part('map.thing.foot') !== undefined;
 }
 async function walk(ed: Editor, name: (page: string, step: string) => string): Promise<void> {
   for (const page of pages) {
@@ -34,10 +35,11 @@ async function walk(ed: Editor, name: (page: string, step: string) => string): P
     await ed.tool(page); await ed.who.settle(350);
     for (const [step, ...presses] of steps) {
       let missing = false;
-      for (const id of presses) { if (id === '@thing') { missing = await pickUp(ed) === null; continue; } const found = await first(ed, id); if (found) await ed.press(found); else { missing = true; console.log(`${page}: no ${id}`); break; } }
+      for (const id of presses) { if (id === '@thing') { missing = !await pickUp(ed); if (missing) console.log(`${page}: nothing picked up`); continue; } const found = await first(ed, id); if (found) await ed.press(found); else { missing = true; console.log(`${page}: no ${id}`); break; } }
       if (missing) continue; await ed.who.settle(300); await ed.who.shot(name(page, step));
     }
-    await ed.page.keyboard.press('Escape'); await ed.page.mouse.move(700, 14);
+    await ed.page.keyboard.press('Escape'); if (page === 'things' && steps.some(([, ...presses]) => presses.includes('@thing'))) { await ed.who.settle(150); await ed.press('studio.undo'); }
+    await ed.page.mouse.move(700, 14);
   }
 }
 export const DEVELOPER_LOOK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {

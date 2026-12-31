@@ -28,8 +28,8 @@ export function startScreen(app: StudioFrameApp): UiElement {
     ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8, padding: 8 }, [
       ui.flex({ direction: 'row', gap: 8, width: uiFixed(wide) }, [
         studio.pane({ id: 'start.on', title: 'Go on where you were', width: first, children: [
-          studio.card({ id: 'start.map', label: 'Main island', words: goLive.sending ? 'Your map is on its way to everybody' : last ? `${changesInWords(changes)}. ${many} ${many === 1 ? 'change waits' : 'changes wait'} to go live` : 'Nothing waits to go live', fit: 'cover', picture: still(`here.${here.tileX}.${here.tileY}`, here, 780, 300), layout: { width: 'grow', height: uiFixed(tall ? 132 : 98) }, onPress: () => { app.go('map'); map.goTo(here); } }),
-          ui.flex({ direction: 'row', gap: 4, width: 'grow' }, places.slice(1, 4).map(place => studio.card({ id: `start.place.${place.name}`, label: place.name, words: place.words, fit: 'cover', picture: still(place.name, place.at, 480, 240, 1, 4), layout: { width: 'grow', height: uiFixed(64) }, onPress: () => { app.go('map'); map.goTo(place.at, 2); } }))),
+          studio.card({ id: 'start.map', label: 'Main island', words: goLive.sending ? 'Your map is on its way to everybody' : last ? `${changesInWords(changes)}. ${many} ${many === 1 ? 'change waits' : 'changes wait'} to go live` : 'Nothing waits to go live', fit: 'cover', picture: still(`here.${here.tileX}.${here.tileY}`, here, 780, 300), layout: { width: 'grow', height: uiFixed(tall ? 138 : 104) }, onPress: () => { app.go('map'); map.goTo(here); } }),
+          ui.flex({ direction: 'row', gap: 4, width: 'grow' }, places.slice(1, 4).map(place => studio.card({ id: `start.place.${place.name}`, label: place.name, words: place.words, fit: 'cover', picture: still(place.name, place.at, 480, 240, 1, 4), layout: { width: 'grow', height: uiFixed(72) }, onPress: () => { app.go('map'); map.goTo(place.at, 2); } }))),
         ] }),
         ui.flex({ width: uiFixed(second), gap: 8 }, [
           studio.pane({ id: 'start.make', title: 'Make something', width: second, children: [
