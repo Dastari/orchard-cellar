@@ -5,15 +5,15 @@ import type { Stage } from './travel-connected.js';
  * LOOK_SIZES=2000x720,1280x720  LOOK_PAGES=talk,people  LOOK_NAME=before  LOOK_PUBLISH=1 for the windows that send something */
 type Steps = readonly (readonly [name: string, ...presses: string[]])[];
 const PAGES: Readonly<Record<string, Steps>> = {
-  map: [['look', 'map.job.look'], ...['ground', 'water', 'path', 'height', 'stairs', 'bridges', 'decks', 'houses', 'walls', 'things', 'regions', 'check', 'compare'].map(job => [job, `map.job.${job}`] as const), ['layers', 'map.job.look', 'map.layers'], ['sets', 'map.job.ground', 'map.sets.all'], ['finder', 'studio.find']],
-  things: [['browser'], ['thing', 'map.things.all.*|map.thing.*']],
+  map: [['look', 'map.job.look'], ...['ground', 'water', 'path', 'height', 'stairs', 'bridges', 'decks', 'houses', 'walls', 'things', 'regions', 'check', 'compare'].map(job => [job, `map.job.${job}`] as const), ['layers', 'map.job.look', 'map.layers'], ['sets', 'map.job.ground', 'map.sets.all'], ['house-parts', 'map.job.houses', 'map.house.mode.part'], ['house-ready', 'map.job.houses', 'map.house.mode.plan'], ['private', 'map.job.regions', 'map.region.tab.private'], ['private-new', 'private.new'], ['finder', 'map.job.look', 'studio.find']],
+  things: [['browser'], ['placing', 'map.card.*'], ['selected', 'map.job.look', '@thing'], ['footprint', 'map.thing.foot']],
   people: ['looks', 'place', 'day', 'walk', 'check'].map(job => [job, `people.job.${job}`] as const),
   talk: [['talk', 'talk.job.talk'], ['answer', 'talk.choice.0|talk.sheet.answer.*'], ['letters', 'talk.job.letters'], ['shop', 'talk.job.shop'], ['quests', 'talk.job.quests'], ['try', 'talk.job.try'], ['check', 'talk.job.check']],
   quests: ['board', 'facts', 'talk', 'scenes', 'try', 'check'].map(job => [job, `quest.job.${job}`] as const),
   items: ['picture', 'facts', 'recipe', 'found', 'used', 'check'].map(job => [job, `item.job.${job}`] as const),
-  rooms: ['rooms', 'outline', 'furniture', 'lamps', 'doors', 'private', 'check'].map(job => [job, `rooms.job.${job}`] as const),
+  rooms: [...['rooms', 'outline', 'furniture', 'lamps', 'doors', 'check', 'private'].map(job => [job, `rooms.job.${job}`] as const), ['private-area', 'private.area.*']],
   names: ['all', 'people', 'creatures', 'items', 'places', 'regions', 'guilds', 'check'].map(job => [job, `names.job.${job}`] as const),
-  rules: ['shops', 'loot', 'enemies', 'animals', 'crops', 'making', 'things', 'magic', 'growth', 'travel', 'numbers', 'places', 'more', 'elsewhere'].map(job => [job, `rules.job.${job}`] as const),
+  rules: ['shops', 'loot', 'enemies', 'animals', 'crops', 'making', 'things', 'magic', 'growth', 'travel', 'numbers', 'places', 'more', 'elsewhere'].flatMap(job => [[job, `rules.job.${job}`] as const, ...(job === 'shops' || job === 'enemies' ? [[`${job}-all`, `rules.job.${job}`, 'rules.all'] as const] : [])]),
 };
 const sizes = (process.env['LOOK_SIZES'] ?? '2000x720,1280x720').split(',').map(size => size.split('x').map(Number) as [number, number]);
 const pages = process.env['LOOK_PAGES']?.split(',') ?? Object.keys(PAGES), label = process.env['LOOK_NAME'] ?? 'desk';
@@ -22,13 +22,19 @@ async function first(ed: Editor, ids: string): Promise<string | null> {
   for (const id of ids.split('|')) { const found = id.endsWith('*') ? (await ed.parts(id.slice(0, -1)))[0]?.id : (await ed.part(id))?.id; if (found) return found; }
   return null;
 }
+/** Presses the land until something of the map is picked up. */
+async function pickUp(ed: Editor): Promise<string | null> {
+  const land = await ed.part('map.stage'); if (!land) return null;
+  for (let y = land.y + 60; y < land.y + land.height - 20; y += 24) for (let x = land.x + 60; x < land.x + land.width * .7; x += 40) { await ed.page.mouse.click(x, y); await ed.who.settle(40); if (await ed.part('map.thing.foot')) return 'map.thing'; }
+  return null;
+}
 async function walk(ed: Editor, name: (page: string, step: string) => string): Promise<void> {
   for (const page of pages) {
     const steps = PAGES[page]; if (!steps) continue;
     await ed.tool(page); await ed.who.settle(350);
     for (const [step, ...presses] of steps) {
       let missing = false;
-      for (const id of presses) { const found = await first(ed, id); if (found) await ed.press(found); else { missing = true; console.log(`${page}: no ${id}`); break; } }
+      for (const id of presses) { if (id === '@thing') { missing = await pickUp(ed) === null; continue; } const found = await first(ed, id); if (found) await ed.press(found); else { missing = true; console.log(`${page}: no ${id}`); break; } }
       if (missing) continue; await ed.who.settle(300); await ed.who.shot(name(page, step));
     }
     await ed.page.keyboard.press('Escape'); await ed.page.mouse.move(700, 14);
