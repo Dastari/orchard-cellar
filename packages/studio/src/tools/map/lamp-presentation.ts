@@ -34,6 +34,13 @@ export interface MapLampPresentation {
   readonly disabledAuthoredIds: ReadonlySet<string>;
 }
 
+let lastLampCall: {
+  readonly draft: MapDocumentV3;
+  readonly published: MapDocumentV3 | null;
+  readonly markers: readonly MapEditorLiveMarker[];
+  readonly result: MapLampPresentation;
+} | null = null;
+
 /** Bind by the verified published map, never the editable draft's coordinates.
  * No rows are deleted or changed. Only a proven materialized lamp receives a
  * presentation projection, retaining its authoritative state and identity. */
@@ -42,10 +49,15 @@ export function resolveMapLampPresentation(
   published: MapDocumentV3 | null,
   markers: readonly MapEditorLiveMarker[],
 ): MapLampPresentation {
+  if (lastLampCall !== null && lastLampCall.draft === draft && lastLampCall.published === published && lastLampCall.markers === markers) {
+    return lastLampCall.result;
+  }
   const replacements = new Map<string, AuthoredLampMarker>();
   const disabledAuthoredIds = new Set<string>();
   if (published === null || published.id !== LIVE_ISLAND_MAP_ID || draft.id !== published.id) {
-    return { replacements, liveMarkers: markers, disabledAuthoredIds };
+    const result = { replacements, liveMarkers: markers, disabledAuthoredIds };
+    lastLampCall = { draft, published, markers, result };
+    return result;
   }
   const bindings = mapStreetlampLiveBindings(published);
   const objects = new Map(draft.objects.map(object => [object.id, object]));
@@ -70,7 +82,9 @@ export function resolveMapLampPresentation(
       elevation: object.elevation, layer: object.layer,
     });
   }
-  return { replacements, liveMarkers, disabledAuthoredIds };
+  const result = { replacements, liveMarkers, disabledAuthoredIds };
+  lastLampCall = { draft, published, markers, result };
+  return result;
 }
 
 /** Enabled authored landmarks whose materialized live `world_placeable` row is

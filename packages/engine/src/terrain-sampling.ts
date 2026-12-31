@@ -1246,16 +1246,29 @@ export function terrainVisualProjectionRowsPerLevel(
   return terrainProjectedRowsPerLevel(terrain);
 }
 
+export interface InvalidateTerrainElevationOptions {
+  readonly minimumElevation?: number;
+  readonly maximumElevation?: number;
+  readonly preserveContourPlans?: boolean;
+}
+
 /** Editor preview mutates a working elevation buffer in place. Production
  * terrain snapshots stay immutable; the editor calls this after each stroke. */
-export function invalidateTerrainElevationCaches(terrain: TerrainArray): void {
-  maximumElevationCache.delete(terrain);
-  minimumElevationCache.delete(terrain);
-  contourPlanCache.delete(terrain);
-  plateauGridCache.delete(terrain);
-  transitionsByTileCache.delete(terrain);
-  transitionLaneCache.delete(terrain);
-  stairFlightCache.delete(terrain);
+export function invalidateTerrainElevationCaches(
+  terrain: TerrainArray,
+  options?: InvalidateTerrainElevationOptions,
+): void {
+  if (options?.maximumElevation !== undefined) maximumElevationCache.set(terrain, options.maximumElevation);
+  else maximumElevationCache.delete(terrain);
+  if (options?.minimumElevation !== undefined) minimumElevationCache.set(terrain, options.minimumElevation);
+  else minimumElevationCache.delete(terrain);
+  if (options?.preserveContourPlans !== true) {
+    contourPlanCache.delete(terrain);
+    plateauGridCache.delete(terrain);
+    transitionsByTileCache.delete(terrain);
+    transitionLaneCache.delete(terrain);
+    stairFlightCache.delete(terrain);
+  }
   elevationCacheRevision.set(terrain, (elevationCacheRevision.get(terrain) ?? 0) + 1);
 }
 

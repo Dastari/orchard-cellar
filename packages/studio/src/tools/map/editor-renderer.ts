@@ -1,6 +1,6 @@
 import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import { patchMapEditorTerrain, writableMapEditorTerrain, writeMapEditorTerrainCells } from './editor-terrain-patch.js';
-import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
+import { invalidateTerrainElevationCaches, primeTerrainElevationRange, terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { masonryStampTiles } from '@orchard/engine/cinderwake-terrain';
 import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
 import type { PaintedMap, PaintedMapHost } from '../../world-chunks/painted-map.js';
@@ -9,7 +9,6 @@ import { forestSquares, type LiveForest } from '../../world-chunks/live-forest.j
 import { LiveLook, NOTHING_PAINTED } from './live-look.js';
 import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
-import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
 import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex, deckLayer,
 } from '@orchard/sim';
@@ -40,7 +39,9 @@ import {
   type MapGameplayAnchorKind,
 } from '@orchard/sim';
 import {
+  beginPainterItem,
   drawTileRaster, drawTerrainInspectionVisuals, type TerrainInspection,
+  endPainterItem,
   GroundChunkCache,
   drawAuthoredOverworldObject,
   drawAnimatedTerrain,
@@ -126,7 +127,7 @@ import {
   type TerrainAuthoringPalette,
 } from './terrain-authoring-palette.js';
 import { resolveStudioLiveMarkerPresentation } from './live-marker-presentation.js';
-import { liveCoveredLandmarkIds, resolveMapLampPresentation } from './lamp-presentation.js';
+import { liveCoveredLandmarkIds, resolveMapLampPresentation, type MapLampPresentation } from './lamp-presentation.js';
 
 function liveObjectAnimation(marker: MapEditorLiveMarker, animationByState: Readonly<Record<string, string>> | undefined): string {
   const stateAnimation = animationByState === undefined ? undefined
@@ -537,19 +538,35 @@ export class MapEditorRenderer {
   readonly #liveLook = new LiveLook();
   /** The trees of painted forests, loaded as players see them. */
   #forest: LiveForest | null = null;
+  #visualVersion = 0;
+  #liveConnectionsCache: {
+    readonly registry: ContentRegistry | null;
+    readonly terrain: TerrainArray;
+    readonly markers: readonly MapEditorLiveMarker[];
+    readonly byId: ReadonlyMap<string, { family: NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>; mask: number }>;
+  } | null = null;
+
+  /** Increments whenever terrain, art, painted squares, forests or live content change what `draw()` produces. */
+  get visualVersion(): number { return this.#visualVersion; }
+
+  private notify(): void {
+    this.#visualVersion += 1;
+    this.invalidate();
+  }
 
   constructor(
     private readonly invalidate: () => void = () => undefined,
     terrainPalette: TerrainAuthoringPalette = OFFLINE_TERRAIN_AUTHORING_PALETTE,
   ) {
     this.#terrainPalette = terrainPalette;
+    const notify = () => this.notify();
     // The game draws again every frame and so finds art that has arrived by itself; this view is drawn only when asked.
-    this.#stopWatchingArt = watchWorldArt(() => { if (this.#art !== null) this.invalidate(); }, () => {
-      this.#groundCache = new GroundChunkCache(); this.#generatedBaseGroundCache = new GroundChunkCache(); this.invalidate();
+    this.#stopWatchingArt = watchWorldArt(notify, () => {
+      this.#groundCache = new GroundChunkCache(); this.#generatedBaseGroundCache = new GroundChunkCache(); this.notify();
     });
     this.#overlayCache = new MapEditorOverlayCache(
       (width, height) => this.overlayImage(width, height),
-      invalidate,
+      notify,
     );
     this.#overviewCache = new IncrementalMapOverviewCache(
       mapImage,
@@ -557,7 +574,7 @@ export class MapEditorRenderer {
         image.width = 0;
         image.height = 0;
       },
-      invalidate,
+      notify,
     );
   }
 
@@ -567,6 +584,7 @@ export class MapEditorRenderer {
     this.#liveRegistry = registry;
     this.#liveObjectAssets.clear();
     this.#liveObjectAssetRequests.clear();
+    this.#visualVersion += 1;
     this.#scheduleLiveNpcArt();
     return true;
   }
@@ -582,6 +600,7 @@ export class MapEditorRenderer {
     this.#groundCache = new GroundChunkCache();
     this.#generatedBaseGroundCache = new GroundChunkCache();
     this.#overviewCache.clear();
+    this.#visualVersion += 1;
     return true;
   }
 
@@ -590,23 +609,23 @@ export class MapEditorRenderer {
     if (this.#painted !== null || this.#disposed) return;
     this.#painted = make({ changed: ({ layer, squareX, squareY }) => {
       if (layer !== 'wall') this.#groundCache.invalidateResource(squareX * SURVIVAL_CHUNK_TILES, squareY * SURVIVAL_CHUNK_TILES);
-      this.invalidate();
+      this.notify();
     } });
-    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); }
+    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); this.#visualVersion += 1; }
   }
   /** Everything the island grows by itself, for a stroke that closes its ground. */
   grownPlants(): readonly GrownPlant[] { return this.#plants.wild(this.#liveRegistry); }
   /** Loads the painted forests of the live map: nobody can paint them on this machine. */
   showForest(make: (changed: () => void) => LiveForest): void {
     if (this.#forest !== null || this.#disposed) return;
-    this.#forest = make(() => { this.invalidate(); });
-    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); }
+    this.#forest = make(() => { this.notify(); });
+    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); this.#visualVersion += 1; }
   }
   /** What players see on the live map beside its own lines: its plants, its forests, and the squares that are painted. The editor paints no more than those
    * and what a change adds to them, or a place would look different here and in the game. */
   asLive(head: Pick<StudioMapHead, 'painted' | 'plants' | 'forest'> | null | undefined): void {
     const painted = this.#liveLook.set(head?.painted ?? NOTHING_PAINTED), forest = this.#forest?.set(head?.forest ?? NO_FOREST) ?? false;
-    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted || forest) this.invalidate();
+    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted || forest) this.notify();
   }
   /** Squares in view whose picture is still being painted. */
   get squaresToPaint(): number { return this.#painted?.missing ?? 0; }
@@ -828,6 +847,7 @@ export class MapEditorRenderer {
         detailedTerrain,
         prefabArtworkVisible,
         artworkVisible,
+        lamps,
       ); });
     }
 
@@ -997,12 +1017,12 @@ export class MapEditorRenderer {
       void pending.then(({ terrain, derivatives }) => {
         if (this.#disposed || this.#terrainPendingIdentity !== terrainIdentity) return;
         this.acceptTerrain(mapDocument, terrainIdentity, terrain, derivatives);
-        this.invalidate();
+        this.notify();
       }).catch((error: unknown) => {
         if (this.#disposed || this.#terrainPendingIdentity !== terrainIdentity) return;
         this.#terrainPendingIdentity = null;
         console.warn('Studio map terrain worker failed; using the compatibility renderer', error);
-        this.invalidate();
+        this.notify();
       });
       return retained;
     }
@@ -1019,7 +1039,7 @@ export class MapEditorRenderer {
           terrainIdentity,
           buildMapEditorTerrain(mapDocument, this.#terrainPalette),
         );
-        this.invalidate();
+        this.notify();
       } catch (error) {
         if (this.#terrainPendingIdentity !== terrainIdentity) return;
         this.#terrainPendingIdentity = null;
@@ -1033,7 +1053,7 @@ export class MapEditorRenderer {
   private adoptSparse(terrain:TerrainArray,mapDocument:MapDocumentV3,terrainIdentity:object,changed:readonly {readonly tileX:number;readonly tileY:number}[]):void {
     if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer=null;
-    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
+    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;this.#visualVersion+=1;
     this.#painted?.change(terrain,changed,mapDocument);
     this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
       if(layer==='generated_base')return;
@@ -1049,7 +1069,7 @@ export class MapEditorRenderer {
       this.#terrainDerivationTimer=null;
       if(this.#terrainIdentity!==terrainIdentity||this.#disposed)return;
       if(this.#generatedBaseTerrain)this.#terrainOverrideInfluenceRuns=mapTerrainOverrideInfluenceRuns(terrain,this.#generatedBaseTerrain);
-      this.invalidate();
+      this.notify();
     },0);
   }
 
@@ -1059,24 +1079,60 @@ export class MapEditorRenderer {
   beginTerrainStroke(mapDocument: MapDocumentV3): boolean {
     if (this.#terrain === null || !this.#terrainDerivativesReady || this.#terrainDocument !== mapDocument || this.#terrainPendingIdentity !== null) return false;
     this.#strokeBase = this.#terrain; this.#strokePoints.clear();
+    const minElev = terrainMinimumElevation(this.#terrain), maxElev = terrainMaximumElevation(this.#terrain);
     this.#terrain = writableMapEditorTerrain(this.#terrain, mapDocument);
+    primeTerrainElevationRange(this.#terrain, minElev, maxElev);
     this.#groundCache.adoptSparseTerrain(this.#strokeBase, this.#terrain, []);
     return true;
   }
   stepTerrainStroke(points: readonly { readonly tileX: number; readonly tileY: number }[], cellOf: (key: string) => MapDocumentV3CellOverride | undefined): void {
     if (this.#strokeBase === null || this.#terrain === null || this.#terrainDocument === null || points.length === 0) return;
+    const terrain = this.#terrain, width = terrain.width;
+    const oldMin = terrainMinimumElevation(terrain), oldMax = terrainMaximumElevation(terrain);
+    const oldElevs = new Int16Array(points.length);
+    const oldCliffs = terrain.cliffFamilies ? new Uint8Array(points.length) : null;
+    const oldOverrides = terrain.terrainOverrides ? new Array<unknown>(points.length) : null;
+    for (let i = 0; i < points.length; i += 1) {
+      const idx = points[i]!.tileY * width + points[i]!.tileX;
+      oldElevs[i] = terrain.elevations[idx]!;
+      if (oldCliffs !== null) oldCliffs[i] = terrain.cliffFamilies![idx]!;
+      if (oldOverrides !== null) oldOverrides[i] = terrain.terrainOverrides![idx];
+    }
     // Once for the ground that was there and once for the ground that is there now: a cliff stands on other tiles after it.
-    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
-    writeMapEditorTerrainCells(this.#terrain, this.#terrainDocument, points, cellOf);
-    invalidateTerrainElevationCaches(this.#terrain);
-    const before = this.#strokeBase; this.uncoverPainted(this.#terrain, points, index => ({ biome: before.biomes[index]!, elevation: before.elevations[index]! }));
-    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
-    for (const point of points) this.#strokePoints.set(point.tileY * this.#terrain.width + point.tileX, point);
+    this.#groundCache.adoptSparseTerrain(terrain, terrain, points);
+    writeMapEditorTerrainCells(terrain, this.#terrainDocument, points, cellOf);
+    let nextMin = oldMin, nextMax = oldMax;
+    let minInvalidated = false, maxInvalidated = false, contourChanged = false;
+    for (let i = 0; i < points.length; i += 1) {
+      const idx = points[i]!.tileY * width + points[i]!.tileX;
+      const prev = oldElevs[i]!, next = terrain.elevations[idx]!;
+      if (next !== prev) {
+        contourChanged = true;
+        if (next < nextMin) nextMin = next;
+        if (next > nextMax) nextMax = next;
+        if (prev === oldMin && next > oldMin) minInvalidated = true;
+        if (prev === oldMax && next < oldMax) maxInvalidated = true;
+      }
+      if (!contourChanged) {
+        if (oldCliffs !== null && terrain.cliffFamilies![idx] !== oldCliffs[i]) contourChanged = true;
+        else if (oldOverrides !== null && terrain.terrainOverrides![idx] !== oldOverrides[i]) contourChanged = true;
+      }
+    }
+    invalidateTerrainElevationCaches(terrain, {
+      ...(minInvalidated ? {} : { minimumElevation: nextMin }),
+      ...(maxInvalidated ? {} : { maximumElevation: nextMax }),
+      preserveContourPlans: !contourChanged,
+    });
+    const before = this.#strokeBase; this.uncoverPainted(terrain, points, index => ({ biome: before.biomes[index]!, elevation: before.elevations[index]! }));
+    this.#groundCache.adoptSparseTerrain(terrain, terrain, points);
+    for (const point of points) this.#strokePoints.set(point.tileY * width + point.tileX, point);
   }
   /** Keeps the painted terrain as that of the finished map, instead of working it out again. */
   finishTerrainStroke(mapDocument: MapDocumentV3, terrainIdentity: object): void {
     const painted = this.#terrain; if (this.#strokeBase === null || painted === null) return;
+    const minElev = terrainMinimumElevation(painted), maxElev = terrainMaximumElevation(painted);
     const terrain: TerrainArray = { ...painted, version: mapDocument.revision };
+    primeTerrainElevationRange(terrain, minElev, maxElev);
     this.#groundCache.adoptSparseTerrain(painted, terrain, []);
     this.#strokeBase = null;
     this.adoptSparse(terrain, mapDocument, terrainIdentity, [...this.#strokePoints.values()]); this.#strokePoints.clear();
@@ -1180,7 +1236,7 @@ export class MapEditorRenderer {
       this.#artFailureCount = 0;
       this.#artRetryAt = 0;
       this.#scheduleLiveNpcArt();
-      this.invalidate();
+      this.notify();
     }).catch((error: unknown) => {
       if (this.#disposed) return;
       // Preserve transient recovery without allowing frequent live-state
@@ -1201,7 +1257,7 @@ export class MapEditorRenderer {
     if (this.#prefabAssetDocument === mapDocument) return;
     this.#prefabAssetDocument = mapDocument;
     void preloadLiveMapObjectAssets(mapDocument).then(() => {
-      if (!this.#disposed && this.#prefabAssetDocument === mapDocument) this.invalidate();
+      if (!this.#disposed && this.#prefabAssetDocument === mapDocument) this.notify();
     });
   }
 
@@ -1209,7 +1265,7 @@ export class MapEditorRenderer {
   private withRedrawnArt(context: CanvasRenderingContext2D, zoom: number, draw: () => void): void {
     const missing = withRedrawnArt(context, zoom, draw);
     // An arrival asks for a new picture by itself. Art that found no room in memory does not, so look again after a while.
-    if (missing && this.#redrawnTimer === null) this.#redrawnTimer = setTimeout(() => { this.#redrawnTimer = null; if (!this.#disposed) this.invalidate(); }, REDRAWN_ART_AGAIN_MS);
+    if (missing && this.#redrawnTimer === null) this.#redrawnTimer = setTimeout(() => { this.#redrawnTimer = null; if (!this.#disposed) this.notify(); }, REDRAWN_ART_AGAIN_MS);
   }
 
   private drawDetailed(
@@ -1224,6 +1280,7 @@ export class MapEditorRenderer {
     detailedTerrain: MapEditorDetailedTerrainPass | null,
     drawPrefabs: boolean,
     drawLiveArtwork: boolean,
+    lamps?: MapLampPresentation,
   ): void {
     const viewportWorldWidth = viewport.width / camera.zoom;
     const viewportWorldHeight = viewport.height / camera.zoom;
@@ -1273,22 +1330,40 @@ export class MapEditorRenderer {
       model.isLayerVisible('generated_base'), camera, viewport,
     );
 
-    const { queue, terrainQueue } = this.depthQueue(context, art, terrain, mapDocument, model, interaction, camera, viewport, detailedTerrain, drawPrefabs, drawLiveArtwork);
+    const { queue, terrainQueue } = this.depthQueue(context, art, terrain, mapDocument, model, interaction, camera, viewport, detailedTerrain, drawPrefabs, drawLiveArtwork, lamps, true);
     const clippedTerrainItems = terrainClip === null ? null : new Set(terrainQueue);
     let terrainClipActive = false;
-    for (const item of sortWorldDepthItems(queue)) {
-      const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
-      if (itemNeedsTerrainClip && !terrainClipActive) {
-        context.save();
-        context.clip(terrainClip!);
-        terrainClipActive = true;
-      } else if (!itemNeedsTerrainClip && terrainClipActive) {
-        context.restore();
-        terrainClipActive = false;
+    let currentOffsetY = 0;
+    const nestedPainter = beginPainterItem(context);
+    try {
+      for (const item of sortWorldDepthItems(queue)) {
+        const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
+        if (itemNeedsTerrainClip !== terrainClipActive) {
+          if (currentOffsetY !== 0) {
+            context.translate(0, -currentOffsetY);
+            currentOffsetY = 0;
+          }
+          if (itemNeedsTerrainClip) {
+            context.save();
+            context.clip(terrainClip!);
+            terrainClipActive = true;
+          } else {
+            context.restore();
+            terrainClipActive = false;
+          }
+        }
+        const targetOffsetY = (item as WorldDepthItem & { readonly projectionOffsetY?: number }).projectionOffsetY ?? 0;
+        if (targetOffsetY !== currentOffsetY) {
+          context.translate(0, targetOffsetY - currentOffsetY);
+          currentOffsetY = targetOffsetY;
+        }
+        item.draw();
       }
-      item.draw();
+    } finally {
+      if (currentOffsetY !== 0) context.translate(0, -currentOffsetY);
+      if (terrainClipActive) context.restore();
+      endPainterItem(context, nestedPainter);
     }
-    if (terrainClipActive) context.restore();
     context.restore();
   }
 
@@ -1305,6 +1380,8 @@ export class MapEditorRenderer {
     detailedTerrain: MapEditorDetailedTerrainPass | null,
     drawPrefabs: boolean,
     drawLiveArtwork: boolean,
+    precomputedLamps?: MapLampPresentation,
+    batchProjection = false,
   ): { readonly queue: WorldDepthItem[]; readonly terrainQueue: readonly WorldDepthItem[] } {
     const viewportWorldWidth = viewport.width / camera.zoom;
     const viewportWorldHeight = viewport.height / camera.zoom;
@@ -1333,42 +1410,42 @@ export class MapEditorRenderer {
     const enqueueOn = (ground: TerrainArray) => (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
       const projection = terrainProjectedDepthAtFoot(ground, worldX, worldFootY);
       const elevation = terrainProjectedElevationAtFoot(ground, worldX, worldFootY);
-      queue.push({
+      const offsetY = projection === 0 ? 0 : -projection * camera.zoom;
+      const entry: WorldDepthItem & { projectionOffsetY?: number } = {
         ...item,
         footY: item.footY - projection,
         mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? (decks !== undefined && ground === decks.terrain ? deckLyingMapY(decks, terrain, worldX, worldFootY) : undefined) ?? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
         depthOffset: item.depthOffset ?? terrainProjectedSortOffset(elevation),
         elevationLayer: item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
-        draw: () => {
+        draw: batchProjection || offsetY === 0 ? item.draw : () => {
           context.save();
-          context.translate(0, -projection * camera.zoom);
+          context.translate(0, offsetY);
           item.draw();
           context.restore();
         },
-      });
+      };
+      if (batchProjection && offsetY !== 0) entry.projectionOffsetY = offsetY;
+      queue.push(entry);
     };
 
     const enqueueProjected = enqueueOn(terrain), enqueueOnDeck = decks === undefined ? enqueueProjected : enqueueOn(decks.terrain);
     if (decks !== undefined && drawPrefabs) for (const { x, footY, item } of deckShadeItems(decks, terrain, { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight }, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom })) enqueueProjected(x, footY, item);
 
-    const lamps = resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
+    const lamps = precomputedLamps ?? resolveMapLampPresentation(mapDocument, model.publishedDocument(), interaction.liveMarkers());
     const replacements = new Map([...lamps.replacements].filter(([, marker]) => (
       drawLiveArtwork && this.liveLampHasArtwork(marker)
     )));
     if (drawPrefabs) {
-      const visibleObjects = mapDocument.objects.filter((object) => pointInsideCull(
-        cull,
-        object.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2,
-        (object.tileY + 1) * TILE_SIZE_PIXELS,
-      ) && model.isLayerVisible(object.layer) && !replacements.has(object.id));
-      enqueueLiveMapObjects({ ...mapDocument, objects: visibleObjects }, {
+      enqueueLiveMapObjects(mapDocument, {
         connectionDocument: mapDocument,
         context,
         cameraX: camera.x,
         cameraY: camera.y,
         scale: camera.zoom,
         timeMs: performance.now(),
+        visibleBounds: { left: cull.minimumX, top: cull.minimumY, right: cull.maximumX, bottom: cull.maximumY },
         visible: (worldX, worldY) => pointInsideCull(cull, worldX, worldY),
+        includeObject: (object) => model.isLayerVisible(object.layer) && !replacements.has(object.id),
         ...(decks === undefined ? { enqueue: enqueueProjected } : {
           deckLift: (elevation, worldX, worldFootY) => pieceOnDeck(decks, elevation, worldX, worldFootY) ? terrainProjectedDepthForElevation(terrain, elevation) : undefined,
           enqueue: (worldX, worldFootY, item, piece) => {
@@ -1395,6 +1472,8 @@ export class MapEditorRenderer {
       const worldX = decoration.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
       const worldY = (decoration.tileY + 1) * TILE_SIZE_PIXELS;
       if (!pointInsideCull(cull, worldX, worldY)) continue;
+      const scale = landmark.scale ?? 1;
+      const transformed = landmark.quarterTurns !== 0 || landmark.flipX || scale !== 1;
       enqueueProjected(worldX, worldY, {
         footY: overworldPoiDecorationDepthY(decoration.kind, worldY),
         depthPhase: 'entity',
@@ -1402,14 +1481,15 @@ export class MapEditorRenderer {
           mapDocument, landmark.layer, 'landmark', landmark.id,
         ),
         draw: () => {
-          const screenX = Math.round((worldX - camera.x) * camera.zoom);
-          const screenY = Math.round((worldY - camera.y) * camera.zoom);
-          context.save();
-          context.translate(screenX, screenY);
-          context.rotate(landmark.quarterTurns * Math.PI / 2);
-          const scale = landmark.scale ?? 1;
-          context.scale(landmark.flipX ? -scale : scale, scale);
-          context.translate(-screenX, -screenY);
+          if (transformed) {
+            const screenX = Math.round((worldX - camera.x) * camera.zoom);
+            const screenY = Math.round((worldY - camera.y) * camera.zoom);
+            context.save();
+            context.translate(screenX, screenY);
+            context.rotate(landmark.quarterTurns * Math.PI / 2);
+            context.scale(landmark.flipX ? -scale : scale, scale);
+            context.translate(-screenX, -screenY);
+          }
           drawOverworldPoiDecoration(
             context,
             art,
@@ -1422,7 +1502,7 @@ export class MapEditorRenderer {
             decoration.variant,
             0,
           );
-          context.restore();
+          if (transformed) context.restore();
         },
       });
     }
@@ -1443,14 +1523,22 @@ export class MapEditorRenderer {
           tie: authoredMapContentPainterTie(mapDocument, marker.layer, 'object', objectId),
         }), context, art, marker, marker.worldX, marker.worldY, camera, liveAnimationFrame);
       }
-      const connectionCatalogue=connectedObjectCatalogue(this.#liveRegistry?.tilesets);
-      const connections = lamps.liveMarkers.flatMap(marker=>{
-        const presentation=resolveStudioLiveMarkerPresentation(this.#liveRegistry,marker);
-        const family=presentation.kind==='object'?connectedObjectDefinitionFamily(presentation.definition,connectionCatalogue):null;
-        return family?[{marker,family,tileX:marker.tileX,tileY:marker.tileY,elevation:marker.elevation??terrainElevationAtWorldFoot(terrain,marker.worldX,marker.worldY),space:marker.spaceId,...(presentation.kind==='object'?{definition:presentation.definition}:{})}]:[];
-      });
-      const masks=connectedObjectIndex(connections,connectionCatalogue);
-      const byId=new Map(connections.map(cell=>[cell.marker.id,{family:cell.family,mask:masks(cell)}]));
+      let byId: ReadonlyMap<string, { family: NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>; mask: number }>;
+      if (this.#liveConnectionsCache?.registry === this.#liveRegistry
+        && this.#liveConnectionsCache.terrain === terrain
+        && this.#liveConnectionsCache.markers === lamps.liveMarkers) {
+        byId = this.#liveConnectionsCache.byId;
+      } else {
+        const connectionCatalogue = connectedObjectCatalogue(this.#liveRegistry?.tilesets);
+        const connections = lamps.liveMarkers.flatMap(marker => {
+          const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
+          const family = presentation.kind === 'object' ? connectedObjectDefinitionFamily(presentation.definition, connectionCatalogue) : null;
+          return family ? [{ marker, family, tileX: marker.tileX, tileY: marker.tileY, elevation: marker.elevation ?? terrainElevationAtWorldFoot(terrain, marker.worldX, marker.worldY), space: marker.spaceId, ...(presentation.kind === 'object' ? { definition: presentation.definition } : {}) }] : [];
+        });
+        const masks = connectedObjectIndex(connections, connectionCatalogue);
+        byId = new Map(connections.map(cell => [cell.marker.id, { family: cell.family, mask: masks(cell) }]));
+        this.#liveConnectionsCache = { registry: this.#liveRegistry, terrain, markers: lamps.liveMarkers, byId };
+      }
       for (const marker of lamps.liveMarkers) {
         if (!model.isLayerVisible(marker.layer)
           || !pointInsideCull(cull, marker.worldX, marker.worldY)) continue;
@@ -1577,7 +1665,7 @@ export class MapEditorRenderer {
       if (!this.#disposed && contentKey === this.#liveContentKey) this.#liveObjectAssets.set(name, null);
     }).finally(() => {
       this.#liveObjectAssetRequests.delete(name);
-      if (!this.#disposed && contentKey === this.#liveContentKey) this.invalidate();
+      if (!this.#disposed && contentKey === this.#liveContentKey) this.notify();
     });
   }
 
@@ -1587,11 +1675,11 @@ export class MapEditorRenderer {
     const request = ++this.#liveNpcArtRequest;
     if (this.#disposed || art === null || registry === null) return;
     void loadAuthoredNpcArt(art, registry.npcs.values()).then(() => {
-      if (!this.#disposed && request === this.#liveNpcArtRequest) this.invalidate();
+      if (!this.#disposed && request === this.#liveNpcArtRequest) this.notify();
     }).catch((error: unknown) => {
       if (!this.#disposed && request === this.#liveNpcArtRequest) {
         console.warn('Studio authored NPC artwork failed to load', error);
-        this.invalidate();
+        this.notify();
       }
     });
   }

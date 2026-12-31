@@ -7124,11 +7124,13 @@ function renderFrame(alpha = 1): void {
   canvas.classList.toggle('developer-desk', atDesk);
   if (atDesk) {
     const scale = currentUiScale(), covered = developerMode.covers;
+    const width = renderer.cssWidth / scale, height = renderer.cssHeight / scale, now = performance.now();
+    if (developerMode.needsDraw?.(width, height, scale, now) === false) return;
     // The last picture of the world stays until the desk is there. After that nothing of it is drawn.
     if (!covered) renderer.compositeWorld();
     const context = renderer.beginUi(scale);
-    if (covered) { context.fillStyle = '#202826'; context.fillRect(0, 0, Math.ceil(renderer.cssWidth / scale), Math.ceil(renderer.cssHeight / scale)); }
-    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    if (covered) { context.fillStyle = '#202826'; context.fillRect(0, 0, Math.ceil(width), Math.ceil(height)); }
+    try { developerMode.draw(context, width, height, scale, now); }
     finally { renderer.endUi(); }
     return;
   }

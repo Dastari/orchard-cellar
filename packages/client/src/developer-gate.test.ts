@@ -17,7 +17,7 @@ function fixture(role = 'admin') {
     view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
     ready: () => settled, connection: () => connection, suspend, notice, tryContent,
   } as unknown as Game;
-  const start = vi.fn(() => ({ active: true, covers: true, look: () => null, draw: vi.fn(), dispose: vi.fn() }));
+  const start = vi.fn(() => ({ active: true, covers: true, look: () => null, needsDraw: vi.fn(() => true), draw: vi.fn(), dispose: vi.fn() }));
   const load = vi.fn(async () => ({ start }));
   const frame = editorShortcut(game, load);
   const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
@@ -127,7 +127,7 @@ describe('the screen at the desk', () => {
   const start = body.slice(0, body.findIndex(ts.isIfStatement) + 1).map(node => node.getText(source)).join('\n');
   const script = ts.transpileModule(start, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
   const run = new Function('developerMode', 'canvas', 'renderer', 'currentUiScale', `${script}\nreturn 'game';`);
-  function frame(desk: { active: boolean; covers: boolean } | null) {
+  function frame(desk: { active: boolean; covers: boolean; needsDraw?: () => boolean } | null) {
     const did: string[] = [], context = { fillStyle: '', fillRect: (...box: number[]) => did.push(`cover ${box.join(' ')}`) };
     const result: unknown = run(desk && { ...desk, draw: () => did.push('desk') }, { classList: { toggle: (name: string, on: boolean) => did.push(`${name} ${on}`) } },
       { cssWidth: 801, cssHeight: 600, compositeWorld: () => did.push('world'), beginUi: () => context, endUi: () => did.push('end') }, () => 2);
@@ -135,6 +135,10 @@ describe('the screen at the desk', () => {
   }
   it('draws nothing of the world under a desk that fills the screen', () => {
     expect(frame({ active: true, covers: true })).toEqual({ did: ['developer-desk true', 'cover 0 0 401 300', 'desk', 'end'], game: false });
+  });
+  it('skips compositing and UI painting on idle Developer Mode frames', () => {
+    expect(frame({ active: true, covers: true, needsDraw: () => false })).toEqual({ did: ['developer-desk true'], game: false });
+    expect(frame({ active: true, covers: true, needsDraw: () => true })).toEqual({ did: ['developer-desk true', 'cover 0 0 401 300', 'desk', 'end'], game: false });
   });
   it('keeps the last picture of the world until the desk is there', () => {
     expect(frame({ active: true, covers: false })).toEqual({ did: ['developer-desk true', 'world', 'desk', 'end'], game: false });

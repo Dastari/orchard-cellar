@@ -41,6 +41,7 @@ export class UiRoot {
   art?: UiKitArt; scale: UiScale; dpr: number; reducedMotion: boolean;
   viewport: UiRect = { x: 0, y: 0, width: 0, height: 0 };
   private paintList: UiPaintEntry[] = [];
+  private paintPhases = new Map<UiElement, number | boolean>();
   private structureDirty = true; private dirty = true;
   private textKey = pixelTextKey();
   /** How many host pixels one of this root's pixels takes. A phone at interface scale 1 shows machine windows twice as
@@ -105,6 +106,17 @@ export class UiRoot {
     if (this.disposed) return;
     this.dirty = true; this.structureDirty ||= structure; this.notify?.(); this.schedule();
   }
+  /** True when the last painted pixels are stale because of an invalidation, text-density change, animation, or discrete phase change (e.g. caret blink). */
+  needsPaint(now = performance.now()): boolean {
+    if (this.dirty || this.structureDirty || this.textKey !== pixelTextKey() || this.animations.active) return true;
+    for (const { element } of this.entries()) {
+      const { hooks, clip } = element;
+      if (!hooks.animated || (this.reducedMotion && !hooks.updatesWhenReduced) || clip.width <= 0 || clip.height <= 0) continue;
+      if (!hooks.paintPhase) return true;
+      if (this.paintPhases.get(element) !== hooks.paintPhase(now, this.reducedMotion)) return true;
+    }
+    return false;
+  }
   entries(): readonly UiPaintEntry[] {
     if (this.structureDirty) { this.paintList = uiPaintEntries(this.tree); this.structureDirty = false; }
     return this.paintList;
@@ -138,6 +150,7 @@ export class UiRoot {
   }
   private paint(context: CanvasRenderingContext2D, now: number, viewportClip?: UiRect, layers?: readonly UiLayer[]): void {
     this.arrange();
+    if (layers === undefined) this.paintPhases.clear();
     context.save();
     context.imageSmoothingEnabled = false;
     beginWholePixels(context);
@@ -170,6 +183,11 @@ export class UiRoot {
         if (entry.layer !== layer) { flush(); layer = entry.layer; }
         while (overlays.length && !entry.element.isDescendantOf(overlays.at(-1)!)) flush(1);
         paint(entry.element, entry.element.hooks.paint);
+        if (layers === undefined && entry.element.hooks.animated && entry.element.hooks.paintPhase
+          && (!this.reducedMotion || entry.element.hooks.updatesWhenReduced)
+          && entry.element.clip.width > 0 && entry.element.clip.height > 0) {
+          this.paintPhases.set(entry.element, entry.element.hooks.paintPhase(now, this.reducedMotion));
+        }
         if (entry.element.hooks.paintOverlay || this.focus.current === entry.element) overlays.push(entry.element);
       }
       flush();
@@ -279,13 +297,13 @@ export class UiRoot {
       const animated = this.animations.active || this.entries().some(({ element }) => element.hooks.animated && (!this.reducedMotion || element.hooks.updatesWhenReduced) && element.clip.width > 0 && element.clip.height > 0);
       this.animations.tick(now, true, this.reducedMotion);
       const context = this.canvas?.getContext('2d');
-      if (context && (this.dirty || animated)) this.draw(context, now);
+      if (context && this.needsPaint(now)) this.draw(context, now);
       if (animated) this.schedule();
     });
   }
   dispose(): void {
     if (this.disposed) return;
-    this.cleanup?.(); this.stopDetail(); this.stopSmooth(); this.disposed = true; this.tree.dispose(); this.animations.dispose(); this.input.dispose(); this.focus.dispose(); this.paintList = [];
+    this.cleanup?.(); this.stopDetail(); this.stopSmooth(); this.disposed = true; this.tree.dispose(); this.animations.dispose(); this.input.dispose(); this.focus.dispose(); this.paintList = []; this.paintPhases.clear();
   }
 }
 

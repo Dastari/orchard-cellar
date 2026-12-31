@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
+import { compareWorldDepthItems, sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import { prepareWorldDepthItem, WorldItemIdentities, WorldItemKind } from './painter-depth.js';
 const phase = (item: WorldDepthItem) => item.depthPhase === 'surface' ? 0 : item.depthPhase === 'boundary' ? 1 : 2;
 /** From back to front on the map; the lowest ground first, raised ground eight rows ahead. */
@@ -87,5 +87,24 @@ describe('prepared painter ordering', () => {
     check(['z', 'a'].map(tie => ({ tie, footY: 0, draw: () => {} })), identities);
     identities.finishFrame();
     expect(identities.diagnostics.retained).toBe(2);
+  });
+  it('precomputed sortWorldDepthItems matches reference order on unprepared 283-item frame and edge cases', () => {
+    const data = JSON.parse(readFileSync(new URL('./painter-depth.fixture.json', import.meta.url), 'utf8')) as WorldDepthItem[];
+    const unprepared = data.map((item) => ({ ...item, draw: () => {} }));
+    const expected = [...unprepared].sort(reference).map((item) => item.tie);
+    expect(sortWorldDepthItems(unprepared).map((item) => item.tie)).toEqual(expected);
+
+    const edgeCases: WorldDepthItem[] = [];
+    for (const elevationLayer of [-2, 0, 1, 8]) {
+      for (const depthPhase of ['surface', 'boundary', 'entity'] as const) {
+        for (const footY of [-0.001, 0, 0.0625, 48, 48.000000000001]) {
+          edgeCases.push({ tie: `edge:${edgeCases.length}`, footY, elevationLayer, depthPhase, draw: () => {} });
+        }
+      }
+    }
+    const reversed = edgeCases.reverse();
+    expect(sortWorldDepthItems(reversed).map((item) => item.tie)).toEqual(
+      [...reversed].sort(reference).map((item) => item.tie),
+    );
   });
 });

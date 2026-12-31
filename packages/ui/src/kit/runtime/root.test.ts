@@ -159,3 +159,38 @@ it('preserves explicit caller-driven canvas sizing against CSS resize observers 
     expect(canvas.height).toBe(180);
   } finally { root.dispose(); vi.unstubAllGlobals(); }
 });
+
+it('skips idle repaints until invalidated or a discrete animation phase flips', () => {
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, rect() {}, clip() {},
+    getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    imageSmoothingEnabled: false,
+  } as unknown as CanvasRenderingContext2D;
+  const root = new UiRoot({ scale: 1 });
+  try {
+    root.resize(200, 100, 1);
+    let blinks = true;
+    const node = new UiElement({
+      style: { width: uiFixed(80), height: uiFixed(20) },
+      get animated() { return blinks; },
+      paintPhase: (now, reduced) => reduced ? true : Math.floor(now / 530) % 2 === 0,
+      paint() {},
+    });
+    root.mount(node);
+    expect(root.needsPaint(100)).toBe(true);
+    root.drawInContext(ctx, 100);
+    // Same caret phase (floor(100/530) === floor(400/530) === 0): idle frame needs no paint.
+    expect(root.needsPaint(400)).toBe(false);
+    // Caret flips at 530ms: must repaint.
+    expect(root.needsPaint(600)).toBe(true);
+    root.drawInContext(ctx, 600);
+    expect(root.needsPaint(900)).toBe(false);
+    // Explicit invalidation always repaints immediately.
+    root.invalidate();
+    expect(root.needsPaint(900)).toBe(true);
+    // Non-animated tree stays completely idle.
+    blinks = false;
+    root.drawInContext(ctx, 900);
+    expect(root.needsPaint(5000)).toBe(false);
+  } finally { root.dispose(); }
+});

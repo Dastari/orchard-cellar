@@ -82,6 +82,25 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
       const box = canvas.getBoundingClientRect(), r = element.rect;
       return { x: box.x + r.x * root.scale, y: box.y + r.y * root.scale, width: r.width * root.scale, height: r.height * root.scale };
     }, () => root.invalidate());
+    let paintedWidth = -1, paintedHeight = -1, paintedScale = -1, paintedBackingW = -1, paintedBackingH = -1;
+    const visitListeners = new AbortController();
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { paintedWidth = -1; root.invalidate(); }
+    }, { signal: visitListeners.signal });
+    const syncHost = (width: number, height: number, scale: number): boolean => {
+      if (author.failed() || !author.valid()) { host.back(); return false; }
+      live.sync();
+      if (root.scale !== scale || root.viewport.width !== Math.floor(width) || root.viewport.height !== Math.floor(height)) {
+        root.setScale(scale); root.resize(width * scale, height * scale); app.refresh();
+      }
+      if (!awake && root.viewport.width >= 80 && root.viewport.height > 0) {
+        awake = true;
+        if (visits === 1) app.wake('/build/map'); else app.sitAgain();
+        // Whoever comes back from trying a scene finds it open as they left it.
+        app.quests.scenes.again();
+      }
+      return true;
+    };
     return {
       input: bridge.input, back,
       key: event => (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
@@ -101,21 +120,22 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
       // A page that was just built has no places yet.
       look: () => { root.arrange(); return { page: app.screen, settled: app.settled, parts: root.entries().flatMap(({ element: { id, label, rect } }) => id ? [{ id, label,
         x: rect.x * root.scale, y: rect.y * root.scale, width: rect.width * root.scale, height: rect.height * root.scale }] : []) }; },
-      draw(context, width, height, scale) {
-        if (author.failed() || !author.valid()) { host.back(); return; }
-        live.sync();
-        if (root.scale !== scale || root.viewport.width !== Math.floor(width) || root.viewport.height !== Math.floor(height)) {
-          root.setScale(scale); root.resize(width * scale, height * scale); app.refresh();
-        }
-        if (!awake && root.viewport.width >= 80 && root.viewport.height > 0) {
-          awake = true;
-          if (visits === 1) app.wake('/build/map'); else app.sitAgain();
-          // Whoever comes back from trying a scene finds it open as they left it.
-          app.quests.scenes.again();
-        }
-        root.drawInContext(context); bridge.sync();
+      needsDraw(width, height, scale, now = performance.now()) {
+        if (!syncHost(width, height, scale)) return false;
+        const w = Math.floor(width), h = Math.floor(height);
+        if (!awake || app.stale || paintedWidth !== w || paintedHeight !== h || paintedScale !== scale
+          || paintedBackingW !== canvas.width || paintedBackingH !== canvas.height) return true;
+        return root.needsPaint(now);
       },
-      dispose() { bridge.dispose(); app.sleep(false); visit = null; awake = false; },
+      draw(context, width, height, scale, now = performance.now()) {
+        if (!syncHost(width, height, scale)) return;
+        root.drawInContext(context, now); bridge.sync();
+        if (awake && !app.stale) {
+          paintedWidth = Math.floor(width); paintedHeight = Math.floor(height); paintedScale = scale;
+          paintedBackingW = canvas.width; paintedBackingH = canvas.height;
+        }
+      },
+      dispose() { visitListeners.abort(); bridge.dispose(); app.sleep(false); visit = null; awake = false; },
     };
   }
   return { sit, close, fits(host) {

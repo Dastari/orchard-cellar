@@ -95,3 +95,33 @@ it('reuses verified content across repaints but detects changed rows, heads and 
   rows.pop();
   expect(studioLiveContentSnapshot(live).mode).toBe('loading');
 });
+
+it('skips per-row scanning on cache hits when rows and elements are frozen', () => {
+  const source = bootstrapContentRows();
+  const revision = 9n;
+  let jsonReads = 0;
+  const rows = Object.freeze(source.map(row => {
+    const slug = row.id.split(':')[1]!;
+    const json = String(row.json);
+    const entry = {
+      id: row.id, kind: row.kind, slug, revision,
+      hash: contentDefinitionRowsHash([row]), ...metadata,
+      get json() { jsonReads += 1; return json; },
+    };
+    return Object.freeze(entry);
+  }));
+  const head = {
+    packId: 'live', revision, contentHash: contentDefinitionRowsHash(source),
+    definitionCount: rows.length, engineVersion: 1, clientMutationId: 'frozen', ...metadata,
+  };
+  const live = adapter(liveView({ contentHead: head, contentDefinitions: rows }));
+  const first = studioLiveContentSnapshot(live);
+  expect(first.mode).toBe('ready');
+  const readsAfterVerify = jsonReads;
+  expect(readsAfterVerify).toBeGreaterThan(0);
+
+  for (let frame = 0; frame < 50; frame += 1) {
+    expect(studioLiveContentSnapshot(live)).toBe(first);
+  }
+  expect(jsonReads).toBe(readsAfterVerify);
+});

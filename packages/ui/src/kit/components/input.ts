@@ -83,7 +83,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
   };
   const edit = new UiElement({ id: options.id, kind: multiline ? 'text-area' : 'input', label: options.label, focusable: true, disabled: options.disabled,
     pointerMode: 'capture', props: { value: editor.snapshot().value, tone, editable: !options.readOnly, editor, inputMode: options.inputMode ?? 'text' },
-    get animated() { return focused; }, style: { width: 'grow', height: uiFixed(multiline ? Math.max(2, options.rows ?? 4) * 10 + 12 : metrics.controlHeight), padding: 4, ...options.layout },
+    get animated() { return focused; }, paintPhase: (now, reducedMotion) => reducedMotion ? true : Math.floor(now / 530) % 2 === 0, style: { width: 'grow', height: uiFixed(multiline ? Math.max(2, options.rows ?? 4) * 10 + 12 : metrics.controlHeight), padding: 4, ...options.layout },
     onFocus(value, element) { focused = value; if (value) { editor.focus(); reveal(element); } else editor.blur(); element.invalidateRoot?.(false); },
     onPointer(event, element) {
       sync(element);
